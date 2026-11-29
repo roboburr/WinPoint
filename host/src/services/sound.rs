@@ -144,11 +144,25 @@ pub(crate) fn volume_arg(v: &Value, max: f64) -> Option<f64> {
 fn max_volume(c: &Client, lang: Lang) -> f64 {
     let item = crate::services::gsettings::read_item(SOUND_SCHEMA, None, AMPLIFY, lang)
         .unwrap_or(Value::Null);
-    if item["value"] == true {
-        c.max_volume_pct()
-    } else {
-        100.0
+    volume_limit(item["value"] == true, c.max_volume_pct())
+}
+
+fn volume_limit(amplify: bool, maximum: f64) -> f64 {
+    if amplify && maximum.is_finite() { maximum.max(100.0) } else { 100.0 }
+}
+
+/// The same preference and PulseAudio UI maximum that Settings uses. No known client: stay at 100 %.
+pub(crate) fn audio_volume_limit() -> f64 {
+    client::shared().map_or(100.0, |c| max_volume(&c, Lang::En))
+}
+
+/// A stale UI can still request an increase after amplification was disabled. Decline the volume write instead
+/// of turning that request into a decrease to the new cap; a requested decrease still observes the current cap.
+pub(crate) fn audio_volume_target(current: f64, requested: f64, maximum: f64) -> Option<i64> {
+    if !requested.is_finite() || (current > maximum && requested >= current) {
+        return None;
     }
+    Some(requested.clamp(0.0, maximum.floor()) as i64)
 }
 
 impl Sound {
@@ -628,8 +642,8 @@ fn legacy_id(d: &model::Device) -> i64 {
         .unwrap_or(d.index as i64)
 }
 
-/// system.audio.get's payload `{available, volume, muted, sinks: [{id, name, default}]}` from the model.
-pub(crate) fn legacy_state(m: &model::Model) -> Value {
+/// system.audio.get's payload, including the same allowed maximum as Settings.
+pub(crate) fn legacy_state(m: &model::Model, maximum: f64) -> Value {
     let sinks: Vec<Value> = m
         .sinks
         .values()
@@ -637,9 +651,9 @@ pub(crate) fn legacy_state(m: &model::Model) -> Value {
         .collect();
     match m.default_sink() {
         Some(d) => {
-            json!({"available": true, "volume": model::ui_pct(&d.volume), "muted": d.mute, "sinks": sinks})
+            json!({"available": true, "volume": model::ui_pct(&d.volume), "maxVolume": maximum, "muted": d.mute, "sinks": sinks})
         }
-        None => json!({"available": false, "volume": 0, "muted": false, "sinks": sinks}),
+        None => json!({"available": false, "volume": 0, "maxVolume": maximum, "muted": false, "sinks": sinks}),
     }
 }
 
@@ -657,14 +671,17 @@ pub(crate) fn audio_connected() -> bool {
 /// system.audio.get through the client (None: not connected, use wpctl).
 pub(crate) fn audio_state() -> Option<Value> {
     let c = audio_client()?;
-    Some(legacy_state(&c.snapshot()?))
+    Some(legacy_state(&c.snapshot()?, max_volume(&c, Lang::En)))
 }
 
-/// system.audio.set's volume (0-100) and mute on the default sink; the answer is the state with them (the server's
+/// system.audio.set's allowed volume and mute on the default sink; the answer is the state with them (the server's
 /// own change follows as an event).
 pub(crate) fn audio_apply(volume: Option<i64>, muted: Option<bool>) -> Option<Result<Value, Fail>> {
     let c = audio_client()?;
-    let mut state = legacy_state(&c.snapshot()?);
+    let maximum = max_volume(&c, Lang::En);
+    let mut state = legacy_state(&c.snapshot()?, maximum);
+    let current = state["volume"].as_f64().unwrap_or(0.0);
+    let volume = volume.and_then(|v| audio_volume_target(current, v as f64, maximum));
     let r = c.write(move |e| {
         let name = e.model().server.default_sink.clone();
         let d = e.device(true, Some(&name), None)?;
@@ -673,7 +690,7 @@ pub(crate) fn audio_apply(volume: Option<i64>, muted: Option<bool>) -> Option<Re
             out.push(e.set_device_volume(
                 &d,
                 true,
-                e.scaled(&d.volume, model::from_pct(v.clamp(0, 100) as f64)),
+                e.scaled(&d.volume, model::from_pct(v as f64)),
             ));
         }
         if let Some(m) = muted {
@@ -683,7 +700,7 @@ pub(crate) fn audio_apply(volume: Option<i64>, muted: Option<bool>) -> Option<Re
     });
     Some(r.map(|_| {
         if let Some(v) = volume {
-            state["volume"] = json!(v.clamp(0, 100));
+            state["volume"] = json!(v);
         }
         if let Some(m) = muted {
             state["muted"] = json!(m);
@@ -700,7 +717,7 @@ pub(crate) fn audio_set_sink(id: i64) -> Option<Result<Value, Fail>> {
         return Some(Err(Fail::Gone));
     };
     let name = d.name.clone();
-    let mut state = legacy_state(&m);
+    let mut state = legacy_state(&m, max_volume(&c, Lang::En));
     let target = name.clone();
     Some(
         c.write(move |e| Ok(vec![e.set_default(true, &target)?]))

@@ -29,6 +29,8 @@ const HEIGHT = 48;
 // view has the focus, and how long a window chosen in the task view has to arrive before Esc's focus return.
 const REVEAL_MS = 2000;
 const RETURN_MS = 400;
+const AUTO_HIDE_POLL_MS = 100;
+const AUTO_HIDE_LEAVE_MS = 500;
 // How long after a launch from Start or the taskbar the app's window may take the focus it asks for (D-G61).
 const LAUNCH_GRANT_MS = 10000;
 // The power actions of the UI's power.js (ACTIONS) that Start hands to the panel window (panel.power).
@@ -137,13 +139,14 @@ function iconName(app) {
 
 export class NativePanelBridge {
     constructor({onPanelChanged = () => {}, getStartAlignment = () => 'center', frostedEnabled = true, frostedWindowBlur = true,
-        language = () => 'nl'} = {}) {
+        language = () => 'nl', autoHide = false} = {}) {
         this._onPanelChanged = onPanelChanged;
         this._language = language;
         this._getStartAlignment = getStartAlignment;
         this._frostedEnabled = frostedEnabled;
         this._frostedWindowBlur = frostedWindowBlur;
         this._enabled = false;
+        this._autoHide = autoHide === true;
     }
 
     enable() {
@@ -162,6 +165,9 @@ export class NativePanelBridge {
         this._panelOriginal = null;
         this._panelInhibited = false;
         this._panelPresent = false;
+        this._autoHideId = 0;
+        this._autoHideUntil = new Map();
+        this._popoverHolds = new Map();
         // The taskbars of the other monitors: Meta.Window -> {monitor, original, inhibited, strut}; the icon
         // rectangles of every taskbar ('main' or a monitor index) for the minimize animation: as it sent them (in
         // its own window) and where they are on the stage now.
@@ -315,6 +321,88 @@ export class NativePanelBridge {
         if (initialFocus && !this._unmanagingWindows.has(initialFocus) && this._userWindows(true).includes(initialFocus))
             this._lastUserFocus = initialFocus;
         this._queueWindows();
+        this._syncAutoHideTimer();
+    }
+
+    /** The existing settings-file watcher calls this, without reloading the extension. */
+    setAutoHide(enabled) {
+        enabled = enabled === true;
+        if (this._autoHide === enabled)
+            return;
+        this._autoHide = enabled;
+        if (!this._enabled)
+            return;
+        this._autoHideUntil.clear();
+        this._syncAutoHideTimer();
+        this._syncVisibility();
+    }
+
+    _syncAutoHideTimer() {
+        if (this._autoHideId)
+            GLib.source_remove(this._autoHideId);
+        this._autoHideId = 0;
+        if (!this._enabled || !this._autoHide)
+            return;
+        this._pollAutoHide();
+        this._autoHideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, AUTO_HIDE_POLL_MS, () => {
+            this._pollAutoHide();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    /** Poll only the pointer when auto-hide is enabled. Rebuild nothing unless visibility changes.
+     * A hidden taskbar is revealed at the bottom pixel, not anywhere in its otherwise invisible 48 px area. */
+    _pollAutoHide() {
+        const before = [...this._autoHideUntil.keys()].join(',');
+        const now = GLib.get_monotonic_time();
+        const [x, y] = global.get_pointer();
+        const layout = Main.layoutManager;
+        const monitors = this._isUserSession() && !this._inOverview ? layout.monitors ?? [] : [];
+        const present = new Set();
+        for (const monitor of monitors) {
+            const main = monitor.index === layout.primaryIndex;
+            const strip = main ? null : this._stripOf(monitor.index);
+            if (main ? !this._panelPresent : !strip)
+                continue;
+            present.add(monitor.index);
+            const rect = main ? this._geometry() : this._stripGeometry(this._strips.get(strip));
+            const bottom = monitor.y + monitor.height;
+            const shown = main ? !this._panelInhibited : !this._strips.get(strip).inhibited;
+            const height = main ? rect.barHeight : rect.h;
+            if (x >= monitor.x && x < monitor.x + monitor.width && y < bottom &&
+                y >= bottom - (shown ? height : 1))
+                this._autoHideUntil.set(monitor.index, now + AUTO_HIDE_LEAVE_MS * 1000);
+        }
+        for (const [monitor, until] of this._autoHideUntil) {
+            if (!present.has(monitor) || until <= now)
+                this._autoHideUntil.delete(monitor);
+        }
+        if (before !== [...this._autoHideUntil.keys()].join(','))
+            this._syncVisibility();
+    }
+
+    _autoHideShown(monitor, window) {
+        return (this._autoHideUntil.get(monitor) ?? 0) > GLib.get_monotonic_time() ||
+            (this._popoverHolds.get(window)?.size ?? 0) > 0;
+    }
+
+    /** GTK popovers can extend above a secondary taskbar without becoming Meta.Windows. */
+    _setTaskbarPopover(args) {
+        const window = args.monitor === 'main' ? this._panel :
+            Number.isInteger(args.monitor) ? this._stripOf(args.monitor) : null;
+        if (!window || args.pid !== window.get_pid() || typeof args.open !== 'boolean' ||
+            typeof args.token !== 'string' || !/^[0-9]{1,20}$/.test(args.token))
+            return failure('bad_args', this._t('argsObject'));
+        let holds = this._popoverHolds.get(window);
+        if (args.open) {
+            if (!holds) this._popoverHolds.set(window, holds = new Set());
+            if (holds.size < 32) holds.add(args.token);
+        } else if (holds) {
+            holds.delete(args.token);
+            if (!holds.size) this._popoverHolds.delete(window);
+        }
+        this._syncVisibility();
+        return {held: args.open};
     }
 
     _connect(object, signal, callback) {
@@ -684,6 +772,8 @@ export class NativePanelBridge {
         // 'exclusive' while a flyout or menu of the taskbar is open: it counts as an open surface of ours.
         this._panelExclusive = args.exclusive;
         if (args.exclusive) {
+            // A keyboard-opened flyout must be mapped before it can accept focus.
+            this._syncVisibility();
             const before = global.display.focus_window;
             if (this._returnArmed) {
                 this._returnArmed = 2;
@@ -789,7 +879,7 @@ export class NativePanelBridge {
     /** Super or Alt+Tab over a fullscreen app: show the taskbar now, before Start or the task view has the
      * focus. The next focus change or REVEAL_MS ends this request, so it can never keep the taskbar up. */
     _requestReveal() {
-        if (!this._enabled || !this._fullscreenMonitor())
+        if (!this._enabled || (!this._autoHide && !this._fullscreenMonitor()))
             return;
         this._revealUntil = GLib.get_monotonic_time() + REVEAL_MS * 1000;
         if (this._revealId)
@@ -970,7 +1060,9 @@ export class NativePanelBridge {
             this._positionPanel();
             this._syncVisibility();
             const actor = window.get_compositor_private();
-            if (actor?.mapped || actor?.visible)
+            // An auto-hidden window can be inhibited before its first map. It is nevertheless adopted:
+            // otherwise no "shown" signal arrives and the fallback taskbar / secondary bars never learn it.
+            if (actor?.mapped || actor?.visible || (this._autoHide && this._panelInhibited))
                 this._reportPanel(true);
         }
     }
@@ -1024,6 +1116,7 @@ export class NativePanelBridge {
     _forgetPanel() {
         this._endPanelSearch(false);
         this._lastUserFocus = null;
+        this._popoverHolds.delete(this._panel);
         this._panel = null;
         this._panelOriginal = null;
         this._panelInhibited = false;
@@ -1095,6 +1188,7 @@ export class NativePanelBridge {
         if (!entry)
             return;
         this._strips.delete(window);
+        this._popoverHolds.delete(window);
         this._removeStripStrut(entry);
         // its buttons are gone: its windows minimize into the taskbar that still lists them (unless a new taskbar
         // window of that monitor sent its own already)
@@ -1183,6 +1277,8 @@ export class NativePanelBridge {
     _stripHidden(entry) {
         if (!this._isUserSession() || this._inOverview || !this._stripGeometry(entry))
             return true;
+        if (this._autoHide)
+            return !this._autoHideShown(entry.monitor, this._stripOf(entry.monitor));
         if (!global.display.get_monitor_in_fullscreen(entry.monitor))
             return false;
         const workspace = global.workspace_manager.get_active_workspace();
@@ -1221,7 +1317,7 @@ export class NativePanelBridge {
      *  there ends above its taskbar; none over a fullscreen app on it. */
     _syncStripStrut(entry) {
         const target = this._stripGeometry(entry);
-        if (!target || !this._isUserSession() || this._inOverview ||
+        if (!target || this._autoHide || !this._isUserSession() || this._inOverview ||
             global.display.get_monitor_in_fullscreen(entry.monitor)) {
             this._removeStripStrut(entry);
             return;
@@ -1308,6 +1404,10 @@ export class NativePanelBridge {
     _hidden() {
         if (!this._isUserSession() || this._inOverview)
             return true;
+        if (this._autoHide && !this._panelExclusive && !this._startOpen() &&
+            GLib.get_monotonic_time() >= this._revealUntil &&
+            !this._autoHideShown(Main.layoutManager.primaryMonitor?.index, this._panel))
+            return true;
         const monitor = this._fullscreenMonitor();
         return Boolean(monitor) && !this._showOverFullscreen(monitor);
     }
@@ -1326,7 +1426,8 @@ export class NativePanelBridge {
             window.get_monitor() === monitor.index && window.located_on_workspace(workspace);
         if (!this._userWindows(true).some(fullscreen))
             return false;
-        if (GLib.get_monotonic_time() < this._revealUntil || this._panelExclusive || this._startOpen())
+        if (GLib.get_monotonic_time() < this._revealUntil || this._panelExclusive || this._startOpen() ||
+            (this._autoHide && this._autoHideShown(monitor.index, this._panel)))
             return true;
         let focus = global.display.focus_window;
         for (let depth = 0; depth < 16 && focus?.get_transient_for(); depth++)
@@ -1334,10 +1435,9 @@ export class NativePanelBridge {
         return Boolean(focus) && !fullscreen(focus);
     }
 
-    /** The strut follows mutter's fullscreen state alone, as before: a taskbar shown over a fullscreen app
-     * does not shrink the work area of the windows below it. */
+    /** A temporarily revealed auto-hidden taskbar overlays apps: revealing it must never resize them. */
     _strutHidden() {
-        return !this._isUserSession() || this._inOverview || Boolean(this._fullscreenMonitor());
+        return this._autoHide || !this._isUserSession() || this._inOverview || Boolean(this._fullscreenMonitor());
     }
 
     _syncVisibility() {
@@ -1523,6 +1623,8 @@ export class NativePanelBridge {
             return this._inputBridge.call(method, args);
         if (method === 'panel.keyboard')
             return this._setPanelKeyboard(args);
+        if (method === 'panel.taskbarPopover')
+            return this._setTaskbarPopover(args);
         if (method === 'panel.inputChanged')
             return this._panelInputChanged();
         if (method === 'desktop.ready')
@@ -1816,11 +1918,14 @@ export class NativePanelBridge {
             global.compositor.get_laters().remove(this._frostedRestackId);
             this._frostedRestackId = 0;
         }
-        for (const source of [this._updateId, this._geometryId, this._frostedId, this._revealId, this._returnId]) {
+        for (const source of [this._updateId, this._geometryId, this._frostedId, this._revealId, this._returnId, this._autoHideId]) {
             if (source)
                 GLib.source_remove(source);
         }
         this._updateId = this._geometryId = this._frostedId = this._revealId = this._returnId = 0;
+        this._autoHideId = 0;
+        this._autoHideUntil.clear();
+        this._popoverHolds.clear();
         this._revealUntil = 0;
         if (this._nameId)
             Gio.bus_unown_name(this._nameId);

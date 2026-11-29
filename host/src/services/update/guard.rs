@@ -47,8 +47,8 @@ pub(crate) fn power_blocked_in(ctx: &ServiceContext, setup: &Setup, lang: crate:
         return Some(ApiError::tr("update_busy", lang, "update.guard.upgrade", crate::i18n::NO_PARAMS));
     }
     // D-G74: WinPoint's installer replaces its own programs; a power action now would cut it off mid-way
-    if crate::services::winpoint::job::installing(&ctx.cache_dir) {
-        return Some(ApiError::tr("update_busy", lang, "update.winpoint.err.installing", crate::i18n::NO_PARAMS));
+    if crate::services::winpoint::job::power_blocked(&ctx.cache_dir) {
+        return Some(ApiError::tr("update_busy", lang, "update.winpoint.err.busy", crate::i18n::NO_PARAMS));
     }
     let store = Store::open(ctx.cache_dir.join("update")).ok()?;
     let boot = store::boot_id(&setup.paths);

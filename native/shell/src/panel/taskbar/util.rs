@@ -3,7 +3,7 @@
 use crate::core::Shell;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -293,6 +293,7 @@ pub fn popup_menu(parent: &gtk::Widget, x: i32, items: Vec<Item>) {
 /// Parent a popover to the strip, point it at `x` on the strip's top edge, open it, and drop it when closed.
 pub fn show_popover(parent: &gtk::Widget, popover: &gtk::Popover, x: i32) {
     popover.set_parent(parent);
+    keep_taskbar_visible(popover);
     popover.set_has_arrow(false);
     popover.set_position(gtk::PositionType::Top);
     popover.set_pointing_to(Some(&gdk::Rectangle::new(x, 0, 1, 1)));
@@ -301,6 +302,37 @@ pub fn show_popover(parent: &gtk::Widget, popover: &gtk::Popover, x: i32) {
         glib::idle_add_local_once(move || p.unparent());
     });
     popover.popup();
+}
+
+/// A Wayland popover above the strip is not a Meta.Window. Keep auto-hide away until it unmaps,
+/// including secondary-monitor menus and hover previews, without moving focus to the main taskbar.
+pub fn keep_taskbar_visible(popover: &gtk::Popover) {
+    thread_local! {
+        static NEXT: Cell<u64> = const { Cell::new(0) };
+    }
+    let token = NEXT.with(|seq| { let next = seq.get().wrapping_add(1); seq.set(next); next.to_string() });
+    let held = Rc::new(RefCell::new(None::<serde_json::Value>));
+    let active = held.clone();
+    let id = token.clone();
+    popover.connect_map(move |popover| {
+        let Some(window) = popover.root().and_downcast::<gtk::Window>() else { return };
+        let monitor = if let Some(index) = window.widget_name().strip_prefix("tb-strip-window-m").and_then(|v| v.parse::<u32>().ok()) {
+            serde_json::json!(index)
+        } else if window.has_css_class("w11-panel-window") {
+            serde_json::json!("main")
+        } else { return };
+        *active.borrow_mut() = Some(monitor.clone());
+        crate::core::shell().gnome.send("panel.taskbarPopover", serde_json::json!({
+            "pid": std::process::id(), "monitor": monitor, "token": id, "open": true,
+        }));
+    });
+    popover.connect_unmap(move |_| {
+        if let Some(monitor) = held.borrow_mut().take() {
+            crate::core::shell().gnome.send("panel.taskbarPopover", serde_json::json!({
+                "pid": std::process::id(), "monitor": monitor, "token": token, "open": false,
+            }));
+        }
+    });
 }
 
 /// The centre x of `widget` in `target`'s coordinates (the strip or the monitor-sized panel window).

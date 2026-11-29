@@ -859,6 +859,28 @@ impl Children {
     }
 }
 
+/// Fail only the status-file replacement after the real fixture's read-only check.
+/// The work directory and install prefix stay writable, matching the reported failure.
+struct FailedStatusAfterCheck {
+    children: Arc<Children>,
+    cache: std::path::PathBuf,
+}
+impl job::Spawner for FailedStatusAfterCheck {
+    fn spawn(&self, command: std::process::Command, tag: &str,
+             env: Vec<(std::ffi::OsString, std::ffi::OsString)>) -> Result<u32, String> {
+        job::Spawner::spawn(self.children.as_ref(), command, tag, env)
+    }
+    fn output(&self, command: std::process::Command,
+              env: Vec<(std::ffi::OsString, std::ffi::OsString)>, log: std::fs::File,
+              timeout: Duration, stop: &AtomicBool) -> Result<(Option<i32>, Vec<u8>), String> {
+        let answer = job::Spawner::output(self.children.as_ref(), command, env, log, timeout, stop)?;
+        std::fs::rename(self.cache.join(job::JOB), self.cache.join("before-status-failure.json"))
+            .map_err(|e| e.to_string())?;
+        std::fs::create_dir(self.cache.join(job::JOB)).map_err(|e| e.to_string())?;
+        Ok(answer)
+    }
+}
+
 /// An owner (panel) and a Settings reader on the fake GitHub, both running from `prefix` (an installed payload of
 /// version 9.9.8), with counted children and an online, unmetered link.
 struct Rig {
@@ -1687,7 +1709,7 @@ fn no_check_timer_status_or_reattach_starts_a_program() {
         let mut record = json!({"schema":1,"jobId":"0123456789abcdef0123456789abcdef","version":V,"state":state,
                                 "owner":dead,"installer":installer,"prefix":rig.prefix.display().to_string(),
                                 "restart":"restart","lang":"en"});
-        shared.write_job(&mut record);
+        shared.write_job(&mut record).unwrap();
         super::job::reattach(&shared, true);
         let after = shared.store.read(job::JOB).unwrap();
         assert_eq!(after["state"], ends, "{state} {status_file:?}: {after}");
@@ -1727,7 +1749,7 @@ fn a_new_owner_watches_an_installer_that_still_runs() {
     .unwrap();
     assert_eq!(
         power.message,
-        "WinPoint is being updated; wait until it’s done"
+        "An update is already running"
     );
     assert_eq!(
         rig.reader
@@ -1808,6 +1830,44 @@ fn a_test_seam_installs_only_the_tarball_it_pins() {
 }
 
 /// Cancel while the release's `--check` runs: it is killed at once, and a verdict it would have given blocks nothing.
+#[test]
+fn an_initial_job_status_write_failure_starts_nothing_and_reports_cache() {
+    let rig = Rig::new("job-initial-status-failure");
+    rig.offer(&json!({}));
+    let shared = rig.owner.shared().unwrap();
+    std::fs::create_dir(shared.store.dir().join(job::JOB)).unwrap();
+    let error = rig.reader.call("winpoint.install", &json!({"version": V})).unwrap().unwrap_err();
+    assert_eq!(error.code, "cache");
+    assert!(shared.job.lock().unwrap().is_none());
+    assert!(!shared.store.held(job::JOB_LOCK).unwrap());
+    assert_eq!(rig.children.counts(), (0, 0));
+}
+
+#[test]
+fn failing_to_persist_installing_never_starts_the_installer() {
+    let rig = Rig::new("job-statusfail");
+    rig.offer(&json!({}));
+    let shared = rig.owner.shared().unwrap();
+    shared.hooks.lock().unwrap().spawner = Some(Arc::new(FailedStatusAfterCheck {
+        children: rig.children.clone(), cache: shared.store.dir().to_path_buf(),
+    }));
+    rig.reader.call("winpoint.install", &json!({"version": V})).unwrap().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while shared.job.lock().unwrap().is_some() || shared.store.held(job::JOB_LOCK).unwrap() {
+        assert!(Instant::now() < deadline, "job did not stop after the status write failed");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(rig.children.counts(), (1, 0), "check only; never installer apply");
+    assert_eq!(std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(), "9.9.8\n");
+    // Restore storage, then recover the stale phase even though its owner is still alive.
+    std::fs::remove_dir(shared.store.dir().join(job::JOB)).unwrap();
+    std::fs::rename(shared.store.dir().join("before-status-failure.json"), shared.store.dir().join(job::JOB)).unwrap();
+    job::reattach(&shared, false);
+    assert_eq!(rig.record()["state"], "failed");
+    assert_eq!(rig.record()["outcome"], "nothingChanged");
+    assert!(!job::power_blocked(&rig.root.0.join("cache")));
+}
+
 #[test]
 fn cancel_stops_the_compatibility_check_and_blocks_nothing() {
     let rig = Rig::new("job-cancel-check");
@@ -2240,7 +2300,7 @@ fn a_new_owner_finds_an_installer_whose_pid_was_never_recorded() {
                             "owner":dead,"installingAt":old,"restart":"restart","lang":"en",
                             "installer":{"pid":null,"start":null,"script":script.display().to_string()}});
     record["prefix"] = json!(rig.prefix.display().to_string());
-    shared.write_job(&mut record);
+    shared.write_job(&mut record).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
     while job::find_installer(&script.display().to_string()).is_none() {
         assert!(Instant::now() < deadline, "the stand-in did not start");
@@ -2272,7 +2332,7 @@ fn a_new_owner_finds_an_installer_whose_pid_was_never_recorded() {
         record["state"] = json!("installing");
         record["installer"] =
             json!({"pid":null,"start":null,"script":"/nowhere/scripts/install.py"});
-        shared.write_job(&mut record);
+        shared.write_job(&mut record).unwrap();
         assert!(
             !job::installing(&cache),
             "nothing to find, long past its start"
@@ -2322,4 +2382,55 @@ fn an_installed_job_another_install_replaced_is_cleared() {
     assert!(!rig.root.0.join("cache/winpoint/job.json").exists());
     assert!(!rig.root.0.join("cache/winpoint/work").exists());
     next.shutdown();
+}
+
+/// A legacy owner could launch apply despite failing to replace its pre-install status.
+/// Recovery must find that existing process and keep its source until it finishes.
+#[test]
+fn a_stale_preinstall_record_keeps_and_watches_the_live_installers_bundle() {
+    let rig = Rig::new("job-stale-preinstall-live");
+    let shared = rig.owner.shared().unwrap();
+    let bundle = rig.work().join("bundle");
+    std::fs::create_dir_all(bundle.join("scripts")).unwrap();
+    std::fs::write(bundle.join("keep.txt"), "installer source\n").unwrap();
+    let script = bundle.join("scripts/install.py");
+    let version = rig.prefix.join("share/win11-gnome/VERSION");
+    std::fs::write(&script, format!(
+        "import pathlib, sys, time\nbundle=pathlib.Path(sys.argv[1])\nwork=bundle.parent\n\
+         for i in range(500):\n if (work/'finish-now').exists(): break\n time.sleep(.02)\n\
+         assert (bundle/'keep.txt').read_text() == 'installer source\\n'\n\
+         pathlib.Path({:?}).write_text('9.9.9\\n')\n\
+         pathlib.Path(sys.argv[sys.argv.index('--status')+1]).write_text('0\\n')\n",
+        version.display().to_string())).unwrap();
+    let mut child = std::process::Command::new("/usr/bin/python3")
+        .args(["-E", "-s", "-B"]).arg(&script).arg(&bundle)
+        .args(["--lang", "en", "--no-session", "--status"])
+        .arg(rig.work().join("install.status")).arg("--log").arg(rig.work().join("install.log"))
+        .spawn().unwrap();
+    let mut record = json!({"schema":1,"jobId":"0123456789abcdef0123456789abcdef","version":V,
+        "from":"9.9.8","found":"9.9.8","state":"preparing","lang":"en","restart":null,
+        "owner":{"pid":999_999_999u32,"start":"1"},"installer":null,
+        "prefix":rig.prefix.display().to_string()});
+    shared.write_job(&mut record).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while job::find_installer(&script.display().to_string()).is_none() {
+        assert!(Instant::now() < deadline, "fixture process did not appear");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let cache = rig.root.0.join("cache");
+    assert!(job::power_blocked(&cache) && job::job_active(&cache));
+    job::reattach(&shared, false);
+    assert_eq!(rig.record()["state"], "installing");
+    assert_eq!(rig.record()["installer"]["pid"], json!(child.id()));
+    assert_eq!(rig.record()["restart"], "relogin", "lost verdict requires a sign-out");
+    assert!(bundle.join("keep.txt").is_file(), "a live installer still needs its source");
+    assert_eq!(rig.children.counts(), (0, 0), "recovery started no program");
+    std::fs::write(rig.work().join("finish-now"), "go\n").unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while rig.record()["state"] != "installed" {
+        assert!(Instant::now() < deadline, "{}", rig.record());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(child.wait().unwrap().success());
+    assert!(!bundle.exists(), "only a completed installer permits cleanup");
 }

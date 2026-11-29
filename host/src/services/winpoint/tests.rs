@@ -2698,6 +2698,44 @@ fn a_job_shows_its_own_state_only_while_its_processes_live() {
 }
 
 #[test]
+fn a_held_job_lock_blocks_power_and_restart_even_with_missing_or_stale_status() {
+    use crate::services::update::store;
+    let root = Temp::new("winpoint-guard-write-failure");
+    let cache = root.0.join("cache");
+    assert!(!super::job::power_blocked(&cache));
+    assert!(!cache.exists(), "a guard must not create a state folder");
+    let dir = cache.join("winpoint");
+    let store = store::Store::open(dir.clone()).unwrap();
+    let lock = store.try_lock(super::job::JOB_LOCK).unwrap().unwrap();
+    for record in [None, Some(json!({"state":"preparing","owner":store::current_owner()})),
+                   Some(json!({"state":"installed"}))] {
+        if let Some(record) = record {
+            store.write(super::job::JOB, &record).unwrap();
+        }
+        assert!(super::job::power_blocked(&cache), "the lock is stronger than the record");
+        assert!(super::job::job_active(&cache));
+    }
+    // Malformed JSON is not proof that the active lock holder can be interrupted either.
+    std::fs::write(dir.join(super::job::JOB), b"{").unwrap();
+    assert!(super::job::power_blocked(&cache));
+    drop(lock);
+    assert!(!super::job::power_blocked(&cache));
+    assert!(!super::job::job_active(&cache));
+    std::fs::remove_file(dir.join(super::job::JOB_LOCK)).unwrap();
+    assert!(!super::job::power_blocked(&cache));
+    assert!(!dir.join(super::job::JOB_LOCK).exists(), "guard must not create a missing lock");
+    let target = root.0.join("foreign-lock-target");
+    std::fs::write(&target, b"keep").unwrap();
+    std::os::unix::fs::symlink(&target, dir.join(super::job::JOB_LOCK)).unwrap();
+    assert!(super::job::power_blocked(&cache), "a symlink lock is uncertain");
+    assert_eq!(std::fs::read(&target).unwrap(), b"keep");
+    std::fs::remove_file(dir.join(super::job::JOB_LOCK)).unwrap();
+    std::fs::set_permissions(&cache, std::fs::Permissions::from_mode(0o000)).unwrap();
+    assert!(super::job::power_blocked(&cache), "unreadable state is not an absent job");
+    std::fs::set_permissions(&cache, std::fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[test]
 fn the_status_shows_a_job_until_a_check_or_a_newer_version_makes_it_old() {
     let current = v("0.9.0");
     let all = feed::parse_releases(RELEASES.as_bytes(), &Origin::github(), "x86_64").unwrap();

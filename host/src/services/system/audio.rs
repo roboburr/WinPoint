@@ -1,7 +1,7 @@
 //! system.audio.* (the taskbar's and Snelle instellingen' volume and output): on the Sound service's PulseAudio
 //! client while it is connected (services/sound.rs, amendment 39: one source of truth for the taskbar, Snelle
 //! instellingen and Settings), with wpctl as the fallback (no libpulse, no pulse server).
-use super::{bool_arg_exact, common::*, number_arg, pct_arg};
+use super::{bool_arg_exact, common::*, number_arg};
 use crate::files::{ApiError, ApiResult};
 use crate::i18n::Lang;
 use crate::services::sound;
@@ -20,7 +20,8 @@ impl Audio {
         if let Some(state) = sound::audio_state() {
             return state;
         }
-        let none = || json!({"available":false,"volume":0,"muted":false,"sinks":[]});
+        let maximum = sound::audio_volume_limit();
+        let none = || json!({"available":false,"volume":0,"maxVolume":maximum,"muted":false,"sinks":[]});
         if !available("wpctl") {
             return none();
         }
@@ -37,7 +38,7 @@ impl Audio {
                 .1
                 .clone()
         };
-        json!({"available":true,"volume":volume,"muted":muted,"sinks":sinks})
+        json!({"available":true,"volume":volume,"maxVolume":maximum,"muted":muted,"sinks":sinks})
     }
     pub fn sinks(&self) -> Vec<Value> {
         if let Some(state) = sound::audio_state() {
@@ -107,17 +108,19 @@ impl Audio {
         } else if !muted.is_null() {
             muted = json!(bool_arg_exact(&muted, lang)?)
         }
+        let maximum = cur["maxVolume"].as_f64().filter(|n| n.is_finite() && *n >= 100.0).unwrap_or(100.0);
+        let v = if volume.is_null() {
+            None
+        } else {
+            volume_arg(&volume, number(&cur["volume"]).unwrap_or(0.0), maximum, delta.is_null(), lang)?
+        };
+        if muted.is_null() && truth(&cur["muted"]) && v.is_some_and(|v| v > 0) {
+            muted = json!(false)
+        }
+        if v.is_none() && muted.is_null() {
+            return Ok(cur);
+        }
         if cur["available"] == true && sound::audio_ready() {
-            let v = if volume.is_null() {
-                None
-            } else if delta.is_null() {
-                Some(pct_arg(&volume, lang)?)
-            } else {
-                Some(round(number_arg(&volume, lang)?, 0).clamp(0., 100.) as i64)
-            };
-            if muted.is_null() && truth(&cur["muted"]) && v.is_some_and(|v| v > 0) {
-                muted = json!(false)
-            }
             let mute = (!muted.is_null()).then(|| truth(&muted));
             if let Some(result) = sound::audio_apply(v, mute) {
                 return result.map_err(|_| {
@@ -130,19 +133,15 @@ impl Audio {
                 });
             }
         }
-        if !volume.is_null() {
-            let v = if delta.is_null() {
-                pct_arg(&volume, lang)?
-            } else {
-                round(number_arg(&volume, lang)?, 0).clamp(0., 100.) as i64
-            };
+        if let Some(v) = v {
             let s = format!("{:.2}", v as f64 / 100.);
+            let limit = if maximum <= 100.0 { "1.0".to_owned() } else { format!("{:.4}", maximum / 100.0) };
             if !run(
                 &[
                     "wpctl",
                     "set-volume",
                     "-l",
-                    "1.0",
+                    &limit,
                     "@DEFAULT_AUDIO_SINK@",
                     &s,
                 ],
@@ -157,9 +156,6 @@ impl Audio {
                     "system.audio.volumeFailed",
                     crate::i18n::NO_PARAMS,
                 ));
-            }
-            if muted.is_null() && truth(&cur["muted"]) && v > 0 {
-                muted = json!(false)
             }
         }
         if !muted.is_null()
@@ -252,6 +248,16 @@ impl Audio {
         id
     }
 }
+
+/// Retain the legacy fractional input (0.5 = 50 %) while using the user's current amplification limit.
+fn volume_arg(value: &Value, current: f64, maximum: f64, fraction: bool, lang: Lang) -> Result<Option<i64>, ApiError> {
+    let mut n = number_arg(value, lang)?;
+    if fraction && value.as_number().is_some_and(|v| v.is_f64()) && n > 0.0 && n < 1.0 {
+        n *= 100.0;
+    }
+    Ok(sound::audio_volume_target(current, round(n, 0), maximum))
+}
+
 pub(super) fn parse_volume(s: &str) -> Option<(i64, bool)> {
     let r = s.split("Volume:").nth(1)?.trim_start();
     let value = r.split_whitespace().next()?.parse::<f64>().ok()?;
@@ -355,6 +361,25 @@ pub(super) fn property(s: &str, key: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn volume_inputs_keep_fractional_compatibility_and_the_current_limit() {
+        assert_eq!(volume_arg(&json!(0.5), 0.0, 153.08, true, Lang::En).unwrap(), Some(50));
+        assert_eq!(volume_arg(&json!(140), 0.0, 153.08, true, Lang::En).unwrap(), Some(140));
+        assert_eq!(volume_arg(&json!(200), 0.0, 153.08, true, Lang::En).unwrap(), Some(153));
+        assert_eq!(volume_arg(&json!(140), 0.0, 100.0, true, Lang::En).unwrap(), Some(100));
+        assert_eq!(volume_arg(&json!(-2), 0.0, 153.08, false, Lang::En).unwrap(), Some(0));
+        assert_eq!(volume_arg(&json!(0.5), 0.0, 100.0, false, Lang::En).unwrap(), Some(0));
+        assert!(volume_arg(&json!(true), 0.0, 153.08, true, Lang::En).is_err());
+    }
+    #[test]
+    fn stale_absolute_and_delta_values_keep_an_above_cap_volume_when_raising() {
+        assert_eq!(volume_arg(&json!(142), 140.0, 100.0, true, Lang::En).unwrap(), None);
+        assert_eq!(volume_arg(&json!(140), 140.0, 100.0, true, Lang::En).unwrap(), None);
+        // A delta is added to the freshly read current value before this normalization.
+        assert_eq!(volume_arg(&json!(142.0), 140.0, 100.0, false, Lang::En).unwrap(), None);
+        assert_eq!(volume_arg(&json!(138.0), 140.0, 100.0, false, Lang::En).unwrap(), Some(100));
+        assert_eq!(volume_arg(&json!(142), 140.0, 153.08, true, Lang::En).unwrap(), Some(142));
+    }
     #[test]
     fn wpctl_tree_and_filter() {
         let s = "Audio\n ├─ Sinks:\n │ * 42. Speaker [vol: 0.50]\n │ 44. Another\n ├─ Filters:\n │ * 50. Bluetooth [Audio/Sink]\nVideo\n ├─ Sinks:\n 99. Wrong";

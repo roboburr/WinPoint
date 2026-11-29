@@ -19,7 +19,7 @@ window.w11-desktop .dt-wall { background-color: #000; }
 .dt-item__label {
   padding: 0 2px;
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.3);
 }
 
@@ -215,3 +215,8 @@ window.dt-dialog.w11-light .dt-props__label { color: rgba(0, 0, 0, 0.61); }
 window.dt-dialog .dt-props__head { font-size: 14px; padding-bottom: 2px; }
 window.dt-dialog separator { min-height: 1px; background-color: rgba(255, 255, 255, 0.0837); }
 window.dt-dialog.w11-light separator { background-color: rgba(0, 0, 0, 0.0803); }
+
+/* A reserved top-right cell opens the icons that do not fit on this monitor. */
+.dt-more { font-size: var(--fs-caption); padding: 4px 2px; border-radius: 4px; color: #fff; background-color: rgba(32, 32, 32, 0.86); }
+.dt-overflow-menu > contents { padding: 6px; }
+.dt-overflow-item { padding: 6px 8px; font-size: var(--fs-caption); }

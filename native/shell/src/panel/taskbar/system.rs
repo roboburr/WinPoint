@@ -225,7 +225,7 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
     sys.vol.holder.add_controller(scroll);
 
     // state
-    for (method, slot) in [("system.network.get", 0), ("system.audio.get", 1), ("system.battery.get", 2)] {
+    for (method, slot) in [("system.network.get", 0), ("system.battery.get", 2)] {
         shell.call(method, json!({}), move |r| {
             with(|s| {
                 let v = r.unwrap_or(Value::Null);
@@ -248,6 +248,26 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
         with(|s| {
             *s.audio_state.borrow_mut() = Some(d.clone());
             s.render_tray();
+        });
+    });
+    // A preference-only change need not produce an audio-server event. Refresh once and share the read-only
+    // answer with Quick Settings too; neither this event nor its handler writes the preference back.
+    shell.on("gsettings.changed", |_, d| {
+        let item = &d["item"];
+        if item["schema"] == "org.gnome.desktop.sound" && item["key"] == "allow-volume-above-100-percent" {
+            let shell = crate::core::shell();
+            shell.call("system.audio.get", json!({}), |res| {
+                if let Ok(state) = res { crate::core::shell().emit("system.audio.changed", &state); }
+            });
+        }
+    });
+    // Own the schema watch even before Quick Settings exists or opens. Reading the initial audio state after
+    // registration also closes the gap where the preference changes between startup and the first watch.
+    shell.call("gsettings.get", json!({"keys": [{
+        "schema": "org.gnome.desktop.sound", "key": "allow-volume-above-100-percent"
+    }]}), |_| {
+        crate::core::shell().call("system.audio.get", json!({}), |res| {
+            if let Ok(state) = res { crate::core::shell().emit("system.audio.changed", &state); }
         });
     });
     shell.on("system.battery.changed", |_, d| {
@@ -419,7 +439,16 @@ impl System {
             return;
         }
         let step = if notches < 0.0 { 2.0 } else { -2.0 } * notches.abs();
-        let v = (a["volume"].as_f64().unwrap_or(0.0).round() + step).clamp(0.0, 100.0);
+        let Some(v) = crate::audio::stepped(&a, step) else {
+            if step > 0.0 && a["muted"] == true {
+                let mut next = a;
+                next["muted"] = json!(false);
+                *self.audio_state.borrow_mut() = Some(next);
+                self.render_tray();
+                self.shell.fire("system.audio.set", json!({"muted": false}));
+            }
+            return;
+        };
         let mut next = a.clone();
         next["volume"] = json!(v);
         if v > 0.0 {

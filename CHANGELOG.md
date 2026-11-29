@@ -5,6 +5,37 @@ section here.
 
 ## Unreleased
 
+## 0.9.12
+
+2026-11-29
+
+- **Drag desktop files into apps.** Drag one or more real files from the desktop into applications that accept
+  standard file drops, using the same file-list and URI formats as Explorer. Spaces, Unicode, `#` and `%` in
+  filenames are preserved. An external copy or Escape cancellation keeps the source files and saved desktop
+  positions unchanged; moving icons within the grid and dropping files into desktop folders still work.
+- **Reach icons on a crowded desktop.** Extra icons are available through a scrollable More menu instead of
+  disappearing beyond the screen. Mouse and keyboard access keep hidden items from taking invisible focus or
+  opening a rename field outside the desktop.
+- **Keep freely placed icon positions.** Refreshing the desktop preserves overlapping positions when grid
+  alignment is off. Moving or pasting another item keeps existing saved coordinates, including positions that
+  a smaller screen temporarily relocates.
+- **Scale desktop and Start captions with the text size.** Desktop labels now follow GNOME's text scaling.
+  Start's pinned captions wrap to two lines with taller rows; its Home content scrolls on shorter screens or
+  with larger text instead of being cut off.
+- **Make taskbar auto-hide work on every monitor.** The primary and secondary taskbars hide without reserving
+  workspace and reappear at the bottom edge. Open taskbar menus, previews and keyboard-opened controls keep
+  their taskbar visible; revealing it overlays windows without resizing them.
+- **Keep amplified volume controls consistent.** The taskbar and Quick Settings use the same amplification
+  preference and maximum as Sound settings. Scrolling up above 100% raises the volume when allowed; a request
+  from an outdated control cannot turn an increase into a decrease after the limit changes elsewhere.
+- **Restore GNOME Night Light in Quick Settings.** The tile uses GNOME's supported Night Light setting and
+  follows whether it is enabled, including outside scheduled hours. Toggling it changes only the enabled key
+  and respects managed settings.
+- **Stop an update when its status cannot be saved.** The updater confirms the job and installation phase on
+  disk before starting the installer. An active job lock also protects power and restart actions when the status
+  is missing or outdated. Recovery detects and watches an already running installer before cleaning its source
+  bundle, including an installer left behind by an older updater.
+
 ## 0.9.11
 
 2026-11-27

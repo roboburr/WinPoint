@@ -398,13 +398,13 @@ impl Desk {
         if d.get("autoArrange") == Some(&Value::Bool(true)) || names.is_empty() {
             return;
         }
-        let mut pos = Map::new();
+        let mut pos = d.get("positions").and_then(Value::as_object).cloned().unwrap_or_default();
         {
             let s = self.s.borrow();
             let m = s.metrics;
             let mut occ: HashSet<(i32, i32)> = HashSet::new();
             for (k, p) in &s.placed {
-                pos.insert(k.clone(), json!({"x": p.0, "y": p.1}));
+                pos.entry(k.clone()).or_insert_with(|| json!({"x": p.0, "y": p.1}));
                 occ.insert((p.0.round() as i32, p.1.round() as i32));
             }
             let mut start = point.map(|(x, y)| {

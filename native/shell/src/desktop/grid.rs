@@ -16,13 +16,14 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 pub use super::layout::ORIGIN;
+pub use super::layout::first_free;
 const SPECIAL_ORDER: [&str; 3] = ["thispc", "home", "trash"];
 pub const SIZE_ORDER: [&str; 3] = ["small", "medium", "large"];
 
 /// Cell width, cell height and icon size of an icon size (desktop.js SIZES).
 pub fn size_dims(size: &str) -> (f64, f64, i32) {
     match size {
-        "small" => (76.0, 74.0, 32),
+        "small" => (76.0, 80.0, 32),
         "large" => (112.0, 148.0, 96),
         _ => (76.0, 100.0, 48),
     }
@@ -116,6 +117,7 @@ pub struct Metrics {
     pub cols: i32,
     pub rows: i32,
     pub tw: f64,
+    pub th: f64,
 }
 
 pub struct Tile {
@@ -128,7 +130,7 @@ pub struct Tile {
 pub enum Gesture {
     Press { key: String, x: f64, y: f64, toggle: bool, was_selected: bool, added: bool },
     Band { x: f64, y: f64, base: HashSet<String>, moved: bool, rects: Option<Vec<(String, graphene::Rect)>> },
-    Drag { x: f64, y: f64, keys: Vec<String>, origin: HashMap<String, (f64, f64)>, target: Option<String> },
+    Drag { lead: String, x: f64, y: f64, keys: Vec<String>, origin: HashMap<String, (f64, f64)>, target: Option<String> },
 }
 
 pub struct Undo {
@@ -185,6 +187,9 @@ pub struct Desk {
     pub wall: Rc<Wallpaper>,
     pub toasts: gtk::Box,
     pub actions: gio::SimpleActionGroup,
+    pub more: gtk::MenuButton,
+    pub more_label: gtk::Label,
+    pub overflow_signature: RefCell<String>,
     pub tiles: RefCell<HashMap<String, Tile>>,
     pub s: RefCell<State>,
     pub icons: RefCell<HashMap<String, Option<gdk::Texture>>>,
@@ -230,6 +235,17 @@ impl Desk {
         band.set_can_target(false);
         band.set_visible(false);
         layer.put(&band, 0.0, 0.0);
+        let more = gtk::MenuButton::new();
+        more.add_css_class("dt-more");
+        more.set_widget_name("desktop-more-icons");
+        more.set_visible(false);
+        let more_label = gtk::Label::new(None);
+        more_label.set_ellipsize(pango::EllipsizeMode::End);
+        more_label.set_width_chars(1);
+        more_label.set_max_width_chars(1);
+        more_label.set_hexpand(true);
+        more.set_child(Some(&more_label));
+        layer.put(&more, 0.0, 0.0);
         let toasts = gtk::Box::new(gtk::Orientation::Vertical, 8);
         toasts.add_css_class("dt-toast-stack");
         toasts.set_halign(gtk::Align::End);
@@ -253,6 +269,9 @@ impl Desk {
             wall,
             toasts,
             actions,
+            more,
+            more_label,
+            overflow_signature: RefCell::new(String::new()),
             tiles: RefCell::new(HashMap::new()),
             s: RefCell::new(State { clip_op: "copy".into(), ..Default::default() }),
             icons: RefCell::new(HashMap::new()),
@@ -290,8 +309,9 @@ impl Desk {
         });
     }
 
-    pub fn destroy(&self) {
+    pub fn destroy(self: &Rc<Self>) {
         self.alive.set(false);
+        super::dnd::clear(self, None);
         for timer in [&self.reload_timer, &self.save_timer, &self.busy_timer] {
             if let Some(id) = timer.borrow_mut().take() {
                 id.remove();
@@ -366,7 +386,13 @@ impl Desk {
 
     /// Write desktop.<key> (and keep it locally until the settings event brings it back).
     pub fn set_desktop(&self, key: &str, value: Value) {
-        self.s.borrow_mut().local.insert(key.to_owned(), (value.clone(), Instant::now()));
+        let mut state = self.s.borrow_mut();
+        // A deliberate arrange/drag supersedes any delayed initial placement.
+        if key == "positions" {
+            state.pending_new.clear();
+        }
+        state.local.insert(key.to_owned(), (value.clone(), Instant::now()));
+        drop(state);
         self.shell.set_setting(&format!("desktop.{key}"), value);
     }
 
@@ -556,10 +582,10 @@ impl Desk {
         let bottom = if self.shell.setting("taskbar.autoHide") == true { 0 } else { crate::panel::BAR };
         let (w, h) = self.size.get();
         let (w, h) = (w as f64, super::layout::usable_height(h, self.monitor_size.get().1, bottom));
-        let tw = cw - 2.0;
+        let (tw, th) = (cw - 2.0, ch);
         let (cols, cw) = super::layout::axis(w, cw);
         let (rows, ch) = super::layout::axis(h, ch);
-        Metrics { cw, ch, icon, cols, rows, tw }
+        Metrics { cw, ch, icon, cols, rows, tw, th }
     }
 
     pub fn layout(self: &Rc<Self>) {
@@ -588,16 +614,11 @@ impl Desk {
                 rest.push(key.clone());
                 continue;
             };
-            let (x, y) = if align { (x.round(), y.round()) } else { (x, y) };
-            if x < -0.01 || y < -0.01 || x > m.cols as f64 - 0.99 || y > m.rows as f64 - 0.99 {
+            let Some((x, y)) = super::layout::restore_position((x, y), m.cols, m.rows, align, &occ) else {
                 rest.push(key.clone());
                 continue;
-            }
+            };
             let cell = (x.round() as i32, y.round() as i32);
-            if occ.contains(&cell) {
-                rest.push(key.clone());
-                continue;
-            }
             occ.insert(cell);
             s.placed.insert(key.clone(), (x, y));
         }
@@ -660,6 +681,7 @@ impl Desk {
             };
             (s.model.clone(), s.placed.clone(), s.selected.clone(), s.focus.clone(), s.kbd, s.metrics, cut, dragging)
         };
+        let overflow = super::overflow::keys(&model, &placed, &m);
         for s in SIZE_ORDER {
             if s == size { self.layer.add_css_class(&format!("dt-{s}")) } else { self.layer.remove_css_class(&format!("dt-{s}")) }
         }
@@ -705,7 +727,7 @@ impl Desk {
                     tile.label.set_lines(2);
                     tile.label.set_ellipsize(pango::EllipsizeMode::End);
                 }
-                tile.root.set_visible(show);
+                tile.root.set_visible(show && !overflow.contains(&it.key));
             }
             let gone: Vec<String> = tiles.keys().filter(|k| !seen.contains(*k)).cloned().collect();
             for key in gone {
@@ -717,6 +739,7 @@ impl Desk {
         for (it, image) in created {
             self.load_icon(&it, &image, m.icon);
         }
+        super::overflow::render(self, &model, &overflow, &m, show);
     }
 
     pub fn refresh_view(self: &Rc<Self>) {
@@ -754,7 +777,7 @@ impl Desk {
 
     /// The icon of an item: a thumbnail for pictures, else the item's icon or its MIME type's, from the
     /// backend (the same icons as the HTML desktop), else the GTK theme's folder or file.
-    fn load_icon(self: &Rc<Self>, it: &Item, image: &gtk::Image, size: i32) {
+    pub(super) fn load_icon(self: &Rc<Self>, it: &Item, image: &gtk::Image, size: i32) {
         let px = size * self.scale();
         let mut urls = Vec::new();
         if it.special.is_none() && !it.path.is_empty() && it.mime.starts_with("image/") {
@@ -844,7 +867,10 @@ impl Desk {
     /// Column-major order of the current layout (Shift ranges, type-to-select).
     pub fn visual_order(&self) -> Vec<Item> {
         let s = self.s.borrow();
-        let mut order = s.model.clone();
+        let tiles = self.tiles.borrow();
+        let mut order: Vec<_> = s.model.iter()
+            .filter(|it| tiles.get(&it.key).is_some_and(|tile| tile.root.is_visible()))
+            .cloned().collect();
         let at = |k: &str| s.placed.get(k).copied().unwrap_or((0.0, 0.0));
         order.sort_by(|a, b| {
             let (pa, pb) = (at(&a.key), at(&b.key));
@@ -878,7 +904,13 @@ impl Desk {
 
     /// A tile's rectangle in the icon layer.
     pub fn tile_rect(&self, key: &str) -> Option<graphene::Rect> {
-        self.tiles.borrow().get(key).and_then(|t| t.root.compute_bounds(&self.layer))
+        self.tiles.borrow().get(key).filter(|t| t.root.is_visible()).and_then(|t| t.root.compute_bounds(&self.layer))
+    }
+
+    fn in_overflow(&self, x: f64, y: f64) -> bool {
+        self.more.is_visible() && (self.more.popover().is_some_and(|p| p.is_visible())
+            || self.more.compute_bounds(&self.layer)
+                .is_some_and(|b| b.contains_point(&graphene::Point::new(x as f32, y as f32))))
     }
 
     fn in_rename(&self, x: f64, y: f64) -> bool {
@@ -899,6 +931,10 @@ impl Desk {
         let weak = Rc::downgrade(self);
         drag.connect_drag_begin(move |g, x, y| {
             if let Some(d) = weak.upgrade() {
+                if d.in_overflow(x, y) {
+                    g.set_state(gtk::EventSequenceState::Denied);
+                    return;
+                }
                 d.press(x, y, g.current_event_state());
             }
         });
@@ -927,7 +963,7 @@ impl Desk {
         let weak = Rc::downgrade(self);
         click.connect_pressed(move |g, n, x, y| {
             let Some(d) = weak.upgrade() else { return };
-            if d.in_rename(x, y) {
+            if d.in_rename(x, y) || d.in_overflow(x, y) {
                 return;
             }
             match g.current_button() {
@@ -969,6 +1005,7 @@ impl Desk {
             None => glib::Propagation::Proceed,
         });
         self.window.add_controller(keys);
+        super::dnd::install(self);
 
         // the real (HiDPI) scale arrives after mapping: wallpaper and icons again at device pixels
         let weak = Rc::downgrade(self);
@@ -1051,6 +1088,7 @@ impl Desk {
     }
 
     fn motion(self: &Rc<Self>, dx: f64, dy: f64) {
+        if super::dnd::active(self) { return; }
         enum Next {
             Nothing,
             Band(f64, f64, f64, f64),
@@ -1160,10 +1198,14 @@ impl Desk {
     }
 
     fn release(self: &Rc<Self>, dx: f64, dy: f64, state: gdk::ModifierType) {
+        if super::dnd::active(self) {
+            self.cancel_gesture();
+            return;
+        }
         let Some(g) = self.s.borrow_mut().gesture.take() else { return };
         match g {
             Gesture::Band { .. } => self.band.set_visible(false),
-            Gesture::Drag { x, y, keys, origin, target } => self.drop_drag(x, y, dx, dy, keys, origin, target),
+            Gesture::Drag { x, y, keys, origin, target, .. } => self.drop_drag(x, y, dx, dy, keys, origin, target),
             Gesture::Press { key, toggle, was_selected, added, .. } => {
                 // a plain click on an already selected item narrows the selection to it
                 if toggle {
@@ -1178,7 +1220,7 @@ impl Desk {
         }
     }
 
-    fn cancel_gesture(self: &Rc<Self>) {
+    pub(super) fn cancel_gesture(self: &Rc<Self>) {
         let Some(g) = self.s.borrow_mut().gesture.take() else { return };
         match g {
             Gesture::Band { .. } => self.band.set_visible(false),
@@ -1242,13 +1284,22 @@ impl Desk {
             }
         }
         self.layer.add_css_class("is-dragging");
-        self.s.borrow_mut().gesture = Some(Gesture::Drag { x, y, keys, origin, target: None });
+        self.s.borrow_mut().gesture = Some(Gesture::Drag { lead: key, x, y, keys, origin, target: None });
     }
 
     fn drop_target(&self, x: f64, y: f64, keys: &[String]) -> Option<String> {
         let key = self.hit(x, y, keys)?;
         let it = self.item(&key)?;
         (matches!(it.special, Some("trash") | Some("home")) || (it.is_dir && it.special.is_none())).then_some(key)
+    }
+
+    pub(super) fn native_drop_target(&self, x: f64, y: f64, keys: &[String]) -> Option<String> {
+        self.drop_target(x, y, keys)
+    }
+
+    pub(super) fn native_drop(self: &Rc<Self>, start: (f64, f64), keys: Vec<String>, x: f64, y: f64) {
+        let target = self.drop_target(x, y, &keys);
+        self.drop_drag(start.0, start.1, x - start.0, y - start.1, keys, HashMap::new(), target);
     }
 
     fn clear_drag(self: &Rc<Self>, keys: &[String], target: Option<&str>) {
@@ -1299,7 +1350,7 @@ impl Desk {
             return;
         }
         let align = d.get("alignToGrid").and_then(Value::as_bool).unwrap_or(true);
-        let mut pos = Map::new();
+        let mut pos = d.get("positions").and_then(Value::as_object).cloned().unwrap_or_default();
         {
             let mut s = self.s.borrow_mut();
             let m = s.metrics;
@@ -1330,7 +1381,11 @@ impl Desk {
                 s.placed.insert(k, p);
             }
             for (k, p) in &s.placed {
-                pos.insert(k.clone(), json!({"x": p.0, "y": p.1}));
+                // A smaller monitor may temporarily relocate other icons. Do not
+                // replace those stored positions when the user moves this selection.
+                if keys.contains(k) || !pos.contains_key(k) {
+                    pos.insert(k.clone(), json!({"x": p.0, "y": p.1}));
+                }
             }
         }
         self.clear_drag(&keys, None);
@@ -1509,7 +1564,7 @@ impl Desk {
     fn move_focus(self: &Rc<Self>, key: gdk::Key, ctrl: bool, shift: bool) {
         use gdk::Key;
         let order = self.visual_order();
-        let cur = self.s.borrow().focus.clone().filter(|k| self.has(k));
+        let cur = self.s.borrow().focus.clone().filter(|k| order.iter().any(|it| it.key == *k));
         let next = match (&cur, key) {
             (None, _) | (_, Key::Home) => order.first().map(|i| i.key.clone()),
             (_, Key::End) => order.last().map(|i| i.key.clone()),
@@ -1524,7 +1579,7 @@ impl Desk {
                 };
                 let mut best = None;
                 let mut best_score = f64::INFINITY;
-                for it in &s.model {
+                for it in &order {
                     if it.key == *cur {
                         continue;
                     }
@@ -1559,6 +1614,10 @@ impl Desk {
     /* ---------------------------------------------------------------- rename */
 
     pub fn start_rename(self: &Rc<Self>, key: &str) {
+        if self.tiles.borrow().get(key).is_some_and(|tile| !tile.root.is_visible()) {
+            super::overflow::focus(self, key);
+            return;
+        }
         let Some(it) = self.item(key) else { return };
         if it.special.is_some() || it.is_desktop_entry || it.path.is_empty() {
             return;
@@ -1810,17 +1869,6 @@ impl Desk {
 
 pub fn toggle(widget: &impl IsA<gtk::Widget>, class: &str, on: bool) {
     if on { widget.add_css_class(class) } else { widget.remove_css_class(class) }
-}
-
-pub fn first_free(occ: &HashSet<(i32, i32)>, cols: i32, rows: i32) -> (i32, i32) {
-    for c in 0..cols + 200 {
-        for r in 0..rows {
-            if !occ.contains(&(c, r)) {
-                return (c, r);
-            }
-        }
-    }
-    (0, 0)
 }
 
 pub fn nearest_free(c: i32, r: i32, occ: &HashSet<(i32, i32)>, cols: i32, rows: i32) -> (i32, i32) {

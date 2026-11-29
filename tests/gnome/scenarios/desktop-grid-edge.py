@@ -18,7 +18,7 @@ TRASH = 'desktop-item-::trash'
 KEY = '::trash'
 ORIGIN = 3
 BAR = 48
-DIMS = {'small': (76, 74), 'medium': (76, 100), 'large': (112, 148)}
+DIMS = {'small': (76, 80), 'medium': (76, 100), 'large': (112, 148)}
 
 
 def settings(h):

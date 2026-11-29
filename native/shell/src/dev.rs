@@ -9,6 +9,7 @@
 //!   {"native":"type","name":n,"text":s,"tag":t}  set the text of the editable with this name (Start's
 //!                                           "start-search")
 //!   {"native":"flyout","name":n,"tag":t}    toggle a flyout
+//!   {"native":"desktop-dnd-state","tag":t}  desktop drag metadata only, without paths or payload data
 use crate::core::Shell;
 use gtk::glib;
 use gtk::prelude::*;
@@ -98,6 +99,7 @@ fn run(v: &Value) -> Value {
             shell.flyouts().toggle(name);
             json!({"open": shell.flyouts().current()})
         }
+        "desktop-dnd-state" => crate::desktop::dnd_state(),
         other => json!({"error": format!("unknown command {other}")}),
     }
 }

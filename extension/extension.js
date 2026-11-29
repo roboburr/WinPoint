@@ -323,6 +323,7 @@ export default class Win11Taskbar extends Extension {
             settings => {
                 this._taskManagerOnTop?.set(alwaysOnTopOf(settings));
                 this._accentPreview?.set(settings);
+                this._panelBridge?.setAutoHide(settings?.taskbar?.autoHide === true);
             });
         this._accentPreview.set(this._language.settings);
         this._taskManagerOnTop.enable(alwaysOnTopOf(this._language.settings));
@@ -448,6 +449,7 @@ export default class Win11Taskbar extends Extension {
         });
         const language = () => this._language?.language ?? 'nl';
         this._panelBridge = new NativePanelBridge({getStartAlignment: () => readSettings().taskbar?.alignment,
+            autoHide: this._language.settings?.taskbar?.autoHide === true,
             language, onPanelChanged: present => {
             this._nativePanelActive = present;
             if (present) this._endPanelPending();

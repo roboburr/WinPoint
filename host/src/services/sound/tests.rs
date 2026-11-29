@@ -8,7 +8,7 @@ use super::model::{
     self, Card, CardPort, Client as PaClient, Device, Model, Port, Profile, Server, Stream,
 };
 use super::pulse::{self, CVolume, ChannelMap};
-use super::{Target, alerts, client, legacy_state, target, volume_arg};
+use super::{Target, alerts, audio_volume_target, client, legacy_state, target, volume_arg, volume_limit};
 use crate::files::ApiError;
 use crate::i18n::Lang;
 use crate::services::gsettings;
@@ -564,10 +564,11 @@ fn the_state_lists_apps_without_meters_event_sounds_or_monitor_recordings() {
 #[test]
 fn system_audio_keeps_its_payload_and_wpctl_ids_on_pulse() {
     let m = laptop();
-    let s = legacy_state(&m);
+    let s = legacy_state(&m, 100.0);
     assert_eq!(s["available"], true);
     assert_eq!(s["volume"], 100);
     assert_eq!(s["muted"], false);
+    assert_eq!(s["maxVolume"].as_f64(), Some(100.0));
     assert_eq!(
         s["sinks"],
         json!([{"id": 48, "name": "Built-in Audio Analog Stereo", "default": true}, {"id": 60, "name": "Dummy Output", "default": false}]),
@@ -575,7 +576,30 @@ fn system_audio_keeps_its_payload_and_wpctl_ids_on_pulse() {
     );
     let mut none = Model::default();
     none.server.default_sink = "gone".into();
-    assert_eq!(legacy_state(&none)["available"], false);
+    assert_eq!(legacy_state(&none, 100.0)["available"], false);
+}
+
+#[test]
+fn system_audio_exposes_the_amplified_value_and_current_policy_limit() {
+    let mut m = laptop();
+    m.sinks.get_mut(&52).unwrap().volume = vec![model::from_pct(140.0); 2];
+    let amplified = legacy_state(&m, volume_limit(true, 153.08));
+    assert_eq!(amplified["volume"], 140);
+    assert_eq!(amplified["maxVolume"].as_f64(), Some(153.08));
+    let disabled = legacy_state(&m, volume_limit(false, 153.08));
+    assert_eq!(disabled["volume"], 140, "an observed amplified value is never relabelled as 100 %");
+    assert_eq!(disabled["maxVolume"].as_f64(), Some(100.0));
+    assert_eq!(volume_limit(true, f64::NAN), 100.0);
+}
+
+#[test]
+fn a_stale_amplification_request_cannot_turn_an_increase_into_a_decrease() {
+    assert_eq!(audio_volume_target(140.0, 142.0, 100.0), None);
+    assert_eq!(audio_volume_target(140.0, 140.0, 100.0), None);
+    assert_eq!(audio_volume_target(140.0, 138.0, 100.0), Some(100));
+    assert_eq!(audio_volume_target(140.0, 142.0, 153.08), Some(142));
+    assert_eq!(audio_volume_target(140.0, 200.0, 153.08), Some(153));
+    assert_eq!(audio_volume_target(0.0, -2.0, 153.08), Some(0));
 }
 
 #[test]

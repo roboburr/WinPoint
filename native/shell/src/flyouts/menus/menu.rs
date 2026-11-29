@@ -457,6 +457,7 @@ pub fn popup(shell: &Rc<Shell>, parent: &gtk::Widget, items: Vec<Item>, x: i32, 
     root.add_controller(keys);
     popover.set_child(Some(&frame));
     popover.set_parent(parent);
+    crate::panel::taskbar::keep_taskbar_visible(&popover);
     // centred over x by GTK; a menu that starts at x points at its middle
     let (_, natural, _, _) = frame.measure(gtk::Orientation::Horizontal, -1);
     let at = if center { x } else { x + natural / 2 };

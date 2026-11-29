@@ -27,8 +27,13 @@ use std::time::{Duration, Instant};
 const PATH: &str = "/io/github/win11shell/Start";
 const COLS: usize = 6;
 const TILE_W: i32 = 96;
-const TILE_H: i32 = 84;
+const TILE_H: i32 = 96;
 const LETTERS: &str = "&#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/// Two wrapped caption lines, a fixed 32px icon and the existing padding/spacing.
+fn pinned_tile_height(text_scale: f64) -> i32 {
+    TILE_H + ((text_scale.clamp(0.5, 3.0) - 1.0).max(0.0) * 40.0).ceil() as i32
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum View {
@@ -40,7 +45,18 @@ enum View {
 
 #[cfg(test)]
 mod query_tests {
-    use super::{View, query_view};
+    use super::{View, pinned_tile_height, query_view};
+
+    #[test]
+    fn pinned_rows_fit_two_scaled_label_lines_without_changing_the_six_columns() {
+        for scale in [0.5, 1.0, 1.5, 2.0, 3.0] {
+            // 32px icon + 8px gap + 15px top padding + borders + two 12px lines.
+            let footprint = 57.0 + 2.0 * (15.0_f64 * scale).ceil();
+            assert!(f64::from(pinned_tile_height(scale)) >= footprint);
+        }
+        assert_eq!(pinned_tile_height(1.0), 96);
+        assert_eq!(pinned_tile_height(2.0), 136);
+    }
 
     #[test]
     fn taskbar_search_keeps_its_dedicated_view_with_an_empty_or_cleared_query() {
@@ -625,6 +641,7 @@ impl Start {
         pin_grid.set_halign(gtk::Align::Center);
         pin_grid.set_valign(gtk::Align::Start);
         let pinned_area = gtk::Overlay::new();
+        pinned_area.set_widget_name("start-pinned-area");
         pinned_area.add_css_class("w11-pinned");
         pinned_area.set_child(Some(&pin_grid));
         pinned_area.set_overflow(gtk::Overflow::Hidden);
@@ -647,9 +664,10 @@ impl Start {
         rec_grid.set_row_spacing(4);
         rec_section.append(&rec_grid);
         home.append(&rec_section);
-        // On a short screen the extension makes Start lower than 726 px: the home view is cut, not the window grown.
+        // A short screen or larger text scrolls the home content, without growing the window.
         let home_clip = gtk::ScrolledWindow::new();
-        home_clip.set_policy(gtk::PolicyType::Never, gtk::PolicyType::External);
+        home_clip.set_widget_name("start-home-scroll");
+        home_clip.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         home_clip.set_child(Some(&home));
         stack.add_named(&home_clip, Some("home"));
 
@@ -1169,7 +1187,7 @@ impl Start {
         if lang_changed || touches(&["start", "theme", "accessibility"]) {
             self.all_dirty.set(true);
             if self.open.get() {
-                if touches(&["start.pinned"]) {
+                if touches(&["start.pinned", "accessibility.textScale"]) {
                     self.render_pinned(0);
                 }
                 self.stale.set(true);
@@ -1515,7 +1533,7 @@ impl Start {
             l.set_size_request(COLS as i32 * TILE_W, -1);
             self.pin_grid.attach(&l, 0, 0, COLS as i32, 1);
         }
-        self.pinned_area.set_size_request(-1, rows as i32 * TILE_H);
+        self.pinned_area.set_size_request(-1, rows as i32 * pinned_tile_height(crate::theme::look().text_scale));
         clear(&self.dots);
         self.dots.set_visible(pages > 1);
         for i in 0..pages {
@@ -1565,13 +1583,16 @@ impl Start {
         let b = gtk::Button::new();
         b.add_css_class("w11-tile");
         b.set_widget_name(&format!("start-pin-{}", app.id));
-        b.set_size_request(TILE_W, TILE_H);
+        b.set_size_request(TILE_W, pinned_tile_height(crate::theme::look().text_scale));
         let col = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let icon = crate::icons::app_icon(&app.icon, 32);
         icon.add_css_class("w11-tile-icon");
         col.append(&icon);
         let l = ellipsized(&app.name, "w11-tile-label");
         l.set_xalign(0.5);
+        l.set_wrap(true);
+        l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        l.set_lines(2);
         col.append(&l);
         b.set_child(Some(&col));
         b.set_tooltip_text(Some(&app.name));

@@ -11,8 +11,11 @@
 //! The desktop covers the primary monitor; each other monitor has a wallpaper window of its own (screens.rs).
 mod actions;
 mod dialogs;
+mod dnd;
+mod drag_files;
 mod grid;
 mod layout;
+mod overflow;
 mod menus;
 mod screens;
 mod wallpaper;
@@ -79,6 +82,24 @@ fn with(f: impl FnOnce(&Rc<grid::Desk>)) {
     if let Some(desk) = DESK.with(|d| d.borrow().clone()) {
         f(&desk);
     }
+}
+
+/// Only the existing opt-in native dev channel calls this metadata query.
+pub(crate) fn dnd_state() -> Value {
+    let desk = DESK.with(|d| d.borrow().clone());
+    let Some(desk) = desk else {
+        return json!({"desktopPresent": false, "manualGesture": "none", "nativeSession": {
+            "present": false, "dragPresent": false, "dropped": false, "keyCount": 0,
+            "formats": null, "actions": null, "selectedAction": null
+        }});
+    };
+    let manual = match desk.s.borrow().gesture.as_ref() {
+        Some(grid::Gesture::Press { .. }) => "press",
+        Some(grid::Gesture::Drag { .. }) => "drag",
+        Some(grid::Gesture::Band { .. }) => "band",
+        None => "none",
+    };
+    json!({"desktopPresent": true, "manualGesture": manual, "nativeSession": dnd::diagnostic(&desk)})
 }
 
 /// Create the desktop window (once; again after a desktop-quit when the extension comes back).

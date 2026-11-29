@@ -1542,6 +1542,7 @@ impl Apps {
                 p.set_has_arrow(false);
                 p.set_position(gtk::PositionType::Top);
                 p.set_parent(&self.strip);
+                util::keep_taskbar_visible(&p);
                 let weak = p.downgrade();
                 let owner = Rc::downgrade(self);
                 p.connect_closed(move |p| {

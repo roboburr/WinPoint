@@ -9,6 +9,7 @@
 //!
 //! shell.restartAll (Windows Update): the backend ends with a restart note and the shell execs itself again
 //! (`restart`, backend.rs), so the taskbar runs the new build and the new GTK libraries.
+mod audio;
 mod backend;
 mod core;
 mod desktop;

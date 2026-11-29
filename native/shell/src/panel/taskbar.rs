@@ -8,6 +8,7 @@ mod input;
 mod system;
 mod tray;
 mod util;
+pub(crate) use util::keep_taskbar_visible;
 
 use crate::core::Shell;
 use gtk::prelude::*;

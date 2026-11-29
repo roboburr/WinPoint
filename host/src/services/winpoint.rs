@@ -308,12 +308,12 @@ impl Shared {
         self.write_state(state);
     }
     /// Write `job.json` with the next `rev` and tell every page.
-    pub(crate) fn write_job(&self, record: &mut Value) {
+    pub(crate) fn write_job(&self, record: &mut Value) -> std::io::Result<()> {
         let rev = self.next_rev(record["rev"].as_u64().unwrap_or(0));
         record["rev"] = json!(rev);
-        if self.store.write(job::JOB, record).is_ok() {
-            self.ctx.emit("winpoint.changed", json!({"rev":rev}));
-        }
+        self.store.write(job::JOB, record)?;
+        self.ctx.emit("winpoint.changed", json!({"rev":rev}));
+        Ok(())
     }
     /// A change without a file of its own (a cleared job): the pages read the status again.
     pub(crate) fn bump(&self) {
@@ -1168,7 +1168,7 @@ impl WinPoint {
             shared.found()
         };
         let record = job::new_record(&id, &release, &current, &found, &prefix, lang, session);
-        job::start(&shared, record, lock).map_err(|_| busy())?;
+        job::start(&shared, record, lock)?;
         Ok(json!({"jobId": id}))
     }
     /// Something else keeps an install from starting now (`busy`).

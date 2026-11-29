@@ -51,7 +51,7 @@ use std::{
     ffi::OsString,
     fs::{self, File, OpenOptions},
     io::{self, Read, Write},
-    os::unix::fs::{OpenOptionsExt, PermissionsExt},
+    os::{fd::{AsRawFd, FromRawFd}, unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt}},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
@@ -228,6 +228,55 @@ fn read_job_in(dir: &Path) -> Option<Value> {
         .ok()
         .filter(Value::is_object)
 }
+/// No folder is created by a guard. An unreadable existing lock is uncertain, hence busy.
+fn lock_held_in(dir: &Path) -> bool {
+    let before = match fs::symlink_metadata(dir) {
+        Ok(meta) => meta,
+        Err(error) => return error.kind() != io::ErrorKind::NotFound,
+    };
+    let private = |meta: &fs::Metadata| meta.uid() == unsafe { libc::geteuid() } && meta.mode() & 0o077 == 0;
+    if !before.is_dir() || !private(&before) {
+        return true;
+    }
+    let Ok(directory) = OpenOptions::new().read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC).open(dir) else { return true };
+    let same_directory = || directory.metadata().is_ok_and(|meta| meta.dev() == before.dev() && meta.ino() == before.ino())
+        && fs::symlink_metadata(dir).is_ok_and(|meta| meta.dev() == before.dev() && meta.ino() == before.ino() && private(&meta));
+    if !same_directory() {
+        return true;
+    }
+    // Open an existing lock relative to the pinned directory. No create, mkdir or symlink following.
+    let fd = unsafe { libc::openat(directory.as_raw_fd(), c"job.lock".as_ptr(),
+        libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK) };
+    if fd < 0 {
+        return io::Error::last_os_error().kind() != io::ErrorKind::NotFound || !same_directory();
+    }
+    let file = unsafe { File::from_raw_fd(fd) };
+    if !file.metadata().is_ok_and(|meta| meta.is_file() && private(&meta) && meta.nlink() == 1) {
+        return true;
+    }
+    loop {
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            // Closing this fd releases only our own probe lock.
+            return !same_directory();
+        }
+        match io::Error::last_os_error().raw_os_error() {
+            Some(libc::EINTR) => continue,
+            _ => return true,
+        }
+    }
+}
+
+/// A legacy owner may have started the installer after failing to persist `installing`.
+/// Only its exact, fixed work path and frozen interpreter argv count as that installer.
+fn preinstall_installer(dir: &Path, record: &Value) -> Option<u32> {
+    if !BEFORE_INSTALL.contains(&state_of(record)) {
+        return None;
+    }
+    let version = Version::parse(record["version"].as_str()?)?;
+    let script = dir.join(WORK).join(version.to_string()).join("bundle/scripts/install.py");
+    find_installer(&script.display().to_string())
+}
 fn state_of(job: &Value) -> &str {
     job["state"].as_str().unwrap_or("")
 }
@@ -317,17 +366,24 @@ fn running_for(process: &Value) -> Option<Duration> {
 /// D-G74 guard (`shell.restartAll`, update/guard.rs): a job of WinPoint's updater runs, `downloading` through
 /// `installing`, with a live owner or installer. `cache_dir` is `$XDG_CACHE_HOME/win11-gnome`.
 pub(crate) fn job_active(cache_dir: &Path) -> bool {
-    read_job_in(&cache_dir.join(super::STATE_DIR)).is_some_and(|job| {
+    let dir = cache_dir.join(super::STATE_DIR);
+    lock_held_in(&dir) || read_job_in(&dir).is_some_and(|job| {
         matches!(
             effective_state(&job),
             "downloading" | "verifying" | "unpacking" | "preparing" | "installing"
-        )
+        ) || preinstall_installer(&dir, &job).is_some()
     })
 }
 /// D-G74 guard (power actions): WinPoint's installer runs.
 pub(crate) fn installing(cache_dir: &Path) -> bool {
-    read_job_in(&cache_dir.join(super::STATE_DIR))
-        .is_some_and(|job| effective_state(&job) == "installing")
+    let dir = cache_dir.join(super::STATE_DIR);
+    read_job_in(&dir).is_some_and(|job| effective_state(&job) == "installing"
+        || preinstall_installer(&dir, &job).is_some())
+}
+/// A held job lock is stronger than a missing/stale status file. Until it is released,
+/// a power action cannot assume that the persisted pre-install phase is still current.
+pub(crate) fn power_blocked(cache_dir: &Path) -> bool {
+    lock_held_in(&cache_dir.join(super::STATE_DIR)) || installing(cache_dir)
 }
 /// D-G74 guard (`shell.restartAll`): WinPoint was installed and waits for a sign-out that has not happened yet (the
 /// same session key).
@@ -419,9 +475,12 @@ impl Job<'_> {
     fn id(&self) -> String {
         self.record["jobId"].as_str().unwrap_or("").to_owned()
     }
-    fn set(&mut self, state: &str) {
+    fn set(&mut self, state: &str) -> Result<(), End> {
         self.record["state"] = json!(state);
-        self.shared.write_job(&mut self.record);
+        self.shared.write_job(&mut self.record).map_err(|error| End::Failed {
+            error: Failure::cache(self.shared.store.dir(), Some(JOB), &error),
+            outcome: "nothingChanged",
+        })
     }
     /// A step's error: a user's Cancel, the host's shutdown, or `end`.
     fn stopped_or(&self, end: End) -> End {
@@ -465,13 +524,15 @@ pub(crate) fn start(
     shared: &Arc<Shared>,
     mut record: Value,
     lock: store::FileLock,
-) -> Result<String, String> {
+) -> Result<String, crate::files::ApiError> {
+    let lang = Lang::parse(record["lang"].as_str().unwrap_or("nl"));
+    let busy = || crate::files::ApiError::tr("busy", lang, "update.winpoint.err.busy", &json!({}));
     let id = record["jobId"].as_str().unwrap_or("").to_owned();
     let stop = Arc::new(AtomicBool::new(false));
     {
         let mut running = shared.job.lock().unwrap_or_else(|e| e.into_inner());
         if running.is_some() {
-            return Err("busy".into());
+            return Err(busy());
         }
         *running = Some(Running {
             id: id.clone(),
@@ -479,7 +540,10 @@ pub(crate) fn start(
             committed: false,
         });
     }
-    shared.write_job(&mut record);
+    if let Err(error) = shared.write_job(&mut record) {
+        shared.job.lock().unwrap_or_else(|e| e.into_inner()).take();
+        return Err(super::cache_error(lang, &Failure::cache(shared.store.dir(), Some(JOB), &error)));
+    }
     let thread = shared.clone();
     let spawned = std::thread::Builder::new()
         .name("winpoint-job".into())
@@ -491,7 +555,8 @@ pub(crate) fn start(
         });
     if let Err(error) = spawned {
         shared.job.lock().unwrap_or_else(|e| e.into_inner()).take();
-        return Err(error.to_string());
+        return Err(crate::files::ApiError::tr("failed", lang, "update.winpoint.err.installer",
+            &json!({"code": error.to_string()})));
     }
     Ok(id)
 }
@@ -571,7 +636,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
     }
     job.record["total"] = json!(assets.tarball.size);
     job.record["tag"] = json!(format!("v{}", job.version));
-    job.set("downloading");
+    job.set("downloading")?;
     prune_work(job);
     fs::create_dir_all(&job.work).map_err(|e| io_end("io", &job.work, &e))?;
     let _ = fs::set_permissions(&job.work, fs::Permissions::from_mode(0o700));
@@ -618,7 +683,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
         download(job, &assets.tarball, &tarball, &digest)?;
     }
     // unpacking: a bundle is never trusted again, every run unpacks the verified tarball fresh
-    job.set("unpacking");
+    job.set("unpacking")?;
     let bundle = job.work.join("bundle");
     let partial = job.work.join("bundle.partial");
     let _ = fs::remove_dir_all(&bundle);
@@ -646,7 +711,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
     fs::rename(&unpacked, &bundle).map_err(|e| io_end("archive", &bundle, &e))?;
     let _ = fs::remove_dir_all(&partial);
     // preparing: the bundle is V's, it fits, and its own installer accepts this PC
-    job.set("preparing");
+    job.set("preparing")?;
     sane_bundle(&bundle, &job.version)?;
     let needed = installed_size(&bundle) + SPARE;
     let share = job.prefix.join("share");
@@ -678,7 +743,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
     let script = bundle.join("scripts/install.py").display().to_string();
     job.record["installer"] = json!({"pid":null,"start":null,"script":script});
     job.record["installingAt"] = json!(store::now_ms());
-    job.set("installing");
+    job.set("installing")?;
     let started = run_install(job, &bundle);
     // a start that failed may still have reached systemd: look for the installer before anything is concluded
     let pid = match &started {
@@ -698,7 +763,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
         return Ok(());
     };
     job.record["installer"] = json!({"pid":pid,"start":store::process_start(pid),"script":script});
-    job.shared.write_job(&mut job.record);
+    let _ = job.shared.write_job(&mut job.record);
     match wait_installer(job.shared, &job.record, &job.work) {
         Waited::Shutdown => Err(End::Shutdown),
         waited => {
@@ -885,7 +950,7 @@ fn reuse(job: &mut Job, tarball: &Path, digest: &verify::Hash, size: u64) -> Res
     if !fs::symlink_metadata(tarball).is_ok_and(|m| m.is_file()) {
         return Ok(false);
     }
-    job.set("verifying");
+    job.set("verifying")?;
     match verify::hash_file(tarball, job.stop) {
         Ok((hash, length)) if hash == *digest && length == size => Ok(true),
         Ok(_) => {
@@ -932,7 +997,7 @@ fn download(
     tarball: &Path,
     digest: &verify::Hash,
 ) -> Result<(), End> {
-    job.set("downloading");
+    job.set("downloading")?;
     let part = tarball.with_file_name(format!("{}.part", asset.name));
     let _ = fs::remove_file(&part);
     let file = OpenOptions::new()
@@ -981,7 +1046,7 @@ fn download(
         let _ = fs::remove_file(&part);
         return Err(end);
     }
-    job.set("verifying");
+    job.set("verifying")?;
     let length = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
     let hash = hasher.finish();
     if synced.is_err() || length != asset.size || hash != *digest {
@@ -1493,19 +1558,41 @@ fn finish(
     record["finishedAt"] = json!(store::now_ms());
     record["error"] = error.map_or(Value::Null, Failure::json);
     record["outcome"] = json!(outcome);
-    shared.write_job(record);
+    let _ = shared.write_job(record);
 }
 
 // ------------------------------------------------------------------------------------------------ the owner's start
 
-/// When the owner takes over (`at_start`) or reads its status: end what the last owner left. `installing` with a
-/// live installer gets a watcher thread (the wait of [`wait_installer`]); with no pid yet (the last owner died while
-/// it started one) the watcher first looks for it ([`find_installer`], up to 30 s after `installingAt`), else
-/// [`unstarted`] decides; with a dead one its status file decides (none: `interrupted`); an earlier step whose owner
-/// died is `failed` (nothing outside `work/` changed), and what that step was writing (`bundle.partial`, a `.part`)
-/// goes. At the owner's start an `installed` job is cleared once it is done: `restart` when this owner runs V,
-/// `relogin` when the session key differs, either once another install replaced V (the payload's VERSION is not
-/// V). It never starts a program.
+/// Watch an existing installer under the job lock; never launch another program.
+fn resume_watch(shared: &Arc<Shared>, mut record: Value, work: PathBuf, lock: store::FileLock) {
+    let id = record["jobId"].as_str().unwrap_or("").to_owned();
+    {
+        let mut running = shared.job.lock().unwrap_or_else(|e| e.into_inner());
+        if running.is_some() {
+            return;
+        }
+        *running = Some(Running { id, stop: Arc::new(AtomicBool::new(false)), committed: true });
+    }
+    record["owner"] = store::current_owner();
+    // It already runs: retain the lock and watch even when storage still refuses the repaired record.
+    let _ = shared.write_job(&mut record);
+    let thread = shared.clone();
+    let spawned = std::thread::Builder::new()
+        .name("winpoint-watch".into())
+        .spawn(move || {
+            let _lock = lock;
+            let _running = Clear(&thread);
+            let context = glib::MainContext::new();
+            let _ = context.with_thread_default(|| watch(&thread, &mut record, &work));
+        });
+    if spawned.is_err() {
+        shared.job.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
+}
+
+/// Recover under the job lock. Before deleting an orphaned pre-install tree, also look
+/// for the exact installer a legacy owner may have launched without persisting its phase.
+/// A finished job is cleared at owner startup after its restart/sign-out is complete.
 pub(crate) fn reattach(shared: &Arc<Shared>, at_start: bool) {
     if shared
         .job
@@ -1526,42 +1613,28 @@ pub(crate) fn reattach(shared: &Arc<Shared>, at_start: bool) {
             let work = work_of(shared, &record);
             let pending = record["installer"].is_object() && record["installer"]["pid"].is_null();
             if pending || store::owner_alive(&record["installer"]) {
-                let id = record["jobId"].as_str().unwrap_or("").to_owned();
-                {
-                    let mut running = shared.job.lock().unwrap_or_else(|e| e.into_inner());
-                    if running.is_some() {
-                        return;
-                    }
-                    *running = Some(Running {
-                        id,
-                        stop: Arc::new(AtomicBool::new(false)),
-                        committed: true,
-                    });
-                }
-                record["owner"] = store::current_owner();
-                shared.write_job(&mut record);
-                let thread = shared.clone();
-                let spawned = std::thread::Builder::new()
-                    .name("winpoint-watch".into())
-                    .spawn(move || {
-                        let _lock = lock;
-                        let _running = Clear(&thread);
-                        let context = glib::MainContext::new();
-                        let _ = context.with_thread_default(|| watch(&thread, &mut record, &work));
-                    });
-                if spawned.is_err() {
-                    shared.job.lock().unwrap_or_else(|e| e.into_inner()).take();
-                }
+                resume_watch(shared, record, work, lock);
             } else {
                 let code = read_status(&work);
                 conclude(shared, &mut record, code);
             }
         }
-        s if BEFORE_INSTALL.contains(&s) && !store::owner_alive(&record["owner"]) => {
-            let Ok(Some(_lock)) = shared.store.try_lock(JOB_LOCK) else {
+        s if BEFORE_INSTALL.contains(&s) => {
+            // The lock, not the old owner's liveness, proves that its job ended. A failed
+            // terminal write can leave `preparing` while this same owner is still alive.
+            let Ok(Some(lock)) = shared.store.try_lock(JOB_LOCK) else {
                 return;
             };
             let work = work_of(shared, &record);
+            if let Some(pid) = preinstall_installer(shared.store.dir(), &record) {
+                let script = work.join("bundle/scripts/install.py").display().to_string();
+                record["state"] = json!("installing");
+                record["installer"] = json!({"pid":pid,"start":store::process_start(pid),"script":script});
+                // The compatibility verdict was not persisted either: require the safer sign-out.
+                record["restart"] = json!("relogin");
+                resume_watch(shared, record, work, lock);
+                return;
+            }
             // what the dead owner's step was writing: the unpacked tree and a download's .part
             let _ = fs::remove_dir_all(work.join("bundle"));
             let _ = fs::remove_dir_all(work.join("bundle.partial"));
@@ -1639,7 +1712,7 @@ fn watch(shared: &Shared, record: &mut Value, work: &Path) {
             return;
         };
         record["installer"] = json!({"pid":pid,"start":store::process_start(pid),"script":script});
-        shared.write_job(record);
+        let _ = shared.write_job(record);
     }
     match wait_installer(shared, record, work) {
         Waited::Shutdown => {}

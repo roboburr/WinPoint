@@ -95,7 +95,7 @@ window.w11-start-window.w11-light {
   border-radius: 8px;
   box-shadow: inset 0 1px 0 var(--st-top);
   color: var(--text-1);
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 .w11-start-window .w11-start.w11-glass { background-color: var(--st-glass); }
 .w11-start-window .w11-start.w11-accent-surface {
@@ -127,7 +127,7 @@ window.w11-start-window.w11-light {
   box-shadow: none;
   color: var(--text-1);
   caret-color: var(--text-1);
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 .w11-start-window text.w11-sbox-input > placeholder { color: var(--text-2); opacity: 1; }
 .w11-start-window text.w11-sbox-input selection { background-color: var(--accent); color: #ffffff; }
@@ -139,7 +139,7 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-start-all,
 .w11-start-window .w11-start-recmore { padding-top: 26px; }
 .w11-start-window .w11-start-head { min-height: 28px; padding: 0 52px; }
-.w11-start-window .w11-start-title { font-size: 14px; font-weight: 600; }
+.w11-start-window .w11-start-title { font-size: var(--fs-body); font-weight: 600; }
 .w11-start-window .w11-pillbtn {
   min-height: 22px;
   padding: 0 8px 0 10px;
@@ -147,7 +147,7 @@ window.w11-start-window.w11-light {
   border-bottom-color: var(--st-control-bottom);
   border-radius: 4px;
   background-color: var(--st-fill);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .w11-start-window .w11-pillbtn.is-back { padding: 0 10px 0 8px; }
 .w11-start-window .w11-pillbtn:hover { background-color: var(--st-fill-2); }
@@ -159,10 +159,10 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-tile:hover { background-color: var(--st-row-sel); border-color: var(--st-card-stroke); }
 .w11-start-window .w11-tile:active { background-color: var(--st-row-hover); }
 .w11-start-window .w11-tile:active .w11-tile-icon { -gtk-icon-transform: scale(0.88); }
-.w11-start-window .w11-tile-label { font-size: 12px; }
+.w11-start-window .w11-tile-label { font-size: var(--fs-caption); }
 .w11-start-window .w11-tile.is-dragging { opacity: 0.4; }
 .w11-start-window .w11-tile:drop(active) { background-color: var(--st-accent-subtle); border-color: var(--accent); }
-.w11-start-window .w11-pinned-empty { padding: 24px 20px; color: var(--text-2); font-size: 12px; }
+.w11-start-window .w11-pinned-empty { padding: 24px 20px; color: var(--text-2); font-size: var(--fs-caption); }
 .w11-start-window .w11-dot { min-width: 12px; min-height: 12px; border: none; border-radius: 6px; }
 .w11-start-window .w11-dot-mark {
   min-width: 4px;
@@ -181,10 +181,10 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-rec { min-height: 54px; padding: 0 12px; }
 .w11-start-window .w11-rec:hover { background-color: var(--st-row-sel); border-color: var(--st-card-stroke); }
 .w11-start-window .w11-rec:active { background-color: var(--st-row-hover); }
-.w11-start-window .w11-rec-title, .w11-start-window .w11-rec-sub { font-size: 12px; }
+.w11-start-window .w11-rec-title, .w11-start-window .w11-rec-sub { font-size: var(--fs-caption); }
 .w11-start-window .w11-rec-sub { color: var(--text-2); }
-.w11-start-window .w11-rec-empty { padding: 8px 40px; color: var(--text-2); font-size: 12px; }
-.w11-start-window .w11-linkbtn { border: none; color: var(--st-accent-fg); font-size: 12px; }
+.w11-start-window .w11-rec-empty { padding: 8px 40px; color: var(--text-2); font-size: var(--fs-caption); }
+.w11-start-window .w11-linkbtn { border: none; color: var(--st-accent-fg); font-size: var(--fs-caption); }
 .w11-start-window .w11-linkbtn label { color: var(--st-accent-fg); }
 .w11-start-window .w11-linkbtn:hover label { text-decoration-line: underline; }
 .w11-start-window .w11-recmore-scroll { margin-top: 8px; }
@@ -194,14 +194,14 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-allapps-list { padding: 0 28px 16px 40px; }
 .w11-start-window .w11-allapps { transition: opacity 167ms linear; }
 .w11-start-window .w11-allapps.is-dimmed { opacity: 0; }
-.w11-start-window .w11-letter { min-width: 34px; min-height: 30px; margin-top: 6px; padding: 0 12px; font-size: 14px; font-weight: 600; }
+.w11-start-window .w11-letter { min-width: 34px; min-height: 30px; margin-top: 6px; padding: 0 12px; font-size: var(--fs-body); font-weight: 600; }
 .w11-start-window .w11-letter label { font-weight: 600; }
-.w11-start-window .w11-allapp { min-height: 38px; padding: 0 12px; font-size: 12px; }
+.w11-start-window .w11-allapp { min-height: 38px; padding: 0 12px; font-size: var(--fs-caption); }
 .w11-start-window .w11-letter:hover,
 .w11-start-window .w11-allapp:hover { background-color: var(--st-row-sel); border-color: var(--st-card-stroke); }
 .w11-start-window .w11-letter:active,
 .w11-start-window .w11-allapp:active { background-color: var(--st-row-hover); }
-.w11-start-window .w11-letters-btn { font-size: 18px; font-weight: 600; }
+.w11-start-window .w11-letters-btn { font-size: var(--fs-body-large); font-weight: 600; }
 .w11-start-window .w11-letters-btn label { font-weight: 600; }
 .w11-start-window .w11-letters-btn:hover { background-color: var(--st-row-sel); }
 
@@ -212,7 +212,7 @@ window.w11-start-window.w11-light {
   border-top: 1px solid var(--st-footer-stroke);
   background-color: var(--st-footer);
 }
-.w11-start-window .w11-start-user { min-height: 38px; padding: 0 12px; font-size: 12px; }
+.w11-start-window .w11-start-user { min-height: 38px; padding: 0 12px; font-size: var(--fs-caption); }
 .w11-start-window .w11-footbtn { min-width: 38px; min-height: 38px; }
 .w11-start-window .w11-start-user:hover,
 .w11-start-window .w11-footbtn:hover { background-color: var(--st-row-sel); border-color: var(--st-card-stroke); }
@@ -220,11 +220,11 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-footbtn:active { background-color: var(--st-row-hover); }
 .w11-start-window .w11-footbtn:active .w11-glyph { -gtk-icon-transform: scale(0.88); }
 .w11-start-window .w11-avatar { border-radius: 9999px; background-color: var(--st-avatar); }
-.w11-start-window .w11-avatar-initials { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.w11-start-window .w11-avatar-initials { font-size: var(--fs-caption); font-weight: 600; color: var(--text-1); }
 
 /* ---- search view (embedded search.js panel) ----------------------------------- */
 .w11-start-window .w11-search-tabs { padding: 12px 28px 0; }
-.w11-start-window .w11-tab { min-height: 32px; padding: 0 12px; border: none; color: var(--text-2); font-size: 14px; }
+.w11-start-window .w11-tab { min-height: 32px; padding: 0 12px; border: none; color: var(--text-2); font-size: var(--fs-body); }
 .w11-start-window .w11-tab label { color: var(--text-2); }
 .w11-start-window .w11-tab:hover { background-color: var(--st-row-hover); }
 .w11-start-window .w11-tab:hover label { color: var(--text-1); }
@@ -233,7 +233,7 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-tab.is-active .w11-tab-ind { background-color: var(--accent); }
 .w11-start-window .w11-search-content { padding: 8px 24px 24px; }
 .w11-start-window .w11-sr-list { padding: 0 4px 8px 0; }
-.w11-start-window .w11-sr-head { padding: 10px 12px 6px; font-size: 14px; font-weight: 600; }
+.w11-start-window .w11-sr-head { padding: 10px 12px 6px; font-size: var(--fs-body); font-weight: 600; }
 .w11-start-window .w11-sr-head.is-first { padding-top: 4px; }
 .w11-start-window .w11-sr-row { min-height: 40px; padding: 4px 12px 4px 0; border-radius: 4px; }
 .w11-start-window .w11-sr-row:hover { background-color: var(--st-row-hover); }
@@ -242,14 +242,14 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-sr-row.is-selected .w11-sr-ind { background-color: var(--accent); }
 .w11-start-window .w11-sr-row.is-best { min-height: 64px; }
 .w11-start-window .w11-sr-row.is-alles { margin-top: 8px; }
-.w11-start-window .w11-sr-title { font-size: 14px; }
+.w11-start-window .w11-sr-title { font-size: var(--fs-body); }
 .w11-start-window .w11-sr-row.is-best .w11-sr-title { font-weight: 600; }
-.w11-start-window .w11-sr-sub { color: var(--text-2); font-size: 12px; }
+.w11-start-window .w11-sr-sub { color: var(--text-2); font-size: var(--fs-caption); }
 .w11-start-window .w11-sr-chev { color: var(--text-2); }
-.w11-start-window .w11-sr-loading { padding: 8px 12px; color: var(--text-2); font-size: 12px; }
+.w11-start-window .w11-sr-loading { padding: 8px 12px; color: var(--text-2); font-size: var(--fs-caption); }
 .w11-start-window .w11-sr-empty { padding: 16px 12px 8px; }
 .w11-start-window .w11-sr-empty-title { font-weight: 600; }
-.w11-start-window .w11-sr-empty-hint { margin-top: 4px; color: var(--text-2); font-size: 12px; }
+.w11-start-window .w11-sr-empty-hint { margin-top: 4px; color: var(--text-2); font-size: var(--fs-caption); }
 .w11-start-window .w11-glyph-tile { border-radius: 22%; background-color: var(--st-fill-alt); color: var(--text-1); }
 .w11-start-window .w11-glyph-tile.is-setting { background-color: var(--accent); color: #ffffff; }
 .w11-start-window .w11-glyph-tile.is-action { background-color: var(--st-accent-subtle); color: var(--st-accent-fg); }
@@ -260,14 +260,14 @@ window.w11-start-window.w11-light {
   background-color: var(--st-card);
 }
 .w11-start-window .w11-detail-hero { padding: 32px 24px 20px; border-bottom: 1px solid var(--st-divider); }
-.w11-start-window .w11-detail-name { font-size: 20px; font-weight: 600; }
+.w11-start-window .w11-detail-name { font-size: var(--fs-subtitle); font-weight: 600; }
 .w11-start-window .w11-detail-type,
-.w11-start-window .w11-detail-desc { color: var(--text-2); font-size: 12px; }
+.w11-start-window .w11-detail-desc { color: var(--text-2); font-size: var(--fs-caption); }
 .w11-start-window .w11-detail-desc { margin-top: 8px; }
-.w11-start-window .w11-detail-info { padding: 14px 20px; border-bottom: 1px solid var(--st-divider); font-size: 12px; }
+.w11-start-window .w11-detail-info { padding: 14px 20px; border-bottom: 1px solid var(--st-divider); font-size: var(--fs-caption); }
 .w11-start-window .w11-detail-k { color: var(--text-2); }
 .w11-start-window .w11-detail-actions { padding: 8px; }
-.w11-start-window .w11-detail-action { min-height: 34px; padding: 0 12px; border: none; font-size: 14px; }
+.w11-start-window .w11-detail-action { min-height: 34px; padding: 0 12px; border: none; font-size: var(--fs-body); }
 .w11-start-window .w11-detail-action:hover { background-color: var(--st-row-sel); }
 
 /* ---- Start's own menus (core/contextmenu.js look) ------------------------------ */
@@ -280,11 +280,11 @@ window.w11-start-window.w11-light {
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.26);
   color: var(--text-1);
 }
-.w11-start-window .w11-smenu-item { min-height: 30px; margin: 1px 0; padding: 0 12px; border: none; font-size: 14px; }
+.w11-start-window .w11-smenu-item { min-height: 30px; margin: 1px 0; padding: 0 12px; border: none; font-size: var(--fs-body); }
 .w11-start-window .w11-smenu-item:hover,
 .w11-start-window .w11-smenu-item:focus-visible { background-color: var(--st-row-sel); outline: none; }
 .w11-start-window .w11-smenu-item:active { background-color: var(--st-row-hover); }
-.w11-start-window .w11-smenu-header { padding: 8px 12px 6px; font-size: 14px; font-weight: 600; }
+.w11-start-window .w11-smenu-header { padding: 8px 12px 6px; font-size: var(--fs-body); font-weight: 600; }
 .w11-start-window separator.w11-smenu-sep { min-height: 1px; margin: 4px 0; background: var(--st-divider); }
 
 /* ---- motion (Fluent): restarted by switching between the -a and -b names ------- */

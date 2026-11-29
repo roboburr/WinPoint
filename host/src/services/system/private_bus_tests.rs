@@ -49,7 +49,9 @@ fn native_system_uses_private_protocols() {
             .unwrap()
     };
     let mut checks = vec![];
-    assert_eq!(call("system.audio.get", json!({})), expected["audio"]);
+    let mut expected_audio = expected["audio"].clone();
+    expected_audio["maxVolume"] = json!(100.0); // the wpctl fixture has no PulseAudio amplified limit
+    assert_eq!(call("system.audio.get", json!({})), expected_audio);
     checks.push("PipeWire volume and device payload matches Python oracle");
     assert_eq!(call("system.network.get", json!({})), expected["network"]);
     checks.push("NetworkManager nested object and active connection state matches Python oracle");

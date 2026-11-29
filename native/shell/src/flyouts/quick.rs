@@ -11,7 +11,9 @@
 //! Filtertoetsen, Muistoetsen, Schermtoetsenbord): GNOME keys read and written through the host's gsettings.get /
 //! gsettings.set (its allow rows), following gsettings.changed. The flyout never multiplies a text scale itself: its
 //! text sizes come from the shell's theme (native/shell/src/theme.rs, GNOME's text-scaling-factor). Live updates through
-//! system.*.changed, media.changed and settings.changed. Changes are optimistic and revert on an error or in the
+//! system.*.changed, display.nightLight.changed, gsettings.changed, media.changed and settings.changed. Night light
+//! uses GNOME's night-light-enabled key as GNOME Shell does; the display status supplies hardware support.
+//! Changes are optimistic and revert on an error or in the
 //! host's test mode (dryRun), with a short note on the visible page.
 use crate::core::Shell;
 use crate::flyouts::{Flyout, Placement};
@@ -690,10 +692,27 @@ struct State {
     picked: bool,
     night_available: bool,
     night_enabled: bool,
+    night_gnome: bool,
+    night_status: Value,
+    night_busy: bool,
     wifi_list: Option<Vec<Value>>,
     scanning: bool,
-    /// The accessibility keys' gsettings items ("schema key" → item).
+    /// GNOME keys for accessibility, night light and the shared audio policy ("schema key" → item).
     a11y: HashMap<String, Value>,
+}
+
+const NIGHT_ENABLED: (&str, &str) = ("org.gnome.settings-daemon.plugins.color", "night-light-enabled");
+const AUDIO_AMPLIFY: (&str, &str) = ("org.gnome.desktop.sound", "allow-volume-above-100-percent");
+
+/// As GNOME Shell 50 and Settings: the tile follows night-light-enabled, including outside its schedule or
+/// while temporarily paused. A click changes only that key, never the schedule or DisabledUntilTomorrow.
+fn gnome_night_tile(status: &Value, item: &Value) -> (bool, bool, bool) {
+    let shown = status["supported"] == true && item_shown(item);
+    (shown, item["value"] == true, shown && item_writable(item))
+}
+
+fn gnome_night_args(item: &Value, on: bool) -> Option<Value> {
+    item_writable(item).then(|| json!({"schema": NIGHT_ENABLED.0, "values": {"night-light-enabled": on}}))
 }
 
 /// GNOME's accessibility menu (`always-show-universal-access-status`) and the functions of the accessibility
@@ -1084,6 +1103,19 @@ pub fn register(shell: &Rc<Shell>) {
             q.render_sub(&sub);
         }
     });
+    shell.on("display.nightLight.changed", |_, d| {
+        let Some(q) = q() else { return };
+        if d["supported"].is_boolean() {
+            let mut st = q.st.borrow_mut();
+            st.night_gnome = true;
+            st.night_status = d.clone();
+            drop(st);
+            q.render_tiles();
+        }
+    });
+    shell.on("display.changed", |_, _| {
+        if let Some(q) = q() { q.refresh_night(); }
+    });
     shell.on("settings.changed", |_, _| {
         let Some(q) = q() else { return };
         refresh_palette();
@@ -1201,7 +1233,7 @@ impl Quick {
         bright_row.append(&end);
         bright.connect_change_value(|_, _, v| {
             if let Some(q) = q() {
-                q.slider_input(Which::Bright, v);
+                let _ = q.slider_input(Which::Bright, v);
             }
             glib::Propagation::Proceed
         });
@@ -1215,7 +1247,7 @@ impl Quick {
         vol_row.append(&out);
         vol.connect_change_value(|_, _, v| {
             if let Some(q) = q() {
-                q.slider_input(Which::Vol, v);
+                return q.slider_input(Which::Vol, v);
             }
             glib::Propagation::Proceed
         });
@@ -1330,6 +1362,11 @@ impl Quick {
             q.st.borrow_mut().players = res.map(|v| players_of(&v)).unwrap_or_default();
             q.render_media();
         });
+        self.refresh_night();
+        self.load_a11y();
+    }
+
+    fn refresh_night(self: &Rc<Self>) {
         self.load_night(|q, available, enabled| {
             {
                 let mut st = q.st.borrow_mut();
@@ -1338,13 +1375,13 @@ impl Quick {
             }
             q.render_tiles();
         });
-        self.load_a11y();
     }
 
-    /// The accessibility keys (gsettings.get): the tile and the sub-page.
+    /// Open the schemas for these quick controls and follow their changes through gsettings.changed.
     fn load_a11y(self: &Rc<Self>) {
         let keys: Vec<Value> = std::iter::once(A11Y_MENU)
             .chain(A11Y_ROWS.iter().map(|(schema, key, _)| (*schema, *key)))
+            .chain([NIGHT_ENABLED, AUDIO_AMPLIFY])
             .map(|(schema, key)| json!({"schema": schema, "key": key}))
             .collect();
         sh().call("gsettings.get", json!({ "keys": keys }), |res| {
@@ -1366,18 +1403,33 @@ impl Quick {
 
     fn load_night(self: &Rc<Self>, done: impl FnOnce(&Rc<Quick>, bool, bool) + 'static) {
         let fallback = truthy(&sh().setting("nightLight.enabled"));
-        sh().call("system.nightLight.get", json!({}), move |res| {
+        sh().call("display.nightLight.status", json!({}), move |res| {
             let Some(q) = q() else { return };
-            let (available, enabled) = match res {
-                // host-services-b: {supported, enabled, temperature, tool}
-                Ok(r) => {
-                    let ok = if r["supported"].is_null() { r["available"].clone() } else { r["supported"].clone() };
-                    (!is_false(&ok), if r["enabled"].is_null() { fallback } else { truthy(&r["enabled"]) })
-                }
-                // no getter on this host (hyprsunset only exists under Hyprland)
-                Err(_) => (false, fallback),
-            };
-            done(&q, available, enabled);
+            if let Ok(status) = res && status["supported"].is_boolean() {
+                let mut st = q.st.borrow_mut();
+                st.night_gnome = true;
+                st.night_status = status;
+                let item = st.a11y.get(&a11y_id(NIGHT_ENABLED.0, NIGHT_ENABLED.1)).unwrap_or(&Value::Null);
+                let (shown, on, _) = gnome_night_tile(&st.night_status, item);
+                drop(st);
+                done(&q, shown, on);
+                return;
+            }
+            q.st.borrow_mut().night_gnome = false;
+            // Compatibility with older hosts that have no GNOME display method.
+            sh().call("system.nightLight.get", json!({}), move |res| {
+                let Some(q) = self::q() else { return };
+                let (available, enabled) = match res {
+                    // host-services-b: {supported, enabled, temperature, tool}
+                    Ok(r) => {
+                        let ok = if r["supported"].is_null() { r["available"].clone() } else { r["supported"].clone() };
+                        (!is_false(&ok), if r["enabled"].is_null() { fallback } else { truthy(&r["enabled"]) })
+                    }
+                    // no getter on this host (hyprsunset only exists under Hyprland)
+                    Err(_) => (false, fallback),
+                };
+                done(&q, available, enabled);
+            });
         });
     }
 
@@ -1395,7 +1447,13 @@ impl Quick {
         let Some(ui) = self.ui() else { return };
         let (n, b, night) = {
             let st = self.st.borrow();
-            (st.network.clone(), st.bluetooth.clone(), (st.night_available, st.night_enabled))
+            let (shown, on, writable) = if st.night_gnome {
+                let item = st.a11y.get(&a11y_id(NIGHT_ENABLED.0, NIGHT_ENABLED.1)).unwrap_or(&Value::Null);
+                gnome_night_tile(&st.night_status, item)
+            } else {
+                (st.night_available, st.night_enabled, st.night_available)
+            };
+            (st.network.clone(), st.bluetooth.clone(), (shown, on, writable && !st.night_busy))
         };
         let shell = sh();
         // Wi-Fi (or a wired "network" tile when the pc has no Wi-Fi)
@@ -1454,6 +1512,8 @@ impl Quick {
         if let Some(nl) = ui.tile("nightLight") {
             nl.set_hidden(!night.0);
             nl.set_on(night.1);
+            nl.main.set_sensitive(night.2);
+            if night.2 { nl.el.remove_css_class("is-disabled"); } else { nl.el.add_css_class("is-disabled"); }
         }
         // Dark mode and do not disturb (settings)
         if let Some(d) = ui.tile("dark") {
@@ -1509,6 +1569,7 @@ impl Quick {
         }
         let touched = self.vol_th.recently();
         let volume = a["volume"].as_f64().unwrap_or(0.0);
+        ui.vol.set_range(0.0, crate::audio::display_limit(&a));
         if !touched {
             ui.vol.set_value(volume.round());
         }
@@ -1891,6 +1952,30 @@ impl Quick {
     }
 
     fn toggle_night(self: &Rc<Self>, on: bool) {
+        if self.st.borrow().night_gnome {
+            let id = a11y_id(NIGHT_ENABLED.0, NIGHT_ENABLED.1);
+            let Some(prev) = self.st.borrow().a11y.get(&id).cloned() else { return };
+            let Some(args) = gnome_night_args(&prev, on) else { return };
+            if self.st.borrow().night_busy { return; }
+            {
+                let mut st = self.st.borrow_mut();
+                st.night_busy = true;
+                st.a11y.insert(id.clone(), with(&prev, "value", json!(on)));
+            }
+            self.render_tiles();
+            let me = self.clone();
+            self.guarded("gsettings.set", args, move || {
+                me.st.borrow_mut().a11y.insert(id, prev);
+                me.render_tiles();
+            }, |_| {
+                if let Some(q) = q() {
+                    q.st.borrow_mut().night_busy = false;
+                    q.render_tiles();
+                    q.load_a11y(); // read back after success, failure or dry-run; never write from a state event
+                }
+            });
+            return;
+        }
         let prev = {
             let st = self.st.borrow();
             (st.night_available, st.night_enabled)
@@ -1956,9 +2041,17 @@ impl Quick {
     }
 
     /// A slider moved by the user: optimistic state, throttled calls, and a final call that checks test mode.
-    fn slider_input(self: &Rc<Self>, which: Which, v: f64) {
-        let Some(ui) = self.ui() else { return };
-        let v = v.round().clamp(0.0, 100.0);
+    fn slider_input(self: &Rc<Self>, which: Which, v: f64) -> glib::Propagation {
+        let Some(ui) = self.ui() else { return glib::Propagation::Proceed };
+        let v = if which == Which::Vol {
+            let state = self.st.borrow().audio.clone();
+            let Some(v) = crate::audio::slider_value(&state, v) else {
+                if let Some(current) = state["volume"].as_f64() { ui.vol.set_value(current); }
+                return glib::Propagation::Stop;
+            };
+            ui.vol.set_value(v);
+            v
+        } else { v.round().clamp(0.0, 100.0) };
         let th = self.throttle(which);
         th.touched.set(Some(Instant::now()));
         let args = match which {
@@ -2014,6 +2107,7 @@ impl Quick {
             }
         });
         *th.final_timer.borrow_mut() = Some(id);
+        if which == Which::Vol { glib::Propagation::Stop } else { glib::Propagation::Proceed }
     }
 
     fn send_slider(self: &Rc<Self>, which: Which, args: Value, fin: bool) {
@@ -3286,6 +3380,35 @@ mod tests {
         assert!(item_shown(&locked) && !item_writable(&locked));
         for (_, _, text) in A11Y_ROWS {
             assert!(TEXTS.iter().any(|(k, _, _)| k == text), "{text} has its texts");
+        }
+    }
+
+    #[test]
+    fn gnome_night_light_follows_the_enabled_key_and_hardware_support() {
+        let (_, mut enabled) = item(NIGHT_ENABLED.0, NIGHT_ENABLED.1, true);
+        // A scheduled filter outside its hours, or temporarily paused, remains enabled in GNOME's quick toggle.
+        let outside_schedule = json!({"supported": true, "available": true, "active": false, "disabledUntilTomorrow": false});
+        assert_eq!(gnome_night_tile(&outside_schedule, &enabled), (true, true, true));
+        assert_eq!(gnome_night_tile(&json!({"supported": true, "disabledUntilTomorrow": true}), &enabled), (true, true, true));
+        enabled["value"] = json!(false);
+        assert_eq!(gnome_night_tile(&outside_schedule, &enabled), (true, false, true));
+        assert_eq!(gnome_night_tile(&json!({"supported": false}), &enabled), (false, false, false));
+        assert_eq!(gnome_night_tile(&outside_schedule, &Value::Null), (false, false, false));
+        // Like Settings, schema keys remain useful when the colour daemon currently has no status to report.
+        assert_eq!(gnome_night_tile(&json!({"supported": true, "available": false}), &enabled), (true, false, true));
+        enabled["writable"] = json!(false);
+        assert_eq!(gnome_night_tile(&outside_schedule, &enabled), (true, false, false));
+        assert!(gnome_night_args(&enabled, true).is_none());
+    }
+
+    #[test]
+    fn a_gnome_night_light_click_writes_only_its_enabled_key() {
+        let (_, enabled) = item(NIGHT_ENABLED.0, NIGHT_ENABLED.1, false);
+        for on in [false, true] {
+            assert_eq!(gnome_night_args(&enabled, on), Some(json!({
+                "schema": "org.gnome.settings-daemon.plugins.color",
+                "values": {"night-light-enabled": on},
+            })));
         }
     }
 }
