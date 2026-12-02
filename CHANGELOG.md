@@ -5,6 +5,18 @@ section here.
 
 ## Unreleased
 
+## 0.9.13
+
+2026-12-02
+
+- **Confirm app activation before reporting success.** The app starter waits for GIO's desktop-entry or default-file
+  activation to finish, including requests forwarded to an already running app. Activation errors reach the caller;
+  an unanswered request is bounded without retrying the launch or terminating the app.
+- **Bring explicitly launched windows to the front.** Recognize late and quiet windows by their startup token,
+  desktop identity or declared application alias. Wait for a usable window, restore requested existing windows,
+  and keep unrelated apps under GNOME's normal focus rules. A newer launch or subsequent user input retires the
+  earlier request, so a slow app cannot later take focus from what the user is doing.
+
 ## 0.9.12
 
 2026-11-29

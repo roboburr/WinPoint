@@ -31,8 +31,10 @@ const REVEAL_MS = 2000;
 const RETURN_MS = 400;
 const AUTO_HIDE_POLL_MS = 100;
 const AUTO_HIDE_LEAVE_MS = 500;
-// How long after a launch from Start or the taskbar the app's window may take the focus it asks for (D-G61).
-const LAUNCH_GRANT_MS = 10000;
+// Slow games may map late, but only until the next real input or explicit launch.
+// Expiry uses GLib's monotonic microseconds, never the compositor's wrapping 32-bit timestamp.
+const LAUNCH_GRANT_MS = 60000;
+const LAUNCH_UNGUARDED_MS = 10000;
 // The power actions of the UI's power.js (ACTIONS) that Start hands to the panel window (panel.power).
 const POWER_ACTIONS = ['shutdown', 'reboot', 'logout', 'suspend', 'lock'];
 // The file portal's picker (the native Explorer in picker mode, host/src/picker.rs): its own Wayland app id.
@@ -243,7 +245,11 @@ export class NativePanelBridge {
             onChanged: data => this._emit('nativeBackdrop.changed', data), language: this._language});
         this._frostedBridge.configure({enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 14});
         this._launchGrants = new Map();
+        this._launchActors = new Map();
+        this._launchIdleId = 0;
+        this._launchExpiryId = 0;
         this._takeAttention();
+        this._connect(Shell.WindowTracker.get_default(), 'tracked-windows-changed', () => this._queueLaunchFocus());
         this._connect(global.display, 'restacked', () => {
             this._queueFrostedRestack();
             this._queueWindows();
@@ -261,29 +267,27 @@ export class NativePanelBridge {
                     cancelled: this._dragFilter ? this._dndEscaped : null};
                 this._dndSourcePid = null;
             });
-            // Mutter handles DnD Escape before stage captured-event. Observe the raw event
-            // without consuming it, and retain only an Escape bit for an active own tab drag.
-            if (typeof Clutter.event_add_filter === 'function') {
-                this._dragFilter = Clutter.event_add_filter(null, event => {
-                    if (this._enabled && this._dndSourcePid !== null &&
-                        this._tabDrags.has(this._dndSourcePid) &&
+        }
+        // Mutter handles native-client input and DnD Escape before stage captured-event.
+        // Observe, never consume: any later press/scroll retires an unfinished launch.
+        if (typeof Clutter.event_add_filter === 'function') {
+            this._dragFilter = Clutter.event_add_filter(null, event => {
+                if (this._enabled) {
+                    this._launchInput(event.type());
+                    if (this._dndSourcePid !== null && this._tabDrags.has(this._dndSourcePid) &&
                         event.type() === Clutter.EventType.KEY_PRESS &&
                         event.get_key_symbol() === Clutter.KEY_Escape)
                         this._dndEscaped = true;
-                    return Clutter.EVENT_PROPAGATE;
-                });
-            }
+                }
+                return Clutter.EVENT_PROPAGATE;
+            });
         }
         this._connect(global.display, 'notify::focus-window', () => {
             const changedFocus = global.display.focus_window;
             if (changedFocus && !this._unmanagingWindows.has(changedFocus) && this._userWindows(true).includes(changedFocus))
                 this._lastUserFocus = changedFocus;
             this._syncStartFocus();
-            // A launch whose window got the focus by itself used its token: its grant ends (D-G61).
-            const focus = global.display.focus_window;
-            const app = focus && this._launchGrants.size ? Shell.WindowTracker.get_default().get_window_app(focus) : null;
-            if (app)
-                this._launchGrants.delete(app.get_id());
+            this._completeLaunchFocus(global.display.focus_window);
             // The new focus decides whether the taskbar shows over a fullscreen app; a pending Super or
             // Alt+Tab reveal ends here (Start or the panel has the focus by now, or the user went elsewhere).
             this._revealUntil = 0;
@@ -678,13 +682,161 @@ export class NativePanelBridge {
         }
         if (!info)
             return failure('not_found', this._t('appMissing'));
-        const id = info.get_id();
-        if (id)
-            this._launchGrants.set(id, GLib.get_monotonic_time() + LAUNCH_GRANT_MS * 1000);
         // D-Bus calls have no Clutter input event: get_current_time() is zero here.
         // A compositor timestamp gives Mutter a valid user-launch startup sequence.
         const context = global.create_app_launch_context(global.display.get_current_time_roundtrip(), -1);
-        return {token: context.get_startup_notify_id(info, []) ?? ''};
+        const token = context.get_startup_notify_id(info, []) ?? '';
+        this._clearLaunchGrant(); // A newer explicit launch supersedes every older one.
+        const id = info.get_id();
+        const userTime = global.display.get_last_user_time?.();
+        const validUserTime = Number.isInteger(userTime) && userTime > 0 && userTime <= 0xffffffff;
+        // Without the raw input guard, accept only a short grant whose exact last-user-time
+        // remains unchanged. Equality needs no signed timestamp subtraction across wrap.
+        const guarded = Boolean(this._dragFilter);
+        if (id && (guarded || validUserTime)) {
+            const aliases = new Set([id, id.replace(/\.desktop$/, '')]);
+            for (const alias of [info.get_startup_wm_class?.(), info.get_string?.('X-Flatpak')]) {
+                if (typeof alias === 'string' && alias.length > 0 && alias.length <= 1024)
+                    aliases.add(alias);
+            }
+            const ttl = guarded ? LAUNCH_GRANT_MS : LAUNCH_UNGUARDED_MS;
+            const grant = {id, token, aliases, userTime: validUserTime ? userTime : null, guarded,
+                until: GLib.get_monotonic_time() + ttl * 1000,
+                existing: new Set(this._windows.keys()), requested: new Set()};
+            this._launchGrants.set(id, grant);
+            // A launch acknowledges this app's old readiness, without focusing it.
+            // Mutter otherwise suppresses a repeated present() attention signal
+            // when demands_attention was already set before the launch.
+            for (const window of grant.existing) {
+                if (this._launchMatches(window, grant) && window.demands_attention)
+                    window.unset_demands_attention();
+            }
+            this._launchExpiryId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ttl, () => {
+                this._launchExpiryId = 0;
+                if (this._launchGrants.get(id) === grant) this._clearLaunchGrant();
+                return GLib.SOURCE_REMOVE;
+            });
+        }
+        return {token};
+    }
+
+    _clearLaunchGrant() {
+        this._launchGrants?.clear();
+        for (const id of [this._launchIdleId, this._launchExpiryId])
+            if (id) GLib.source_remove(id);
+        this._launchIdleId = this._launchExpiryId = 0;
+    }
+
+    _launchInput(type) {
+        if ([Clutter.EventType.KEY_PRESS, Clutter.EventType.BUTTON_PRESS,
+            Clutter.EventType.TOUCH_BEGIN, Clutter.EventType.SCROLL].includes(type))
+            this._clearLaunchGrant();
+    }
+
+    _currentLaunchGrant() {
+        const grant = this._launchGrants?.values().next().value;
+        if (!grant) return null;
+        if (!this._enabled || !this._isUserSession() || GLib.get_monotonic_time() >= grant.until ||
+            (grant.userTime !== null && global.display.get_last_user_time?.() !== grant.userTime)) {
+            this._clearLaunchGrant();
+            return null;
+        }
+        return grant;
+    }
+
+    _launchMatches(window, grant) {
+        if (!window || !this._windows.has(window) || this._unmanagingWindows.has(window) ||
+            window.get_window_type() !== Meta.WindowType.NORMAL || window.is_skip_taskbar()) return false;
+        const startup = window.get_startup_id?.();
+        if (grant.token && startup === grant.token) return true;
+        const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
+        return [appId, window.get_wm_class(), window.get_gtk_application_id()]
+            .some(id => typeof id === 'string' && grant.aliases.has(id));
+    }
+
+    _launchCandidate(window, grant) {
+        return (!grant.existing.has(window) || grant.requested.has(window)) && this._launchMatches(window, grant);
+    }
+
+    _completeLaunchFocus(window) {
+        // Mutter can advance last_user_time while our successful activation takes
+        // focus. Confirm it first: this only retires a grant, never reactivates.
+        const grant = this._launchGrants?.values().next().value;
+        if (grant && this._enabled && this._isUserSession() && GLib.get_monotonic_time() < grant.until &&
+            this._launchCandidate(window, grant) && global.display.focus_window === window && window.has_focus())
+            this._clearLaunchGrant();
+        else
+            this._currentLaunchGrant();
+    }
+
+    _watchLaunchActor(window) {
+        if (!this._windows.has(window) || this._unmanagingWindows.has(window)) return;
+        const actor = window.get_compositor_private();
+        if (this._launchActors.get(window)?.actor === actor) return;
+        this._unwatchLaunchActor(window);
+        if (!actor) return;
+        const watched = {actor, everMapped: Boolean(actor.mapped), signals: []};
+        watched.signals = [actor.connect('notify::mapped', () => {
+            if (actor.mapped) watched.everMapped = true;
+            this._queueLaunchFocus();
+        }), actor.connect('destroy', () => this._unwatchLaunchActor(window))];
+        this._launchActors.set(window, watched);
+    }
+
+    _unwatchLaunchActor(window) {
+        const watched = this._launchActors.get(window);
+        if (!watched) return;
+        this._launchActors.delete(window);
+        for (const id of watched.signals) watched.actor.disconnect(id);
+    }
+
+    _launchReady(window, grant) {
+        if (!this._launchCandidate(window, grant)) return false;
+        const actor = window.get_compositor_private();
+        const watched = this._launchActors.get(window);
+        // Previously mapped windows can be hidden on another workspace. Waiting
+        // for mapped there would deadlock: activateWindow performs the switch.
+        const mature = grant.existing.has(window) && grant.requested.has(window) &&
+            watched?.actor === actor && watched?.everMapped;
+        return Boolean(actor && (actor.mapped || mature) && window.get_workspace());
+    }
+
+    _queueLaunchFocus(window = null, requested = false) {
+        const grant = this._currentLaunchGrant();
+        if (!grant) return false;
+        if (window && requested && this._launchMatches(window, grant)) grant.requested.add(window);
+        const matched = window ? this._launchCandidate(window, grant) : false;
+        if (this._launchIdleId) return matched;
+        this._launchIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._launchIdleId = 0;
+            if (this._currentLaunchGrant() !== grant) return GLib.SOURCE_REMOVE;
+            // Never activate inside a Meta.Window lifecycle callback: actors and workspaces
+            // may not exist yet, or the window may already be unmanaging by this idle.
+            for (const candidate of this._windows.keys()) {
+                this._watchLaunchActor(candidate);
+                if (!this._launchCandidate(candidate, grant)) continue;
+                // A minimized warm window can have an unmapped actor. Only an
+                // actual activation request may restore it; wait for its remap
+                // before querying a workspace or sending it to activateWindow.
+                if (candidate.minimized && grant.existing.has(candidate) && grant.requested.has(candidate)) {
+                    candidate.unminimize();
+                    if (this._currentLaunchGrant() !== grant || !this._launchCandidate(candidate, grant)) continue;
+                }
+                if (!this._launchReady(candidate, grant)) continue;
+                if (global.display.focus_window === candidate && candidate.has_focus()) {
+                    this._clearLaunchGrant();
+                    break;
+                }
+                candidate.unminimize();
+                if (this._currentLaunchGrant() !== grant || !this._launchCandidate(candidate, grant) ||
+                    !this._launchReady(candidate, grant)) continue;
+                Main.activateWindow(candidate, global.display.get_current_time_roundtrip());
+                this._completeLaunchFocus(candidate);
+                break;
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+        return matched;
     }
 
     /**
@@ -722,17 +874,7 @@ export class NativePanelBridge {
     }
 
     _grantFocus(window) {
-        if (!window || window.has_focus() || window.is_skip_taskbar() || !this._isUserSession())
-            return false;
-        const id = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
-        const until = id ? this._launchGrants.get(id) : 0;
-        if (!until)
-            return false;
-        this._launchGrants.delete(id);
-        if (GLib.get_monotonic_time() > until)
-            return false;
-        Main.activateWindow(window, global.display.get_current_time_roundtrip());
-        return true;
+        return this._queueLaunchFocus(window, true);
     }
 
     _setPanelKeyboard(args) {
@@ -970,6 +1112,8 @@ export class NativePanelBridge {
         const changed = () => {
             if (this._unmanagingWindows.has(window))
                 return;
+            this._watchLaunchActor(window);
+            this._queueLaunchFocus(window);
             this._watchActor(window);
             this._considerPanel(window);
             this._considerStrip(window);
@@ -986,12 +1130,18 @@ export class NativePanelBridge {
             'position-changed', 'size-changed',
         ])
             connect(name, changed);
+        connect('notify::minimized', () => {
+            if (!this._unmanagingWindows.has(window) && !window.minimized)
+                this._queueLaunchFocus(window, true);
+        });
         // A moving or resizing window with a shadow or blur: redraw the whole stage (frostedBridge damage).
         connect('position-changed', () => this._frostedBridge?.damage(window));
         connect('size-changed', () => this._frostedBridge?.damage(window));
         connect('shown', () => {
             if (this._unmanagingWindows.has(window))
                 return;
+            this._watchLaunchActor(window);
+            this._queueLaunchFocus(window, true);
             this._watchActor(window);
             this._considerPanel(window);
             this._considerStrip(window);
@@ -1016,6 +1166,8 @@ export class NativePanelBridge {
             this._queueWindows();
         });
         this._watchActor(window, alreadyDrawn);
+        this._watchLaunchActor(window);
+        this._queueLaunchFocus(window);
         this._considerPanel(window);
         this._considerStrip(window);
         this._considerStart(window);
@@ -1023,6 +1175,7 @@ export class NativePanelBridge {
     }
 
     _unwatchWindow(window) {
+        this._unwatchLaunchActor(window);
         this._unwatchActor(window);
         this._tabDrags?.delete(window.get_pid());
         for (const id of this._windows.get(window) ?? [])
@@ -1898,7 +2051,7 @@ export class NativePanelBridge {
         if (!this._enabled)
             return;
         this._releaseAttention();
-        this._launchGrants?.clear();
+        this._clearLaunchGrant();
         this._frostedBridge?.disable();
         this._frostedBridge = null;
         this._a11y = null;

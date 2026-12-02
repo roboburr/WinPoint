@@ -5,6 +5,8 @@
 mod i18n;
 #[path = "../launch_context.rs"]
 mod launch_context;
+#[path = "launch_wait.rs"]
+mod launch_wait;
 // GW7: `win11-launch --post-upgrade-check` (design §6.6), GIO only; its terminal goes through process_scope (app.slice)
 #[path = "../post_upgrade.rs"]
 mod post_upgrade;
@@ -61,12 +63,22 @@ fn launch(request: &Value, lang: i18n::Lang) -> Result<(), String> {
                 request["id"].as_str().and_then(gio::DesktopAppInfo::new)
             }
             .ok_or_else(|| crate::i18n::tr(lang, "launch.appNotFound"))?;
-            info.launch_uris(&uris, Some(&context))
-                .map_err(|e| e.to_string())?;
+            launch_wait::complete(lang, |cancellable, done| {
+                info.launch_uris_async(&uris, Some(&context), Some(cancellable), done);
+            })?;
         }
         Some("default") => {
-            let uri = request["uri"].as_str().ok_or_else(|| crate::i18n::tr(lang, "launch.missingUri"))?;
-            gio::AppInfo::launch_default_for_uri(uri, Some(&context)).map_err(|e| e.to_string())?;
+            let uri = request["uri"]
+                .as_str()
+                .ok_or_else(|| crate::i18n::tr(lang, "launch.missingUri"))?;
+            launch_wait::complete(lang, |cancellable, done| {
+                gio::AppInfo::launch_default_for_uri_async(
+                    uri,
+                    Some(&context),
+                    Some(cancellable),
+                    done,
+                );
+            })?;
         }
         _ => return Err(crate::i18n::tr(lang, "launch.unknownRequest").into()),
     }
@@ -82,15 +94,26 @@ mod tests {
         for (lang, texts) in [
             (
                 i18n::Lang::Nl,
-                ["Onbekende launch-opdracht", "Bestandsadres ontbreekt", "De app is niet gevonden"],
+                [
+                    "Onbekende launch-opdracht",
+                    "Bestandsadres ontbreekt",
+                    "De app is niet gevonden",
+                ],
             ),
             (
                 i18n::Lang::En,
-                ["Unknown launch request", "The file address is missing", "The app wasn’t found"],
+                [
+                    "Unknown launch request",
+                    "The file address is missing",
+                    "The app wasn’t found",
+                ],
             ),
         ] {
             assert_eq!(launch(&json!({}), lang).unwrap_err(), texts[0]);
-            assert_eq!(launch(&json!({"action":"default"}), lang).unwrap_err(), texts[1]);
+            assert_eq!(
+                launch(&json!({"action":"default"}), lang).unwrap_err(),
+                texts[1]
+            );
             let missing = json!({"action":"desktop","id":"win11-r2d-no-such-app.desktop"});
             assert_eq!(launch(&missing, lang).unwrap_err(), texts[2]);
         }

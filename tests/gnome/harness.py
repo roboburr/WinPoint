@@ -1053,6 +1053,25 @@ PYTHON_EXEC = re.compile(r'python3(?:\.\d+)?')
 VERSION_DIR = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)')
 
 
+def private_launch_fixture(raw: str, argv: list[str], cut: bool) -> str | None:
+    """Only the owned Wayland launch fixture, with its complete literal argv.
+
+    This is not an installer exception: it has its own report category. In
+    particular, no Python options, script aliases, alternate roots or extra args
+    are accepted. The helper also independently refuses a non-private runtime.
+    """
+    if raw != '/usr/bin/python3' or cut:
+        return None
+    for name in ('normal', 'warm', 'other'):
+        expected = ['/usr/bin/python3', '-I', '-B', str(HERE / 'scenarios/launch-focus-helper.py'),
+                    '--root', str(RUN / 'tmp/launch-focus' / name),
+                    '--app-id', 'org.example.WinPointLaunchFocus' + name.capitalize(),
+                    '--kind', 'normal' if name == 'normal' else 'application']
+        if argv == expected:
+            return name
+    return None
+
+
 def winpoint_python_report(trace: Path) -> dict:
     """D-G74's harness exec rule, on one session trace. WinPoint starts exactly one Python program of its own: the
     release bundle's installer, /usr/bin/python3 -E -s -B <RUN>/cache/win11-gnome/winpoint/work/<V>/bundle/scripts/
@@ -1064,7 +1083,9 @@ def winpoint_python_report(trace: Path) -> dict:
     most one --check and then at most one install, in that order, until the next mark. A python3 before the first
     mark, a second --check or install after one mark (a restarted owner or a check that ran it on its own), or an
     install before its --check is a violation. The harness's own Python and GNOME's (an ibus engine) are no WinPoint
-    processes. Returns {execs, clicks, perClick: {n: [modes]}, violations}."""
+    processes. The exact owned launch-focus fixture is reported separately and
+    does not consume any installer click or weaken its argv/environment rules.
+    Returns {execs, privateLaunchFixtureExecs, clicks, perClick: {n: [modes]}, violations}."""
     lines = trace.read_text(errors='replace').splitlines() if trace.is_file() else []
     parent: dict[str, str] = {}
     for line in lines:
@@ -1099,7 +1120,7 @@ def winpoint_python_report(trace: Path) -> dict:
             pid = parent.get(pid, '')
         return False
 
-    found, violations, clicks = [], [], []
+    found, fixtures, violations, clicks = [], [], [], []
     per_click: dict[int, list[str]] = {}
     window: int | None = None                                   # the click mark the next installer run belongs to
     for index, pid, raw, rest in execs:
@@ -1109,7 +1130,7 @@ def winpoint_python_report(trace: Path) -> dict:
             clicks.append(index)
             per_click.setdefault(window, [])
             continue
-        if not PYTHON_EXEC.fullmatch(raw.rsplit('/', 1)[-1]) or not ours(pid):
+        if not PYTHON_EXEC.fullmatch(raw.rsplit('/', 1)[-1]):
             continue
         argv, cut, at = [], False, rest.find('[') + 1
         while at > 0:
@@ -1124,6 +1145,12 @@ def winpoint_python_report(trace: Path) -> dict:
                 break
         env = re.search(r'/\* (\d+) vars \*/', rest[at:])
         row = {'line': index + 1, 'pid': pid, 'path': raw, 'argv': argv, 'env': int(env.group(1)) if env else None}
+        fixture = private_launch_fixture(raw, argv, cut)
+        if fixture is not None:
+            fixtures.append({**row, 'fixture': fixture, 'winpointDescendant': ours(pid)})
+            continue
+        if not ours(pid):
+            continue
         found.append(row)
         work = f'{RUN}/cache/win11-gnome/winpoint/work/'
         version = argv[4][len(work):].split('/', 1)[0] if len(argv) > 4 and argv[4].startswith(work) else ''
@@ -1153,7 +1180,8 @@ def winpoint_python_report(trace: Path) -> dict:
             done.append(row['mode'])
         for problem in problems:
             violations.append(f'line {index + 1}: python3 of WinPoint (pid {pid}) {problem}: {argv[:12]}')
-    return {'execs': found, 'clicks': len(clicks), 'perClick': per_click, 'violations': violations}
+    return {'execs': found, 'privateLaunchFixtureExecs': fixtures,
+            'clicks': len(clicks), 'perClick': per_click, 'violations': violations}
 
 
 def winpoint_expected_problems(per_click: dict, expected) -> list[str]:
@@ -1248,6 +1276,7 @@ def strace_exec_report(traces: list[Path], winpoint_expected=None) -> dict:
         violations += winpoint_expected_problems(per_click, winpoint_expected)
     return {'files': [str(trace) for trace in traces], 'execs': total, 'ok': not violations, 'violations': violations,
             'forbidden': list(FORBIDDEN_EXEC),
+            'privateLaunchFixtureExecs': [row for report in python for row in report['privateLaunchFixtureExecs']],
             'byProgram': [{'path': pth, 'where': w, 'result': res, 'count': n} for (pth, w, res), n in sorted(rows.items())],
             'winpointPython': {'execs': [row for report in python for row in report['execs']],
                                'clicks': sum(report['clicks'] for report in python),
