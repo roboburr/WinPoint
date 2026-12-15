@@ -961,11 +961,12 @@ pub fn avatar(name: &str, image: Option<&str>, size: i32) -> gtk::Widget {
             move |t: Option<gdk::Texture>| {
                 let (Some(b), Some(t)) = (weak.upgrade(), t) else { return };
                 c::clear(&b);
-                let pic = gtk::Picture::for_paintable(&t);
-                pic.set_content_fit(gtk::ContentFit::Cover);
-                pic.set_size_request(size, size);
-                pic.set_can_shrink(true);
-                b.append(&pic);
+                // gtk::Image with pixel_size keeps the exact `size` px box instead of expanding to the 2x texture.
+                let img = gtk::Image::from_paintable(Some(&t));
+                img.set_pixel_size(size);
+                img.set_hexpand(true);
+                img.set_vexpand(true);
+                b.append(&img);
             },
         );
     }
