@@ -5,6 +5,16 @@ section here.
 
 ## Unreleased
 
+## 0.9.15
+
+2026-12-15
+
+- **Keep Settings avatars at exact pixel size without extra vertical space.** Used a `gtk::Overlay` with
+  `set_measure_overlay(false)` and `set_clip_overlay(true)` in `common::avatar` so 2× HiDPI textures stay sharp inside
+  their 60×60 circle without stretching the sidebar user card.
+- **Harden DING desktop hiding in the WinPoint session.** Listen to `notify::title`, match `Desktop Icons ` windows,
+  lower them, and hide their window actor alongside `inhibit_mapped()` when WinPoint's desktop is active.
+
 ## 0.9.14
 
 2026-12-15
