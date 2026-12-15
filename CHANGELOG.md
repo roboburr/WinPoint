@@ -5,6 +5,17 @@ section here.
 
 ## Unreleased
 
+## 0.9.14
+
+2026-12-15
+
+- **Support Ubuntu 26.10 (GNOME Shell 51) alongside Ubuntu 26.04 LTS (GNOME Shell 50).** Added `"51"` to
+  `extension/metadata.json` (`shell-version`), marked `stonking` (`26.10`) as tested in `host/data/releases.json`,
+  and handled Mutter 51's removal of `org.gnome.mutter` `experimental-features` in the GSettings allowlist and
+  Settings › Display's legacy app-scaling toggle.
+- **Keep Ubuntu 26.04 LTS support intact.** All GNOME 50 / Ubuntu 26.04 compatibility, session files, and runtime
+  checks remain in place.
+
 ## 0.9.13
 
 2026-12-02
