@@ -2223,7 +2223,8 @@ fn render_advanced(gp: &Rc<GPage>) {
 /// (cc-display-panel.c's g_settings_bind_with_mapping, read from the installed binary). Shown while mutter's
 /// xwayland-native-scaling feature is on, without which the key does nothing.
 fn legacy_scaling_card(p: &Page, gs: &Gs) -> Option<SettingsCard> {
-    let native = gs.value(&FEATURES).as_array().is_some_and(|a| a.iter().any(|f| f == "xwayland-native-scaling"));
+    let native = !gs.available(&FEATURES)
+        || gs.value(&FEATURES).as_array().is_some_and(|a| a.iter().any(|f| f == "xwayland-native-scaling"));
     if !gs.available(&XWAYLAND) || !native {
         return None;
     }

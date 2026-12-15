@@ -49,7 +49,7 @@ if ! flock -w 3600 9; then
 fi
 
 avail="$(mem_mb)"
-disk_mb="$(df -Pm "$ROOT" | awk 'NR==2 {print $4}')"
+disk_mb="$(df -P -B 1M "$ROOT" | awk 'NR==2 {print $4}')"
 if [ "$avail" -lt "$MIN_MB" ]; then
   echo "heavy.sh: only ${avail} MB available, need ${MIN_MB} MB; not running: $*" | tee -a "$EVENTS" >&2
   exit 75

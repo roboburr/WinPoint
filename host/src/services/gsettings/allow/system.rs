@@ -109,7 +109,7 @@ pub(super) const TABLE: &[Allow] = &[
         ],
         Write,
     ),
-    Allow::new("org.gnome.mutter", &["experimental-features"], Read),
+    Allow::new("org.gnome.mutter", &["experimental-features"], Read).optional("mutter < 51"),
     Allow::new(
         "org.gnome.desktop.wm.preferences",
         &["num-workspaces"],

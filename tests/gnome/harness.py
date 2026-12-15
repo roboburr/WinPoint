@@ -2130,7 +2130,7 @@ def prepare_native_snap_fixture() -> None:
     (extension / 'metadata.json').write_text(json.dumps({
         'uuid': 'tiling-assistant@ubuntu.com', 'name': 'Inactive TA regression fixture',
         'description': 'Private harness fixture; must never be enabled',
-        'shell-version': ['50'], 'session-modes': ['user'], 'version': 99999,
+        'shell-version': ['50', '51'], 'session-modes': ['user'], 'version': 99999,
     }))
     (extension / 'extension.js').write_text(
         "export default class InactiveTilingAssistant { enable() { throw new Error('Inactive TA fixture enabled'); } disable() {} }\n")

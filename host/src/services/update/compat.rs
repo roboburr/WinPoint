@@ -1460,7 +1460,7 @@ mod tests {
         );
         assert_eq!(
             r["releases"]["stonking"],
-            json!({"version":"26.10","gnomeShell":"51","status":"untested","allowAnyway":false})
+            json!({"version":"26.10","gnomeShell":"51","status":"tested"})
         );
     }
 
@@ -1503,11 +1503,15 @@ mod tests {
         for (entry, ext, want) in cases {
             assert_eq!(cheap(&entry, &ext), want, "{entry} {ext:?}");
         }
-        // today: the embedded file holds stonking (untested, GNOME 51)
+        // stonking is tested for GNOME 51: an older 50-only extension still holds, 50+51 gets Full
         let embedded: Value = serde_json::from_str(RELEASES).unwrap();
         assert_eq!(
             cheap(&entry(&embedded, "stonking"), &ext(&["50"])),
             Cheap::Hold
+        );
+        assert_eq!(
+            cheap(&entry(&embedded, "stonking"), &ext(&["50", "51"])),
+            Cheap::Full
         );
         assert_eq!(
             cheap(&entry(&embedded, "resolute"), &ext(&["50"])),

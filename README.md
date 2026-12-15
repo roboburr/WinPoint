@@ -11,12 +11,12 @@
 <p align="center">
   <a href="https://github.com/roboburr/WinPoint/releases/latest"><img src="https://img.shields.io/github/v/release/roboburr/WinPoint" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Licence: MIT"></a>
-  <img src="https://img.shields.io/badge/GNOME-50-4A86CF?logo=gnome&logoColor=white" alt="GNOME 50">
-  <img src="https://img.shields.io/badge/Ubuntu-26.04-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 26.04"><br><br>
+  <img src="https://img.shields.io/badge/GNOME-50%20%7C%2051-4A86CF?logo=gnome&logoColor=white" alt="GNOME 50 | 51">
+  <img src="https://img.shields.io/badge/Ubuntu-26.04%20%7C%2026.10-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 26.04 | 26.10"><br><br>
   <a href="#screenshots">Screenshots</a> · <a href="#features">Features</a> · <a href="#install">Install</a> · <a href="#build-from-source">Build</a> · <a href="README.nl.md">Nederlands</a>
 </p>
 
-WinPoint gives GNOME 50 a Windows 11 style taskbar, Start menu, quick settings, notification centre and desktop, plus its own File Explorer, Settings and Task Manager. A GNOME Shell extension fits it into GNOME; the rest is native GTK 4 and Rust.
+WinPoint gives GNOME 50 and 51 a Windows 11 style taskbar, Start menu, quick settings, notification centre and desktop, plus its own File Explorer, Settings and Task Manager. A GNOME Shell extension fits it into GNOME; the rest is native GTK 4 and Rust.
 
 <p align="center">
   <img src="docs/screenshots/start.png" width="860" alt="WinPoint on GNOME 50: Start open above the taskbar, over the Lotus wallpaper">
@@ -64,8 +64,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 
 ## Requirements
 
-- Ubuntu 26.04 with GNOME Shell 50 on Wayland, the only tested system. Releases are built for x86_64.
-- **Not yet on Ubuntu 26.10** (GNOME 51): the installer stops with a message about the GNOME version. Support is on the way, see [#1](https://github.com/roboburr/WinPoint/issues/1).
+- Ubuntu 26.04 LTS (GNOME Shell 50) or Ubuntu 26.10 (GNOME Shell 51) on Wayland. Releases are built for x86_64.
 - Python 3 for the installer, which checks everything else (PyGObject included) and names any missing Ubuntu package.
 - Optional: FFmpeg for video thumbnails; PackageKit, Flatpak or snapd for App Installer.
 
@@ -136,7 +135,6 @@ Settings live in `~/.config/win11-gnome/settings.json` (defaults in [host/src/se
 
 ## Known limitations
 
-- Ubuntu 26.10 (GNOME 51) is not supported yet; support is on the way ([#1](https://github.com/roboburr/WinPoint/issues/1)). Use Ubuntu 26.04 LTS until then.
 - Task View shows app icons, not live window thumbnails.
 - The Win+X shortcut does not work yet; right-click Start for that menu.
 - Hardware-specific Settings controls depend on the hardware and GNOME services available. See [Settings validation](VALIDATION_SETTINGS.md) for tested coverage and remaining limits.

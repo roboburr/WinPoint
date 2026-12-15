@@ -88,7 +88,7 @@ from pathlib import Path, PurePosixPath
 G = Path(__file__).resolve().parent.parent
 REPO = "roboburr/WinPoint"
 PUBLISHED = "main"
-SUPPORTED = ("26.04",)
+SUPPORTED = ("26.04", "26.10")
 # step 2; the READMEs too: two of bump's version places, packed into the tarball (scripts/package.py), whose install
 # line must be the tagged commit's
 SOURCE_PATHS = ("host", "native", "scripts", "extension", "vendor", "Cargo.toml", "Cargo.lock", "CHANGELOG.md",

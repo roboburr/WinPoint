@@ -132,6 +132,9 @@ fn allowlist_audit_against_the_installed_schemas() {
             row.keys.iter().map(|k| (*k).to_owned()).collect()
         };
         for key in keys {
+            if row.optional.is_some() && !schema.has_key(&key) {
+                continue;
+            }
             assert!(
                 schema.has_key(&key),
                 "{batch}: {} has no key {key}",

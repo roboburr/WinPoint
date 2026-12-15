@@ -11,12 +11,12 @@
 <p align="center">
   <a href="https://github.com/roboburr/WinPoint/releases/latest"><img src="https://img.shields.io/github/v/release/roboburr/WinPoint" alt="Nieuwste uitgave"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Licentie: MIT"></a>
-  <img src="https://img.shields.io/badge/GNOME-50-4A86CF?logo=gnome&logoColor=white" alt="GNOME 50">
-  <img src="https://img.shields.io/badge/Ubuntu-26.04-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 26.04"><br><br>
+  <img src="https://img.shields.io/badge/GNOME-50%20%7C%2051-4A86CF?logo=gnome&logoColor=white" alt="GNOME 50 | 51">
+  <img src="https://img.shields.io/badge/Ubuntu-26.04%20%7C%2026.10-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 26.04 | 26.10"><br><br>
   <a href="#schermafbeeldingen">Schermafbeeldingen</a> · <a href="#mogelijkheden">Mogelijkheden</a> · <a href="#installeren">Installeren</a> · <a href="#bouwen-vanuit-de-broncode">Bouwen</a> · <a href="README.md">English</a>
 </p>
 
-WinPoint geeft GNOME 50 een taakbalk, Startmenu, snelle instellingen, meldingencentrum en bureaublad in de stijl van Windows 11, met een eigen Verkenner, Instellingen en Taakbeheer. Een GNOME Shell-extensie koppelt het aan GNOME; de rest is native GTK 4 en Rust.
+WinPoint geeft GNOME 50 en 51 een taakbalk, Startmenu, snelle instellingen, meldingencentrum en bureaublad in de stijl van Windows 11, met een eigen Verkenner, Instellingen en Taakbeheer. Een GNOME Shell-extensie koppelt het aan GNOME; de rest is native GTK 4 en Rust.
 
 <p align="center">
   <img src="docs/screenshots/start.png" width="860" alt="WinPoint op GNOME 50: Start geopend boven de taakbalk, over de Lotus-achtergrond">
@@ -64,8 +64,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 
 ## Vereisten
 
-- Ubuntu 26.04 met GNOME Shell 50 op Wayland, het enige geteste systeem. De uitgaven zijn gebouwd voor x86_64.
-- **Nog niet op Ubuntu 26.10** (GNOME 51): de installer stopt met een melding over de GNOME-versie. Ondersteuning is onderweg, zie [#1](https://github.com/roboburr/WinPoint/issues/1).
+- Ubuntu 26.04 LTS (GNOME Shell 50) of Ubuntu 26.10 (GNOME Shell 51) op Wayland. De uitgaven zijn gebouwd voor x86_64.
 - Python 3 voor de installer; die controleert de rest zelf (PyGObject inbegrepen) en noemt de Ubuntu-pakketten die ontbreken.
 - Optioneel: FFmpeg voor videominiaturen; PackageKit, Flatpak of snapd voor het App-installatieprogramma.
 
