@@ -942,11 +942,22 @@ pub fn avatar(name: &str, image: Option<&str>, size: i32) -> gtk::Widget {
     {
         l.set_label(&text);
     }
-    base.add_css_class("st-avatar");
-    base.set_overflow(gtk::Overflow::Hidden);
+    base.remove_css_class("w11-avatar");
+    base.set_vexpand(false);
+    let frame = gtk::Overlay::new();
+    frame.add_css_class("w11-avatar");
+    frame.add_css_class("st-avatar");
+    frame.set_size_request(size, size);
+    frame.set_halign(gtk::Align::Center);
+    frame.set_valign(gtk::Align::Center);
+    frame.set_hexpand(false);
+    frame.set_vexpand(false);
+    frame.set_overflow(gtk::Overflow::Hidden);
+    frame.set_child(Some(&base));
     if let Some(path) = image.filter(|p| !p.is_empty()) {
         let path = path.to_owned();
-        let weak = base.downgrade();
+        let weak = frame.downgrade();
+        let base_weak = base.downgrade();
         let px = size * 2;
         kit::spawn(
             move || {
@@ -959,18 +970,21 @@ pub fn avatar(name: &str, image: Option<&str>, size: i32) -> gtk::Widget {
                 Some(texture_of(&sq))
             },
             move |t: Option<gdk::Texture>| {
-                let (Some(b), Some(t)) = (weak.upgrade(), t) else { return };
-                c::clear(&b);
-                // gtk::Image with pixel_size keeps the exact `size` px box instead of expanding to the 2x texture.
-                let img = gtk::Image::from_paintable(Some(&t));
-                img.set_pixel_size(size);
-                img.set_hexpand(true);
-                img.set_vexpand(true);
-                b.append(&img);
+                let (Some(f), Some(t)) = (weak.upgrade(), t) else { return };
+                if let Some(b) = base_weak.upgrade() {
+                    c::clear(&b);
+                }
+                // Measure only the fixed `size x size` base; overlay clips and covers without inflating height.
+                let pic = gtk::Picture::for_paintable(&t);
+                pic.set_content_fit(gtk::ContentFit::Cover);
+                pic.set_can_shrink(true);
+                f.add_overlay(&pic);
+                f.set_measure_overlay(&pic, false);
+                f.set_clip_overlay(&pic, true);
             },
         );
     }
-    base.upcast()
+    frame.upcast()
 }
 
 // ------------------------------------------------------------------------------------------- hero
