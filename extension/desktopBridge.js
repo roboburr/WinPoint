@@ -56,7 +56,9 @@ export class NativeDesktopBridge {
     _ours(window) { return this.isDesktop(window) || secondaryDesktop(window) >= 0; }
     _isDing(window) {
         // Never hide a normal DING settings/file window or an unrelated desktop.
-        return identity(window, DING_APP_ID) && window.get_window_type() === Meta.WindowType.DESKTOP;
+        if (!identity(window, DING_APP_ID)) return false;
+        return window.get_window_type() === Meta.WindowType.DESKTOP ||
+            (window.get_title() || '').startsWith('Desktop Icons ');
     }
     _userSession() { return Main.sessionMode.hasWindows && !Main.sessionMode.isLocked && !Main.sessionMode.isGreeter; }
 
@@ -66,7 +68,7 @@ export class NativeDesktopBridge {
             painted: existing && Boolean(window.get_compositor_private()?.mapped)};
         this._windows.set(window, entry);
         const connect = (name, callback) => entry.signals.push(window.connect(name, callback));
-        for (const signal of ['notify::wm-class', 'notify::gtk-application-id', 'notify::window-type'])
+        for (const signal of ['notify::wm-class', 'notify::gtk-application-id', 'notify::window-type', 'notify::title'])
             connect(signal, () => this._consider(window));
         connect('shown', () => this._consider(window));
         connect('position-changed', () => { if (entry.original) this._queueGeometry(); });
@@ -212,12 +214,15 @@ export class NativeDesktopBridge {
             if (!present || !this._isDing(window)) {
                 this._inhibitedDing.delete(window);
                 window.uninhibit_mapped();
+                window.get_compositor_private()?.show();
             }
         }
         if (present) {
             for (const window of this._windows.keys()) {
                 if (this._isDing(window) && !this._inhibitedDing.has(window)) {
                     window.inhibit_mapped();
+                    window.lower();
+                    window.get_compositor_private()?.hide();
                     this._inhibitedDing.add(window);
                 }
             }
@@ -283,7 +288,10 @@ export class NativeDesktopBridge {
         if (this._geometryId) GLib.source_remove(this._geometryId);
         this._geometryId = 0;
         for (const [object, id] of this._signals) object.disconnect(id);
-        for (const window of this._inhibitedDing) window.uninhibit_mapped();
+        for (const window of this._inhibitedDing) {
+            window.uninhibit_mapped();
+            window.get_compositor_private()?.show();
+        }
         this._inhibitedDing.clear();
         for (const [window, entry] of this._windows) {
             if (!entry.original) continue;
