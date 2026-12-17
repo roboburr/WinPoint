@@ -235,29 +235,60 @@ window.w11-transparent.w11-accent-surfaces:not(.w11-high-contrast) .w11-taskbar.
 }
 
 /* popovers above the taskbar: window list, menus, overflow */
+popover.w11-tb-preview,
+popover.w11-tb-menu {
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+}
 popover.w11-tb-preview > contents,
 popover.w11-tb-menu > contents {
-  padding: 4px;
+  padding: 6px;
   border: 1px solid var(--tb-menu-stroke);
   border-radius: var(--radius-overlay);
   background-color: var(--tb-menu-bg);
   box-shadow: 0 8px 16px var(--tb-menu-shadow);
   color: var(--text-1);
 }
-popover.w11-tb-preview, popover.w11-tb-menu { margin-bottom: 8px; }
-.w11-tb-pv { min-width: 200px; }
-.w11-tb-pv-head { padding: 6px 10px 4px 10px; }
-.w11-tb-pv-app { font-size: 12px; color: var(--text-2); }
-.w11-tb-pv-item {
-  min-height: 32px;
-  padding: 0 4px 0 10px;
-  border-radius: var(--radius-control);
+popover.w11-tb-preview > contents { animation: w11-tb-fade-in 140ms linear; }
+popover.w11-tb-menu > contents { animation: w11-tb-pop-in 167ms cubic-bezier(0, 0, 0, 1); }
+window.w11-transparent:not(.w11-high-contrast) popover.w11-tb-preview > contents,
+window.w11-transparent:not(.w11-high-contrast) popover.w11-tb-menu > contents {
+  background-color: var(--frosted-tint);
+  background-image:
+    linear-gradient(155deg, var(--frosted-glint), transparent 52%),
+    linear-gradient(0deg, var(--frosted-bloom), transparent 44%);
+  border-color: var(--frosted-rim);
+  box-shadow:
+    inset 0 1px 0 var(--frosted-highlight),
+    inset 0 0 0 1px var(--frosted-inner-edge);
 }
-.w11-tb-pv-item:hover { background-color: var(--tb-menu-hover); }
-.w11-tb-pv-item.is-current { background-color: var(--tb-menu-hover); }
-.w11-tb-pv-item.is-minimized .w11-tb-pv-title { color: var(--text-2); }
-.w11-tb-pv-item.is-closing { opacity: 0.3; }
-.w11-tb-pv-title { font-size: 12px; }
+.w11-tb-pv { min-width: 204px; }
+.w11-tb-pv-cards { padding: 2px; }
+.w11-tb-pv-card {
+  min-width: 204px;
+  padding: 6px 8px 8px 8px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  transition: background-color 110ms linear, border-color 110ms linear, opacity 140ms linear;
+}
+.w11-tb-pv-card:hover {
+  background-color: var(--tb-menu-hover);
+  border-color: var(--stroke);
+}
+.w11-tb-pv-card.is-current { background-color: var(--tb-menu-hover); }
+.w11-tb-pv-card.is-minimized .w11-tb-pv-title,
+.w11-tb-pv-card.is-minimized .w11-tb-pv-thumb { opacity: 0.72; }
+.w11-tb-pv-card.is-closing { opacity: 0.3; }
+.w11-tb-pv-head { min-height: 24px; }
+.w11-tb-pv-title { font-size: 12px; color: var(--text-1); }
+.w11-tb-pv-thumb {
+  border-radius: 6px;
+  background-color: rgba(0, 0, 0, 0.20);
+  border: 1px solid var(--stroke);
+}
+.w11-tb-pv-pic { border-radius: 5px; }
+.w11-tb-pv-empty { opacity: 0.72; }
 popover.w11-tb-preview button.w11-tb-pv-close {
   min-width: 24px;
   min-height: 24px;
@@ -268,6 +299,7 @@ popover.w11-tb-preview button.w11-tb-pv-close {
   background-image: none;
   box-shadow: none;
   opacity: 0;
+  transition: opacity 120ms linear, background-color 83ms linear;
 }
 popover.w11-tb-preview .w11-tb-pv-item:hover button.w11-tb-pv-close { opacity: 1; }
 popover.w11-tb-preview button.w11-tb-pv-close:hover { background-color: #c42b1c; color: #ffffff; }
@@ -288,6 +320,24 @@ popover.w11-tb-menu modelbutton:active,
 popover.w11-tb-menu button.w11-tb-menu-item:active { background-color: var(--tb-menu-press); }
 popover.w11-tb-menu modelbutton:disabled { color: var(--text-3); }
 popover.w11-tb-menu separator { margin: 4px 0; background-color: var(--tb-menu-stroke); min-height: 1px; }
+
+@keyframes w11-tb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes w11-tb-pop-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+window.w11-reduce-motion popover.w11-tb-preview > contents,
+window.w11-reduce-motion popover.w11-tb-menu > contents {
+  animation: none;
+}
+window.w11-reduce-motion .w11-tb-pv-card,
+window.w11-reduce-motion popover.w11-tb-preview button.w11-tb-pv-close {
+  transition: none;
+}
 
 .w11-tb-input { padding: 0 8px; min-width: 36px; }
 .w11-tb-input label { font-size: 12px; }

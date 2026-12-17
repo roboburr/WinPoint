@@ -464,15 +464,22 @@ impl TmTable {
         for c in &self.inner.cols {
             let Some(col) = self.inner.table.column(c.id) else { continue };
             if let Some(w) = self.inner.widths.borrow().get(c.id) {
+                if c.flex {
+                    col.set_expand(false);
+                }
                 col.set_fixed_width(*w);
             }
             col.set_visible(c.required || !self.inner.hidden.borrow().contains(c.id));
             let weak = Rc::downgrade(&self.inner);
             let id = c.id;
+            let flex = c.flex;
             col.connect_fixed_width_notify(move |col| {
                 let Some(me) = TmTable::of(&weak) else { return };
                 if me.inner.loading.get() {
                     return;
+                }
+                if flex && col.expands() {
+                    col.set_expand(false);
                 }
                 me.inner.widths.borrow_mut().insert(id.to_owned(), col.fixed_width());
                 me.persist();
@@ -1022,6 +1029,7 @@ impl TmTable {
         *self.inner.hidden.borrow_mut() = defaults.clone();
         for c in &self.inner.cols {
             if let Some(col) = self.inner.table.column(c.id) {
+                col.set_expand(c.flex);
                 col.set_fixed_width(c.width);
                 col.set_visible(c.required || !defaults.contains(c.id));
             }

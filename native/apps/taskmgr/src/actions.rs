@@ -78,6 +78,7 @@ pub fn tr(key: &str) -> &'static str {
         "pStarted" => ("Gestart", "Started"),
         "pCpu" => ("Processor", "CPU"),
         "pMem" => ("Geheugen", "Memory"),
+        "pMemDetail" => ("{pss} (priv\u{e9} {priv} \u{b7} totaal RSS {rss})", "{pss} (private {priv} \u{b7} total RSS {rss})"),
         "pDisk" => ("Schijf", "Disk"),
         "pThreads" => ("Threads", "Threads"),
         "pCmd" => ("Opdrachtregel", "Command line"),
@@ -878,7 +879,14 @@ pub fn show_properties(app: &Rc<App>, row: &ProcRow) {
         )
     };
     kv(tr("pCpu"), val(&util::cpu_pct(cpu)));
-    kv(tr("pMem"), val(&util::mem_mb(mem)));
+    let mem_text = if !tg.procs.is_empty() && tg.procs.iter().any(|x| x["memoryRss"].is_number()) {
+        let priv_sum: f64 = tg.procs.iter().map(|x| util::num(&x["memoryPrivate"])).sum();
+        let rss_sum: f64 = tg.procs.iter().map(|x| util::num(&x["memoryRss"])).sum();
+        fill(tr("pMemDetail"), &[("pss", &util::mem_mb(mem)), ("priv", &util::mem_mb(priv_sum)), ("rss", &util::mem_mb(rss_sum))])
+    } else {
+        util::mem_mb(mem)
+    };
+    kv(tr("pMem"), val(&mem_text));
     kv(tr("pDisk"), val(&util::disk_mbs(disk)));
     let threads: f64 = tg.procs.iter().map(|x| util::num(&x["threads"])).sum();
     if threads > 0.0 {
@@ -981,7 +989,7 @@ pub fn process_menu(app: &Rc<App>, row: &Rc<ProcRow>, table: Option<&TmTable>) -
     items.push(eff);
     items.push(MenuItem::separator());
     let (a, pid) = (app.clone(), tg.pids.first().copied());
-    items.push(MenuItem::new(tr("details"), move || a.navigate("details", json!({ "pid": pid }))).glyph("list").name("taskmgr-menu-details"));
+    items.push(MenuItem::new(tr("details"), move || a.navigate("details", json!({ "pid": pid }))).glyph("list").enabled(pid.is_some()).name("taskmgr-menu-details"));
     let (a, r) = (app.clone(), row.clone());
     items.push(MenuItem::new(tr("fileLocation"), move || open_file_location(&a, &r)).glyph("folder-open").enabled(!exe_of(&tg).is_empty()).name("taskmgr-menu-location"));
     let (a, r) = (app.clone(), row.clone());

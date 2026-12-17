@@ -12,7 +12,7 @@ use kit::controls::{Dialog, DialogResult, Dropdown, InfoBar, Severity, Toast, Va
 use kit::format::bytes;
 use kit::prelude::*;
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
 fn tr(key: &str) -> &'static str {
@@ -110,6 +110,9 @@ pub struct LargeFiles {
     scope: RefCell<Option<Scope>>,
     min_size: Cell<f64>,
     files: RefCell<Vec<Value>>,
+    cache: RefCell<HashMap<(String, u64), Vec<Value>>>,
+    loaded: RefCell<Option<(String, u64)>>,
+    loading: RefCell<Option<(String, u64)>>,
     checked: RefCell<HashSet<String>>,
     seq: Cell<u64>,
     syncing: Cell<bool>,
@@ -206,6 +209,9 @@ impl LargeFiles {
             scope: RefCell::new(None),
             min_size: Cell::new(100.0 * MB),
             files: RefCell::new(Vec::new()),
+            cache: RefCell::new(HashMap::new()),
+            loaded: RefCell::new(None),
+            loading: RefCell::new(None),
             checked: RefCell::new(HashSet::new()),
             seq: Cell::new(0),
             syncing: Cell::new(false),
@@ -276,8 +282,10 @@ impl LargeFiles {
 
     pub fn load(&self) {
         let Some(scope) = self.scope.borrow().clone() else { return };
+        let key = (scope.path.clone(), self.min_size.get() as u64);
         let my = self.seq.get() + 1;
         self.seq.set(my);
+        *self.loading.borrow_mut() = Some(key.clone());
         let where_ = if scope.label.is_empty() { util::pretty_path(&scope.path) } else { scope.label.clone() };
         self.where_label.set_label(&fill(tr("in"), &[("where", &where_)]));
         kit::controls::clear(&self.rows);
@@ -289,15 +297,19 @@ impl LargeFiles {
             if lf.seq.get() != my {
                 return;
             }
+            *lf.loading.borrow_mut() = None;
             match r {
                 Ok(list) => {
                     let files: Vec<Value> = list.as_array().cloned().unwrap_or_default();
                     let valid: HashSet<String> = files.iter().map(|f| util::text(&f["path"])).collect();
                     lf.checked.borrow_mut().retain(|p| valid.contains(p));
+                    lf.cache.borrow_mut().insert(key.clone(), files.clone());
+                    *lf.loaded.borrow_mut() = Some(key);
                     *lf.files.borrow_mut() = files;
                     lf.render_rows();
                 }
                 Err(e) => {
+                    *lf.loaded.borrow_mut() = None;
                     kit::controls::clear(&lf.rows);
                     lf.file_rows.borrow_mut().clear();
                     lf.rows.append(&layout::empty_line(&format!("{}: {}", tr("loadFailed"), e.message)));
@@ -573,6 +585,9 @@ impl LargeFiles {
                 let moved: Vec<String> = paths.iter().filter(|p| !failed.contains(*p)).cloned().collect();
                 if !moved.is_empty() {
                     lf.files.borrow_mut().retain(|f| !moved.contains(&util::text(&f["path"])));
+                    for list in lf.cache.borrow_mut().values_mut() {
+                        list.retain(|f| !moved.contains(&util::text(&f["path"])));
+                    }
                     lf.checked.borrow_mut().retain(|p| !moved.contains(p));
                     lf.render_rows();
                     let n = moved.len() as i64;
@@ -603,14 +618,29 @@ impl LargeFiles {
         });
     }
 
-    /// The folder to list; another folder clears the selection.
+    /// The folder to list; keeps its scanned list across tab switches unless `refresh` (`load()`).
     pub fn set_scope(&self, s: &Scope) {
         let same = self.scope.borrow().as_ref().is_some_and(|c| c.path == s.path);
         *self.scope.borrow_mut() = Some(s.clone());
+        let where_ = if s.label.is_empty() { util::pretty_path(&s.path) } else { s.label.clone() };
+        self.where_label.set_label(&fill(tr("in"), &[("where", &where_)]));
         if !same {
             self.checked.borrow_mut().clear();
-            self.files.borrow_mut().clear();
         }
+        let key = (s.path.clone(), self.min_size.get() as u64);
+        if self.loaded.borrow().as_ref() == Some(&key) {
+            return;
+        }
+        if self.loading.borrow().as_ref() == Some(&key) {
+            return;
+        }
+        if let Some(cached) = self.cache.borrow().get(&key).cloned() {
+            *self.files.borrow_mut() = cached;
+            *self.loaded.borrow_mut() = Some(key);
+            self.render_rows();
+            return;
+        }
+        self.files.borrow_mut().clear();
         self.load();
     }
 }

@@ -1512,16 +1512,12 @@ impl Toasts {
 
         let outer = shown_revealer(&toast);
         outer.add_css_class("fo-toast-slot");
-        let entry = Rc::new(Toast {
-            id: id.clone(),
-            outer: outer.clone(),
-            timer: RefCell::new(None),
-            hover: Cell::new(false),
-            closed: Cell::new(false),
-            critical,
+        let on_default = clickable.then(|| {
+            let n2 = n.clone();
+            Rc::new(move || invoke(&n2, "default")) as Rc<dyn Fn()>
         });
-
         let actions = if id.is_some() { actions_of(n, false) } else { Vec::new() };
+        let entry = self.enqueue_toast(id, toast.clone(), close, outer, critical, on_default, TOAST_MS);
         if !actions.is_empty() {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             row.add_css_class("fo-toast-actions");
@@ -1545,7 +1541,117 @@ impl Toasts {
             }
             toast.append(&row);
         }
+    }
 
+    fn present_local(
+        &self,
+        icon: &str,
+        app_name: &str,
+        title: &str,
+        body: &str,
+        action: Option<(String, Rc<dyn Fn()>)>,
+        timeout_ms: u32,
+    ) -> Option<gtk::Widget> {
+        if !self.install() {
+            return None;
+        }
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone() {
+            host.set_toasts(self.stack.upcast_ref());
+        }
+        while self.live.borrow().len() >= TOAST_MAX {
+            let oldest = self.live.borrow().first().cloned();
+            match oldest {
+                Some(t) => self.close(&t, false),
+                None => break,
+            }
+        }
+        let toast = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        toast.add_css_class("nc-surface");
+        toast.add_css_class("fo-toast");
+        toast.add_css_class(super::GLASS_CARD);
+        toast.set_size_request(TOAST_WIDTH, -1);
+        toast.set_widget_name("desktop-toast");
+
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        head.add_css_class("fo-toast-head");
+        let ico = gtk::Image::from_icon_name(icon);
+        ico.set_pixel_size(16);
+        ico.add_css_class("dt-toast__appicon");
+        head.append(&ico);
+        let app_label = label(app_name, &["nc-caption", "nc-text-2"]);
+        app_label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        app_label.set_hexpand(true);
+        head.append(&app_label);
+        let close = icon_button("close", 28, 10);
+        close.add_css_class("fo-toast-close");
+        set_label(&close, &tr("close"));
+        head.append(&close);
+        toast.append(&head);
+
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        content.add_css_class("fo-toast-content");
+        let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        text.set_hexpand(true);
+        if !title.is_empty() {
+            text.append(&wrapped(title, &["nc-body", "nc-strong"], 2));
+        }
+        if !body.is_empty() {
+            text.append(&wrapped(body, &["nc-body", "nc-text-2"], 3));
+        }
+        content.append(&text);
+        toast.append(&content);
+
+        let outer = shown_revealer(&toast);
+        outer.add_css_class("fo-toast-slot");
+
+        let entry = self.enqueue_toast(
+            None,
+            toast.clone(),
+            close,
+            outer.clone(),
+            timeout_ms == 0,
+            None,
+            u64::from(timeout_ms),
+        );
+        if let Some((label_text, run)) = action {
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            row.add_css_class("fo-toast-actions");
+            row.set_homogeneous(true);
+            let button = gtk::Button::with_label(&label_text);
+            button.add_css_class("nc-btn");
+            button.set_widget_name("desktop-toast-action");
+            let weak_t = Rc::downgrade(&entry);
+            let weak_s = self.me.borrow().clone();
+            button.connect_clicked(move |_| {
+                if let (Some(t), Some(s)) = (weak_t.upgrade(), weak_s.upgrade()) {
+                    s.close(&t, false);
+                }
+                run();
+            });
+            row.append(&button);
+            toast.append(&row);
+        }
+        Some(outer.upcast())
+    }
+
+    fn enqueue_toast(
+        &self,
+        id: Option<String>,
+        toast: gtk::Box,
+        close: gtk::Button,
+        outer: gtk::Revealer,
+        critical: bool,
+        on_default: Option<Rc<dyn Fn()>>,
+        timeout_ms: u64,
+    ) -> Rc<Toast> {
+        let entry = Rc::new(Toast {
+            id,
+            outer: outer.clone(),
+            timer: RefCell::new(None),
+            hover: Cell::new(false),
+            closed: Cell::new(false),
+            critical,
+        });
         let weak_t = Rc::downgrade(&entry);
         let weak_s = self.me.borrow().clone();
         close.connect_clicked(move |_| {
@@ -1553,20 +1659,21 @@ impl Toasts {
                 s.close(&t, false);
             }
         });
-        let click = gtk::GestureClick::new();
-        let weak_t = Rc::downgrade(&entry);
-        let weak_s = self.me.borrow().clone();
-        let tw = toast.clone().upcast::<gtk::Widget>().downgrade();
-        let n2 = n.clone();
-        click.connect_released(move |_, _, x, y| {
-            let (Some(t), Some(s), Some(w)) = (weak_t.upgrade(), weak_s.upgrade(), tw.upgrade()) else { return };
-            if on_button(&w, x, y) || !clickable {
-                return;
-            }
-            invoke(&n2, "default");
-            s.close(&t, false);
-        });
-        toast.add_controller(click);
+        if let Some(on_default) = on_default {
+            let click = gtk::GestureClick::new();
+            let weak_t = Rc::downgrade(&entry);
+            let weak_s = self.me.borrow().clone();
+            let tw = toast.clone().upcast::<gtk::Widget>().downgrade();
+            click.connect_released(move |_, _, x, y| {
+                let (Some(t), Some(s), Some(w)) = (weak_t.upgrade(), weak_s.upgrade(), tw.upgrade()) else { return };
+                if on_button(&w, x, y) {
+                    return;
+                }
+                on_default();
+                s.close(&t, false);
+            });
+            toast.add_controller(click);
+        }
         let motion = gtk::EventControllerMotion::new();
         let weak_t = Rc::downgrade(&entry);
         let weak_s = self.me.borrow().clone();
@@ -1578,10 +1685,13 @@ impl Toasts {
         });
         let weak_t = Rc::downgrade(&entry);
         let weak_s = self.me.borrow().clone();
+        let hover_ms = if timeout_ms == 0 { 0 } else { 3000 };
         motion.connect_leave(move |_| {
             if let (Some(t), Some(s)) = (weak_t.upgrade(), weak_s.upgrade()) {
                 t.hover.set(false);
-                s.arm(&t, 3000);
+                if hover_ms > 0 {
+                    s.arm(&t, hover_ms);
+                }
             }
         });
         toast.add_controller(motion);
@@ -1596,8 +1706,36 @@ impl Toasts {
                 o.remove_css_class("is-arriving");
             }
         });
-        self.arm(&entry, TOAST_MS);
+        if timeout_ms > 0 {
+            self.arm(&entry, timeout_ms);
+        }
         self.update_input_soon();
+        entry
+    }
+}
+
+/// Show a local shell toast (e.g. Desktop Recycle Bin Undo) on the frosted Panel toasts stack.
+pub fn show_local_toast(
+    icon: &str,
+    app_name: &str,
+    title: &str,
+    body: &str,
+    action: Option<(String, Rc<dyn Fn()>)>,
+    timeout_ms: u32,
+) -> Option<gtk::Widget> {
+    let center = CENTER.with(|c| c.borrow().clone())?;
+    center.toasts.present_local(icon, app_name, title, body, action, timeout_ms)
+}
+
+/// Close a local shell toast returned by `show_local_toast`.
+pub fn close_local_toast(widget: &gtk::Widget) -> bool {
+    let Some(center) = CENTER.with(|c| c.borrow().clone()) else { return false };
+    let found = center.toasts.live.borrow().iter().find(|t| t.outer.upcast_ref::<gtk::Widget>() == widget).cloned();
+    if let Some(t) = found {
+        center.toasts.close(&t, false);
+        true
+    } else {
+        false
     }
 }
 

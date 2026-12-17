@@ -1,9 +1,9 @@
 //! Taskbar menus: the app buttons' jump lists and the taskbar's context menu (both in the reusable "jumplist"
 //! flyout), Win+X ("winx"), the tray overflow ("tray") and Task View ("taskview"). Ported from
 //! git show 418ea594:vendor/ui/js/shell/{taskbar.js openJumpList / taskbarMenuItems, winx.js, tray.js, taskview.js}.
-mod menu;
+pub mod menu;
 mod taskview;
-mod tray;
+pub mod tray;
 mod util;
 mod winx;
 
@@ -165,6 +165,11 @@ pub fn tray_click(shell: &Rc<Shell>, item: &Value, x: i32, y: i32) {
 #[allow(dead_code)]
 pub fn tray_menu(shell: &Rc<Shell>, item: &Value, x: i32, y: i32) {
     tray::item_menu(shell, item, x, y);
+}
+
+/// Fire a tray command (tray.contextMenu, tray.secondaryActivate, tray.scroll) and prune stale icons.
+pub fn tray_fire(shell: &Shell, method: &'static str, id: &str, args: Value) {
+    tray::fire(shell, method, id, args);
 }
 
 /// A menu of your own in the jumplist flyout: (label, glyph name, action) rows, None for a line; centred over `x`

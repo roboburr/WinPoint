@@ -57,11 +57,13 @@ function readWindowsKey() {
 }
 
 export class ShortcutBridge {
-    constructor(extension, toggleStart, openTaskView = () => {}, language = () => 'nl') {
+    constructor(extension, toggleStart, openTaskView = () => {}, language = () => 'nl', onWorkspace = () => {}) {
         this._settings = extension.getSettings('org.gnome.shell.extensions.win11-gnome');
         this._language = language;
         this._toggleStart = toggleStart;
         this._openTaskView = openTaskView;
+        this._onWorkspace = onWorkspace;
+        this._desktopBindings = [];
         this._wm = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.keybindings'});
         this._wmKeys = this._wm.settings_schema.list_keys();
         this._wmId = this._taskViewHiddenId = this._taskViewId = this._taskManagerId = 0;
@@ -103,6 +105,14 @@ export class ShortcutBridge {
             this._taskViewId = this._settings.connect('changed::task-view', () => this._syncTaskView());
             this._syncTaskView();
         } else this._restoreTaskView();
+        for (const [key, action] of [['desktop-new', 'new'], ['desktop-prev', 'prev'],
+            ['desktop-next', 'next'], ['desktop-close', 'close']]) {
+            try {
+                if (Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES,
+                    () => { if (this._isUserSession()) this._onWorkspace(action); }) !== Meta.KeyBindingAction.NONE)
+                    this._desktopBindings.push(key);
+            } catch { /* Schema compiled without desktop-* keys during tests. */ }
+        }
     }
 
     /** Whether task-view holds <Alt>Tab now (amendment 13: held per accelerator). */
@@ -292,7 +302,9 @@ export class ShortcutBridge {
         if (this._logoutId) this._logout.disconnect(this._logoutId);
         if (this._taskManagerId) this._settings.disconnect(this._taskManagerId);
         this._logoutId = this._taskManagerId = 0;
+        for (const key of this._desktopBindings) Main.wm.removeKeybinding(key);
+        this._desktopBindings = [];
         this._restoreLogout();
-        this._settings = this._logout = this._a11y = this._wm = this._toggleStart = this._openTaskView = this._language = null;
+        this._settings = this._logout = this._a11y = this._wm = this._toggleStart = this._openTaskView = this._onWorkspace = this._language = null;
     }
 }

@@ -2,16 +2,22 @@
 // Native GNOME integration for the native GTK 4 shell (win11-shell: taskbar, Start and desktop in one process).
 // This module never reparents or paints a compositor-owned Meta.WindowActor.
 import Gio from 'gi://Gio';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
+
+try {
+    Gio._promisify(Shell.Screenshot, 'composite_to_stream', 'composite_to_stream_finish');
+} catch {}
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {NativeDesktopBridge, DESKTOP_APP_ID, secondaryDesktop} from './desktopBridge.js';
 import {NativeNotificationsBridge} from './notificationsBridge.js';
 import {NativeFrostedBridge} from './frostedBridge.js';
+import {NativeCloneBridge} from './cloneBridge.js';
 import {LaunchBridge} from './launchBridge.js';
 import {DisplayBridge} from './displayBridge.js';
 import {InputBridge} from './inputBridge.js';
@@ -87,6 +93,8 @@ const TEXT = {
     cantResize: {nl: 'Het formaat van dit venster kan niet worden gewijzigd.', en: 'This window can’t be resized.'},
     sessionUnavailable: {nl: 'De gebruikerssessie is vergrendeld of niet beschikbaar.', en: 'The user session is locked or unavailable.'},
     badRects: {nl: 'Pictogramrechthoeken moeten een lijst zijn.', en: 'Icon rectangles must be a list.'},
+    badWorkspace: {nl: 'Onbekend virtueel bureaublad.', en: 'Unknown virtual desktop.'},
+    lastWorkspace: {nl: 'Het enige bureaublad kan niet worden gesloten.', en: 'The only desktop can’t be closed.'},
     // Names for a launch context when an own .desktop file is missing: host/src/desktop-entries.json (C6),
     // "Alles" in both languages (D-G5).
     appExplorer: {nl: 'Win11 Verkenner', en: 'Win11 File Explorer'},
@@ -198,6 +206,8 @@ export class NativePanelBridge {
         this._lastFocused = undefined;
         this._desktopRestore = null;
         this._startActivated = new WeakSet();
+        this._tvThumbs = new Map();
+        this._tvDir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'win11-gnome', 'tv']);
         this._startFocused = new WeakSet();
         this._positioningStarts = new WeakSet();
         this._pendingTaskView = false;
@@ -244,6 +254,14 @@ export class NativePanelBridge {
             available: () => this._enabled && !this._hidden() && !this._highContrast,
             onChanged: data => this._emit('nativeBackdrop.changed', data), language: this._language});
         this._frostedBridge.configure({enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 14});
+        this._cloneBridge = new NativeCloneBridge({
+            panel: () => this._panel,
+            strips: () => [...this._strips].filter(([, entry]) => !entry.inhibited)
+                .map(([window, entry]) => ({window, monitor: entry.monitor})),
+            windows: () => [...this._windows.keys()],
+            available: () => this._enabled && this._isUserSession() && !this._inOverview,
+            userWindows: () => this._userWindows(),
+        });
         this._launchGrants = new Map();
         this._launchActors = new Map();
         this._launchIdleId = 0;
@@ -295,7 +313,33 @@ export class NativePanelBridge {
             this._queueWindows();
         });
         this._connect(global.display, 'in-fullscreen-changed', () => this._syncVisibility());
-        this._connect(global.workspace_manager, 'active-workspace-changed', () => { this._queueWindows(); this._queueGeometry(); });
+        this._connect(global.workspace_manager, 'active-workspace-changed', () => {
+            this._queueWindows();
+            this._queueGeometry();
+            this._emitWorkspaces();
+        });
+        this._connect(global.workspace_manager, 'workspace-added', () => {
+            this._queueWindows();
+            this._emitWorkspaces();
+        });
+        this._connect(global.workspace_manager, 'workspace-removed', () => {
+            this._queueWindows();
+            this._emitWorkspaces();
+        });
+        try {
+            this._mutterPrefs = new Gio.Settings({schema_id: 'org.gnome.mutter'});
+        } catch {
+            this._mutterPrefs = null;
+        }
+        try {
+            this._wmPrefs = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
+            this._connect(this._wmPrefs, 'changed::workspace-names', () => {
+                this._queueWindows();
+                this._emitWorkspaces();
+            });
+        } catch {
+            this._wmPrefs = null;
+        }
         // A monitor plugged in or out (or a new primary) can renumber the monitors without moving a window.
         this._connect(Main.layoutManager, 'monitors-changed', () => {
             this._queueGeometry();
@@ -855,9 +899,10 @@ export class NativePanelBridge {
             return;
         global.display.disconnectObject(handler);
         this._attentionHandler = handler;
-        const onAttention = (display, window) => {
-            if (!this._grantFocus(window))
-                handler._onWindowDemandsAttention(display, window);
+        const onAttention = (_display, window) => {
+            // Focus granted launches directly and otherwise keep GNOME's "... is ready" toast suppressed;
+            // WinPoint shows attention directly on the taskbar button.
+            this._grantFocus(window);
         };
         global.display.connectObject('window-demands-attention', onAttention,
             'window-marked-urgent', onAttention, this);
@@ -1048,12 +1093,17 @@ export class NativePanelBridge {
     }
 
     // Mutter's stack sync moves window actors below unrelated sibling actors.
-    // Put existing glass back below its own client before this frame is painted.
+    // Put existing glass back below its own client and refresh occluded scenes before this frame is painted.
     _queueFrostedRestack() {
         if (!this._enabled || this._frostedRestackId) return;
         this._frostedRestackId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._frostedRestackId = 0;
-            if (this._enabled) this._frostedBridge?.restack();
+            if (this._enabled) {
+                this._frostedBridge?.sync();
+                this._frostedBridge?.restack();
+                this._cloneBridge?.sync();
+                this._cloneBridge?.restack();
+            }
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -1063,13 +1113,28 @@ export class NativePanelBridge {
         this._frostedId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._frostedId = 0;
             this._frostedBridge?.sync();
+            this._cloneBridge?.sync();
             return GLib.SOURCE_REMOVE;
         });
     }
 
     _watchActor(window, alreadyDrawn = false) {
-        const identity = window.get_wm_class() || window.get_gtk_application_id() || '';
-        if (!/^io\.github\.win11shell\.(Explorer|Settings|TaskManager|Search|Disks|DefaultApps|Installer|Calendar|Start)$/.test(identity)) return;
+        const wt = window.get_window_type();
+        const isPopup = wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU;
+        let owner = window;
+        if (isPopup) {
+            let d = 0;
+            while (owner && d++ < 6) {
+                const p = owner.get_transient_for();
+                if (!p) break;
+                owner = p;
+            }
+        }
+        const identity = owner?.get_wm_class() || owner?.get_gtk_application_id() || '';
+        const matchOwn = /^io\.github\.win11shell\.(Explorer|Settings|TaskManager|Search|Disks|DefaultApps|Installer|Calendar|Start|DesktopDialog)$/.test(identity);
+        const matchShellPopup = isPopup && (identity === PANEL_APP_ID || identity === DESKTOP_APP_ID ||
+            identity.startsWith(`${STRIP_APP_ID}.Monitor`) || identity.startsWith('io.github.win11shell.SecondaryDesktop.Monitor'));
+        if (!matchOwn && !matchShellPopup) return;
         const actor = window.get_compositor_private();
         if (!actor || this._actorSignals.get(window)?.actor === actor) return;
         this._unwatchActor(window);
@@ -1137,8 +1202,16 @@ export class NativePanelBridge {
                 this._queueLaunchFocus(window, true);
         });
         // A moving or resizing window with a shadow or blur: redraw the whole stage (frostedBridge damage).
-        connect('position-changed', () => this._frostedBridge?.damage(window));
-        connect('size-changed', () => this._frostedBridge?.damage(window));
+        connect('position-changed', () => {
+            this._frostedBridge?.damage(window);
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type()))
+                this._queueFrosted();
+        });
+        connect('size-changed', () => {
+            this._frostedBridge?.damage(window);
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type()))
+                this._queueFrosted();
+        });
         connect('shown', () => {
             if (this._unmanagingWindows.has(window))
                 return;
@@ -1149,6 +1222,8 @@ export class NativePanelBridge {
             this._considerStrip(window);
             this._considerStart(window, true);
             this._considerPicker(window);
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type()))
+                this._queueFrosted();
             if (this._panel === window)
                 this._reportPanel(true);
             if (this._isStart(window))
@@ -1180,6 +1255,8 @@ export class NativePanelBridge {
         this._unwatchLaunchActor(window);
         this._unwatchActor(window);
         this._tabDrags?.delete(window.get_pid());
+        if (typeof window.get_id === 'function')
+            this._dropThumbnail(String(window.get_id()));
         for (const id of this._windows.get(window) ?? [])
             window.disconnect(id);
         this._windows.delete(window);
@@ -1598,6 +1675,7 @@ export class NativePanelBridge {
     _syncVisibility() {
         this._notificationsBridge?.sync();
         this._frostedBridge?.sync();
+        this._cloneBridge?.sync();
         this._syncStrips();
         if (!this._enabled || !this._panel)
             return;
@@ -1661,9 +1739,21 @@ export class NativePanelBridge {
         const workspace = window.get_workspace();
         const index = workspace?.index() ?? -1;
         const rect = window.get_frame_rect();
+        const appId = window.get_gtk_application_id() || window.get_wm_class() || '';
+        const title = window.get_title() || '';
+        let icon = iconName(app);
+        if (!icon) {
+            if (appId === 'io.github.win11shell.DesktopDialog') {
+                const lower = title.toLowerCase();
+                icon = (lower.includes('recycle') || lower.includes('prullenbak') || lower.includes('trash'))
+                    ? 'user-trash-full' : 'user-desktop';
+            } else if (appId.startsWith('io.github.win11shell.FilePicker')) {
+                icon = 'system-file-manager';
+            }
+        }
         return {
-            id: String(window.get_id()), appId: window.get_gtk_application_id() || window.get_wm_class() || '',
-            title: window.get_title() || '', workspace: index,
+            id: String(window.get_id()), appId,
+            title, workspace: index,
             workspaceName: index >= 0 ? Meta.prefs_get_workspace_name(index) : '',
             minimized: window.minimized, focused: window === global.display.focus_window,
             desktopId: ({
@@ -1675,8 +1765,8 @@ export class NativePanelBridge {
                 'io.github.win11shell.DefaultApps':'win11shell-defaultapps.desktop',
                 'io.github.win11shell.Installer':'win11shell-installer.desktop',
                 'io.github.win11shell.Calendar':'io.github.win11shell.Calendar.desktop',
-            })[window.get_gtk_application_id() || window.get_wm_class()] ?? app?.get_id() ?? null,
-            icon: iconName(app), pid: window.get_pid(),
+            })[appId] ?? app?.get_id() ?? null,
+            icon, pid: window.get_pid(),
             fullscreen: window.is_fullscreen(), maximized: window.is_maximized(),
             floating: true, urgent: window.urgent || window.demands_attention,
             snapped: null, monitor: window.get_monitor(),
@@ -1831,6 +1921,12 @@ export class NativePanelBridge {
         if (method === 'windows.list')
             return {supported: true, windows: this._userWindows().map(window => this._windowJSON(window)),
                 activeWorkspace: global.workspace_manager.get_active_workspace_index()};
+        if (method === 'windows.thumbnails')
+            return this._captureThumbnails(args);
+        if (method === 'windows.clones')
+            return this._cloneBridge?.setSlots(args) ?? {supported: false, cloned: []};
+        if (method.startsWith('workspaces.'))
+            return this._workspacesCall(method, args);
         if (method === 'windows.setIconRects')
             return this._setIconRects(args);
         if (method === 'windows.showDesktop')
@@ -1878,6 +1974,22 @@ export class NativePanelBridge {
                 window.unstick();
             }
             break;
+        case 'windows.moveToWorkspace': {
+            const wm = global.workspace_manager;
+            const target = Number(args.workspace);
+            if (!Number.isInteger(target) || target < 0 || target >= wm.get_n_workspaces())
+                return failure('bad_args', this._t('badWorkspace'));
+            if (window.is_on_all_workspaces()) {
+                window.unmake_above();
+                window.unstick();
+            }
+            window.change_workspace_by_index(target, false);
+            if (args.activate === true) {
+                const ws = wm.get_workspace_by_index(target);
+                if (ws) window.activate_with_workspace(timestamp, ws);
+            }
+            break;
+        }
         case 'windows.snap':
             return this._snap(window, args.edge);
         default:
@@ -1941,6 +2053,174 @@ export class NativePanelBridge {
         }
         this._queueWindows();
         return {supported: true, showingDesktop: Boolean(this._desktopRestore)};
+    }
+
+    _workspacesJSON() {
+        const wm = global.workspace_manager;
+        const count = wm.get_n_workspaces();
+        const active = wm.get_active_workspace_index();
+        const dynamic = Meta.prefs_get_dynamic_workspaces();
+        const workspaces = [];
+        for (let i = 0; i < count; i++) {
+            const raw = Meta.prefs_get_workspace_name(i) || '';
+            workspaces.push({index: i, active: i === active, name: raw});
+        }
+        return {supported: true, active, dynamic, workspaces};
+    }
+
+    _emitWorkspaces() {
+        this._emit('workspaces.changed', this._workspacesJSON());
+    }
+
+    _workspacesCall(method, args) {
+        if (!this._isUserSession())
+            return failure('session_unavailable', this._t('sessionWindows'));
+        const wm = global.workspace_manager;
+        const now = global.get_current_time();
+        switch (method) {
+        case 'workspaces.list':
+            return this._workspacesJSON();
+        case 'workspaces.activate': {
+            const idx = Number(args.index);
+            if (!Number.isInteger(idx) || idx < 0 || idx >= wm.get_n_workspaces())
+                return failure('bad_args', this._t('badWorkspace'));
+            wm.get_workspace_by_index(idx)?.activate(now);
+            break;
+        }
+        case 'workspaces.create': {
+            if (this._mutterPrefs?.get_boolean('dynamic-workspaces'))
+                this._mutterPrefs.set_boolean('dynamic-workspaces', false);
+            const ws = wm.append_new_workspace(args.activate !== false, now);
+            if (this._wmPrefs)
+                this._wmPrefs.set_int('num-workspaces', wm.get_n_workspaces());
+            this._queueWindows();
+            this._emitWorkspaces();
+            return {...this._workspacesJSON(), createdIndex: ws?.index() ?? wm.get_n_workspaces() - 1};
+        }
+        case 'workspaces.close': {
+            const idx = Number(args.index);
+            const count = wm.get_n_workspaces();
+            if (count <= 1)
+                return failure('unsupported', this._t('lastWorkspace'));
+            if (!Number.isInteger(idx) || idx < 0 || idx >= count)
+                return failure('bad_args', this._t('badWorkspace'));
+            if (this._mutterPrefs?.get_boolean('dynamic-workspaces'))
+                this._mutterPrefs.set_boolean('dynamic-workspaces', false);
+            const ws = wm.get_workspace_by_index(idx);
+            const fallbackIdx = idx > 0 ? idx - 1 : 1;
+            for (const w of this._userWindows(true)) {
+                if (!w.is_on_all_workspaces() && w.get_workspace() === ws)
+                    w.change_workspace_by_index(fallbackIdx, false);
+            }
+            if (this._wmPrefs) {
+                const names = this._wmPrefs.get_strv('workspace-names');
+                if (idx < names.length) {
+                    names.splice(idx, 1);
+                    while (names.length && !names[names.length - 1]) names.pop();
+                    this._wmPrefs.set_strv('workspace-names', names);
+                }
+            }
+            wm.remove_workspace(ws, now);
+            if (this._wmPrefs)
+                this._wmPrefs.set_int('num-workspaces', wm.get_n_workspaces());
+            break;
+        }
+        case 'workspaces.rename': {
+            const idx = Number(args.index);
+            if (!Number.isInteger(idx) || idx < 0 || idx >= wm.get_n_workspaces())
+                return failure('bad_args', this._t('badWorkspace'));
+            Meta.prefs_change_workspace_name(idx, String(args.name ?? '').trim());
+            break;
+        }
+        default:
+            return failure('unknown_method', this._t('unknownMethod', {method}));
+        }
+        this._queueWindows();
+        this._emitWorkspaces();
+        return this._workspacesJSON();
+    }
+
+    handleWorkspaceShortcut(action) {
+        if (!this._isUserSession()) return;
+        const wm = global.workspace_manager;
+        const active = wm.get_active_workspace_index();
+        const count = wm.get_n_workspaces();
+        if (action === 'new') this._workspacesCall('workspaces.create', {activate: true});
+        else if (action === 'close' && count > 1) this._workspacesCall('workspaces.close', {index: active});
+        else if (action === 'prev' && active > 0) this._workspacesCall('workspaces.activate', {index: active - 1});
+        else if (action === 'next' && active + 1 < count) this._workspacesCall('workspaces.activate', {index: active + 1});
+    }
+
+    _dropThumbnail(id) {
+        const entry = this._tvThumbs?.get(id);
+        if (!entry) return;
+        this._tvThumbs.delete(id);
+        try { GLib.unlink(entry.path); } catch {}
+    }
+
+    async _captureThumbnails(args) {
+        if (!this._isUserSession())
+            return failure('session_unavailable', this._t('sessionUnavailable'));
+        const maxW = Math.max(80, Math.min(640, Number(args.width) || 320));
+        const maxH = Math.max(60, Math.min(480, Number(args.height) || 200));
+        const filterIds = Array.isArray(args.ids) ? new Set(args.ids.map(String)) : null;
+        GLib.mkdir_with_parents(this._tvDir, 0o700);
+        const windows = this._userWindows();
+        const alive = new Set();
+        const out = {};
+        for (const window of windows) {
+            const id = String(window.get_id());
+            alive.add(id);
+            if (filterIds && !filterIds.has(id))
+                continue;
+            const actor = window.get_compositor_private();
+            if (!window.minimized && actor?.mapped && actor.visible) {
+                try {
+                    const content = actor.paint_to_content(null);
+                    const tex = content?.get_texture?.();
+                    const frame = window.get_frame_rect();
+                    const buf = window.get_buffer_rect();
+                    if (tex && buf.width > 0 && buf.height > 0 && frame.width > 0 && frame.height > 0) {
+                        const texW = tex.get_width(), texH = tex.get_height();
+                        if (texW > 0 && texH > 0) {
+                            const sx = texW / buf.width, sy = texH / buf.height;
+                            const rx = Math.max(0, Math.round((frame.x - buf.x) * sx));
+                            const ry = Math.max(0, Math.round((frame.y - buf.y) * sy));
+                            const rw = Math.max(1, Math.min(texW - rx, Math.round(frame.width * sx)));
+                            const rh = Math.max(1, Math.min(texH - ry, Math.round(frame.height * sy)));
+                            const stream = Gio.MemoryOutputStream.new_resizable();
+                            await Shell.Screenshot.composite_to_stream(tex, rx, ry, rw, rh, 1, null, 0, 0, 1, stream);
+                            stream.close(null);
+                            const bytes = stream.steal_as_bytes();
+                            const pb = GdkPixbuf.Pixbuf.new_from_stream(Gio.MemoryInputStream.new_from_bytes(bytes), null);
+                            const scale = Math.min(1, maxW / pb.get_width(), maxH / pb.get_height());
+                            const tw = Math.max(1, Math.round(pb.get_width() * scale));
+                            const th = Math.max(1, Math.round(pb.get_height() * scale));
+                            const scaled = (tw === pb.get_width() && th === pb.get_height())
+                                ? pb : pb.scale_simple(tw, th, GdkPixbuf.InterpType.BILINEAR);
+                            const [ok, bufPng] = scaled.save_to_bufferv('png', [], []);
+                            if (ok) {
+                                const path = GLib.build_filenamev([this._tvDir, `${id}.png`]);
+                                const tmp = `${path}.tmp`;
+                                GLib.file_set_contents(tmp, bufPng);
+                                GLib.rename(tmp, path);
+                                this._tvThumbs.set(id, {path, width: tw, height: th, seq: (this._tvThumbs.get(id)?.seq ?? 0) + 1});
+                            }
+                        }
+                    }
+                } catch {}
+            }
+            const cached = this._tvThumbs.get(id);
+            if (cached)
+                out[id] = cached;
+        }
+        if (!filterIds) {
+            for (const id of [...this._tvThumbs.keys()]) {
+                if (!alive.has(id))
+                    this._dropThumbnail(id);
+            }
+        }
+        return {supported: true, thumbnails: out};
     }
 
     /**
@@ -2058,6 +2338,8 @@ export class NativePanelBridge {
         this._clearLaunchGrant();
         this._frostedBridge?.disable();
         this._frostedBridge = null;
+        this._cloneBridge?.disable();
+        this._cloneBridge = null;
         this._a11y = null;
         this._notificationsBridge?.disable();
         this._notificationsBridge = null;
@@ -2097,6 +2379,13 @@ export class NativePanelBridge {
         this._signals = [];
         for (const window of [...this._windows.keys()])
             this._unwatchWindow(window);
+        if (this._tvThumbs) {
+            for (const id of [...this._tvThumbs.keys()])
+                this._dropThumbnail(id);
+            this._tvThumbs.clear();
+        }
+        this._wmPrefs = null;
+        this._mutterPrefs = null;
         // The taskbars of the other monitors as the panel below: restored, then closed (win11-shell drops them and
         // makes new ones once the panel is back).
         for (const [window, entry] of this._strips) {

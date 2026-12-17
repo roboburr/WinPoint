@@ -185,12 +185,22 @@ impl Shell {
 
     /// A backend call off the main thread; `done` runs on the main thread.
     pub fn call(&self, method: &str, args: Value, done: impl FnOnce(Result<Value, String>) + 'static) {
+        self.call_code(method, args, move |result| done(result.map_err(|(_, msg)| msg)));
+    }
+
+    /// A backend call returning `(error_code, error_message)` on failure.
+    pub fn call_code(
+        &self,
+        method: &str,
+        args: Value,
+        done: impl FnOnce(Result<Value, (String, String)>) + 'static,
+    ) {
         let backend = self.backend.clone();
         let method = method.to_owned();
         glib::spawn_future_local(async move {
-            let result = gtk::gio::spawn_blocking(move || backend.call(&method, &args))
+            let result = gtk::gio::spawn_blocking(move || backend.call_code(&method, &args))
                 .await
-                .unwrap_or_else(|_| Err("backend thread panicked".into()));
+                .unwrap_or_else(|_| Err(("panic".into(), "backend thread panicked".into())));
             done(result);
         });
     }

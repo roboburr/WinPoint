@@ -18,7 +18,10 @@ pub(super) struct Proc {
     pub nice: i64,
     pub threads: u64,
     pub start: u64,
+    pub memory: u64,
     pub private: u64,
+    pub rss: u64,
+    pub swap: u64,
     pub uid: u32,
 }
 #[derive(Clone, Debug)]
@@ -71,6 +74,16 @@ pub(super) fn scan_proc() -> BTreeMap<u32, Proc> {
             continue;
         };
         let parse = || -> Option<Proc> {
+            let rss = if sm.len() > 1 {
+                (sm[1] * page()).max(0) as u64
+            } else {
+                0
+            };
+            let private = if sm.len() > 2 {
+                ((sm[1] - sm[2]) * page()).max(0) as u64
+            } else {
+                0
+            };
             Some(Proc {
                 pid,
                 ppid: f[1].parse().ok()?,
@@ -83,11 +96,10 @@ pub(super) fn scan_proc() -> BTreeMap<u32, Proc> {
                 nice: f[16].parse().ok()?,
                 threads: f[17].parse().ok()?,
                 start: f[19].parse().ok()?,
-                private: if sm.len() > 2 {
-                    ((sm[1] - sm[2]) * page()).max(0) as u64
-                } else {
-                    0
-                },
+                memory: private,
+                private,
+                rss,
+                swap: 0,
                 uid,
             })
         };
@@ -372,9 +384,64 @@ fn application_directory(executable: &str) -> Option<String> {
 fn external_unit(unit: &Unit) -> bool {
     unit.name.starts_with("app-win11-external-") && unit.name.ends_with(".service")
 }
+fn parse_smaps_rollup(text: &str) -> Option<(u64, u64, u64)> {
+    let mut pss: Option<u64> = None;
+    let mut priv_clean = 0u64;
+    let mut priv_dirty = 0u64;
+    let mut has_priv = false;
+    let mut swap_pss: Option<u64> = None;
+    let mut swap_raw: Option<u64> = None;
+    for line in text.lines() {
+        let Some((key, rest)) = line.split_once(':') else {
+            continue;
+        };
+        let Some(kb) = rest.split_whitespace().next().and_then(|s| s.parse::<u64>().ok()) else {
+            continue;
+        };
+        let bytes = kb.saturating_mul(1024);
+        match key {
+            "Pss" => pss = Some(bytes),
+            "Private_Clean" => {
+                priv_clean = bytes;
+                has_priv = true;
+            }
+            "Private_Dirty" => {
+                priv_dirty = bytes;
+                has_priv = true;
+            }
+            "SwapPss" => swap_pss = Some(bytes),
+            "Swap" => swap_raw = Some(bytes),
+            _ => {}
+        }
+    }
+    let pss = pss?;
+    let private = if has_priv {
+        priv_clean.saturating_add(priv_dirty)
+    } else {
+        pss
+    };
+    Some((pss, private, swap_pss.or(swap_raw).unwrap_or(0)))
+}
+
+fn smaps_rollup_of(pid: u32) -> Option<(u64, u64, u64)> {
+    let data = read_bytes(format!("/proc/{pid}/smaps_rollup"), 8192)?;
+    parse_smaps_rollup(&String::from_utf8_lossy(&data))
+}
+
+#[derive(Clone, Copy, Debug)]
+struct PssEntry {
+    rss_pages: i64,
+    shared_pages: i64,
+    checked_at: f64,
+    memory: u64,
+    private: u64,
+    swap: u64,
+}
+
 #[derive(Default)]
 pub(super) struct ProcessState {
     pub statics: HashMap<(u32, u64), Static>,
+    pss_cache: HashMap<(u32, u64), PssEntry>,
     samples: VecDeque<(f64, BTreeMap<u32, (u64, u64)>)>,
     io_prev: HashMap<(u32, u64), (f64, u64, u64)>,
     disk_prev: Option<(f64, BTreeMap<String, [u64; 5]>)>,
@@ -506,7 +573,41 @@ impl ProcessState {
     }
     pub fn processes(&mut self, ctx: &Arc<ServiceContext>, include: bool) -> Value {
         let time = now();
-        let procs = scan_proc();
+        let mut procs = scan_proc();
+        let uid = unsafe { libc::getuid() };
+        let pg = page().max(1) as u64;
+        for (pid, p) in &mut procs {
+            if p.uid != uid || *pid == 2 || p.ppid == 2 {
+                continue;
+            }
+            let rss_pages = (p.rss / pg) as i64;
+            let shared_pages = (p.rss.saturating_sub(p.private) / pg) as i64;
+            let key = (*pid, p.start);
+            if let Some(cached) = self.pss_cache.get(&key)
+                && time - cached.checked_at < 2.5
+                && cached.rss_pages.abs_diff(rss_pages) < 64
+                && cached.shared_pages.abs_diff(shared_pages) < 64
+            {
+                p.memory = cached.memory;
+                p.private = cached.private;
+                p.swap = cached.swap;
+            } else if let Some((pss, private, swap)) = smaps_rollup_of(*pid) {
+                p.memory = pss;
+                p.private = private;
+                p.swap = swap;
+                self.pss_cache.insert(
+                    key,
+                    PssEntry {
+                        rss_pages,
+                        shared_pages,
+                        checked_at: time,
+                        memory: pss,
+                        private,
+                        swap,
+                    },
+                );
+            }
+        }
         let lang = ctx.language();
         self.desktop.ensure(&lang);
         if time - self.windows.0 >= 0.8 {
@@ -536,6 +637,7 @@ impl ProcessState {
                 .or_insert_with(|| static_of(p));
         }
         self.statics.retain(|k, _| live.contains(k));
+        self.pss_cache.retain(|k, _| live.contains(k));
         let mut io_rate = HashMap::new();
         let mut new_io = HashMap::new();
         for (pid, p) in &procs {
@@ -876,7 +978,7 @@ impl ProcessState {
             });
             g.pids.push(*pid);
             g.cpu += c;
-            g.memory += p.private;
+            g.memory += p.memory;
             g.disk += rd + wr;
             g.threads += p.threads;
             g.states.insert(p.state.clone());
@@ -892,7 +994,7 @@ impl ProcessState {
                 }
             }
             if include {
-                details.push(json!({"pid":pid,"ppid":p.ppid,"name":p.comm,"displayName":display,"cmd":st.cmd,"user":st.user,"state":state_name(&p.state),"cpu":c,"memory":p.private,"diskRead":round(rd,0)as u64,"diskWrite":round(wr,0)as u64,"threads":p.threads,"started":((boot()+p.start as f64/clk())*1000.)as i64,"group":group,"groupKey":gkey,"canKill":can_kill,"efficiency":eff,"nice":p.nice,"exe":st.exe,"critical":self.critical.contains(pid)}));
+                details.push(json!({"pid":pid,"ppid":p.ppid,"name":p.comm,"displayName":display,"cmd":st.cmd,"user":st.user,"state":state_name(&p.state),"cpu":c,"memory":p.memory,"memoryPrivate":p.private,"memoryRss":p.rss,"swap":p.swap,"diskRead":round(rd,0)as u64,"diskWrite":round(wr,0)as u64,"threads":p.threads,"started":((boot()+p.start as f64/clk())*1000.)as i64,"group":group,"groupKey":gkey,"canKill":can_kill,"efficiency":eff,"nice":p.nice,"exe":st.exe,"critical":self.critical.contains(pid)}));
             }
             self.last_names.insert(key, (display, gkey));
         }
@@ -910,12 +1012,34 @@ impl ProcessState {
                 _ => system.push(v),
             }
         }
+        let proc_memory: u64 = procs.values().map(|p| p.memory).sum();
+        let mut totals = self.totals(time);
+        let system_memory = totals["memoryUsed"].as_u64().unwrap_or(0).saturating_sub(proc_memory);
+        totals["processMemory"] = json!(proc_memory);
+        totals["systemMemory"] = json!(system_memory);
+        totals["processes"] = json!(procs.len());
+        totals["threads"] = json!(threads);
+        if system_memory > 0 {
+            system.push(json!({
+                "key": "kernel-memory",
+                "name": tr(&self.names_lang, "kernel_mem", &[]),
+                "icon": Value::Null,
+                "desktopId": Value::Null,
+                "pids": [],
+                "cpu": 0.0,
+                "memory": system_memory,
+                "diskRate": 0,
+                "windows": [],
+                "status": "running",
+                "threads": 0,
+                "user": "root",
+                "canKill": false,
+                "efficiency": false
+            }));
+        }
         for list in [&mut apps, &mut background, &mut system] {
             list.sort_by_key(|g| g["name"].as_str().unwrap_or("").to_lowercase());
         }
-        let mut totals = self.totals(time);
-        totals["processes"] = json!(procs.len());
-        totals["threads"] = json!(threads);
         let mut result = json!({"timestamp":(wall()*1000.)as i64,"totals":totals,"apps":apps,"background":background,"system":system});
         if include {
             result["processes"] = json!(details)
@@ -1458,7 +1582,7 @@ mod tests {
         for &(pid, ppid, cgroup) in rows {
             assert!(parse_cgroup(cgroup).is_some(), "invalid service fixture: {cgroup}");
             procs.insert(pid, Proc { pid, ppid, comm: "worker".into(), state: "S".into(), ticks: 0,
-                nice: 0, threads: 1, start: u64::from(pid), private: 1024, uid });
+                nice: 0, threads: 1, start: u64::from(pid), memory: 1024, private: 1024, rss: 1024, swap: 0, uid });
             statics.insert((pid, u64::from(pid)), Static { cmd: String::new(), argv: vec![], exe: None,
                 cgroup: cgroup.into(), unit: parse_cgroup(cgroup), user: String::new() });
         }
@@ -1862,7 +1986,10 @@ mod tests {
                     nice: 0,
                     threads: 1,
                     start: u64::from(*pid),
+                    memory: 0,
                     private: 0,
+                    rss: 0,
+                    swap: 0,
                     uid: 1000,
                 };
                 (*pid, p)
@@ -2055,6 +2182,56 @@ mod tests {
         let hot = busy(&ctx, &mut pm, "en", 30.);
         assert_eq!(hot[0]["name"], read(format!("/proc/{pid}/comm")));
         assert_eq!(pm.names_lang(), "");
+        ctx.events.shutdown();
+        let _ = fs::remove_dir_all(root);
+    }
+    #[test]
+    fn smaps_rollup_parses_pss_private_and_swap() {
+        let sample = "\
+Rss:               10148 kB
+Pss:                5694 kB
+Private_Clean:      3660 kB
+Private_Dirty:      1892 kB
+Swap:                200 kB
+SwapPss:              64 kB
+";
+        assert_eq!(
+            parse_smaps_rollup(sample),
+            Some((5694 * 1024, (3660 + 1892) * 1024, 64 * 1024))
+        );
+        assert!(parse_smaps_rollup("Rss: 100 kB\n").is_none());
+    }
+    #[test]
+    fn process_and_system_memory_reconcile_to_memory_used() {
+        let root = std::env::temp_dir().join(format!(
+            "win11-sysmon-mem-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let config = root.join("config");
+        fs::create_dir_all(&config).unwrap();
+        let ctx = ServiceContext::new(
+            crate::events::Events::new(&root.join("events")).unwrap(),
+            config,
+            root.join("cache"),
+            root.join("ui"),
+            "settings".into(),
+            false,
+        )
+        .unwrap();
+        let mut pm = ProcessState::default();
+        pm.units_desc = (now(), HashMap::new());
+        let out = pm.processes(&ctx, true);
+        let used = out["totals"]["memoryUsed"].as_u64().unwrap();
+        let proc_mem = out["totals"]["processMemory"].as_u64().unwrap();
+        let sys_mem = out["totals"]["systemMemory"].as_u64().unwrap();
+        assert_eq!(proc_mem.saturating_add(sys_mem), used);
+        let list_sum: u64 = ["apps", "background", "system"]
+            .into_iter()
+            .flat_map(|g| out[g].as_array().into_iter().flatten())
+            .filter_map(|row| row["memory"].as_u64())
+            .sum();
+        assert_eq!(list_sum, proc_mem.saturating_add(sys_mem));
         ctx.events.shutdown();
         let _ = fs::remove_dir_all(root);
     }

@@ -119,14 +119,56 @@ struct State {
 }
 pub(super) struct Scanner {
     ctx: Arc<ServiceContext>,
+    cache_path: PathBuf,
     state: Mutex<State>,
     stopped: AtomicBool,
 }
 impl Scanner {
     pub fn new(ctx: Arc<ServiceContext>) -> Arc<Self> {
+        let cache_path = ctx.cache_dir.join("storage-scan.json");
+        let mut state = State::default();
+        if let Some(raw) = fs::read(&cache_path)
+            .ok()
+            .and_then(|v| serde_json::from_slice::<Value>(&v).ok())
+        {
+            for item in raw["trees"].as_array().into_iter().flatten() {
+                let Some(path) = item["path"].as_str() else { continue };
+                let Some(md) = item["maxDepth"].as_u64().map(|v| v as usize) else { continue };
+                let Some(tn) = item["topN"].as_u64().map(|v| v as usize) else { continue };
+                let Some(time) = item["time"].as_f64() else { continue };
+                if !item["tree"].is_object() {
+                    continue;
+                }
+                state.cache.insert(
+                    (PathBuf::from(path), md, tn),
+                    Cached {
+                        tree: item["tree"].clone(),
+                        time,
+                    },
+                );
+            }
+            for item in raw["large"].as_array().into_iter().flatten() {
+                let Some(path) = item["path"].as_str() else { continue };
+                let Some(time) = item["time"].as_f64() else { continue };
+                let list: Vec<(u64, String, i64)> = item["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|e| {
+                        Some((
+                            e[0].as_u64()?,
+                            e[1].as_str()?.to_owned(),
+                            e[2].as_i64()?,
+                        ))
+                    })
+                    .collect();
+                state.large.insert(PathBuf::from(path), (time, list));
+            }
+        }
         Arc::new(Self {
             ctx,
-            state: Mutex::new(State::default()),
+            cache_path,
+            state: Mutex::new(state),
             stopped: AtomicBool::new(false),
         })
     }
@@ -334,6 +376,42 @@ impl Scanner {
         state
             .jobs
             .retain(|_, j| !(j.done.load(Ordering::Relaxed) && j.started < cutoff));
+        let snapshot = result.tree.is_some().then(|| {
+            let trees: Vec<Value> = state
+                .cache
+                .iter()
+                .map(|((path, md, tn), c)| {
+                    json!({
+                        "path": path.to_string_lossy(),
+                        "maxDepth": *md,
+                        "topN": *tn,
+                        "time": c.time,
+                        "tree": c.tree,
+                    })
+                })
+                .collect();
+            let large: Vec<Value> = state
+                .large
+                .iter()
+                .map(|(path, (time, list))| {
+                    let items: Vec<Value> = list
+                        .iter()
+                        .map(|(sz, fp, mt)| json!([sz, fp, mt]))
+                        .collect();
+                    json!({
+                        "path": path.to_string_lossy(),
+                        "time": *time,
+                        "items": items,
+                    })
+                })
+                .collect();
+            json!({"trees": trees, "large": large}).to_string()
+        });
+        drop(state);
+        drop(result);
+        if let Some(payload) = snapshot {
+            let _ = atomic(&self.cache_path, payload.as_bytes());
+        }
     }
     pub fn cancel(&self, id: &Value) -> Value {
         let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -906,5 +984,65 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+    #[test]
+    fn disk_cache_persists_trees_and_large_files_across_scanner_restarts() {
+        let root = std::env::temp_dir().join(format!(
+            "win11-storage-cache-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let config = root.join("config");
+        let target = root.join("scan-target");
+        fs::create_dir_all(&config).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        let ctx1 = ServiceContext::new(
+            crate::events::Events::new(&root.join("events")).unwrap(),
+            config.clone(),
+            root.join("cache"),
+            root.join("ui"),
+            "settings".into(),
+            false,
+        )
+        .unwrap();
+        let scanner1 = Scanner::new(ctx1.clone());
+        let job = Arc::new(Job {
+            id: "test-job".into(),
+            path: target.clone(),
+            max_depth: 4,
+            top_n: 40,
+            started: now(),
+            cancel: AtomicBool::new(false),
+            done: AtomicBool::new(true),
+            state: Mutex::new(JobState {
+                tree: Some(json!({"name":"scan-target","path":target.to_string_lossy(),"size":4096,"children":[]})),
+                large: vec![(2048, target.join("big.bin").to_string_lossy().into_owned(), 1000)],
+                ..Default::default()
+            }),
+        });
+        scanner1.done(&job);
+        ctx1.events.shutdown();
+
+        let ctx2 = ServiceContext::new(
+            crate::events::Events::new(&root.join("events2")).unwrap(),
+            config,
+            root.join("cache"),
+            root.join("ui"),
+            "settings".into(),
+            false,
+        )
+        .unwrap();
+        let scanner2 = Scanner::new(ctx2.clone());
+        let reply = scanner2
+            .start(&json!(target.to_string_lossy()), &Value::Null, &Value::Null, false)
+            .unwrap();
+        assert_eq!(reply["cached"], true);
+        assert_eq!(reply["tree"]["name"], "scan-target");
+        let (large, complete) = scanner2.large_for(&target).unwrap();
+        assert!(complete);
+        assert_eq!(large.len(), 1);
+        assert_eq!(large[0].0, 2048);
+        ctx2.events.shutdown();
+        let _ = fs::remove_dir_all(root);
     }
 }

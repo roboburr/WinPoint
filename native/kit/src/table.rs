@@ -380,6 +380,7 @@ impl Table {
         view.set_model(Some(&selection));
         view.set_enable_rubberband(mode == Selection::Multi);
         let scroller = gtk::ScrolledWindow::new();
+        scroller.set_overlay_scrolling(false);
         scroller.set_child(Some(&view));
         scroller.set_vexpand(true);
         scroller.set_hexpand(true);

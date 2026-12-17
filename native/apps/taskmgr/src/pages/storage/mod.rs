@@ -494,7 +494,12 @@ impl Page for Storage {
         });
         self.subs.borrow_mut().push(sub);
         if !with_volume {
-            self.apply_params(params);
+            let has_override = !util::text(&params["volume"]).is_empty()
+                || !util::text(&params["path"]).is_empty()
+                || !util::text(&params["tab"]).is_empty();
+            if has_override || self.view.first_child().is_none() {
+                self.apply_params(params);
+            }
         }
     }
 

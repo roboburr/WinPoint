@@ -57,10 +57,11 @@ button.xp-tab-close {
   outline: 0 solid transparent;
   color: var(--text-2);
   opacity: 0;
+  transition: opacity 140ms linear, background-color 83ms linear, color 83ms linear, transform 100ms cubic-bezier(0, 0, 0, 1);
 }
 .xp-tabwrap.is-active button.xp-tab-close, .xp-tab:hover button.xp-tab-close, .xp-tabs.is-single button.xp-tab-close { opacity: 1; }
 button.xp-tab-close:hover { background-color: var(--xp-hover); color: var(--text-1); }
-button.xp-tab-close:active { background-color: var(--xp-press); }
+button.xp-tab-close:active { background-color: var(--xp-press); transform: scale(0.92); }
 button.xp-tabs-add {
   min-width: 32px;
   min-height: 28px;
@@ -169,7 +170,12 @@ button.xp-cmd.is-open, button.xp-cmd.is-on { background-color: var(--xp-hover); 
 .xp-node.is-drop { background-color: var(--xp-sel); box-shadow: inset 0 0 0 1px var(--accent); }
 .xp-node.is-loading { color: var(--text-3); }
 .xp-node.is-loading:hover { background-color: transparent; }
-.xp-node-pill { background-color: var(--accent); border-radius: 2px; opacity: 0; }
+.xp-node-pill {
+  background-color: var(--accent);
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 160ms linear;
+}
 .xp-node.is-selected .xp-node-pill { opacity: 1; }
 .xp-node-chev { margin-left: 2px; border-radius: var(--radius-control); color: var(--text-2); opacity: 0; transition: opacity 167ms linear; }
 .xp-nav:hover .xp-node-chev, .xp-nav:focus-within .xp-node-chev { opacity: 1; }

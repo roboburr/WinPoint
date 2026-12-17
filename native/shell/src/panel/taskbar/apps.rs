@@ -21,7 +21,7 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -127,6 +127,12 @@ pub struct Apps {
     preview_sticky: Cell<bool>,
     preview_sig: RefCell<String>,
     preview_closed: RefCell<(String, Option<Instant>)>,
+    preview_thumbs: RefCell<HashMap<String, (u64, gdk::Texture)>>,
+    preview_thumb_req: Cell<u64>,
+    preview_slots: RefCell<Vec<(String, gtk::Box, gtk::Widget)>>,
+    preview_cloned: RefCell<HashSet<String>>,
+    preview_clone_seq: Cell<u64>,
+    preview_clones_sent: RefCell<String>,
     show_timer: RefCell<Option<glib::SourceId>>,
     hide_timer: RefCell<Option<glib::SourceId>>,
 }
@@ -287,6 +293,9 @@ fn name_from_window(shell: &Shell, w: &Value) -> String {
         return t.trim().to_owned();
     }
     let app_id = s(w, "appId");
+    if app_id == "io.github.win11shell.DesktopDialog" && !title.is_empty() {
+        return title;
+    }
     let seed = if !app_id.is_empty() { app_id } else if !title.is_empty() { title } else { "App".into() };
     guess_name(shell, &seed)
 }
@@ -452,6 +461,12 @@ pub fn build_for(shell: &Rc<Shell>, strip: &gtk::Widget, role: Role) -> (gtk::Bo
         preview_sticky: Cell::new(false),
         preview_sig: RefCell::new(String::new()),
         preview_closed: RefCell::new((String::new(), None)),
+        preview_thumbs: RefCell::new(HashMap::new()),
+        preview_thumb_req: Cell::new(0),
+        preview_slots: RefCell::new(Vec::new()),
+        preview_cloned: RefCell::new(HashSet::new()),
+        preview_clone_seq: Cell::new(0),
+        preview_clones_sent: RefCell::new(String::new()),
         show_timer: RefCell::new(None),
         hide_timer: RefCell::new(None),
     });
@@ -1541,6 +1556,7 @@ impl Apps {
                 p.set_autohide(sticky);
                 p.set_has_arrow(false);
                 p.set_position(gtk::PositionType::Top);
+                p.set_offset(0, -8);
                 p.set_parent(&self.strip);
                 util::keep_taskbar_visible(&p);
                 let weak = p.downgrade();
@@ -1553,6 +1569,7 @@ impl Apps {
                             *a.preview_closed.borrow_mut() = (key, Some(Instant::now()));
                             *a.preview.borrow_mut() = None;
                             a.preview_sticky.set(false);
+                            a.clear_preview_clones();
                         }
                     }
                     let weak = weak.clone();
@@ -1569,42 +1586,176 @@ impl Apps {
         *self.preview_key.borrow_mut() = Some(key.to_owned());
         self.preview_sticky.set(sticky);
         self.fill_preview(key);
+        self.fetch_preview_thumbs(&g);
         if let Some(r) = util::bounds(&btn, &self.strip) {
             popover.set_pointing_to(Some(&gdk::Rectangle::new(r.x(), 0, r.width(), 1)));
         }
         if !popover.is_visible() {
             popover.popup();
         }
+        self.schedule_preview_clones();
+    }
+
+    fn clear_preview_clones(&self) {
+        self.preview_clone_seq.set(self.preview_clone_seq.get().wrapping_add(1));
+        self.preview_slots.borrow_mut().clear();
+        self.preview_cloned.borrow_mut().clear();
+        if !self.preview_clones_sent.borrow().is_empty() {
+            self.preview_clones_sent.borrow_mut().clear();
+            self.shell.gnome.send("windows.clones", json!({"surface": "taskbar", "slots": []}));
+        }
+    }
+
+    fn schedule_preview_clones(self: &Rc<Self>) {
+        let Some(popover) = self.preview.borrow().clone() else { return };
+        let seq = self.preview_clone_seq.get().wrapping_add(1);
+        self.preview_clone_seq.set(seq);
+        let weak = Rc::downgrade(self);
+        let attempts = Cell::new(0u8);
+        popover.add_tick_callback(move |p, _| {
+            let Some(a) = weak.upgrade() else { return glib::ControlFlow::Break };
+            if a.preview_clone_seq.get() != seq || a.preview.borrow().as_ref() != Some(p) {
+                return glib::ControlFlow::Break;
+            }
+            if !p.is_visible() || p.width() <= 0 || p.height() <= 0 {
+                let n = attempts.get().saturating_add(1);
+                attempts.set(n);
+                return if n < 12 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
+            }
+            a.send_preview_clones(p);
+            glib::ControlFlow::Break
+        });
+    }
+
+    fn send_preview_clones(self: &Rc<Self>, popover: &gtk::Popover) {
+        let pw = popover.width() as f32;
+        let ph = popover.height() as f32;
+        if pw <= 0.0 || ph <= 0.0 {
+            return;
+        }
+        let mut slots = Vec::new();
+        for (wid, frame, _) in self.preview_slots.borrow().iter() {
+            if let Some(b) = frame.compute_bounds(popover)
+                && b.width() >= 16.0
+                && b.height() >= 12.0
+                && b.x() >= -1.0
+                && b.x() + b.width() <= pw + 1.0
+            {
+                slots.push(json!({
+                    "id": wid,
+                    "x": b.x(),
+                    "y": b.y(),
+                    "w": b.width(),
+                    "h": b.height(),
+                }));
+            }
+        }
+        let monitor = match self.role {
+            Role::Main => json!("main"),
+            Role::Secondary(m) => json!(m),
+        };
+        let payload = json!({
+            "surface": "taskbar",
+            "monitor": monitor,
+            "size": {"w": pw, "h": ph},
+            "slots": slots,
+        });
+        let sig = payload.to_string();
+        if *self.preview_clones_sent.borrow() == sig {
+            return;
+        }
+        *self.preview_clones_sent.borrow_mut() = sig;
+        let seq = self.preview_clone_seq.get();
+        let weak = Rc::downgrade(self);
+        self.shell.gnome.call_async("windows.clones", &payload, move |res| {
+            let Some(a) = weak.upgrade() else { return };
+            if a.preview_clone_seq.get() != seq {
+                return;
+            }
+            let Ok(v) = res else { return };
+            let cloned: HashSet<String> = v
+                .get("cloned")
+                .and_then(Value::as_array)
+                .map(|arr| arr.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
+                .unwrap_or_default();
+            *a.preview_cloned.borrow_mut() = cloned.clone();
+            for (wid, _, fallback) in a.preview_slots.borrow().iter() {
+                fallback.set_visible(!cloned.contains(wid));
+            }
+        });
+    }
+
+    fn fetch_preview_thumbs(self: &Rc<Self>, g: &Group) {
+        let ids: Vec<String> = g.windows.iter().map(id_of).filter(|id| !id.is_empty()).collect();
+        if ids.is_empty() {
+            return;
+        }
+        let seq = self.preview_thumb_req.get().wrapping_add(1);
+        self.preview_thumb_req.set(seq);
+        let key = g.key.clone();
+        let weak = Rc::downgrade(self);
+        self.shell.gnome.call_async(
+            "windows.thumbnails",
+            &json!({"ids": ids, "width": 320, "height": 192}),
+            move |res| {
+                let Some(a) = weak.upgrade() else { return };
+                let Ok(v) = res else { return };
+                let Some(map) = v.get("thumbnails").and_then(Value::as_object) else { return };
+                let mut changed = false;
+                {
+                    let mut cache = a.preview_thumbs.borrow_mut();
+                    for (id, entry) in map {
+                        let tseq = entry["seq"].as_u64().unwrap_or(0);
+                        if cache.get(id).is_some_and(|(old_seq, _)| *old_seq == tseq) {
+                            continue;
+                        }
+                        let Some(path) = entry["path"].as_str() else { continue };
+                        if let Ok(tex) = gdk::Texture::from_filename(path) {
+                            cache.insert(id.clone(), (tseq, tex));
+                            changed = true;
+                        }
+                    }
+                }
+                if changed
+                    && a.preview_thumb_req.get() == seq
+                    && a.preview.borrow().is_some()
+                    && a.preview_key.borrow().as_deref() == Some(key.as_str())
+                {
+                    a.fill_preview(&key);
+                }
+            },
+        );
     }
 
     fn fill_preview(self: &Rc<Self>, key: &str) {
         let Some(g) = self.group(key) else { return };
         let Some(popover) = self.preview.borrow().clone() else { return };
         *self.preview_sig.borrow_mut() = preview_sig(&g);
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
         content.add_css_class("w11-tb-pv");
-        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        head.add_css_class("w11-tb-pv-head");
-        let icon = gtk::Image::new();
-        util::set_icon(&self.shell, &icon, &g.icon, 16, true);
-        head.append(&icon);
-        let name = gtk::Label::new(Some(&g.name));
-        name.add_css_class("w11-tb-pv-app");
-        name.set_xalign(0.0);
-        name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        head.append(&name);
-        content.append(&head);
+        let cards = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        cards.add_css_class("w11-tb-pv-cards");
         let close_text = self.shell.t("Sluiten", "Close");
+        let thumbs = self.preview_thumbs.borrow();
+        let cloned = self.preview_cloned.borrow();
+        let mut new_slots = Vec::new();
         for w in &g.windows {
-            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            row.add_css_class("w11-tb-pv-item");
-            row.set_widget_name(&format!("{}-pv-{}", self.prefix, id_of(w)));
+            let wid = id_of(w);
+            let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            card.add_css_class("w11-tb-pv-card");
+            card.add_css_class("w11-tb-pv-item");
+            card.set_widget_name(&format!("{}-pv-{}", self.prefix, wid));
             if is_focused(w) {
-                row.add_css_class("is-current");
+                card.add_css_class("is-current");
             }
             if w["minimized"] == true {
-                row.add_css_class("is-minimized");
+                card.add_css_class("is-minimized");
             }
+            let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+            head.add_css_class("w11-tb-pv-head");
+            let icon = gtk::Image::new();
+            util::set_icon(&self.shell, &icon, &g.icon, 16, true);
+            head.append(&icon);
             let raw = s(w, "title");
             let mut title = clean_title(&raw, &g.name);
             if title.is_empty() {
@@ -1615,12 +1766,11 @@ impl Apps {
             label.set_xalign(0.0);
             label.set_hexpand(true);
             label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            label.set_max_width_chars(32);
-            label.set_width_chars(20);
+            label.set_max_width_chars(22);
             if !raw.is_empty() {
                 label.set_tooltip_text(Some(&raw));
             }
-            row.append(&label);
+            head.append(&label);
             let close = gtk::Button::new();
             close.add_css_class("w11-tb-pv-close");
             close.set_child(Some(&crate::icons::glyph("close", 12)));
@@ -1628,21 +1778,57 @@ impl Apps {
             close.set_focus_on_click(false);
             let (win, weak) = (w.clone(), Rc::downgrade(self));
             close.connect_clicked(move |b| {
-                if let Some(row) = b.parent() {
-                    row.add_css_class("is-closing");
+                let mut cur = b.parent();
+                while let Some(w) = cur {
+                    if w.has_css_class("w11-tb-pv-item") {
+                        w.add_css_class("is-closing");
+                        break;
+                    }
+                    cur = w.parent();
                 }
                 if let Some(a) = weak.upgrade() {
                     a.close_window(&win);
                 }
             });
-            row.append(&close);
+            head.append(&close);
+            card.append(&head);
+
+            let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            frame.add_css_class("w11-tb-pv-thumb");
+            frame.set_size_request(196, 110);
+            frame.set_halign(gtk::Align::Fill);
+            frame.set_valign(gtk::Align::Fill);
+            frame.set_overflow(gtk::Overflow::Hidden);
+            let fallback: gtk::Widget = if let Some((_, tex)) = thumbs.get(&wid) {
+                let pic = gtk::Picture::for_paintable(tex);
+                pic.add_css_class("w11-tb-pv-pic");
+                pic.set_content_fit(gtk::ContentFit::Contain);
+                pic.set_can_shrink(true);
+                pic.set_hexpand(true);
+                pic.set_vexpand(true);
+                pic.upcast()
+            } else {
+                let empty = gtk::Image::new();
+                empty.add_css_class("w11-tb-pv-empty");
+                util::set_icon(&self.shell, &empty, &g.icon, 40, true);
+                empty.set_hexpand(true);
+                empty.set_vexpand(true);
+                empty.set_halign(gtk::Align::Center);
+                empty.set_valign(gtk::Align::Center);
+                empty.upcast()
+            };
+            fallback.set_visible(!cloned.contains(&wid));
+            frame.append(&fallback);
+            new_slots.push((wid.clone(), frame.clone(), fallback));
+            card.append(&frame);
+
             let click = gtk::GestureClick::new();
             click.set_button(0);
             let (win, weak) = (w.clone(), Rc::downgrade(self));
             let close_w = close.clone();
             click.connect_released(move |g, _, x, y| {
-                let Some(row) = g.widget() else { return };
-                if let Some(hit) = row.pick(x, y, gtk::PickFlags::DEFAULT)
+                let Some(card) = g.widget() else { return };
+                if let Some(hit) = card.pick(x, y, gtk::PickFlags::DEFAULT)
                     && (hit == close_w.clone().upcast::<gtk::Widget>() || hit.is_ancestor(&close_w))
                 {
                     return;
@@ -1657,8 +1843,28 @@ impl Apps {
                     _ => {}
                 }
             });
-            row.add_controller(click);
-            content.append(&row);
+            card.add_controller(click);
+            cards.append(&card);
+        }
+        drop(thumbs);
+        drop(cloned);
+        *self.preview_slots.borrow_mut() = new_slots;
+        if g.windows.len() > 4 {
+            let scroller = gtk::ScrolledWindow::new();
+            scroller.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Never);
+            scroller.set_propagate_natural_width(true);
+            scroller.set_propagate_natural_height(true);
+            scroller.set_max_content_width(880);
+            scroller.set_child(Some(&cards));
+            let weak = Rc::downgrade(self);
+            scroller.hadjustment().connect_value_changed(move |_| {
+                if let Some(a) = weak.upgrade() {
+                    a.schedule_preview_clones();
+                }
+            });
+            content.append(&scroller);
+        } else {
+            content.append(&cards);
         }
         let motion = gtk::EventControllerMotion::new();
         let weak = Rc::downgrade(self);
@@ -1675,11 +1881,13 @@ impl Apps {
         });
         content.add_controller(motion);
         popover.set_child(Some(&content));
+        self.schedule_preview_clones();
     }
 
     pub fn hide_preview(&self) {
         cancel(&self.show_timer);
         cancel(&self.hide_timer);
+        self.clear_preview_clones();
         let p = self.preview.borrow_mut().take();
         *self.preview_key.borrow_mut() = None;
         self.preview_sticky.set(false);

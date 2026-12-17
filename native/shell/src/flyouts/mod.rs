@@ -26,6 +26,8 @@ pub enum Placement {
     BottomCenter,
     /// Centred over this x (logical px from the monitor's left edge).
     BottomAt(i32),
+    /// Top-left corner at (x, y) in panel window coordinates (clamped to screen).
+    TopLeft(i32, i32),
 }
 
 pub trait Flyout {
@@ -234,6 +236,13 @@ impl FlyoutHost {
                 frame.set_halign(gtk::Align::Start);
                 frame.set_margin_start(x.max(12));
             }
+            Placement::TopLeft(x, y) => {
+                frame.set_halign(gtk::Align::Start);
+                frame.set_valign(gtk::Align::Start);
+                frame.set_margin_bottom(0);
+                frame.set_margin_start(x.max(8));
+                frame.set_margin_top(y.max(8));
+            }
         }
         self.overlay.add_overlay(&frame);
         self.items.borrow_mut().push((flyout, frame));
@@ -291,11 +300,34 @@ impl FlyoutHost {
         }
     }
 
+    /// Anchor a top-left flyout (context menu) inside the panel workarea.
+    pub fn set_placement_pos(&self, name: &str, x: i32, y: i32) {
+        for (f, frame) in self.items.borrow().iter() {
+            if f.name() == name {
+                frame.set_halign(gtk::Align::Start);
+                frame.set_valign(gtk::Align::Start);
+                frame.set_margin_bottom(0);
+                frame.set_margin_start(x.max(8));
+                frame.set_margin_top(y.max(8));
+            }
+        }
+    }
+
+    pub fn window_size(&self) -> (i32, i32) {
+        (self.window.width(), self.window.height())
+    }
+
     pub fn close(&self) {
         if self.close_quietly() {
             crate::core::shell().gnome.send("panel.keyboard", json!({"exclusive": false}));
             self.notify(false);
         }
+    }
+
+    /// Close `name` without releasing the panel keyboard or telling listeners yet, so a replacement menu can open
+    /// cleanly right after (resetting `epoch`, placement, glass cards and compositor focus).
+    pub fn close_if_open(&self, name: &str) -> bool {
+        if self.is_open(name) { self.close_quietly() } else { false }
     }
 
     /// The focus left the panel: close the open flyout after a short check (as Start does), unless the panel has it

@@ -82,7 +82,7 @@ struct Node {
     label: gtk::Label,
     badge: gtk::Box,
     chevron: Option<gtk::Image>,
-    group: Option<gtk::Box>,
+    group: Option<gtk::Revealer>,
     parent: Option<String>,
 }
 
@@ -293,16 +293,24 @@ impl NavView {
         let out: gtk::Widget;
         let group = if has_kids {
             let wrap = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            let open = self.inner.expanded.borrow().contains(&it.id);
+            if open {
+                button.add_css_class("w11-nav-expanded");
+            }
             wrap.append(&button);
             let g = gtk::Box::new(gtk::Orientation::Vertical, 0);
             for c in &it.children {
                 let w = self.build(c, depth + 1, Some(&it.id));
                 g.append(&w);
             }
-            g.set_visible(self.inner.expanded.borrow().contains(&it.id));
-            wrap.append(&g);
+            let rev = gtk::Revealer::new();
+            rev.set_transition_type(gtk::RevealerTransitionType::SlideDown);
+            rev.set_transition_duration(167);
+            rev.set_reveal_child(open && !self.inner.compact.get());
+            rev.set_child(Some(&g));
+            wrap.append(&rev);
             out = wrap.upcast();
-            Some(g)
+            Some(rev)
         } else {
             out = button.clone().upcast();
             None
@@ -405,10 +413,14 @@ impl NavView {
         }
         if let Some(n) = self.inner.nodes.borrow().get(id) {
             if let Some(g) = &n.group {
-                g.set_visible(open && !self.inner.compact.get());
+                g.set_reveal_child(open && !self.inner.compact.get());
             }
-            if let Some(c) = &n.chevron {
-                icons::set_glyph(c, if open { "chevron-up" } else { "chevron-down" });
+            if n.chevron.is_some() {
+                if open {
+                    n.button.add_css_class("w11-nav-expanded");
+                } else {
+                    n.button.remove_css_class("w11-nav-expanded");
+                }
             }
         }
         self.mark();
@@ -510,7 +522,7 @@ impl NavView {
                 p.set_visible(!compact);
             }
             if let Some(g) = &n.group {
-                g.set_visible(!compact && expanded.contains(id));
+                g.set_reveal_child(!compact && expanded.contains(id));
             }
             let text = n.label.label();
             n.button.set_tooltip_text(if compact { Some(text.as_str()) } else { None });

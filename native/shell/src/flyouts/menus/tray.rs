@@ -19,6 +19,7 @@ pub struct Tray {
     root: gtk::Box,
     grid: gtk::Grid,
     items: RefCell<Vec<Value>>,
+    changed_seq: Cell<u64>,
     supported: Cell<bool>,
     /// The chevron's centre when open_tray placed the overflow.
     anchor: Cell<Option<i32>>,
@@ -84,6 +85,7 @@ pub fn register(shell: &Rc<Shell>) {
         root,
         grid,
         items: RefCell::new(Vec::new()),
+        changed_seq: Cell::new(0),
         supported: Cell::new(false),
         anchor: Cell::new(None),
     });
@@ -94,8 +96,16 @@ pub fn register(shell: &Rc<Shell>) {
         let Some(tray) = TRAY.with(|t| t.borrow().clone()) else { return };
         match event {
             "tray.changed" => {
+                tray.changed_seq.set(tray.changed_seq.get() + 1);
                 tray.supported.set(true);
                 tray.set_items(data["items"].as_array().cloned().unwrap_or_default());
+            }
+            "tray.stale" => {
+                let id = util::str_of(data, "id");
+                if !id.is_empty() {
+                    tray.remove_item(&id);
+                    tray.load();
+                }
             }
             "tray.status" => {
                 if data["supported"] == true {
@@ -117,6 +127,11 @@ pub fn register(shell: &Rc<Shell>) {
     shell.on("settings.changed", |_, _| {
         if let Some(tray) = TRAY.with(|t| t.borrow().clone()) {
             tray.render();
+        }
+    });
+    shell.on("backend.ready", |_, _| {
+        if let Some(tray) = TRAY.with(|t| t.borrow().clone()) {
+            tray.load();
         }
     });
     tray.load();
@@ -189,14 +204,20 @@ fn tooltip_of(x: &Value) -> String {
 
 impl Tray {
     fn load(self: &Rc<Self>) {
+        let seq = self.changed_seq.get();
         let weak = Rc::downgrade(self);
         self.shell.call("tray.list", json!({}), move |r| {
             let Some(tray) = weak.upgrade() else { return };
             match r {
                 Ok(v) => {
-                    tray.supported.set(v["supported"] == true);
-                    let items = if v["supported"] == true { v["items"].as_array().cloned().unwrap_or_default() } else { Vec::new() };
-                    tray.set_items(items);
+                    let supported = v["supported"] == true;
+                    tray.supported.set(supported);
+                    if !supported || tray.changed_seq.get() == seq {
+                        let items = if supported { v["items"].as_array().cloned().unwrap_or_default() } else { Vec::new() };
+                        tray.set_items(items);
+                    } else {
+                        tray.render();
+                    }
                 }
                 Err(_) => {
                     tray.supported.set(false);
@@ -209,6 +230,15 @@ impl Tray {
     fn set_items(self: &Rc<Self>, items: Vec<Value>) {
         *self.items.borrow_mut() = items.into_iter().filter(|x| x["id"].is_string()).collect();
         self.render();
+    }
+
+    fn remove_item(self: &Rc<Self>, id: &str) {
+        let before = self.items.borrow().len();
+        self.items.borrow_mut().retain(|x| util::str_of(x, "id") != id);
+        if self.items.borrow().len() != before {
+            self.changed_seq.set(self.changed_seq.get() + 1);
+            self.render();
+        }
     }
 
     fn overflow(&self) -> Vec<Value> {
@@ -236,6 +266,14 @@ impl Tray {
         for (i, x) in overflow.iter().enumerate() {
             let cell = self.cell(x);
             self.grid.attach(&cell, (i % cols) as i32, (i / cols) as i32, 1, 1);
+        }
+        let gone = MENU.with(|m| {
+            m.borrow()
+                .as_ref()
+                .is_some_and(|m| !self.items.borrow().iter().any(|x| util::str_of(x, "id") == m.id))
+        });
+        if gone && self.shell.flyouts().is_open("jumplist") {
+            self.shell.flyouts().close();
         }
         if open {
             self.place();
@@ -290,7 +328,7 @@ impl Tray {
         middle.connect_released(move |g, _, _, _| {
             if let Some(w) = g.widget() {
                 let (px, py) = center_of(&w);
-                crate::core::shell().fire("tray.secondaryActivate", json!({"id": sid, "x": px, "y": py}));
+                fire(&crate::core::shell(), "tray.secondaryActivate", &sid, json!({"id": sid, "x": px, "y": py}));
             }
         });
         button.add_controller(middle);
@@ -340,6 +378,21 @@ fn center_of(widget: &impl IsA<gtk::Widget>) -> (i32, i32) {
     }
 }
 
+/// Fire a tray command (`tray.contextMenu`, `tray.secondaryActivate`, `tray.scroll`), dropping stale icons
+/// immediately when the backend reports `not_found`.
+pub fn fire(shell: &Shell, method: &'static str, id: &str, args: Value) {
+    let sid = id.to_owned();
+    shell.call_code(method, args, move |r| {
+        if let Err((code, msg)) = r {
+            if code == "not_found" {
+                crate::core::shell().emit("tray.stale", &json!({"id": sid}));
+            } else {
+                eprintln!("win11-shell: {method}: {msg}");
+            }
+        }
+    });
+}
+
 /// A left click on a tray icon (taskbar or overflow): ItemIsMenu opens the menu; otherwise the overflow closes
 /// first (the app's window must get the focus), then Activate, and a fallback:'menu' answer opens the menu.
 pub fn click(shell: &Rc<Shell>, item: &Value, x: i32, y: i32, _from_overflow: bool) {
@@ -351,11 +404,15 @@ pub fn click(shell: &Rc<Shell>, item: &Value, x: i32, y: i32, _from_overflow: bo
         shell.flyouts().close();
     }
     let id = util::str_of(item, "id");
+    let id2 = id.clone();
     let again = item.clone();
-    shell.call("tray.activate", json!({"id": id, "x": x, "y": y}), move |r| match r {
+    shell.call_code("tray.activate", json!({"id": id, "x": x, "y": y}), move |r| match r {
         Ok(v) if v["fallback"] == "menu" => item_menu(&crate::core::shell(), &again, x, y),
         Ok(_) => {}
-        Err(error) => eprintln!("win11-shell: tray.activate: {error}"),
+        Err((code, _)) if code == "not_found" => {
+            crate::core::shell().emit("tray.stale", &json!({"id": id2}));
+        }
+        Err((_, error)) => eprintln!("win11-shell: tray.activate: {error}"),
     });
 }
 
@@ -363,18 +420,40 @@ pub fn click(shell: &Rc<Shell>, item: &Value, x: i32, y: i32, _from_overflow: bo
 pub fn item_menu(shell: &Rc<Shell>, item: &Value, x: i32, y: i32) {
     let id = util::str_of(item, "id");
     if item["hasMenu"] != true {
-        shell.fire("tray.contextMenu", json!({"id": id, "x": x, "y": y}));
+        fire(shell, "tray.contextMenu", &id, json!({"id": id, "x": x, "y": y}));
         return;
     }
-    shell.call("tray.menu", json!({"id": id}), move |r| {
+    let sid = id.clone();
+    shell.call_code("tray.menu", json!({"id": id}), move |r| {
         let shell = crate::core::shell();
-        let list = r.ok().and_then(|v| v["items"].as_array().cloned()).unwrap_or_default();
-        if !has_entries(&list) {
-            shell.fire("tray.contextMenu", json!({"id": id, "x": x, "y": y}));
-            return;
+        match r {
+            Ok(v) => {
+                let list = v["items"].as_array().cloned().unwrap_or_default();
+                if !has_entries(&list) {
+                    fire(&shell, "tray.contextMenu", &sid, json!({"id": sid, "x": x, "y": y}));
+                    return;
+                }
+                show_menu(&shell, &sid, x, y, list);
+            }
+            Err((code, msg)) => match code.as_str() {
+                "not_found" => shell.emit("tray.stale", &json!({"id": sid})),
+                "no_menu" => fire(&shell, "tray.contextMenu", &sid, json!({"id": sid, "x": x, "y": y})),
+                _ => eprintln!("win11-shell: tray.menu: {msg}"),
+            },
         }
-        show_menu(&shell, &id, x, y, list);
     });
+}
+
+/// Close the open tray menu flyout if its icon disappeared from `items`.
+pub fn prune_open(items: &[Value]) {
+    let gone = MENU.with(|m| {
+        m.borrow()
+            .as_ref()
+            .is_some_and(|m| !items.iter().any(|x| util::str_of(x, "id") == m.id))
+    });
+    if gone && crate::core::shell().flyouts().is_open("jumplist") {
+        crate::core::shell().flyouts().close();
+    }
 }
 
 fn has_entries(list: &[Value]) -> bool {

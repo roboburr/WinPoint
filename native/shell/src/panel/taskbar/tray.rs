@@ -2,11 +2,11 @@
 //! tray.list and tray.changed, and the "^" chevron that opens the overflow flyout "tray". Which icon goes where:
 //! settings taskbar.tray {hiddenMenu, shown, order}; Passive items are not shown. Left click: Activate (an
 //! ItemIsMenu item or a `fallback: "menu"` answer opens the menu); middle: SecondaryActivate; wheel: Scroll;
-//! right click: the app's dbusmenu (tray.menu) as a popover menu, else ContextMenu (the app draws its own).
+//! right click: the app's dbusmenu (tray.menu) on frosted glass via menus::tray::item_menu, else ContextMenu.
 use super::util;
 use crate::core::Shell;
 use gtk::prelude::*;
-use gtk::{gdk, gio, glib};
+use gtk::{gdk, glib};
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -22,21 +22,8 @@ struct TrayButton {
     status: RefCell<String>,
 }
 
-struct OpenMenu {
-    id: String,
-    popover: gtk::PopoverMenu,
-    json: RefCell<String>,
-    clicking: Cell<u32>,
-    closed_waiting: Cell<bool>,
-    busy: Cell<bool>,
-    again: Cell<bool>,
-    x: i32,
-    y: i32,
-}
-
 pub struct Tray {
     shell: Rc<Shell>,
-    strip: gtk::Widget,
     pub area: gtk::Box,
     chevron: gtk::Button,
     list: gtk::Box,
@@ -45,8 +32,6 @@ pub struct Tray {
     changed_seq: Cell<u64>,
     buttons: RefCell<HashMap<String, Rc<TrayButton>>>,
     overflow_count: Cell<usize>,
-    menu: RefCell<Option<Rc<OpenMenu>>>,
-    menu_seq: Cell<u64>,
     wheel: Cell<f64>,
 }
 
@@ -80,10 +65,6 @@ fn tooltip_of(x: &Value) -> String {
     }
 }
 
-fn has_entries(list: &[Value]) -> bool {
-    list.iter().any(|m| m.is_object() && m["type"] != "separator")
-}
-
 pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
     let area = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     area.add_css_class("w11-ni-area");
@@ -109,7 +90,6 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
 
     let tray = Rc::new(Tray {
         shell: shell.clone(),
-        strip: strip.clone(),
         area: area.clone(),
         chevron,
         list,
@@ -118,8 +98,6 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
         changed_seq: Cell::new(0),
         buttons: RefCell::new(HashMap::new()),
         overflow_count: Cell::new(0),
-        menu: RefCell::new(None),
-        menu_seq: Cell::new(0),
         wheel: Cell::new(0.0),
     });
     TRAY.with(|x| *x.borrow_mut() = Some(tray.clone()));
@@ -132,6 +110,14 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
             t.set_items(d["items"].as_array().cloned().unwrap_or_default());
         });
     });
+    shell.on("tray.stale", |_, d| {
+        let id = s(d, "id");
+        if !id.is_empty() {
+            with(|t| t.remove_item(&id));
+            load();
+        }
+    });
+    shell.on("backend.ready", |_, _| load());
     shell.on("tray.status", |_, d| {
         with(|t| {
             let was = t.supported.get();
@@ -144,15 +130,7 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
             }
         });
     });
-    shell.on("tray.menuChanged", |_, d| {
-        let id = s(d, "id");
-        with(|t| {
-            let open = t.menu.borrow().clone();
-            if let Some(m) = open.filter(|m| m.id == id) {
-                t.refresh_menu(&m);
-            }
-        });
-    });
+    let _ = strip;
     load();
     area
 }
@@ -214,6 +192,15 @@ impl Tray {
     fn set_items(&self, list: Vec<Value>) {
         *self.items.borrow_mut() = list.into_iter().filter(|x| x.get("id").is_some_and(|i| !i.is_null())).collect();
         self.render();
+    }
+
+    fn remove_item(&self, id: &str) {
+        let before = self.items.borrow().len();
+        self.items.borrow_mut().retain(|x| s(x, "id") != id);
+        if self.items.borrow().len() != before {
+            self.changed_seq.set(self.changed_seq.get() + 1);
+            self.render();
+        }
     }
 
     /// (hiddenMenu, on the taskbar, in the overflow)
@@ -287,13 +274,7 @@ impl Tray {
         {
             f.close();
         }
-        let gone = self.menu.borrow().as_ref().is_some_and(|m| !self.items.borrow().iter().any(|x| s(x, "id") == m.id));
-        if gone {
-            let m = self.menu.borrow_mut().take();
-            if let Some(m) = m {
-                m.popover.popdown();
-            }
-        }
+        crate::flyouts::menus::tray::prune_open(&self.items.borrow());
         super::tray_resized();
     }
 
@@ -342,7 +323,7 @@ impl Tray {
             g.set_state(gtk::EventSequenceState::Claimed);
             let Some(w) = g.widget() else { return };
             let (px, py) = util::window_point(&w, x, y);
-            with(|t| t.shell.fire("tray.secondaryActivate", json!({"id": k, "x": px, "y": py})));
+            with(|t| crate::flyouts::menus::tray_fire(&t.shell, "tray.secondaryActivate", &k, json!({"id": k, "x": px, "y": py})));
         });
         button.add_controller(middle);
         let right = gtk::GestureClick::new();
@@ -376,8 +357,10 @@ impl Tray {
                 let notches = acc.trunc();
                 t.wheel.set(acc - notches);
                 if notches != 0.0 {
-                    t.shell.fire(
+                    crate::flyouts::menus::tray_fire(
+                        &t.shell,
                         "tray.scroll",
+                        &k,
                         json!({"id": k, "delta": (-notches * 120.0) as i64,
                             "orientation": if horizontal { "horizontal" } else { "vertical" }}),
                     );
@@ -452,7 +435,7 @@ impl Tray {
             f.close();
         }
         let id2 = id.to_owned();
-        self.shell.call("tray.activate", json!({"id": id, "x": px, "y": py}), move |r| match r {
+        self.shell.call_code("tray.activate", json!({"id": id, "x": px, "y": py}), move |r| match r {
             Ok(v) if v["fallback"] == "menu" => {
                 with(|t| {
                     if let Some(item) = t.item(&id2) {
@@ -461,227 +444,15 @@ impl Tray {
                 });
             }
             Ok(_) => {}
-            Err(e) => eprintln!("win11-shell: tray.activate: {e}"),
-        });
-    }
-
-    /// The app's dbusmenu in our menu (opened at the pointer, upward above the taskbar), else its own menu.
-    fn open_item_menu(&self, x: &Value, px: i32, py: i32) {
-        let seq = self.menu_seq.get() + 1;
-        self.menu_seq.set(seq);
-        let id = s(x, "id");
-        if x["hasMenu"] != true {
-            self.shell.fire("tray.contextMenu", json!({"id": id, "x": px, "y": py}));
-            return;
-        }
-        if let Some(b) = self.buttons.borrow().get(&id) {
-            b.button.add_css_class("is-menu");
-        }
-        let id2 = id.clone();
-        self.shell.call("tray.menu", json!({"id": id}), move |r| {
-            with(|t| {
-                if let Some(b) = t.buttons.borrow().get(&id2) {
-                    b.button.remove_css_class("is-menu");
-                }
-                if t.menu_seq.get() != seq {
-                    return; // the user asked for something else meanwhile
-                }
-                if t.shell.flyouts.borrow().as_ref().is_some_and(|f| f.current().is_some()) {
-                    return;
-                }
-                let list = r.ok().and_then(|v| v["items"].as_array().cloned()).unwrap_or_default();
-                if !has_entries(&list) {
-                    t.shell.fire("tray.contextMenu", json!({"id": id2, "x": px, "y": py}));
-                    return;
-                }
-                t.show_menu(&id2, &list, px, py);
-            });
-        });
-    }
-
-    fn show_menu(&self, id: &str, list: &[Value], px: i32, py: i32) {
-        let old = self.menu.borrow_mut().take();
-        if let Some(old) = old {
-            old.popover.popdown();
-        }
-        let popover = gtk::PopoverMenu::from_model(None::<&gio::MenuModel>);
-        popover.add_css_class("w11-tb-menu");
-        let state = Rc::new(OpenMenu {
-            id: id.to_owned(),
-            popover: popover.clone(),
-            json: RefCell::new(serde_json::to_string(list).unwrap_or_default()),
-            clicking: Cell::new(0),
-            closed_waiting: Cell::new(false),
-            busy: Cell::new(false),
-            again: Cell::new(false),
-            x: px,
-            y: py,
-        });
-        self.apply_model(&state, list);
-        if let Some(b) = self.buttons.borrow().get(id) {
-            b.button.add_css_class("is-menu");
-        }
-        let weak = Rc::downgrade(&state);
-        popover.connect_closed(move |_| {
-            let Some(st) = weak.upgrade() else { return };
-            with(|t| {
-                if let Some(b) = t.buttons.borrow().get(&st.id) {
-                    b.button.remove_css_class("is-menu");
-                }
-                let mine = t.menu.borrow().as_ref().is_some_and(|m| Rc::ptr_eq(m, &st));
-                if mine {
-                    *t.menu.borrow_mut() = None;
-                }
-            });
-            // 'clicked' goes first, then 'closed' (the action runs right after the menu closes)
-            let st2 = st.clone();
-            glib::idle_add_local_once(move || {
-                if st2.clicking.get() > 0 {
-                    st2.closed_waiting.set(true);
-                } else {
-                    menu_event(&st2.id, 0, "closed");
-                }
-            });
-        });
-        *self.menu.borrow_mut() = Some(state.clone());
-        // Win11: the menu opens at the pointer, upward, its bottom just above the taskbar
-        let x = self
-            .strip
-            .root()
-            .and_then(|r| r.compute_point(&self.strip, &gtk::graphene::Point::new(px as f32, py as f32)))
-            .map(|p| p.x().round() as i32)
-            .unwrap_or(px);
-        util::show_popover(&self.strip, popover.upcast_ref(), x);
-        menu_event(id, 0, "opened");
-    }
-
-    /// MenuItem[] (SPEC 6.15) -> a menu model with one action per entry.
-    fn apply_model(&self, st: &Rc<OpenMenu>, list: &[Value]) {
-        let group = gio::SimpleActionGroup::new();
-        let empty = self.shell.t("Leeg", "Empty");
-        let model = build_menu(st, list, &group, &empty);
-        st.popover.insert_action_group("tray", Some(&group));
-        st.popover.set_menu_model(Some(&model));
-    }
-
-    /// tray.menuChanged for the open menu: fetch it again (refresh: GetLayout only) and show the new layout.
-    fn refresh_menu(&self, st: &Rc<OpenMenu>) {
-        if st.busy.get() {
-            st.again.set(true);
-            return;
-        }
-        st.busy.set(true);
-        st.again.set(false);
-        let st = st.clone();
-        self.shell.call("tray.menu", json!({"id": st.id, "refresh": true}), move |r| {
-            st.busy.set(false);
-            with(|t| {
-                let still = t.menu.borrow().as_ref().is_some_and(|m| Rc::ptr_eq(m, &st));
-                if !still {
-                    return;
-                }
-                let list = r.ok().and_then(|v| v["items"].as_array().cloned()).unwrap_or_default();
-                let json = serde_json::to_string(&list).unwrap_or_default();
-                if json != *st.json.borrow() && has_entries(&list) {
-                    *st.json.borrow_mut() = json;
-                    t.apply_model(&st, &list);
-                }
-                if st.again.get() {
-                    t.refresh_menu(&st);
-                }
-            });
-        });
-    }
-}
-
-fn menu_event(id: &str, item: i64, event: &str) {
-    let shell = crate::core::shell();
-    let ev = event.to_owned();
-    shell.call("tray.menuEvent", json!({"id": id, "itemId": item, "event": event}), move |r| {
-        if let Err(e) = r
-            && !e.contains("not_found")
-        {
-            eprintln!("win11-shell: tray.menuEvent {ev}: {e}");
-        }
-    });
-}
-
-fn item_id(v: &Value) -> i64 {
-    match &v["id"] {
-        Value::Number(n) => n.as_i64().unwrap_or(0),
-        Value::String(s) => s.parse().unwrap_or(0),
-        _ => 0,
-    }
-}
-
-fn build_menu(st: &Rc<OpenMenu>, list: &[Value], group: &gio::SimpleActionGroup, empty: &str) -> gio::Menu {
-    let menu = gio::Menu::new();
-    let mut section = gio::Menu::new();
-    for mi in list.iter().filter(|m| m.is_object()) {
-        if mi["type"] == "separator" {
-            if section.n_items() > 0 {
-                menu.append_section(None, &section);
-                section = gio::Menu::new();
+            Err((code, _)) if code == "not_found" => {
+                crate::core::shell().emit("tray.stale", &json!({"id": id2}));
             }
-            continue;
-        }
-        let label = mi["label"].as_str().unwrap_or("").to_owned();
-        let iid = item_id(mi);
-        let kids: Vec<Value> = mi["children"].as_array().cloned().unwrap_or_default();
-        if !kids.is_empty() || mi["submenu"] == true {
-            let sub = if kids.is_empty() {
-                let m = gio::Menu::new();
-                let name = format!("e{iid}");
-                let a = gio::SimpleAction::new(&name, None);
-                a.set_enabled(false);
-                group.add_action(&a);
-                m.append(Some(empty), Some(&format!("tray.{name}")));
-                m
-            } else {
-                build_menu(st, &kids, group, empty)
-            };
-            section.append_submenu(Some(&label), &sub);
-            continue;
-        }
-        let name = format!("i{}", if iid < 0 { format!("n{}", -iid) } else { iid.to_string() });
-        let action = match mi["toggle"].as_str() {
-            Some("checkmark") | Some("radio") => gio::SimpleAction::new_stateful(&name, None, &(mi["checked"] == true).to_variant()),
-            _ => gio::SimpleAction::new(&name, None),
-        };
-        action.set_enabled(mi["enabled"] != false);
-        let weak = Rc::downgrade(st);
-        action.connect_activate(move |_, _| {
-            let Some(st) = weak.upgrade() else { return };
-            st.clicking.set(st.clicking.get() + 1);
-            let st2 = st.clone();
-            let shell = crate::core::shell();
-            shell.call("tray.menuEvent", json!({"id": st.id, "itemId": iid, "event": "clicked"}), move |r| {
-                st2.clicking.set(st2.clicking.get().saturating_sub(1));
-                // {ok:false}: the id is stale (the app rebuilt its menu meanwhile): show the fresh menu instead
-                let stale = matches!(&r, Ok(v) if v["ok"] == false);
-                if st2.closed_waiting.get() && st2.clicking.get() == 0 {
-                    st2.closed_waiting.set(false);
-                    menu_event(&st2.id, 0, "closed");
-                }
-                if stale {
-                    with(|t| {
-                        if t.menu.borrow().is_none()
-                            && let Some(item) = t.item(&st2.id)
-                        {
-                            t.open_item_menu(&item, st2.x, st2.y);
-                        }
-                    });
-                }
-            });
+            Err((_, e)) => eprintln!("win11-shell: tray.activate: {e}"),
         });
-        // a toggle's state is the app's: it shows the new state when it announces it
-        action.connect_change_state(|_, _| {});
-        group.add_action(&action);
-        let item = gio::MenuItem::new(Some(&label), Some(&format!("tray.{name}")));
-        section.append_item(&item);
     }
-    if section.n_items() > 0 {
-        menu.append_section(None, &section);
+
+    /// The app's dbusmenu on frosted glass (`menus::tray::item_menu`), else its own ContextMenu.
+    fn open_item_menu(&self, x: &Value, px: i32, py: i32) {
+        crate::flyouts::menus::tray::item_menu(&self.shell, x, px, py);
     }
-    menu
 }

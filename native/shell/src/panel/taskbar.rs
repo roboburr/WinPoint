@@ -113,6 +113,32 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
         before_flyout();
         crate::core::shell().flyouts().toggle("taskview");
     });
+    // File drag spring-loading: hovering dragged files over Task View opens it (~350 ms).
+    let tv_drag = gtk::DropControllerMotion::new();
+    let tv_timer: std::rc::Rc<std::cell::RefCell<Option<glib::SourceId>>> = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let t_enter = tv_timer.clone();
+    tv_drag.connect_enter(move |_, _, _| {
+        if let Some(old) = t_enter.borrow_mut().take() {
+            old.remove();
+        }
+        let slot = t_enter.clone();
+        let id = glib::timeout_add_local_once(std::time::Duration::from_millis(350), move || {
+            slot.borrow_mut().take();
+            let shell = crate::core::shell();
+            if !shell.flyouts().is_open("taskview") {
+                before_flyout();
+                shell.flyouts().open("taskview");
+            }
+        });
+        *t_enter.borrow_mut() = Some(id);
+    });
+    let t_leave = tv_timer;
+    tv_drag.connect_leave(move |_| {
+        if let Some(old) = t_leave.borrow_mut().take() {
+            old.remove();
+        }
+    });
+    taskview_btn.add_controller(tv_drag);
 
     let apps_box = apps::build(shell, &strip);
     group.append(&start_btn);

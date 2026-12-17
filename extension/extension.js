@@ -465,7 +465,8 @@ export default class Win11Taskbar extends Extension {
             this._syncTopPanel();
         }});
         this._panelBridge.enable();
-        this._shortcuts = new ShortcutBridge(this, () => this._startKey(), () => this._panelBridge?._openTaskView(), language);
+        this._shortcuts = new ShortcutBridge(this, () => this._startKey(), () => this._panelBridge?._openTaskView(), language,
+            action => this._panelBridge?.handleWorkspaceShortcut(action));
         this._shortcuts.enable();
         const nativePanelApp=Shell.AppSystem.get_default().lookup_app('io.github.win11shell.Panel.desktop');
         if (nativePanelApp) nativePanelApp.open_new_window(-1);

@@ -65,7 +65,8 @@ type Done = Box<dyn FnOnce(Result<Rc<Node>, ScanError>)>;
 struct Job {
     path: String,
     job_id: RefCell<Value>,
-    on_progress: Rc<dyn Fn(&Value)>,
+    on_progress: RefCell<Rc<dyn Fn(&Value)>>,
+    last_progress: RefCell<Option<Value>>,
     done: RefCell<Option<Done>>,
 }
 
@@ -78,13 +79,13 @@ impl Job {
     }
 }
 
-/// One scan at a time (explorer.js createScanner); buffers scanDone events that arrive before the job id is
-/// known; keeps the trees by path (the volume cards colour their bars with them).
+/// Keeps active scans alive across tab and page switches; buffers scanDone events that arrive before the job
+/// id is known; keeps the trees by path (the volume cards colour their bars with them).
 pub struct Scanner {
     me: Weak<Scanner>,
     pub trees: RefCell<HashMap<String, Rc<Node>>>,
     early: RefCell<HashMap<String, Value>>,
-    active: RefCell<Option<Rc<Job>>>,
+    active: RefCell<Vec<Rc<Job>>>,
     listeners: RefCell<Vec<Rc<dyn Fn(&str)>>>,
     _subs: RefCell<Vec<EventSub>>,
     _health: RefCell<Option<HealthSub>>,
@@ -100,7 +101,7 @@ impl Scanner {
             me: me.clone(),
             trees: RefCell::new(HashMap::new()),
             early: RefCell::new(HashMap::new()),
-            active: RefCell::new(None),
+            active: RefCell::new(Vec::new()),
             listeners: RefCell::new(Vec::new()),
             _subs: RefCell::new(Vec::new()),
             _health: RefCell::new(None),
@@ -108,12 +109,11 @@ impl Scanner {
         let w = Rc::downgrade(&sc);
         let progress = app.on("storage.scanProgress", move |_, d| {
             let Some(sc) = w.upgrade() else { return };
-            let job = sc.active.borrow().clone();
-            if let Some(job) = job
-                && !d["jobId"].is_null()
-                && d["jobId"] == *job.job_id.borrow()
-            {
-                (job.on_progress)(d);
+            let job = sc.active.borrow().iter().find(|j| !d["jobId"].is_null() && d["jobId"] == *j.job_id.borrow()).cloned();
+            if let Some(job) = job {
+                *job.last_progress.borrow_mut() = Some(d.clone());
+                let cb = job.on_progress.borrow().clone();
+                cb(d);
             }
         });
         let w = Rc::downgrade(&sc);
@@ -122,10 +122,10 @@ impl Scanner {
             if !d.is_object() {
                 return;
             }
-            let job = sc.active.borrow().clone();
+            let job = sc.active.borrow().iter().find(|j| !d["jobId"].is_null() && d["jobId"] == *j.job_id.borrow()).cloned();
             match job {
-                Some(job) if !d["jobId"].is_null() && d["jobId"] == *job.job_id.borrow() => sc.finish(&job, d.clone()),
-                _ => {
+                Some(job) => sc.finish(&job, d.clone()),
+                None => {
                     let key = id_key(&d["jobId"]);
                     sc.early.borrow_mut().insert(key.clone(), d.clone());
                     let w = sc.me.clone();
@@ -144,8 +144,8 @@ impl Scanner {
             if st == State::Ok {
                 return;
             }
-            let job = sc.active.borrow_mut().take();
-            if let Some(job) = job {
+            let jobs: Vec<Rc<Job>> = sc.active.borrow_mut().drain(..).collect();
+            for job in jobs {
                 job.settle(Err(ScanError { code: "timeout".into(), message: tr("hostDown").into() }));
             }
         });
@@ -155,7 +155,23 @@ impl Scanner {
     }
 
     fn is_active(&self, job: &Rc<Job>) -> bool {
-        self.active.borrow().as_ref().is_some_and(|a| Rc::ptr_eq(a, job))
+        self.active.borrow().iter().any(|a| Rc::ptr_eq(a, job))
+    }
+
+    pub fn is_scanning(&self, path: &str) -> bool {
+        self.active.borrow().iter().any(|j| j.path == path)
+    }
+
+    pub fn reattach(&self, path: &str, on_progress: Rc<dyn Fn(&Value)>, done: Done) -> bool {
+        let Some(job) = self.active.borrow().iter().find(|j| j.path == path).cloned() else {
+            return false;
+        };
+        *job.on_progress.borrow_mut() = on_progress.clone();
+        *job.done.borrow_mut() = Some(done);
+        if let Some(last) = job.last_progress.borrow().as_ref() {
+            on_progress(last);
+        }
+        true
     }
 
     /// Run `f(path)` when a tree arrived.
@@ -163,10 +179,12 @@ impl Scanner {
         self.listeners.borrow_mut().push(Rc::new(f));
     }
 
+    fn remove_active(&self, job: &Rc<Job>) {
+        self.active.borrow_mut().retain(|a| !Rc::ptr_eq(a, job));
+    }
+
     fn finish(&self, job: &Rc<Job>, d: Value) {
-        if self.is_active(job) {
-            self.active.borrow_mut().take();
-        }
+        self.remove_active(job);
         let error = util::text(&d["error"]);
         let code = util::text(&d["errorCode"]);
         if !error.is_empty() || !code.is_empty() {
@@ -190,7 +208,9 @@ impl Scanner {
         if !d["tree"].is_object() && d["fetched"] != true {
             // the event may come without the (large) tree: fetch it with storage.scanResult {jobId}
             let job_id = if d["jobId"].is_null() { job.job_id.borrow().clone() } else { d["jobId"].clone() };
-            *self.active.borrow_mut() = Some(job.clone());
+            if !self.is_active(job) {
+                self.active.borrow_mut().push(job.clone());
+            }
             let w = self.me.clone();
             let job = job.clone();
             hostcall::call("storage.scanResult", json!({ "jobId": job_id }), move |r| {
@@ -238,13 +258,34 @@ impl Scanner {
         }
     }
 
-    /// Scan `path` (a running scan is cancelled first); `on_progress(event)` while it runs, `done` once.
+    /// Scan `path` (reattaches if already scanning and `!refresh`; otherwise cancels only an active scan of
+    /// `path` when `refresh` is set); `on_progress(event)` while it runs, `done` once.
     pub fn scan(&self, path: &str, refresh: bool, on_progress: impl Fn(&Value) + 'static, done: impl FnOnce(Result<Rc<Node>, ScanError>) + 'static) {
-        if self.active.borrow().is_some() {
-            self.cancel();
+        let on_progress: Rc<dyn Fn(&Value)> = Rc::new(on_progress);
+        let done: Done = Box::new(done);
+        if !refresh && self.is_scanning(path) {
+            self.reattach(path, on_progress, done);
+            return;
         }
-        let job = Rc::new(Job { path: path.to_owned(), job_id: RefCell::new(Value::Null), on_progress: Rc::new(on_progress), done: RefCell::new(Some(Box::new(done))) });
-        *self.active.borrow_mut() = Some(job.clone());
+        if refresh {
+            self.cancel_path(path);
+        }
+        // Keep active jobs within host concurrency cap (3) without cancelling the target path.
+        while self.active.borrow().len() >= 3 {
+            let oldest = self.active.borrow().first().map(|j| j.path.clone());
+            match oldest {
+                Some(p) => self.cancel_path(&p),
+                None => break,
+            }
+        }
+        let job = Rc::new(Job {
+            path: path.to_owned(),
+            job_id: RefCell::new(Value::Null),
+            on_progress: RefCell::new(on_progress),
+            last_progress: RefCell::new(None),
+            done: RefCell::new(Some(done)),
+        });
+        self.active.borrow_mut().push(job.clone());
         let w = self.me.clone();
         hostcall::call("storage.scan", json!({ "path": path, "maxDepth": 4, "topN": 40, "refresh": refresh }), move |r| {
             let Some(sc) = w.upgrade() else { return };
@@ -263,19 +304,19 @@ impl Scanner {
                     }
                 }
                 Err(e) => {
-                    if sc.is_active(&job) {
-                        sc.active.borrow_mut().take();
-                    }
+                    sc.remove_active(&job);
                     job.settle(Err(ScanError { code: e.code.clone(), message: e.message.clone() }));
                 }
             }
         });
     }
 
-    /// Stop the running scan (storage.scanCancel); its `done` gets "cancelled".
-    pub fn cancel(&self) {
-        let job = self.active.borrow_mut().take();
-        let Some(job) = job else { return };
+    /// Stop the running scan for `path` (storage.scanCancel); its `done` gets "cancelled".
+    pub fn cancel_path(&self, path: &str) {
+        let mut active = self.active.borrow_mut();
+        let Some(pos) = active.iter().position(|j| j.path == path) else { return };
+        let job = active.remove(pos);
+        drop(active);
         let id = job.job_id.borrow().clone();
         if !id.is_null() {
             hostcall::call("storage.scanCancel", json!({ "jobId": id }), |_| {});
@@ -325,6 +366,7 @@ pub struct Explorer {
     scope: RefCell<Option<Scope>>,
     root_tree: RefCell<Option<Rc<Node>>>,
     trail: RefCell<Vec<Rc<Node>>>,
+    views: RefCell<HashMap<String, (Rc<Node>, Vec<Rc<Node>>)>>,
     seq: Cell<u64>,
     root: Layout,
     crumbs: Breadcrumb,
@@ -404,6 +446,7 @@ impl Explorer {
                 scope: RefCell::new(None),
                 root_tree: RefCell::new(None),
                 trail: RefCell::new(Vec::new()),
+                views: RefCell::new(HashMap::new()),
                 seq: Cell::new(0),
                 root,
                 crumbs,
@@ -536,9 +579,10 @@ impl Explorer {
         cancel.set_widget_name("taskmgr-scan-cancel");
         cancel.set_halign(gtk::Align::Center);
         let sc = Rc::downgrade(&self.scanner);
+        let path_c = path.to_owned();
         cancel.connect_clicked(move |_| {
             if let Some(sc) = sc.upgrade() {
-                sc.cancel();
+                sc.cancel_path(&path_c);
             }
         });
         card.append(&title);
@@ -624,9 +668,16 @@ impl Explorer {
         );
     }
 
+    fn save_view(&self) {
+        if let (Some(s), Some(root)) = (self.scope.borrow().as_ref(), self.root_tree.borrow().as_ref()) {
+            self.views.borrow_mut().insert(s.path.clone(), (root.clone(), self.trail.borrow().clone()));
+        }
+    }
+
     fn set_tree(&self, tree: &Rc<Node>) {
         *self.root_tree.borrow_mut() = Some(tree.clone());
         *self.trail.borrow_mut() = vec![tree.clone()];
+        self.save_view();
         self.status.set_visible(false);
         kit::controls::clear(&self.status);
         self.main.set_visible(true);
@@ -944,6 +995,7 @@ impl Explorer {
                                 node.files.set(Some(f));
                             }
                             e.trail.borrow_mut().extend(path);
+                            e.save_view();
                             e.render(Some("in"));
                         }
                         Err(err) => {
@@ -963,6 +1015,7 @@ impl Explorer {
             return;
         }
         self.trail.borrow_mut().extend(path);
+        self.save_view();
         self.render(Some("in"));
     }
 
@@ -972,6 +1025,7 @@ impl Explorer {
             return;
         }
         self.trail.borrow_mut().truncate(i as usize + 1);
+        self.save_view();
         self.render(Some("out"));
     }
 
@@ -1012,13 +1066,29 @@ impl Explorer {
 
     // -------------------------------------------------------------------------------------------- api
 
-    /// The scope (folder) to explore; the same scope keeps its tree unless `refresh`.
+    /// The scope (folder) to explore; keeps its scanned view (or running scan) unless `refresh`.
     pub fn set_scope(&self, s: &Scope, refresh: bool) {
         let same = self.scope.borrow().as_ref().is_some_and(|c| c.path == s.path);
         *self.scope.borrow_mut() = Some(s.clone());
-        if same && self.root_tree.borrow().is_some() && !refresh {
-            self.render(None);
-            return;
+        if !refresh {
+            if same && self.root_tree.borrow().is_some() {
+                self.render(None);
+                return;
+            }
+            if same && self.scanner.is_scanning(&s.path) && self.status.is_visible() {
+                return;
+            }
+            if let Some((root, trail)) = self.views.borrow().get(&s.path).cloned() {
+                *self.root_tree.borrow_mut() = Some(root);
+                *self.trail.borrow_mut() = trail;
+                self.status.set_visible(false);
+                kit::controls::clear(&self.status);
+                self.main.set_visible(true);
+                self.render(None);
+                return;
+            }
+        } else {
+            self.views.borrow_mut().remove(&s.path);
         }
         self.root_tree.borrow_mut().take();
         self.trail.borrow_mut().clear();
@@ -1028,6 +1098,7 @@ impl Explorer {
     pub fn refresh(&self) {
         let path = self.scope.borrow().as_ref().map(|s| s.path.clone());
         if let Some(p) = path {
+            self.views.borrow_mut().remove(&p);
             self.run_scan(&p, true);
         }
     }

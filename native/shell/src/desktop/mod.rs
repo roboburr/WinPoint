@@ -18,7 +18,7 @@ mod layout;
 mod overflow;
 mod menus;
 mod screens;
-mod wallpaper;
+pub mod wallpaper;
 
 use crate::core::Shell;
 use gtk::prelude::*;

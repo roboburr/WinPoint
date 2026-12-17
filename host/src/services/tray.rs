@@ -58,6 +58,8 @@ struct State {
     seq: u64,
     hosts: HashSet<String>,
     owned: HashSet<String>,
+    probing: HashSet<String>,
+    sync_due: Option<Instant>,
     changed_due: Option<Instant>,
     last_payload: Value,
     known: HashMap<String, Value>,
@@ -76,6 +78,8 @@ impl Default for State {
             seq: 0,
             hosts: HashSet::new(),
             owned: HashSet::new(),
+            probing: HashSet::new(),
+            sync_due: None,
             changed_due: None,
             last_payload: Value::Null,
             known: HashMap::new(),
@@ -392,6 +396,8 @@ impl Tray {
                 self.watcher_signal("StatusNotifierItemRegistered", Some(&(id,).to_variant()));
             }
         } else {
+            self.state.lock().unwrap_or_else(|e| e.into_inner()).sync_due =
+                if self.may_own() { Some(Instant::now() + Duration::from_secs(15)) } else { None };
             self.request_name(&self.host_name);
             if let Ok(r) = self.dbus(
                 DBUS,
@@ -417,40 +423,181 @@ impl Tray {
                             Some(&(self.host_name.as_str(),).to_variant()),
                             2000,
                         );
-                        if let Ok(r) = self.dbus(
-                            WATCHER,
-                            WATCHER_PATH,
-                            PROPS,
-                            "Get",
-                            Some(&(WATCHER, "RegisteredStatusNotifierItems").to_variant()),
-                            2000,
-                        ) {
-                            if let Some(items) = r
-                                .child_value(0)
-                                .as_variant()
-                                .and_then(|v| v.get::<Vec<String>>())
-                            {
-                                for item in items.into_iter().take(64) {
-                                    self.register(&item, None, true)
-                                }
-                            }
-                        }
+                        self.sync_watcher_items();
                     }
                 }
             }
         }
-        if let Ok(r) = self.dbus(DBUS, DBUS_PATH, DBUS, "ListNames", None, 2000) {
-            if let Some(mut names) = r.child_value(0).get::<Vec<String>>() {
-                names.retain(|s| {
-                    s.starts_with("org.kde.StatusNotifierItem-")
-                        || s.starts_with("org.freedesktop.StatusNotifierItem-")
-                });
-                names.sort();
-                for name in names.into_iter().take(64) {
-                    self.register(&name, None, false)
+        self.scan_sni_names(false);
+    }
+    fn sync_watcher_items(&self) {
+        if let Ok(r) = self.dbus(
+            WATCHER,
+            WATCHER_PATH,
+            PROPS,
+            "Get",
+            Some(&(WATCHER, "RegisteredStatusNotifierItems").to_variant()),
+            2000,
+        ) && let Some(items) = r
+            .child_value(0)
+            .as_variant()
+            .and_then(|v| v.get::<Vec<String>>())
+        {
+            let mut paths = Vec::new();
+            for item in items.into_iter().take(64) {
+                let s = item.trim();
+                if s.starts_with('/') {
+                    paths.push(s.to_string());
+                } else {
+                    self.register(s, None, true);
                 }
             }
+            self.resolve_path_items(paths);
         }
+    }
+    fn scan_sni_names(&self, only_pending: bool) {
+        let Ok(r) = self.dbus(DBUS, DBUS_PATH, DBUS, "ListNames", None, 2000) else {
+            return;
+        };
+        let Some(mut names) = r.child_value(0).get::<Vec<String>>() else {
+            return;
+        };
+        names.retain(|s| sni_bus_name(s));
+        names.sort();
+        for name in names.into_iter().take(64) {
+            if only_pending {
+                let ready = self
+                    .state
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .items
+                    .values()
+                    .any(|i| i.names.contains(&name) && i.public.is_some());
+                if ready {
+                    continue;
+                }
+            }
+            self.register(&name, None, false);
+        }
+    }
+    fn resolve_path_items(&self, paths: Vec<String>) {
+        if !self.may_own() || paths.is_empty() || self.bus().is_none() {
+            return;
+        }
+        let unresolved: Vec<String> = {
+            let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut out = Vec::new();
+            for raw in paths.into_iter().take(32) {
+                let p = raw.trim().to_string();
+                if !p.starts_with('/') || !helpers::object_path(&p) {
+                    continue;
+                }
+                let known = s
+                    .items
+                    .values()
+                    .any(|i| i.path == p || i.services.contains(&p));
+                if !known && s.probing.insert(p.clone()) {
+                    out.push(p);
+                }
+            }
+            out
+        };
+        if unresolved.is_empty() {
+            return;
+        }
+        let weak = self.weak.clone();
+        let _ = thread::Builder::new()
+            .name("tray-probe".into())
+            .spawn(move || {
+                let Some(svc) = weak.upgrade() else { return };
+                let clear_probing = |svc: &Self, paths: &[String]| {
+                    let mut s = svc.state.lock().unwrap_or_else(|e| e.into_inner());
+                    for p in paths {
+                        s.probing.remove(p);
+                    }
+                };
+                let Some(bus) = svc.bus() else {
+                    clear_probing(&svc, &unresolved);
+                    return;
+                };
+                let own_bus = bus.unique_name().map(|s| s.to_string());
+                let owner = svc
+                    .state
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .owner
+                    .clone();
+                let uniq: Vec<String> = svc
+                    .dbus(DBUS, DBUS_PATH, DBUS, "ListNames", None, 1500)
+                    .ok()
+                    .and_then(|r| r.child_value(0).get::<Vec<String>>())
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|n| {
+                        n.starts_with(':')
+                            && own_bus.as_deref() != Some(n.as_str())
+                            && owner.as_deref() != Some(n.as_str())
+                    })
+                    .collect();
+                if !uniq.is_empty() {
+                    let queue = Mutex::new(Vec::<(String, String)>::new());
+                    {
+                        let mut q = queue.lock().unwrap_or_else(|e| e.into_inner());
+                        for u in uniq {
+                            for p in &unresolved {
+                                q.push((u.clone(), p.clone()));
+                            }
+                        }
+                    }
+                    let workers = 16usize.min(queue.lock().unwrap_or_else(|e| e.into_inner()).len().max(1));
+                    thread::scope(|s| {
+                        for _ in 0..workers {
+                            let bus = &bus;
+                            let queue = &queue;
+                            let svc = &svc;
+                            s.spawn(move || {
+                                while let Some((u, p)) =
+                                    queue.lock().unwrap_or_else(|e| e.into_inner()).pop()
+                                {
+                                    let res = bus.call_sync(
+                                        Some(u.as_str()),
+                                        p.as_str(),
+                                        PROPS,
+                                        "GetAll",
+                                        Some(&(ITEM,).to_variant()),
+                                        None,
+                                        gio::DBusCallFlags::NO_AUTO_START,
+                                        350,
+                                        gio::Cancellable::NONE,
+                                    );
+                                    let matched = match res {
+                                        Ok(v) => v.type_().as_str() == "(a{sv})",
+                                        Err(e) if helpers::error_name(&e).ends_with(".UnknownInterface") => {
+                                            bus.call_sync(
+                                                Some(u.as_str()),
+                                                p.as_str(),
+                                                PROPS,
+                                                "GetAll",
+                                                Some(&(ITEM_FDO,).to_variant()),
+                                                None,
+                                                gio::DBusCallFlags::NO_AUTO_START,
+                                                350,
+                                                gio::Cancellable::NONE,
+                                            )
+                                            .is_ok_and(|v| v.type_().as_str() == "(a{sv})")
+                                        }
+                                        Err(_) => false,
+                                    };
+                                    if matched {
+                                        let _ = svc.tx.try_send(Work::Register(p, Some(u), true));
+                                    }
+                                }
+                            });
+                        }
+                    });
+                }
+                clear_probing(&svc, &unresolved);
+            });
     }
     fn ordered_items(&self, ready: bool) -> Vec<Item> {
         let mut out = self
@@ -732,6 +879,18 @@ impl Tray {
             for id in gone {
                 self.remove(&id)
             }
+            if !new.is_empty() && sni_bus_name(&name) {
+                let already = self
+                    .state
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .items
+                    .values()
+                    .any(|i| i.bus == new && i.names.contains(&name));
+                if !already {
+                    self.register(&name, None, false);
+                }
+            }
             let removed = new.is_empty()
                 && self
                     .state
@@ -756,7 +915,17 @@ impl Tray {
                 return;
             };
             match member {
-                "StatusNotifierItemRegistered" => self.register(&service, None, true),
+                "StatusNotifierItemRegistered" => {
+                    let svc = service.trim();
+                    if svc.starts_with('/') {
+                        // Some watchers (e.g. GNOME AppIndicators) strip the sender bus name from path-only
+                        // registrations; pick up well-known SNI names and probe unique peers for this path.
+                        self.scan_sni_names(true);
+                        self.resolve_path_items(vec![svc.to_string()]);
+                    } else {
+                        self.register(svc, None, true);
+                    }
+                }
                 "StatusNotifierItemUnregistered" => {
                     let gone = self
                         .ordered_items(false)
@@ -1142,7 +1311,7 @@ impl Tray {
     }
     fn timers(&self) {
         let now = Instant::now();
-        let (refresh, menus, changed, known) = {
+        let (refresh, menus, changed, known, sync_host) = {
             let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
             let mut refresh = Vec::new();
             let mut menus = Vec::new();
@@ -1164,8 +1333,18 @@ impl Tray {
             if known {
                 s.known_due = None
             }
-            (refresh, menus, changed, known)
+            let sync_host = self.may_own()
+                && s.role == "host"
+                && s.sync_due.is_some_and(|t| t <= now);
+            if sync_host {
+                s.sync_due = Some(now + Duration::from_secs(15));
+            }
+            (refresh, menus, changed, known, sync_host)
         };
+        if sync_host {
+            self.scan_sni_names(true);
+            self.sync_watcher_items();
+        }
         for (id, attempt) in refresh {
             self.fetch(&id, None, attempt)
         }
@@ -1357,6 +1536,19 @@ impl Tray {
     }
     fn menu_error(&self, error: &glib::Error, item: &Item) -> ApiError {
         if helpers::error_kind(error) == "noobject" {
+            // If the item itself was also unexported on an open bus connection, remove it at once instead of
+            // returning no_menu and letting the frontend fall back to ContextMenu.
+            if let Err(item_err) = self.dbus(
+                &item.bus,
+                &item.path,
+                PROPS,
+                "Get",
+                Some(&(item.iface.as_deref().unwrap_or(ITEM), "Id").to_variant()),
+                500,
+            ) && ["gone", "noobject"].contains(&helpers::error_kind(&item_err))
+            {
+                return self.api_error(&item_err, item);
+            }
             self.schedule_refresh(&item.id, 50, 0);
             ApiError::tr(
                 "no_menu",
@@ -1795,8 +1987,12 @@ fn pid_hints(pid: u32) -> Vec<String> {
     hints
 }
 
+fn sni_bus_name(s: &str) -> bool {
+    s.starts_with("org.kde.StatusNotifierItem-")
+        || s.starts_with("org.freedesktop.StatusNotifierItem-")
+}
 fn fresh_due(item: &mut Item) {
-    if item.due.is_some() && item.waiting && item.public.is_none() {
+    if item.due.is_some() && item.public.is_none() && (item.waiting || item.attempt > 0) {
         item.due = None;
         item.waiting = false;
     }
@@ -2051,5 +2247,234 @@ mod menu_event_tests {
             ]
         );
         drop(lc);
+    }
+
+    #[test]
+    fn sni_bus_name_matches_standard_well_known_names() {
+        assert!(sni_bus_name("org.kde.StatusNotifierItem-1234-1"));
+        assert!(sni_bus_name("org.freedesktop.StatusNotifierItem-99-2"));
+        assert!(!sni_bus_name(":1.235"));
+        assert!(!sni_bus_name("/StatusNotifierItem"));
+        assert!(!sni_bus_name("org.kde.StatusNotifierWatcher"));
+    }
+
+    #[test]
+    fn name_owner_changed_registers_and_replaces_well_known_sni_owner() {
+        let Some(address) = private_bus() else {
+            eprintln!("skipped: no private session bus (run through tests/rust-sandbox/run-tests.sh)");
+            return;
+        };
+        let conn1 = connect(&address);
+        let conn2 = connect(&address);
+        let bus1 = conn1.unique_name().unwrap().to_string();
+        let bus2 = conn2.unique_name().unwrap().to_string();
+        let name = format!("org.kde.StatusNotifierItem-{}-99", std::process::id());
+        let r = conn1
+            .call_sync(
+                Some(DBUS),
+                DBUS_PATH,
+                DBUS,
+                "RequestName",
+                Some(&(name.as_str(), 1u32 | 4u32).to_variant()),
+                None,
+                gio::DBusCallFlags::NONE,
+                2000,
+                gio::Cancellable::NONE,
+            )
+            .unwrap();
+        assert_eq!(r.child_value(0).get::<u32>(), Some(1));
+
+        let lc = crate::services::system::common::LangContext::new("en", "panel");
+        let ctx = lc.ctx.clone();
+        let (tx, _rx) = mpsc::sync_channel(16);
+        let tray = Arc::new_cyclic(|weak| Tray {
+            cache: icons::Cache::new(ctx.cache_dir.join("tray")),
+            ctx,
+            weak: weak.clone(),
+            state: Mutex::new(State::default()),
+            connection: Mutex::new(Some(connect(&address))),
+            tx,
+            stop: AtomicBool::new(true),
+            host_name: "org.kde.StatusNotifierHost-test".into(),
+        });
+        tray.signal(
+            DBUS,
+            DBUS_PATH,
+            DBUS,
+            "NameOwnerChanged",
+            &(name.as_str(), "", bus1.as_str()).to_variant(),
+        );
+        let id1 = format!("{bus1}/StatusNotifierItem");
+        {
+            let s = tray.state.lock().unwrap();
+            assert!(s.items.contains_key(&id1), "expected {id1} to be registered");
+            assert!(s.items[&id1].names.contains(&name));
+        }
+
+        // Switching the well-known name to conn2 removes conn1's stale item and registers conn2.
+        let r = conn2
+            .call_sync(
+                Some(DBUS),
+                DBUS_PATH,
+                DBUS,
+                "RequestName",
+                Some(&(name.as_str(), 2u32 | 4u32).to_variant()),
+                None,
+                gio::DBusCallFlags::NONE,
+                2000,
+                gio::Cancellable::NONE,
+            )
+            .unwrap();
+        assert_eq!(r.child_value(0).get::<u32>(), Some(1));
+        tray.signal(
+            DBUS,
+            DBUS_PATH,
+            DBUS,
+            "NameOwnerChanged",
+            &(name.as_str(), bus1.as_str(), bus2.as_str()).to_variant(),
+        );
+        let id2 = format!("{bus2}/StatusNotifierItem");
+        {
+            let mut s = tray.state.lock().unwrap();
+            assert!(!s.items.contains_key(&id1), "stale {id1} should be removed");
+            assert!(s.items.contains_key(&id2), "new {id2} should be registered");
+            // Simulate a pending item whose watcher emitted path-only StatusNotifierItemRegistered("/StatusNotifierItem").
+            s.role = "host".into();
+            s.owner = Some(":1.999".into());
+            s.items.remove(&id2);
+        }
+        tray.signal(
+            ":1.999",
+            WATCHER_PATH,
+            WATCHER,
+            "StatusNotifierItemRegistered",
+            &("/StatusNotifierItem",).to_variant(),
+        );
+        let s = tray.state.lock().unwrap();
+        assert!(
+            s.items.contains_key(&id2),
+            "path-only watcher signal should resolve well-known SNI name to {id2}"
+        );
+    }
+
+    #[test]
+    fn tray_menu_removes_item_when_item_object_is_also_unexported() {
+        let Some(address) = private_bus() else {
+            eprintln!("skipped: no private session bus (run through tests/rust-sandbox/run-tests.sh)");
+            return;
+        };
+        let app_conn = connect(&address);
+        let app_bus = app_conn.unique_name().unwrap().to_string();
+
+        let lc = crate::services::system::common::LangContext::new("en", "panel");
+        let ctx = lc.ctx.clone();
+        let (tx, _rx) = mpsc::sync_channel(1);
+        let tray = Arc::new_cyclic(|weak| Tray {
+            cache: icons::Cache::new(ctx.cache_dir.join("tray")),
+            ctx,
+            weak: weak.clone(),
+            state: Mutex::new(State::default()),
+            connection: Mutex::new(Some(connect(&address))),
+            tx,
+            stop: AtomicBool::new(true),
+            host_name: "org.kde.StatusNotifierHost-test".into(),
+        });
+        tray.state.lock().unwrap().items.insert(
+            "sni:unexported".into(),
+            Item {
+                id: "sni:unexported".into(),
+                bus: app_bus.clone(),
+                path: "/StatusNotifierItem".into(),
+                seq: 1,
+                names: HashSet::new(),
+                services: HashSet::new(),
+                iface: Some(ITEM.into()),
+                pid: None,
+                public: Some(json!({"id":"sni:unexported","hasMenu":true})),
+                menu: Some("/MenuBar".into()),
+                resolved: None,
+                fetching: false,
+                dirty: false,
+                attempt: 0,
+                due: None,
+                menu_due: None,
+                refreshes: Vec::new(),
+                waiting: false,
+            },
+        );
+        // Connection app_conn stays open, but neither /MenuBar nor /StatusNotifierItem is exported.
+        let err = tray
+            .call("tray.menu", &json!({"id":"sni:unexported"}))
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err.code, "not_found");
+        assert!(!tray.state.lock().unwrap().items.contains_key("sni:unexported"));
+
+        // When /StatusNotifierItem IS exported and only /MenuBar is missing, keep item and return no_menu.
+        let item_xml = r#"<node><interface name="org.kde.StatusNotifierItem"><property name="Id" type="s" access="read"/></interface></node>"#;
+        let stop = Arc::new(AtomicBool::new(false));
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let app = {
+            let (stop, address) = (stop.clone(), address.clone());
+            thread::spawn(move || {
+                let context = glib::MainContext::new();
+                context
+                    .with_thread_default(|| {
+                        let conn = connect(&address);
+                        let info = gio::DBusNodeInfo::for_xml(item_xml).unwrap();
+                        let iface = info.interfaces().first().cloned().unwrap();
+                        let reg = conn
+                            .register_object(
+                                "/StatusNotifierItem",
+                                &iface,
+                                |_, _, _, _, _, _, inv| inv.return_value(None),
+                                |_, _, _, _, _| "App".to_variant(),
+                                |_, _, _, _, _, _| false,
+                            )
+                            .unwrap();
+                        ready_tx.send(conn.unique_name().unwrap().to_string()).unwrap();
+                        while !stop.load(Ordering::Relaxed) {
+                            while context.pending() {
+                                context.iteration(false);
+                            }
+                            thread::sleep(Duration::from_millis(5));
+                        }
+                        let _ = conn.unregister_object(reg);
+                    })
+                    .unwrap();
+            })
+        };
+        let live_bus = ready_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        tray.state.lock().unwrap().items.insert(
+            "sni:nomenu".into(),
+            Item {
+                id: "sni:nomenu".into(),
+                bus: live_bus,
+                path: "/StatusNotifierItem".into(),
+                seq: 2,
+                names: HashSet::new(),
+                services: HashSet::new(),
+                iface: Some(ITEM.into()),
+                pid: None,
+                public: Some(json!({"id":"sni:nomenu","hasMenu":true})),
+                menu: Some("/MenuBar".into()),
+                resolved: None,
+                fetching: false,
+                dirty: false,
+                attempt: 0,
+                due: None,
+                menu_due: None,
+                refreshes: Vec::new(),
+                waiting: false,
+            },
+        );
+        let err = tray
+            .call("tray.menu", &json!({"id":"sni:nomenu"}))
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err.code, "no_menu");
+        assert!(tray.state.lock().unwrap().items.contains_key("sni:nomenu"));
+        stop.store(true, Ordering::Relaxed);
+        app.join().unwrap();
     }
 }

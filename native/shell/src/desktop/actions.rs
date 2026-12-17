@@ -265,7 +265,7 @@ impl Desk {
                 7000,
             );
             if let Some(u) = desk.s.borrow_mut().undo.iter_mut().find(|u| u.id == id) {
-                u.toast = Some(toast.upcast());
+                u.toast = Some(toast);
             }
         });
     }

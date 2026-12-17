@@ -20,8 +20,9 @@ OPEN_JS = ("(async()=>{const GLib=(await import('gi://GLib')).default;"
            "const id=global.stage.connect('after-paint',()=>{const t=now();const a=find();"
            "if(a&&a!==actor){if(actor&&dmg)actor.disconnect(dmg);actor=a;dmg=a.connect('damaged',()=>commits++);}"
            "const e=[...fb._entries.values()].find(e=>e.kind==='start');"
-           "let worstLayer=0,layerCount=0;"
+           "let worstLayer=0,layerCount=0;const layers=[];"
            "if(e&&e.effect&&e.layers){for(const [s,l] of e.layers){"
+           "layers.push(s.meta_window?.get_wm_class()||s.meta_window?.get_gtk_application_id());"
            "if(Math.abs(s.scale_x-1)>0.001||Math.abs(s.scale_y-1)>0.001)continue;"
            "const p=e.places.get(s);if(p&&p.span){const b=l.get_allocation_box();"
            "if(b.x1>-0.5||b.x1<-p.span[0]+0.5||b.y1>-0.5||b.y1<-p.span[1]+0.5)continue;}"
@@ -30,7 +31,7 @@ OPEN_JS = ("(async()=>{const GLib=(await import('gi://GLib')).default;"
            "frames.push({t:Math.round((t-t0)*10)/10,dt:last===null?0:Math.round((t-last)*10)/10,closing,"
            "shown:Boolean(a&&a.mapped&&a.visible&&a.opacity>0),commits,ty:a?Math.round(a.translation_y*10)/10:null,"
            "glass:e?(e.effect?Math.round((e.outer.translation_y+e.backdrop.translation_y)*10)/10:'noblur'):null,"
-           "worstLayer:Math.round(worstLayer*10)/10,layerCount});last=t;});"
+           "worstLayer:Math.round(worstLayer*10)/10,layerCount,layers});last=t;});"
            "pb._toggleStart();await wait(%d);closing=true;pb._toggleStart();await wait(400);"
            "global.stage.disconnect(id);if(actor&&dmg)actor.disconnect(dmg);await wait(100);return frames;})()")
 
@@ -53,6 +54,7 @@ def summary(all_frames):
         'framesOver25ms': sum(1 for g in gaps if g > 25),
         'glassStartsMsAfterShown': None if first_glass is None else round(first_glass - t1, 1),
         'shownWithoutGlass': sum(1 for f in frames if f['shown'] and not isinstance(f['glass'], (int, float))),
+        'shownWithoutSettings': sum(1 for f in frames if f['shown'] and 'io.github.win11shell.Settings' not in f.get('layers', [])),
         'worstGlassOffsetPx': max((abs(f['glass'] - f['ty']) for f in frames
                                    if f['shown'] and isinstance(f['glass'], (int, float)) and f['ty'] is not None),
                                   default=None),
@@ -91,6 +93,8 @@ def run(h):
     h.check('Start was measured', all(r['summary'].get('firstShownMs') is not None for rs in out.values() for r in rs))
     glass = [r['summary'] for r in out['glass']]
     h.check('Every frame that shows Start has its glass', all(s['shownWithoutGlass'] == 0 for s in glass), runs=glass)
+    h.check('Every frame that shows Start over Settings includes Settings behind the glass',
+            all(s['shownWithoutSettings'] == 0 for s in glass), runs=glass)
     h.check('The window and its glass rise together (within 0.5 px in every frame)',
             all(s['worstGlassOffsetPx'] is not None and s['worstGlassOffsetPx'] <= 0.5 for s in glass), runs=glass)
     h.check('The compositor moves Start (it starts 10+ px low)', all(s['rose'] for s in glass), runs=glass)

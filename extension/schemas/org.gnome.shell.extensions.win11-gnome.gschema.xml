@@ -18,5 +18,21 @@
       <summary>Previous logout shortcut while the Win11 shortcut is active</summary>
       <description>Internal recovery state, restored when this extension is disabled.</description>
     </key>
+    <key name="desktop-new" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;d']</default>
+      <summary>Create a new virtual desktop</summary>
+    </key>
+    <key name="desktop-prev" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;Left']</default>
+      <summary>Switch to the previous virtual desktop</summary>
+    </key>
+    <key name="desktop-next" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;Right']</default>
+      <summary>Switch to the next virtual desktop</summary>
+    </key>
+    <key name="desktop-close" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;F4']</default>
+      <summary>Close the current virtual desktop</summary>
+    </key>
   </schema>
 </schemalist>

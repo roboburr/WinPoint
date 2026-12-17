@@ -258,7 +258,7 @@ extension = data/"gnome-shell/extensions"/UUID
 # named as it goes (ge1c-review m3: nothing goes without a trace). From the payload (winpoint-uninstall), which has no
 # extension/, the installed folder is that listing.
 SHIPPED = {"extension.js", "panelBridge.js", "shortcutBridge.js", "desktopBridge.js", "notificationsBridge.js",
-           "frostedBridge.js", "metadata.json", "stylesheet.css", "start.svg"}
+           "frostedBridge.js", "cloneBridge.js", "metadata.json", "stylesheet.css", "start.svg"}
 own_tree = extension if from_payload else tree/"extension"
 if own_tree.is_dir():
     SHIPPED |= {entry.name for entry in own_tree.iterdir() if entry.is_file()}

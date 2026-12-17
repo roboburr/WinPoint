@@ -46,6 +46,7 @@ fn tr(key: &str) -> &'static str {
         "gpu" => ("Videokaart", "Graphics card"),
         "network" => ("Netwerk", "Network"),
         "ofGB" => ("{used} van {total}", "{used} of {total}"),
+        "memTip" => ("Processen: {procs} \u{b7} Kernel en cache: {sys}", "Processes: {procs} \u{b7} Kernel and cache: {sys}"),
         "free" => ("{free} vrij van {total}", "{free} free of {total}"),
         "almostFull" => ("Bijna vol", "Almost full"),
         "impactHigh" => ("Hoog", "High"),
@@ -632,6 +633,16 @@ impl Summary {
     // ------------------------------------------------------------------------------------------- apps
 
     fn render_apps(&self, procs: &Value) {
+        if let Some(mem_tile) = self.minis.iter().find(|m| m.id == "memory") {
+            let pm = procs["totals"]["processMemory"].as_f64();
+            let sm = procs["totals"]["systemMemory"].as_f64();
+            if let (Some(pm), Some(sm)) = (pm, sm) {
+                let b1 = |x: f64| kit::format::bytes_digits(x, Some(1));
+                mem_tile.button.set_tooltip_text(Some(&fill(tr("memTip"), &[("procs", &b1(pm)), ("sys", &b1(sm))])));
+            } else {
+                mem_tile.button.set_tooltip_text(None);
+            }
+        }
         let total = procs["totals"]["memoryTotal"].as_f64().filter(|t| *t > 0.0).unwrap_or(1.0);
         let mut apps: Vec<Value> = procs["apps"].as_array().cloned().unwrap_or_default();
         apps.sort_by(|a, b| impact_of(b, total).partial_cmp(&impact_of(a, total)).unwrap_or(std::cmp::Ordering::Equal));

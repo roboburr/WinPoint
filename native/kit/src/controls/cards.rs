@@ -423,7 +423,6 @@ impl Expander {
 fn expander_set(inner: &ExpanderInner, open: bool) {
     inner.expanded.set(open);
     inner.revealer.set_reveal_child(open);
-    icons::set_glyph(&inner.chevron, if open { "chevron-up" } else { "chevron-down" });
     if let Some(root) = inner.root.upgrade() {
         if open {
             root.add_css_class("w11-expanded");

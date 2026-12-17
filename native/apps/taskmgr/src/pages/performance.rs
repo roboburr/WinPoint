@@ -55,6 +55,8 @@ fn tr(key: &str) -> &'static str {
         "swap" => ("Wisselbestand", "Swap"),
         "total" => ("Totaal", "Total"),
         "buffers" => ("Buffers", "Buffers"),
+        "kernelMem" => ("Kernel", "Kernel"),
+        "sharedMem" => ("Gedeeld", "Shared"),
         "free" => ("Vrij", "Free"),
         "read" => ("Lezen", "Read"),
         "write" => ("Schrijven", "Write"),
@@ -1002,13 +1004,26 @@ impl Perf {
         let group = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
         let k_total = Kv::new(tr("total"), &group);
         let k_buf = Kv::new(tr("buffers"), &group);
+        let k_kernel = Kv::new(tr("kernelMem"), &group);
+        let k_shared = Kv::new(tr("sharedMem"), &group);
         let root = self.detail_root();
         root.append(&head.root);
         root.append(&g.root);
         root.append(&comp);
-        root.append(&self.stats_block(&[vec![&s_use, &s_avail], vec![&s_commit, &s_cache, &s_swap]], &[&k_total, &k_buf]));
-        let (h, gg, su, sa, sc, ss, scm, kt, kb) =
-            (head.clone(), g.clone(), s_use.clone(), s_avail.clone(), s_cache.clone(), s_swap.clone(), s_commit.clone(), k_total.clone(), k_buf.clone());
+        root.append(&self.stats_block(&[vec![&s_use, &s_avail], vec![&s_commit, &s_cache, &s_swap]], &[&k_total, &k_buf, &k_kernel, &k_shared]));
+        let (h, gg, su, sa, sc, ss, scm, kt, kb, kk, ks) = (
+            head.clone(),
+            g.clone(),
+            s_use.clone(),
+            s_avail.clone(),
+            s_cache.clone(),
+            s_swap.clone(),
+            s_commit.clone(),
+            k_total.clone(),
+            k_buf.clone(),
+            k_kernel.clone(),
+            k_shared.clone(),
+        );
         let update = Box::new(move |page: &Perf, p: &Value| {
             let m = &p["memory"];
             let total = util::num(&m["total"]);
@@ -1034,13 +1049,23 @@ impl Perf {
             ss.set(&if swap_total > 0.0 { format!("{}/{}", b1(util::num(&m["swapUsed"])), b1(swap_total)) } else { tr("notAvailable").into() });
             kt.set(&b1(total));
             kb.set(&bytes(util::num(&m["buffers"])));
+            let kern = util::num(&m["kernel"]);
+            kk.show(kern > 0.0);
+            if kern > 0.0 {
+                kk.set(&bytes(kern));
+            }
+            let sh = util::num(&m["shared"]);
+            ks.show(sh > 0.0);
+            if sh > 0.0 {
+                ks.set(&bytes(sh));
+            }
             let (committed, limit) = (util::num(&m["committed"]), util::num(&m["commitLimit"]));
             scm.show(committed > 0.0 && limit > 0.0);
             if committed > 0.0 && limit > 0.0 {
                 scm.set(&format!("{}/{}", b1(committed), b1(limit)));
             }
         });
-        Detail { root, head, stats: vec![s_use, s_avail, s_commit, s_cache, s_swap], kvs: vec![k_total, k_buf], update }
+        Detail { root, head, stats: vec![s_use, s_avail, s_commit, s_cache, s_swap], kvs: vec![k_total, k_buf, k_kernel, k_shared], update }
     }
 
     fn disk_detail(&self, dev: &Dev, color: &str) -> Detail {

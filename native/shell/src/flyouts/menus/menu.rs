@@ -74,6 +74,15 @@ impl Item {
     }
 }
 
+#[derive(Clone)]
+pub struct TopAction {
+    pub icon: &'static str,
+    pub label: String,
+    pub name: String,
+    pub disabled: bool,
+    pub action: Option<Rc<dyn Fn()>>,
+}
+
 /// One menu row: [icon] [state] label [shortcut] [>]. `markup` replaces the label text (access keys).
 pub fn row(shell: &Shell, item: &Item, has_icons: bool, has_state: bool, markup: Option<String>) -> gtk::Button {
     let button = gtk::Button::new();
@@ -169,34 +178,42 @@ pub fn move_focus(rows: &[gtk::Button], key: gtk::gdk::Key) -> bool {
     true
 }
 
-/// The "jumplist" flyout: whatever menu was handed to `show`.
+/// The "jumplist" or "context" flyout: whatever menu was handed to `show` / `show_context`.
 pub struct MenuFlyout {
+    name: &'static str,
     root: gtk::Box,
     shell: Rc<Shell>,
     rows: RefCell<Vec<(gtk::Button, Option<Item>)>>,
+    top: RefCell<Vec<TopAction>>,
     /// Parent menus while a submenu is shown: (title, items).
     stack: RefCell<Vec<(String, Vec<Item>)>>,
     current: RefCell<Vec<Item>>,
     on_close: RefCell<Option<Box<dyn FnOnce()>>>,
-    /// The anchor of the open menu: (x, centred over it).
+    /// The anchor of the open menu: (x, centred over it) for jumplist, (x, y) pointer for context.
     anchor: Cell<(i32, bool)>,
+    point: Cell<(i32, i32)>,
 }
 
 thread_local! {
     static MENU: RefCell<Option<Rc<MenuFlyout>>> = const { RefCell::new(None) };
+    static CONTEXT: RefCell<Option<Rc<MenuFlyout>>> = const { RefCell::new(None) };
 }
 
 struct Handle(Rc<MenuFlyout>);
 
 impl Flyout for Handle {
     fn name(&self) -> &'static str {
-        "jumplist"
+        self.0.name
     }
     fn widget(&self) -> gtk::Widget {
         self.0.root.clone().upcast()
     }
     fn placement(&self) -> Placement {
-        Placement::BottomAt(12)
+        if self.0.name == "context" {
+            Placement::TopLeft(12, 12)
+        } else {
+            Placement::BottomAt(12)
+        }
     }
     fn opened(&self) {
         let me = self.0.clone();
@@ -206,6 +223,7 @@ impl Flyout for Handle {
     }
     fn closed(&self) {
         self.0.stack.borrow_mut().clear();
+        self.0.top.borrow_mut().clear();
         let f = self.0.on_close.borrow_mut().take();
         if let Some(f) = f {
             f();
@@ -213,20 +231,23 @@ impl Flyout for Handle {
     }
 }
 
-pub fn register(shell: &Rc<Shell>) {
+fn build_flyout(shell: &Rc<Shell>, name: &'static str, widget_name: &str) -> Rc<MenuFlyout> {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("w11-mn");
     root.add_css_class(crate::flyouts::GLASS_CARD);
-    root.set_widget_name("menus-jumplist");
+    root.set_widget_name(widget_name);
     root.set_focusable(true);
     let menu = Rc::new(MenuFlyout {
+        name,
         root: root.clone(),
         shell: shell.clone(),
         rows: RefCell::new(Vec::new()),
+        top: RefCell::new(Vec::new()),
         stack: RefCell::new(Vec::new()),
         current: RefCell::new(Vec::new()),
         on_close: RefCell::new(None),
         anchor: Cell::new((12, false)),
+        point: Cell::new((12, 12)),
     });
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -254,7 +275,12 @@ pub fn register(shell: &Rc<Shell>) {
     });
     root.add_controller(keys);
     shell.flyouts().register(Rc::new(Handle(menu.clone())));
-    MENU.with(|m| *m.borrow_mut() = Some(menu));
+    menu
+}
+
+pub fn register(shell: &Rc<Shell>) {
+    MENU.with(|m| *m.borrow_mut() = Some(build_flyout(shell, "jumplist", "menus-jumplist")));
+    CONTEXT.with(|m| *m.borrow_mut() = Some(build_flyout(shell, "context", "menus-context")));
 }
 
 impl MenuFlyout {
@@ -267,7 +293,7 @@ impl MenuFlyout {
             let back = gtk::Button::new();
             back.add_css_class("w11-mn-item");
             back.add_css_class("w11-mn-back");
-            back.set_widget_name("menus-jumplist-back");
+            back.set_widget_name(&format!("menus-{}-back", self.name));
             let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             content.append(&crate::icons::glyph("chevron-left", 12));
             let label = gtk::Label::new(Some(&title));
@@ -286,6 +312,36 @@ impl MenuFlyout {
             self.root.append(&back);
             self.root.append(&separator());
             rows.push((back, None));
+        } else if !self.top.borrow().is_empty() {
+            let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+            bar.add_css_class("w11-mn-top");
+            bar.set_homogeneous(true);
+            for act in self.top.borrow().iter() {
+                let btn = gtk::Button::new();
+                btn.add_css_class("w11-mn-top-btn");
+                btn.set_focus_on_click(false);
+                if !act.name.is_empty() {
+                    btn.set_widget_name(&act.name);
+                }
+                if !act.label.is_empty() {
+                    btn.set_tooltip_text(Some(&act.label));
+                }
+                btn.set_child(Some(&crate::icons::glyph(act.icon, 16)));
+                btn.set_sensitive(!act.disabled);
+                let weak = Rc::downgrade(self);
+                let f = act.action.clone();
+                btn.connect_clicked(move |_| {
+                    if let Some(m) = weak.upgrade() {
+                        m.shell.flyouts().close();
+                    }
+                    if let Some(f) = &f {
+                        f();
+                    }
+                });
+                bar.append(&btn);
+            }
+            self.root.append(&bar);
+            self.root.append(&separator());
         }
         let has_icons = items.iter().any(|x| !matches!(x.icon, Icon::None));
         let has_state = items.iter().any(|x| x.check.is_some());
@@ -371,9 +427,21 @@ impl MenuFlyout {
 
     /// Keep the menu on screen at its anchor (after the content changed).
     fn replace(&self) {
+        let (_, natural_w, _, _) = self.root.measure(gtk::Orientation::Horizontal, -1);
+        let width = natural_w.max(1);
+        if self.name == "context" {
+            let (_, natural_h, _, _) = self.root.measure(gtk::Orientation::Vertical, width);
+            let height = natural_h.max(1);
+            let (mw, mh) = self.shell.flyouts().window_size();
+            let max_w = if mw > 0 { mw } else { util::monitor_width(&self.root) };
+            let max_h = (if mh > crate::panel::BAR { mh - crate::panel::BAR } else { 720 }).max(160);
+            let (px, py) = self.point.get();
+            let left = if px + width > max_w - 8 { (px - width).max(8) } else { px.max(8) }.min((max_w - width - 8).max(8));
+            let top = if py + height > max_h - 8 { (py - height).max(8) } else { py.max(8) }.min((max_h - height - 8).max(8));
+            self.shell.flyouts().set_placement_pos("context", left, top);
+            return;
+        }
         let (x, center) = self.anchor.get();
-        let (_, natural, _, _) = self.root.measure(gtk::Orientation::Horizontal, -1);
-        let width = natural.max(1);
         let monitor = util::monitor_width(&self.root);
         let left = if center { x - width / 2 } else { x };
         let left = left.min(monitor - width - 12).max(12);
@@ -385,16 +453,42 @@ impl MenuFlyout {
 /// `on_close` runs once when this menu goes away (closed, or replaced by another menu).
 pub fn show(shell: &Rc<Shell>, items: Vec<Item>, x: i32, center: bool, on_close: Option<Box<dyn FnOnce()>>) {
     let Some(menu) = MENU.with(|m| m.borrow().clone()) else { return };
+    shell.flyouts().close_if_open("jumplist");
     let previous = menu.on_close.borrow_mut().take();
     if let Some(f) = previous {
         f();
     }
+    menu.top.borrow_mut().clear();
     menu.stack.borrow_mut().clear();
     menu.fill(items);
     menu.anchor.set((x, center));
     menu.replace();
     *menu.on_close.borrow_mut() = on_close;
     shell.flyouts().open("jumplist");
+}
+
+/// Show a floating context menu with `top` icon row and `items` at screen coordinates `(x, y)` on frosted glass.
+pub fn show_context(
+    shell: &Rc<Shell>,
+    top: Vec<TopAction>,
+    items: Vec<Item>,
+    x: i32,
+    y: i32,
+    on_close: Option<Box<dyn FnOnce()>>,
+) {
+    let Some(menu) = CONTEXT.with(|m| m.borrow().clone()) else { return };
+    shell.flyouts().close_if_open("context");
+    let previous = menu.on_close.borrow_mut().take();
+    if let Some(f) = previous {
+        f();
+    }
+    *menu.top.borrow_mut() = top;
+    menu.stack.borrow_mut().clear();
+    menu.fill(items);
+    menu.point.set((x, y));
+    menu.replace();
+    *menu.on_close.borrow_mut() = on_close;
+    shell.flyouts().open("context");
 }
 
 /// `items` as the same menu in a popover of `parent` (a taskbar of another monitor, panel/strips.rs, which has no

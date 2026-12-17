@@ -321,6 +321,11 @@ fn read_file(backend: &Backend, image: &str) -> Option<Vec<u8>> {
         .or_else(|| backend.get(&format!("/file?path={}", super::enc(&path.to_string_lossy()))).ok())
 }
 
+/// Decode one wallpaper preview thumbnail at `device` pixels without touching desktop spans.
+pub fn preview_for(backend: &Backend, image: &str, fit: Fit, device: (i32, i32)) -> Option<gdk::Texture> {
+    load(backend, image, fit, device, None)
+}
+
 fn load(backend: &Backend, image: &str, fit: Fit, device: (i32, i32), span: Option<Span>) -> Option<gdk::Texture> {
     let bytes = read(backend, image, device)?;
     if let Some(span) = span {

@@ -84,18 +84,18 @@ window.w11.w11-light.taskmgr-window {
 columnview.w11-table.taskmgr-table { font-size: var(--fs-caption); font-feature-settings: "tnum"; }
 columnview.w11-table.taskmgr-table.taskmgr-rows-40,
 columnview.w11-table.taskmgr-table.taskmgr-rows-44 { font-size: var(--fs-body); }
-columnview.w11-table.taskmgr-table > header { padding: 0 16px 0 12px; border-bottom: 1px solid var(--stroke-divider); }
+columnview.w11-table.taskmgr-table > header { padding: 0; border-bottom: 1px solid var(--stroke-divider); }
 columnview.w11-table.taskmgr-table > header > button {
   min-height: 24px;
   padding: 4px 8px 6px 8px;
   color: var(--text-2);
   font-size: var(--fs-caption);
-  border-right: 1px solid transparent;
+  border-right: 1px solid var(--stroke-divider);
 }
-columnview.w11-table.taskmgr-table > header > button:hover { background-color: var(--fill-subtle-2); border-right-color: transparent; }
+columnview.w11-table.taskmgr-table > header > button:hover { background-color: var(--fill-subtle-2); border-right-color: var(--stroke-control-strong); }
 columnview.w11-table.taskmgr-table > header > button:active { background-color: var(--fill-subtle-3); }
 columnview.w11-table.taskmgr-table > header > button > box > label { color: var(--text-2); }
-columnview.w11-table.taskmgr-table > listview { padding: 2px 16px 12px 12px; }
+columnview.w11-table.taskmgr-table > listview { padding: 2px 0 12px 0; }
 columnview.w11-table.taskmgr-table > listview > row { margin: 0; }
 columnview.w11-table.taskmgr-table > listview > row:hover { background-color: var(--tm-row-hover); }
 columnview.w11-table.taskmgr-table > listview > row:selected {

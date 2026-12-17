@@ -14,7 +14,12 @@ window.w11-desktop .dt-wall { background-color: #000; }
   background-color: transparent;
   transition: background-color 83ms linear, border-color 83ms linear, opacity 167ms linear;
 }
-.dt-item__icon { margin: 3px 0; }
+.dt-item__icon {
+  margin: 3px 0;
+  transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.dt-item:hover .dt-item__icon { transform: scale(1.04); }
+.dt-item:active .dt-item__icon { transform: scale(0.93); }
 .dt-item__icon > image { -gtk-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.28); }
 .dt-item__label {
   padding: 0 2px;
@@ -145,6 +150,15 @@ window.w11-light popover.dt-menu .inline-buttons button { color: rgba(0, 0, 0, 0
 window.w11-light popover.dt-menu button.image-button:hover,
 window.w11-light popover.dt-menu .inline-buttons button:hover { background-color: rgba(0, 0, 0, 0.0373); }
 
+window.w11-transparent:not(.w11-high-contrast) popover.dt-menu > contents {
+  border-color: var(--frosted-rim);
+  background-color: var(--frosted-tint);
+  background-image:
+    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
+}
+
 /* ---- toast (bottom right, above the taskbar) ------------------------------------ */
 .dt-toast {
   min-width: 364px;
@@ -201,14 +215,38 @@ window.w11-light button.dt-btn:active { background-color: rgba(249, 249, 249, 0.
 window.w11-light button.dt-btn.dt-btn--accent { background-color: var(--accent, #0078d4); color: #fff; }
 
 /* ---- dialogs (Win11 content dialog) --------------------------------------------- */
-window.dt-dialog { background-color: #202020; color: rgba(255, 255, 255, 0.96); border-radius: 8px; }
-window.dt-dialog .dt-dialog__content { padding: 24px 24px 22px; background-color: #2b2b2b; }
+window.dt-dialog, window.dt-dialog.background { background-color: transparent; background-image: none; box-shadow: none; border: none; }
+window.dt-dialog .dt-dialog__frame {
+  background-color: #202020;
+  color: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  animation: dt-dialog-in 200ms cubic-bezier(0, 0, 0, 1);
+}
+window.dt-dialog .dt-dialog__content { padding: 24px 24px 22px; background-color: #2b2b2b; border-radius: 7px 7px 0 0; }
 window.dt-dialog .dt-dialog__title { font-size: 20px; font-weight: 600; }
 window.dt-dialog .dt-dialog__message { font-size: 14px; }
-window.dt-dialog .dt-dialog__footer { padding: 24px; background-color: #202020; border-top: 1px solid rgba(255, 255, 255, 0.0837); }
-window.dt-dialog.w11-light { background-color: #f3f3f3; color: rgba(0, 0, 0, 0.9); }
+window.dt-dialog .dt-dialog__footer { padding: 24px; background-color: #202020; border-top: 1px solid rgba(255, 255, 255, 0.0837); border-radius: 0 0 7px 7px; }
+window.dt-dialog.w11-light .dt-dialog__frame { background-color: #f3f3f3; color: rgba(0, 0, 0, 0.9); border-color: rgba(0, 0, 0, 0.12); }
 window.dt-dialog.w11-light .dt-dialog__content { background-color: #fff; }
 window.dt-dialog.w11-light .dt-dialog__footer { background-color: #f3f3f3; border-top-color: rgba(0, 0, 0, 0.0803); }
+window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__frame {
+  background-color: var(--frosted-tint);
+  background-image:
+    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
+  border: 1px solid var(--frosted-rim);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
+}
+window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__content { background-color: transparent; }
+window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__footer {
+  background-color: rgba(0, 0, 0, 0.16);
+  border-top-color: var(--frosted-rim);
+  border-radius: 0 0 7px 7px;
+}
+window.dt-dialog.w11-light.w11-glass:not(.w11-high-contrast) .dt-dialog__footer {
+  background-color: rgba(255, 255, 255, 0.28);
+}
 window.dt-dialog .dt-props { font-size: 12px; }
 window.dt-dialog .dt-props__label { color: rgba(255, 255, 255, 0.79); }
 window.dt-dialog.w11-light .dt-props__label { color: rgba(0, 0, 0, 0.61); }
@@ -218,5 +256,26 @@ window.dt-dialog.w11-light separator { background-color: rgba(0, 0, 0, 0.0803); 
 
 /* A reserved top-right cell opens the icons that do not fit on this monitor. */
 .dt-more { font-size: var(--fs-caption); padding: 4px 2px; border-radius: 4px; color: #fff; background-color: rgba(32, 32, 32, 0.86); }
-.dt-overflow-menu > contents { padding: 6px; }
+.dt-overflow-menu > contents { padding: 6px; animation: dt-pop-in 150ms cubic-bezier(0, 0, 0, 1); }
 .dt-overflow-item { padding: 6px 8px; font-size: var(--fs-caption); }
+
+@keyframes dt-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dt-pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+window.w11-reduce-motion window.dt-dialog .dt-dialog__frame,
+window.w11-reduce-motion .dt-overflow-menu > contents {
+  animation: none;
+}
+window.w11-reduce-motion .dt-item__icon {
+  transition: none;
+}
+window.w11-reduce-motion .dt-item:hover .dt-item__icon,
+window.w11-reduce-motion .dt-item:active .dt-item__icon {
+  transform: none;
+}

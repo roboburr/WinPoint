@@ -324,19 +324,27 @@ impl Backend {
 
     /// One API call (blocking; use Shell::call on the main thread).
     pub fn call(&self, method: &str, args: &Value) -> Result<Value, String> {
-        let (port, token) = self.endpoint()?;
+        self.call_code(method, args).map_err(|(_, msg)| msg)
+    }
+
+    /// One API call returning `(error_code, error_message)` on backend failure.
+    pub fn call_code(&self, method: &str, args: &Value) -> Result<Value, (String, String)> {
+        let (port, token) = self.endpoint().map_err(|e| ("offline".to_owned(), e))?;
         let body = json!({"args": args}).to_string();
         let lang = lock(&self.lang).clone();
         let request = format!(
             "POST /api/call/{method} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nX-Shell-Token: {token}\r\nX-Shell-Lang: {lang}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
-        let (status, data) = self.exchange(port, request.as_bytes())?;
-        let v: Value = serde_json::from_slice(&data).map_err(|e| format!("{method}: HTTP {status}: {e}"))?;
+        let (status, data) = self.exchange(port, request.as_bytes()).map_err(|e| ("io".to_owned(), e))?;
+        let v: Value =
+            serde_json::from_slice(&data).map_err(|e| ("bad_json".to_owned(), format!("{method}: HTTP {status}: {e}")))?;
         if v["ok"] == true {
             Ok(v["result"].clone())
         } else {
-            Err(v["error"]["message"].as_str().unwrap_or("error").to_owned())
+            let code = v["error"]["code"].as_str().unwrap_or("error").to_owned();
+            let msg = v["error"]["message"].as_str().unwrap_or("error").to_owned();
+            Err((code, msg))
         }
     }
 

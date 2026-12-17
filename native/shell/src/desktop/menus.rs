@@ -182,7 +182,167 @@ pub fn item(desk: &Rc<Desk>, items: &[Item], apps: &[Value]) -> gio::Menu {
     menu
 }
 
+fn format_accel(raw: &str) -> String {
+    let mut parts = Vec::new();
+    let mut rest = raw;
+    while let Some(start) = rest.find('<') {
+        let Some(end) = rest[start + 1..].find('>') else { break };
+        let tag = &rest[start + 1..start + 1 + end];
+        let label = match tag.to_ascii_lowercase().as_str() {
+            "control" | "ctrl" | "primary" => "Ctrl",
+            "shift" => "Shift",
+            "alt" => "Alt",
+            _ => tag,
+        };
+        parts.push(label.to_owned());
+        rest = &rest[start + 1 + end + 1..];
+    }
+    let key = match rest {
+        "Return" | "KP_Enter" => "Enter".to_owned(),
+        "BackSpace" => "Backspace".to_owned(),
+        "Delete" => "Del".to_owned(),
+        other if other.len() == 1 => other.to_ascii_uppercase(),
+        other => other.to_owned(),
+    };
+    if !key.is_empty() {
+        parts.push(key);
+    }
+    parts.join("+")
+}
+
+fn verb_glyph(verb: &str) -> &'static str {
+    match verb {
+        "edit-cut-symbolic" => "cut",
+        "edit-copy-symbolic" => "copy",
+        "document-edit-symbolic" => "rename",
+        "user-trash-symbolic" => "delete",
+        _ => "app",
+    }
+}
+
+fn attr_str(model: &gio::MenuModel, index: i32, name: &str) -> Option<String> {
+    model
+        .item_attribute_value(index, name, Some(&glib::VariantTy::STRING))
+        .and_then(|v| v.str().map(str::to_owned))
+}
+
+fn collect_gio(
+    group: &gio::SimpleActionGroup,
+    model: &gio::MenuModel,
+    top: &mut Vec<crate::flyouts::menus::menu::TopAction>,
+    out: &mut Vec<crate::flyouts::menus::menu::Item>,
+) {
+    use crate::flyouts::menus::menu::{Icon, Item, TopAction};
+    let n = model.n_items();
+    for i in 0..n {
+        if let Some(sec) = model.item_link(i, "section") {
+            let hint = attr_str(model, i, "display-hint").unwrap_or_default();
+            if hint == "horizontal-buttons" {
+                for j in 0..sec.n_items() {
+                    let label = attr_str(&sec, j, "label").unwrap_or_default();
+                    let verb = attr_str(&sec, j, "verb-icon").unwrap_or_default();
+                    let full = attr_str(&sec, j, "action").unwrap_or_default();
+                    let short = full.strip_prefix("dt.").unwrap_or(&full).to_owned();
+                    let target = sec.item_attribute_value(j, "target", None);
+                    let disabled = short.is_empty() || !group.is_action_enabled(&short);
+                    let g = group.clone();
+                    top.push(TopAction {
+                        icon: verb_glyph(&verb),
+                        label,
+                        name: format!("dt-menu-{short}"),
+                        disabled,
+                        action: (!disabled).then(|| {
+                            Rc::new(move || g.activate_action(&short, target.as_ref())) as Rc<dyn Fn()>
+                        }),
+                    });
+                }
+                continue;
+            }
+            let before = out.len();
+            if before > 0 && !out.last().is_some_and(|x| x.separator) {
+                out.push(Item::sep());
+            }
+            let len_with_sep = out.len();
+            collect_gio(group, &sec, top, out);
+            if out.len() == len_with_sep && out.len() > before {
+                out.pop();
+            }
+            continue;
+        }
+        let label = attr_str(model, i, "label").unwrap_or_default();
+        if let Some(sub) = model.item_link(i, "submenu") {
+            let mut kids = Vec::new();
+            let mut unused = Vec::new();
+            collect_gio(group, &sub, &mut unused, &mut kids);
+            let mut entry = Item::plain(label);
+            entry.submenu = Some(kids);
+            out.push(entry);
+            continue;
+        }
+        let full = attr_str(model, i, "action").unwrap_or_default();
+        let short = full.strip_prefix("dt.").unwrap_or(&full).to_owned();
+        let target = model.item_attribute_value(i, "target", None);
+        let accel = attr_str(model, i, "accel").map(|a| format_accel(&a)).filter(|s| !s.is_empty());
+        let has_action = !short.is_empty() && group.has_action(&short);
+        let disabled = !has_action || !group.is_action_enabled(&short);
+        let mut entry = Item {
+            label,
+            icon: Icon::None,
+            name: if short.is_empty() { String::new() } else { format!("dt-menu-{short}") },
+            disabled,
+            check: None,
+            radio: false,
+            shortcut: accel,
+            submenu: None,
+            separator: false,
+            action: if disabled {
+                None
+            } else {
+                let g = group.clone();
+                let s = short.clone();
+                let t = target.clone();
+                Some(Rc::new(move || g.activate_action(&s, t.as_ref())))
+            },
+        };
+        if has_action && let Some(state) = group.action_state(&short) {
+            if let Some(b) = state.get::<bool>() {
+                entry.check = Some(b);
+            } else if let (Some(sv), Some(tv)) = (state.str(), target.as_ref().and_then(|t| t.str())) {
+                entry.radio = true;
+                entry.check = Some(sv == tv);
+            }
+        }
+        out.push(entry);
+    }
+}
+
 fn popup(desk: &Rc<Desk>, model: &gio::Menu, x: f64, y: f64) {
+    if desk.shell.flyouts.borrow().is_some() {
+        let mut top = Vec::new();
+        let mut items = Vec::new();
+        collect_gio(&desk.actions, model.upcast_ref(), &mut top, &mut items);
+        let (px, py) = desk
+            .layer
+            .compute_point(&desk.window, &gtk::graphene::Point::new(x as f32, y as f32))
+            .map(|p| (p.x().round() as i32, p.y().round() as i32))
+            .unwrap_or((x.round() as i32, y.round() as i32));
+        let weak = Rc::downgrade(desk);
+        crate::flyouts::menus::menu::show_context(
+            &desk.shell,
+            top,
+            items,
+            px,
+            py,
+            Some(Box::new(move || {
+                if let Some(d) = weak.upgrade() {
+                    d.menu_open.set(false);
+                    d.layer.grab_focus();
+                }
+            })),
+        );
+        desk.menu_open.set(true);
+        return;
+    }
     popup_on(desk, desk.layer.upcast_ref(), model, x, y);
 }
 

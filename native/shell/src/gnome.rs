@@ -45,6 +45,41 @@ impl Gnome {
         Ok(v)
     }
 
+    /// An asynchronous call over D-Bus; `done` runs on the GTK main loop.
+    pub fn call_async(&self, method: &str, args: &Value, done: impl FnOnce(Result<Value, String>) + 'static) {
+        let Some(bus) = self.bus.clone() else {
+            done(Err("no session bus".into()));
+            return;
+        };
+        let m = method.to_owned();
+        let params = (method, args.to_string()).to_variant();
+        glib::spawn_future_local(async move {
+            let res = bus
+                .call_future(
+                    Some(NAME),
+                    PATH,
+                    NAME,
+                    "Call",
+                    Some(&params),
+                    Some(glib::VariantTy::new("(s)").unwrap()),
+                    gio::DBusCallFlags::NONE,
+                    5000,
+                )
+                .await
+                .map_err(|e| format!("GNOME {m}: {e}"))
+                .and_then(|reply| {
+                    let (text,): (String,) = reply.get().ok_or_else(|| "bad reply".to_owned())?;
+                    let v: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                    if v.get("ok") == Some(&Value::Bool(false)) {
+                        Err(v["error"]["message"].as_str().unwrap_or("error").to_owned())
+                    } else {
+                        Ok(v)
+                    }
+                });
+            done(res);
+        });
+    }
+
     /// Fire and forget, without waiting (input paths: clicks, keyboard handover).
     pub fn send(&self, method: &str, args: Value) {
         if let Some(bus) = &self.bus {

@@ -123,6 +123,7 @@ impl AppWindow {
         root.set_child(Some(&layer));
         let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
         frame.add_css_class("w11-frame");
+        frame.set_overflow(gtk::Overflow::Hidden);
         frame.set_size_request(opts.min_width, opts.min_height);
         layer.set_child(Some(&frame));
 

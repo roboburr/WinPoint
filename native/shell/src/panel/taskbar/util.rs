@@ -67,6 +67,8 @@ pub fn icon_path(name: &str, px: i32, themed: bool) -> String {
         "win11shell-alles" | "io.github.win11shell.search" => Some("system-search"),
         "win11shell-disks" | "io.github.win11shell.disks" => Some("drive-harddisk"),
         "win11shell-installer" | "io.github.win11shell.installer" => Some("system-software-install"),
+        "io.github.win11shell.desktopdialog" => Some("user-desktop"),
+        "io.github.win11shell.filepicker" => Some("system-file-manager"),
         _ => None,
     };
     let fallback = own.or(if themed && !n.starts_with("win11shell-") { Some("application-x-executable") } else { None });
@@ -296,6 +298,7 @@ pub fn show_popover(parent: &gtk::Widget, popover: &gtk::Popover, x: i32) {
     keep_taskbar_visible(popover);
     popover.set_has_arrow(false);
     popover.set_position(gtk::PositionType::Top);
+    popover.set_offset(0, -8);
     popover.set_pointing_to(Some(&gdk::Rectangle::new(x, 0, 1, 1)));
     popover.connect_closed(|p| {
         let p = p.clone();

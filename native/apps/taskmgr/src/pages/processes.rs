@@ -333,8 +333,8 @@ pub fn create(app: &Rc<App>) -> Rc<dyn Page> {
 
 fn build(app: &Rc<App>, weak: Weak<Processes>) -> Processes {
     let cols = vec![
-        Col::name("name", tr("name"), 16).width(280).flex().required().tip(|v| util::text(&v["windows"])),
-        Col::custom("status", tr("status"), status_cell, status_bind).width(140).value(|v| {
+        Col::name("name", tr("name"), 16).width(180).flex().required().tip(|v| util::text(&v["windows"])),
+        Col::custom("status", tr("status"), status_cell, status_bind).width(116).value(|v| {
             SortVal::Num(match v["status"].as_str().unwrap_or("") {
                 "notResponding" => 0.0,
                 "suspended" => 1.0,
@@ -346,21 +346,21 @@ fn build(app: &Rc<App>, weak: Weak<Processes>) -> Processes {
         Col::text("procName", tr("procName"), |v| util::text(&v["procName"])).width(150).hidden(),
         Col::text("user", tr("user"), |v| util::text(&v["user"])).width(110).hidden(),
         Col::text("cpu", tr("cpu"), |v| util::cpu_pct(util::num(&v["cpu"])))
-            .width(86)
+            .width(76)
             .right()
             .default_desc()
             .header_tip(tr("cpuTip"))
             .num("cpu")
             .heat(|v| util::num(&v["heatCpu"])),
         Col::text("memory", tr("memory"), |v| util::mem_mb(util::num(&v["memory"])))
-            .width(104)
+            .width(96)
             .right()
             .default_desc()
             .header_tip(tr("memTip"))
             .num("memory")
             .heat(|v| util::num(&v["heatMem"])),
         Col::text("disk", tr("disk"), |v| util::disk_mbs(util::num(&v["disk"])))
-            .width(96)
+            .width(92)
             .right()
             .default_desc()
             .header_tip(tr("diskTip"))

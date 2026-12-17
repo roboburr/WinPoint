@@ -6,9 +6,82 @@ use super::grid::{Desk, Item};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use serde_json::{Value, json};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
+
+thread_local! {
+    static DIALOG_WINDOWS: RefCell<Vec<glib::WeakRef<gtk::Window>>> = const { RefCell::new(Vec::new()) };
+    static DIALOG_BLUR: Cell<bool> = const { Cell::new(false) };
+    static DIALOG_LISTEN: Cell<bool> = const { Cell::new(false) };
+}
+
+fn update_dialog_backdrop(state: &Value) {
+    let pid = u64::from(std::process::id());
+    let blur = state["available"] == true
+        && state["windows"].as_array().is_some_and(|ws| {
+            ws.iter().any(|w| {
+                w["pid"].as_u64() == Some(pid)
+                    && w["blur"] == true
+                    && (w["id"].as_str() == Some(super::DIALOG_ID) || w["kind"] == "flyout")
+            })
+        });
+    DIALOG_BLUR.with(|b| b.set(blur));
+    refresh_dialog_glass();
+}
+
+fn refresh_dialog_glass() {
+    let on = DIALOG_BLUR.with(Cell::get);
+    DIALOG_WINDOWS.with(|list| {
+        let mut list = list.borrow_mut();
+        list.retain(|w| w.upgrade().is_some());
+        let live: Vec<gtk::Window> = list.iter().filter_map(|w| w.upgrade()).filter(|w| w.is_mapped()).collect();
+        let mapped = live.len();
+        for w in &live {
+            let allow = on
+                && (mapped == 1 || w.is_active())
+                && w.has_css_class("w11-transparent")
+                && !w.has_css_class("w11-high-contrast");
+            if allow {
+                w.add_css_class("w11-glass");
+            } else {
+                w.remove_css_class("w11-glass");
+            }
+        }
+    });
+}
+
+fn register_dialog_backdrop(desk: &Desk, window: &gtk::Window) {
+    DIALOG_WINDOWS.with(|list| list.borrow_mut().push(window.downgrade()));
+    if !DIALOG_LISTEN.with(|s| s.replace(true)) {
+        desk.shell.on("nativeBackdrop.changed", |_, state| {
+            if state.get("reset").and_then(Value::as_bool) == Some(true) {
+                DIALOG_BLUR.with(|b| b.set(state["available"] == true));
+                refresh_dialog_glass();
+            } else {
+                update_dialog_backdrop(state);
+            }
+        });
+        desk.shell.on("settings.changed", |_, _| refresh_dialog_glass());
+    }
+    window.connect_map(|_| {
+        let shell = crate::core::shell();
+        if let Ok(state) = shell.gnome.call(
+            "nativeBackdrop.configure",
+            &json!({
+                "pid": std::process::id(),
+                "kind": "desktopdialog",
+                "transparency": shell.setting("theme.transparency") != false,
+                "highContrast": shell.setting("accessibility.highContrast") == true,
+                "autoHide": shell.setting("taskbar.autoHide") == true,
+            }),
+        ) {
+            update_dialog_backdrop(&state);
+        }
+    });
+    window.connect_is_active_notify(|_| refresh_dialog_glass());
+    window.connect_unmap(|w| w.remove_css_class("w11-glass"));
+}
 
 /// "12,3 MB" (core/format.js bytes, Dutch decimal comma).
 pub fn bytes(n: u64, lang: &str) -> String {
@@ -39,9 +112,8 @@ fn date(ms: &Value, lang: &str) -> String {
         .unwrap_or_else(|| "–".into())
 }
 
-fn themed(desk: &Desk, window: &gtk::Window) {
-    window.add_css_class("w11");
-    window.add_css_class(if desk.shell.dark() { "w11-dark" } else { "w11-light" });
+fn themed(_desk: &Desk, window: &gtk::Window) {
+    crate::theme::style_window(window);
 }
 
 /// A Win11 content dialog: title, body, a footer of buttons (the first is the accent one). `done` gets the
@@ -54,13 +126,13 @@ fn dialog(
     danger: bool,
     done: impl FnOnce(Option<usize>) + 'static,
 ) -> gtk::Window {
-    let window = gtk::Window::builder().title(title).resizable(false).default_width(448).build();
-    // no title bar (a content dialog), but GTK's own frame and shadow
-    window.set_titlebar(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+    let window = gtk::Window::builder().title(title).resizable(false).decorated(false).default_width(448).build();
     crate::wayland::set_app_id(&window, super::DIALOG_ID);
     window.add_css_class("dt-dialog");
     themed(desk, &window);
+    register_dialog_backdrop(desk, &window);
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    outer.add_css_class("dt-dialog__frame");
     let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
     content.add_css_class("dt-dialog__content");
     let heading = gtk::Label::new(Some(title));
@@ -299,7 +371,17 @@ pub fn toast(
     text: &str,
     action: Option<(String, Rc<dyn Fn()>)>,
     timeout_ms: u32,
-) -> gtk::Box {
+) -> gtk::Widget {
+    if let Some(widget) = crate::flyouts::notifications::show_local_toast(
+        icon,
+        &desk.t("Bureaublad", "Desktop"),
+        title,
+        text,
+        action.clone(),
+        timeout_ms,
+    ) {
+        return widget;
+    }
     let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
     card.add_css_class("dt-toast");
     card.set_widget_name("desktop-toast");
@@ -366,10 +448,13 @@ pub fn toast(
             }
         });
     }
-    card
+    card.upcast()
 }
 
 pub fn close_toast(card: &gtk::Widget) {
+    if crate::flyouts::notifications::close_local_toast(card) {
+        return;
+    }
     if let Some(parent) = card.parent().and_downcast::<gtk::Box>() {
         parent.remove(card);
     }
