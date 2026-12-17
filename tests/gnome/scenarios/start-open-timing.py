@@ -20,9 +20,17 @@ OPEN_JS = ("(async()=>{const GLib=(await import('gi://GLib')).default;"
            "const id=global.stage.connect('after-paint',()=>{const t=now();const a=find();"
            "if(a&&a!==actor){if(actor&&dmg)actor.disconnect(dmg);actor=a;dmg=a.connect('damaged',()=>commits++);}"
            "const e=[...fb._entries.values()].find(e=>e.kind==='start');"
+           "let worstLayer=0,layerCount=0;"
+           "if(e&&e.effect&&e.layers){for(const [s,l] of e.layers){"
+           "if(Math.abs(s.scale_x-1)>0.001||Math.abs(s.scale_y-1)>0.001)continue;"
+           "const p=e.places.get(s);if(p&&p.span){const b=l.get_allocation_box();"
+           "if(b.x1>-0.5||b.x1<-p.span[0]+0.5||b.y1>-0.5||b.y1<-p.span[1]+0.5)continue;}"
+           "const [lx,ly]=l.get_transformed_position();const [sx,sy]=s.get_transformed_position();"
+           "worstLayer=Math.max(worstLayer,Math.abs(lx-sx),Math.abs(ly-sy));layerCount++;}}"
            "frames.push({t:Math.round((t-t0)*10)/10,dt:last===null?0:Math.round((t-last)*10)/10,closing,"
            "shown:Boolean(a&&a.mapped&&a.visible&&a.opacity>0),commits,ty:a?Math.round(a.translation_y*10)/10:null,"
-           "glass:e?(e.effect?Math.round(e.backdrop.translation_y*10)/10:'noblur'):null});last=t;});"
+           "glass:e?(e.effect?Math.round((e.outer.translation_y+e.backdrop.translation_y)*10)/10:'noblur'):null,"
+           "worstLayer:Math.round(worstLayer*10)/10,layerCount});last=t;});"
            "pb._toggleStart();await wait(%d);closing=true;pb._toggleStart();await wait(400);"
            "global.stage.disconnect(id);if(actor&&dmg)actor.disconnect(dmg);await wait(100);return frames;})()")
 
@@ -48,11 +56,13 @@ def summary(all_frames):
         'worstGlassOffsetPx': max((abs(f['glass'] - f['ty']) for f in frames
                                    if f['shown'] and isinstance(f['glass'], (int, float)) and f['ty'] is not None),
                                   default=None),
-        'rose': max((f['ty'] for f in frames if f['shown'] and f['ty'] is not None), default=0) >= 20,
+        'rose': max((f['ty'] for f in frames if f['shown'] and f['ty'] is not None), default=0) >= 10,
         'closingFrames': len(closing),
         'closingWorstGlassOffsetPx': max((abs(f['glass'] - f['ty']) for f in closing
                                           if isinstance(f['glass'], (int, float)) and f['ty'] is not None), default=None),
-        'dropped': max((f['ty'] for f in closing if f['ty'] is not None), default=0) >= 20,
+        'worstLayerOffsetPx': max((f['worstLayer'] for f in frames + closing
+                                   if f['shown'] and f['layerCount'] > 0), default=None),
+        'dropped': max((f['ty'] for f in closing if f['ty'] is not None), default=0) >= 8,
     }
 
 
@@ -63,6 +73,8 @@ def configure(h, blur):
 
 
 def run(h):
+    h.open('settings:personalization')
+    h.sleep(0.5)
     out = {}
     for label, blur in (('glass', True), ('no-glass', False)):
         h.record(f'configure-{label}', configure(h, blur))
@@ -81,9 +93,11 @@ def run(h):
     h.check('Every frame that shows Start has its glass', all(s['shownWithoutGlass'] == 0 for s in glass), runs=glass)
     h.check('The window and its glass rise together (within 0.5 px in every frame)',
             all(s['worstGlassOffsetPx'] is not None and s['worstGlassOffsetPx'] <= 0.5 for s in glass), runs=glass)
-    h.check('The compositor moves Start (it starts 20+ px low)', all(s['rose'] for s in glass), runs=glass)
+    h.check('The compositor moves Start (it starts 10+ px low)', all(s['rose'] for s in glass), runs=glass)
     h.check('Start drops on closing, its glass with it (within 0.5 px)',
             all(s['dropped'] and (s['closingWorstGlassOffsetPx'] or 0) <= 0.5 for s in glass), runs=glass)
+    h.check('Background layers stay locked to the real scene while Start moves (within 1.0 px)',
+            all(s['worstLayerOffsetPx'] is not None and s['worstLayerOffsetPx'] <= 1.0 for s in glass), runs=glass)
     h.check('No frame over 25 ms (1.5 frames) while Start rises', all(s['framesOver25ms'] == 0 for s in glass),
             runs=glass)
     failed = [c['check'] for c in h.results['checks'] if not c['ok']]

@@ -49,10 +49,10 @@ const PANEL = 'io.github.win11shell.Panel';
 // The surfaces one native shell process draws (D-G63): each may share the pid of the others.
 const SHELL_SURFACES = new Set([PANEL, START, 'io.github.win11shell.Desktop', STRIP]);
 const START_PHASES = ['open', 'closing', 'hidden'];
-// Start's own entrance (core/flyouts.js, START_ADAPTER): the glass rises 40 px in 250 ms, decelerating; it drops
-// 80 px and fades in 167 ms, accelerating (start.css w11-drop).
-const START_RISE = 40, START_RISE_MS = 250;
-const START_DROP = 80, START_DROP_MS = 167;
+// Start's own entrance (core/flyouts.js, START_ADAPTER): Start rests 12 px above the taskbar, so rising
+// 12 px keeps its rounded bottom intact without clipping or touching the taskbar; on close it drops 12 px and fades.
+const START_RISE = 12, START_RISE_MS = 220;
+const START_DROP = 12, START_DROP_MS = 167;
 // A new Start window stays invisible until its host has painted it (nativeBackdrop.start "open"), at most this long.
 const START_REVEAL_MS = 300;
 // Flyouts whose cards may lie on glass (nativeBackdrop.flyout), how many cards one shows at most, and how long they
@@ -269,7 +269,7 @@ export class NativeFrostedBridge {
         if (!this._enabled || !actor || actor.mapped || this._startMotion.has(window) || this._startRevealed.has(window) ||
             !this._has(window.get_pid(), START))
             return;
-        const state = {phase: 'waiting', actor, timer: 0, clip: 0, mapped: 0};
+        const state = {phase: 'waiting', actor, timer: 0, mapped: 0, timeline: null};
         state.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, START_REVEAL_MS, () => {
             state.timer = 0;
             if (this._startMotion.get(window) === state && state.phase === 'waiting') this._endStart(window);
@@ -283,9 +283,31 @@ export class NativeFrostedBridge {
         return this._windows().filter(w => w.get_pid() === pid && windowIdentity(w) === START);
     }
 
-    /** Start's first picture is there (or it opens again while dropping): show the window, rising with its glass
-     *  (created by sync() just before, so both start on the same frame) when the host asked for motion, else at
-     *  once. */
+    /** Apply Start's motion state (translation_y, opacity, and dynamic glass layers) in one frame, without
+     *  cutting off any edge of the window or its rounded glass frame. */
+    _applyStartFrame(window, state, ty, opacity) {
+        const actor = state.actor;
+        actor.remove_clip();
+        actor.translation_y = ty;
+        actor.opacity = opacity;
+        const entry = this._entries.get(window);
+        if (entry) {
+            entry.outer.remove_clip();
+            entry.outer.translation_y = ty;
+            entry.outer.opacity = opacity;
+            entry.backdrop.translation_y = 0;
+            this._syncLayers(entry);
+        }
+    }
+
+    _stopStartTimeline(state) {
+        if (!state?.timeline) return;
+        state.timeline.stop();
+        state.timeline = null;
+    }
+
+    /** Start's first picture is there (or it opens again while dropping): show the window, rising smoothly with its
+     *  glass and dynamically updating background layers on every compositor frame. */
     _riseStart(window) {
         const state = this._startMotion.get(window);
         const actor = window.get_compositor_private();
@@ -303,64 +325,66 @@ export class NativeFrostedBridge {
         }
         if (state.timer) GLib.Source.remove(state.timer);
         state.timer = 0;
+        this._stopStartTimeline(state);
         this._startRevealed.add(window);
         if (this._startMoves.get(window.get_pid()) !== true) {
             this._endStart(window);
             return;
         }
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const from = state.phase === 'waiting' ? START_RISE * scale : actor.translation_y;
-        const rise = {duration: START_RISE_MS, mode: Clutter.AnimationMode.EASE_OUT_EXPO};
+        const fromTy = state.phase === 'waiting' ? START_RISE * scale : actor.translation_y;
         state.phase = 'rising';
-        this._clipStart(window, state);
-        actor.remove_transition('translation-y');
-        actor.remove_transition('opacity');
-        actor.translation_y = from;
-        actor.opacity = 255;
-        actor.ease({translation_y: 0, ...rise, onStopped: finished => {
-            if (finished && this._startMotion.get(window) === state && state.phase === 'rising') this._endStart(window);
-        }});
-        const entry = this._entries.get(window);
-        if (entry) {
-            entry.outer.remove_transition('opacity');
-            entry.outer.opacity = 255;
-            entry.backdrop.translation_y = from;
-            entry.backdrop.ease({translation_y: 0, ...rise});
-        }
+        // Keep the glass fully opaque on open so crisp background windows never bleed through the blurred glass.
+        this._applyStartFrame(window, state, fromTy, 255);
+        const timeline = new Clutter.Timeline({actor, duration: START_RISE_MS});
+        state.timeline = timeline;
+        timeline.connect('new-frame', () => {
+            if (this._startMotion.get(window) !== state || state.timeline !== timeline) return;
+            const p = timeline.get_progress();
+            const ease = 1 - Math.pow(1 - p, 3);
+            this._applyStartFrame(window, state, fromTy * (1 - ease), 255);
+        });
+        timeline.connect('completed', () => {
+            if (this._startMotion.get(window) !== state || state.timeline !== timeline) return;
+            state.timeline = null;
+            this._endStart(window);
+        });
+        timeline.start();
     }
 
-    /** Start closes: the window drops and fades with its glass, which stays until the host hides the window. */
+    /** Start closes: the window drops and fades with its glass, keeping background layers locked to the scene. */
     _dropStart(window) {
         const actor = window.get_compositor_private();
         if (!actor?.mapped) return;
         let state = this._startMotion.get(window);
         if (!state) {
-            state = {phase: 'dropping', actor, timer: 0, clip: 0, mapped: 0};
+            state = {phase: 'dropping', actor, timer: 0, mapped: 0, timeline: null};
             this._startMotion.set(window, state);
         }
         if (state.timer) GLib.Source.remove(state.timer);
         state.timer = 0;
+        this._stopStartTimeline(state);
         state.phase = 'dropping';
-        this._clipStart(window, state);
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const drop = {duration: START_DROP_MS, mode: Clutter.AnimationMode.EASE_IN_CUBIC};
-        actor.ease({translation_y: START_DROP * scale, opacity: 0, ...drop});
-        const entry = this._entries.get(window);
-        if (entry) {
-            entry.backdrop.ease({translation_y: START_DROP * scale, ...drop});
-            entry.outer.ease({opacity: 0, ...drop});
-        }
-    }
-
-    /** Keep the moving window within the place it rises to or drops from, like its glass (clip_to_allocation). */
-    _clipStart(window, state) {
-        const actor = state.actor;
-        const clip = () => {
-            const r = window.get_frame_rect();
-            actor.set_clip(r.x - actor.x, r.y - actor.y - actor.translation_y, r.width, r.height);
-        };
-        if (!state.clip) state.clip = actor.connect('notify::translation-y', clip);
-        clip();
+        const fromTy = actor.translation_y;
+        const toTy = START_DROP * scale;
+        const fromOp = actor.opacity;
+        const timeline = new Clutter.Timeline({actor, duration: START_DROP_MS});
+        state.timeline = timeline;
+        timeline.connect('new-frame', () => {
+            if (this._startMotion.get(window) !== state || state.timeline !== timeline) return;
+            const p = timeline.get_progress();
+            const ease = p * p * p;
+            const fade = Math.max(0, (p - 0.25) / 0.75);
+            const op = Math.round(fromOp * (1 - fade * fade));
+            this._applyStartFrame(window, state, fromTy + (toTy - fromTy) * ease, op);
+        });
+        timeline.connect('completed', () => {
+            if (this._startMotion.get(window) !== state || state.timeline !== timeline) return;
+            state.timeline = null;
+            this._applyStartFrame(window, state, toTy, 0);
+        });
+        timeline.start();
     }
 
     /** Start's own motion is over (or never came): the window is itself again. hidden: the host hid it, so it is
@@ -370,16 +394,24 @@ export class NativeFrostedBridge {
         if (!state) return;
         this._startRevealed.add(window);
         if (state.timer) GLib.Source.remove(state.timer);
+        this._stopStartTimeline(state);
         const actor = state.actor;
         if (state.mapped) actor.disconnect(state.mapped);
-        if (state.clip) actor.disconnect(state.clip);
-        state.timer = state.mapped = state.clip = 0;
+        state.timer = state.mapped = 0;
         const restore = () => {
             actor.remove_transition('translation-y');
             actor.remove_transition('opacity');
             actor.remove_clip();
             actor.translation_y = 0;
             actor.opacity = 255;
+            const entry = this._entries.get(window);
+            if (entry) {
+                entry.outer.remove_clip();
+                entry.outer.translation_y = 0;
+                entry.outer.opacity = 255;
+                entry.backdrop.translation_y = 0;
+                this._syncLayers(entry);
+            }
         };
         if (hidden && actor.mapped) {
             this._startMotion.delete(window);
@@ -660,6 +692,8 @@ export class NativeFrostedBridge {
             item.actor.connectObject('notify::x', follow, 'notify::y', follow, outer);
         }
         outer.connect('destroy', () => {
+            entry.flyoutTimeline?.stop();
+            entry.flyoutTimeline = null;
             this._disconnectScene(entry, false);
             // A compositor shutdown can dispose the containing window group before
             // the extension's disable callback; never revisit an already dead actor.
@@ -673,17 +707,25 @@ export class NativeFrostedBridge {
     }
 
     /** The top left corner of an entry's backdrop in its parent's coordinates, where the current layout pass puts
-     *  it: an app window's glass is bound to its window (_place), any other glass sits where _place put it. */
+     *  it: includes any active translation so animated glass keeps its background layers locked to the scene. */
     _origin(entry) {
         const parent = entry.outer.get_parent();
         if (!parent) return null;
-        let [x, y] = (entry.boundTo ?? entry.outer).get_position();
+        const host = entry.boundTo ?? entry.outer;
+        let [x, y] = host.get_position();
+        x += host.translation_x;
+        y += host.translation_y;
         if (entry.backdrop !== entry.outer) {
             const [bx, by] = entry.backdrop.get_position();
-            x += bx;
-            y += by;
+            x += bx + entry.backdrop.translation_x;
+            y += by + entry.backdrop.translation_y;
         }
         return {parent, x, y};
+    }
+
+    /** Ask every background layer of `entry` to recompute its origin in the current layout pass. */
+    _syncLayers(entry) {
+        for (const layer of entry.layers.values()) layer.queue_relayout();
     }
 
     /** A window that some glass shows moved: its layers find their place again in this frame's layout pass. */
@@ -900,21 +942,40 @@ export class NativeFrostedBridge {
                 entry.refractionOn = item.kind === 'window' ? entry.backdrop : entry.outer;
                 if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
                 if (item.kind === 'start') {
-                    // Rise with the glass; the window clips the part still below it. A host that leaves the
-                    // motion to the compositor rises with its window instead (_riseStart, right after this sync),
-                    // or not at all (reduce motion).
-                    entry.outer.clip_to_allocation = true;
+                    // When the host leaves motion to the compositor, _riseStart/_dropStart move outer + actor together.
+                    // An older host without startMotion falls back to rising the backdrop inside its outer box.
                     if (!this._startMoves.has(item.window.get_pid())) {
+                        entry.outer.clip_to_allocation = true;
                         entry.backdrop.translation_y = START_RISE * scale;
                         entry.backdrop.ease({translation_y: 0, duration: START_RISE_MS,
                             mode: Clutter.AnimationMode.EASE_OUT_EXPO});
                     }
                 } else if (item.kind === 'flyout' && created && item.rise > 0) {
-                    // The card slides up and fades in (quick.css q-slide-in); its glass does the same.
+                    // The card slides up and fades in (quick.css q-slide-in); its glass moves with it while keeping
+                    // background layers fixed to the scene behind the card.
+                    entry.flyoutTimeline?.stop();
+                    const rise = item.rise;
                     entry.outer.opacity = 0;
-                    entry.outer.translation_y = item.rise;
-                    entry.outer.ease({opacity: 255, translation_y: 0, duration: FLYOUT_RISE_MS,
-                        mode: Clutter.AnimationMode.EASE_OUT_EXPO});
+                    entry.outer.translation_y = rise;
+                    this._syncLayers(entry);
+                    const tl = new Clutter.Timeline({actor: item.actor, duration: FLYOUT_RISE_MS});
+                    entry.flyoutTimeline = tl;
+                    tl.connect('new-frame', () => {
+                        if (entry.flyoutTimeline !== tl) return;
+                        const p = tl.get_progress();
+                        const ease = 1 - Math.pow(1 - p, 3);
+                        entry.outer.opacity = Math.round(255 * Math.min(1, p / 0.6));
+                        entry.outer.translation_y = rise * (1 - ease);
+                        this._syncLayers(entry);
+                    });
+                    tl.connect('completed', () => {
+                        if (entry.flyoutTimeline !== tl) return;
+                        entry.flyoutTimeline = null;
+                        entry.outer.opacity = 255;
+                        entry.outer.translation_y = 0;
+                        this._syncLayers(entry);
+                    });
+                    tl.start();
                 }
             } else if (!blurOn && entry.effect) {
                 entry.backdrop.remove_effect(entry.effect);

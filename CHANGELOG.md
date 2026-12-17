@@ -5,6 +5,18 @@ section here.
 
 ## Unreleased
 
+## 0.9.17
+
+2026-12-17
+
+- **Keep blurred background layers locked to the real scene during Start and flyout motion.** Included active
+  `translation_x`/`translation_y` in `NativeFrostedBridge._origin()` and updated glass layers every compositor frame
+  via `Clutter.Timeline` so the desktop and windows behind Start or Quick Settings stay aligned at 0 px offset while
+  animating.
+- **Smooth Start open and close motion without clipping.** Move `entry.outer` and the Start window together over
+  12 px (`220 ms` `easeOutCubic` on open, `167 ms` drop + fade on close) from the top of the taskbar with full
+  opacity on open so rounded corners stay intact and sharp background windows never bleed through the glass.
+
 ## 0.9.16
 
 2026-12-17
