@@ -40,7 +40,8 @@ apps are GTK 4 too, native/APPS.md). Read `notes/claude/gtk-native.md`.
   also an event), panel.keyboard {exclusive}, panel.inputChanged (repick after a new input region),
   panel.toggleStart, panel.openTaskView, apps.activationToken,
   nativeBackdrop.configure {pid, kind, transparency, highContrast, autoHide}, nativeBackdrop.start {pid, phase},
-  desktop.ready {pid}, desktop.geometry (the primary monitor, `areas`: every monitor) (extension/panelBridge.js
+  nativeBackdrop.flyout {pid, name, size, rects, rise} (the open flyout's cards on glass, panel window coordinates;
+  Quick Settings; no rects: closed; flyouts/mod.rs sync_glass), desktop.ready {pid}, desktop.geometry (the primary monitor, `areas`: every monitor) (extension/panelBridge.js
   `_call`).
 - More than one monitor (16-11): the main taskbar and the desktop with its icons stay on the primary monitor; every
   other monitor gets a taskbar with only app buttons (panel/strips.rs, app ID

@@ -208,6 +208,23 @@ window.w11-panel-window > overlay > .w11-flyout.w11-flyout-notifications {
   transform: translateX(48px);
   transition: opacity 167ms cubic-bezier(0.7, 0, 1, 0.5), transform 167ms cubic-bezier(0.7, 0, 1, 0.5);
 }
+/* On glass (FlyoutHost::set_toasts) a toast slides in from the screen edge and back out, without fading: the
+   compositor blurs behind it in every frame, and a card fading over its own glass would leave the glass standing. */
+.fo-toasts.w11-flyout-glass .nc-anim.fo-toast-slot.is-arriving { opacity: 1; }
+.fo-toasts.w11-flyout-glass .nc-anim.fo-toast-slot.is-leaving {
+  opacity: 1;
+  transform: translateX(388px);
+  transition: transform 167ms cubic-bezier(0.7, 0, 1, 0.5);
+}
+window.w11-transparent:not(.w11-high-contrast) .fo-toasts.w11-flyout-glass .fo-toast.is-clickable:hover {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)),
+    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
+}
+window.w11-transparent:not(.w11-high-contrast) .fo-toasts.w11-flyout-glass .fo-toast.is-critical {
+  box-shadow: inset 3px 0 0 var(--nc-critical), inset 0 1px 0 var(--frosted-highlight),
+    inset 0 -1px 0 var(--frosted-inner-edge), 0 8px 16px var(--frosted-shadow);
+}
 .nc-anim.is-leaving-far {
   opacity: 0;
   transform: translateX(64px);

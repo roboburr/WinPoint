@@ -8,7 +8,7 @@ and counts actual idle paint signals. Never targets the running desktop.
 BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 FLAGS = "(await import('gi://Clutter')).default.get_debug_flags()[1]"
 ESCAPE = """(async()=>{const C=(await import('gi://Clutter')).default;const G=(await import('gi://GLib')).default;
-globalThis.__visualKeyboard??=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);
+globalThis.__visualKeyboard??=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);
 const d=globalThis.__visualKeyboard;d.notify_keyval(G.get_monotonic_time(),C.KEY_Escape,C.KeyState.PRESSED);
 await new Promise(r=>G.timeout_add(G.PRIORITY_DEFAULT,40,()=>{r();return G.SOURCE_REMOVE;}));
 d.notify_keyval(G.get_monotonic_time(),C.KEY_Escape,C.KeyState.RELEASED);return true;})()"""
@@ -24,7 +24,7 @@ def nodes(h):
 
 def move(h, x, y):
     return h.eval("(async()=>{const C=(await import('gi://Clutter')).default;const G=(await import('gi://GLib')).default;"
-        "globalThis.__visualPointer??=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);"
+        "globalThis.__visualPointer??=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);"
         f"globalThis.__visualPointer.notify_absolute_motion(G.get_monotonic_time(),{int(x)},{int(y)});"
         "return global.get_pointer().slice(0,2);})()")
 

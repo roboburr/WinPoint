@@ -24,7 +24,7 @@ pub use misc::{Breadcrumb, ColorSwatches, avatar, badge, clear, empty_state, lis
 pub use nav::{NavItem, NavView};
 pub use progress::{ProgressBar, ProgressRing, ProgressState};
 pub use tabs::{Pivot, Segmented};
-pub use toggles::{RadioGroup, ToggleSwitch, checkbox, checkbox_desc};
+pub use toggles::{RadioGroup, ToggleSwitch, checkbox, checkbox_desc, glass_thumb};
 
 use gtk::prelude::*;
 

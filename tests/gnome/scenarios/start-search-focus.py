@@ -29,7 +29,7 @@ def searching(top):
 def keys(h, names, chord=False):
     code = "(async()=>{const C=(await import('gi://Clutter')).default;const G=(await import('gi://GLib')).default;" \
            "const wait=ms=>new Promise(r=>G.timeout_add(G.PRIORITY_DEFAULT,ms,()=>{r();return G.SOURCE_REMOVE;}));" \
-           "if(!globalThis.__taskbarKeys){globalThis.__taskbarKeys=C.get_default_backend().get_default_seat()" \
+           "if(!globalThis.__taskbarKeys){globalThis.__taskbarKeys=global.stage.get_context().get_backend().get_default_seat()" \
            ".create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);await wait(100);}" \
            "const d=globalThis.__taskbarKeys,ns=" + json.dumps(names) + ";"
     if chord:
@@ -179,7 +179,7 @@ def run(h):
     frame = h.s.window_of('io.github.win11shell.Settings', h.surface('settings').pid)
     # Real click on the exposed left part of Settings titlebar, outside the Start rectangle.
     h.eval("(async()=>{const C=(await import('gi://Clutter')).default;const G=(await import('gi://GLib')).default;"
-           "globalThis.__outsideSearchPointer??=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);"
+           "globalThis.__outsideSearchPointer??=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);"
            f"const d=globalThis.__outsideSearchPointer;d.notify_absolute_motion(G.get_monotonic_time(),{frame['x']+70},{frame['y']+20});"
            "await new Promise(r=>G.timeout_add(G.PRIORITY_DEFAULT,60,()=>{r();return G.SOURCE_REMOVE;}));"
            "d.notify_button(G.get_monotonic_time(),C.BUTTON_PRIMARY,C.ButtonState.PRESSED);"

@@ -154,6 +154,9 @@ pub struct Start {
     pending_search_focus: Cell<bool>,
     focus_hide_at: Cell<Option<Instant>>,
     glass_known: Cell<bool>,
+    /// The extension moves Start (window and glass together) as it opens and closes (its state's startMotion):
+    /// the panel does not rise or drop itself then, so the two never part (Robin, 17-12: "start hapert").
+    shell_motion: Cell<bool>,
     wheel_at: Cell<Option<Instant>>,
     // a setting Start shows changed while it was open: the footer renders when it opens next (the pins and the
     // recommendations render on every open)
@@ -803,6 +806,7 @@ impl Start {
             pending_search_focus: Cell::new(false),
             focus_hide_at: Cell::new(None),
             glass_known: Cell::new(false),
+            shell_motion: Cell::new(false),
             wheel_at: Cell::new(None),
             stale: Cell::new(false),
         });
@@ -966,7 +970,9 @@ impl Start {
                 self.render_footer();
             }
             stop(&self.panel, "w11-drop");
-            play(&self.panel, "w11-rise");
+            if !self.shell_motion.get() {
+                play(&self.panel, "w11-rise");
+            }
             for w in [self.top.upcast_ref::<gtk::Widget>(), self.stack.upcast_ref(), self.footer.upcast_ref()] {
                 play(w, "w11-fadeup");
             }
@@ -1035,7 +1041,9 @@ impl Start {
         }
         self.glass_phase("closing");
         stop(&self.panel, "w11-rise");
-        play(&self.panel, "w11-drop");
+        if !self.shell_motion.get() {
+            play(&self.panel, "w11-drop");
+        }
         let w = Rc::downgrade(self);
         glib::timeout_add_local_once(Duration::from_millis(170), move || {
             if let Some(s) = w.upgrade()
@@ -1124,8 +1132,14 @@ impl Start {
         self.window.queue_draw();
     }
 
+    /// Tell the extension where Start is (open after its first picture, closing, hidden); with shell motion also
+    /// whether it moves Start now (not with reduce motion).
     fn glass_phase(&self, phase: &str) {
-        self.shell.gnome.send("nativeBackdrop.start", json!({"pid": std::process::id(), "phase": phase}));
+        let mut args = json!({"pid": std::process::id(), "phase": phase});
+        if self.shell_motion.get() {
+            args["motion"] = json!(!crate::theme::look().reduce_motion);
+        }
+        self.shell.gnome.send("nativeBackdrop.start", args);
     }
 
     fn configure_backdrop(&self) {
@@ -1146,6 +1160,7 @@ impl Start {
     }
 
     fn apply_backdrop(&self, state: &Value) {
+        self.shell_motion.set(state["startMotion"] == true);
         let pid = std::process::id() as u64;
         let blur = state["available"] == true
             && state["windows"]
@@ -1327,10 +1342,13 @@ impl Start {
         });
     }
 
-    /// start.layout: rows of pins and of recommendations; start.showRecommended.
+    /// start.layout: rows of pins and of recommendations; start.showRecommended. Every layout fits Start's 726 px
+    /// at text scale 100 % without scrolling: a row of pins (96 px) takes more room than one of recommendations
+    /// (54 px + 4), so "More pins" keeps one row of recommendations, as in Windows 11 and the picture of that
+    /// layout in Settings (with two, Start scrolled by 32 px; Robin, 17-12).
     fn layout(&self) -> (usize, usize, bool) {
         let (pin, rec) = match self.shell.setting("start.layout").as_str() {
-            Some("morePins" | "more-pins") => (4, 2),
+            Some("morePins" | "more-pins") => (4, 1),
             Some("moreRecommendations" | "more-recommendations") => (2, 4),
             _ => (3, 3),
         };

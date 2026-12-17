@@ -71,6 +71,7 @@ impl Flyout for Handle {
 pub fn register(shell: &Rc<Shell>) {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("w11-tray-flyout");
+    root.add_css_class(crate::flyouts::GLASS_CARD);
     root.set_widget_name("menus-tray");
     root.set_tooltip_text(Some(&shell.t("Verborgen pictogrammen", "Hidden icons")));
     let grid = gtk::Grid::new();

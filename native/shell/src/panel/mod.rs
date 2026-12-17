@@ -111,26 +111,31 @@ pub fn install(shell: &Rc<Shell>) {
     // registration is a blocking call: again only when one of its three settings changed (settings.changed comes
     // for any key, a tray icon's first sighting too), or when the extension started anew (the backend's "reset",
     // e.g. after the lock screen) and no longer knows the strip.
+    // The open flyout's cards follow the same state (flyouts/mod.rs `apply_backdrop`).
     let options = Rc::new(Cell::new(backdrop_options(shell)));
-    configure_backdrop(shell, &strip, options.get());
+    configure_backdrop(shell, &strip, &host, options.get());
     let strip_weak = strip.downgrade();
     let opts = options.clone();
+    let glass = host.clone();
     shell.on("nativeBackdrop.changed", move |_, data| {
         if let Some(strip) = strip_weak.upgrade() {
             if data["reset"] == true && data["available"] == true {
-                configure_backdrop(&crate::core::shell(), &strip, opts.get());
+                glass.forget_glass();
+                configure_backdrop(&crate::core::shell(), &strip, &glass, opts.get());
             } else {
                 apply_backdrop(&strip, data);
+                glass.apply_backdrop(data);
             }
         }
     });
     let strip_weak = strip.downgrade();
+    let glass = host.clone();
     shell.on("settings.changed", move |_, _| {
         let shell = crate::core::shell();
         if let Some(strip) = strip_weak.upgrade() {
             let now = backdrop_options(&shell);
             if options.replace(now) != now {
-                configure_backdrop(&shell, &strip, now);
+                configure_backdrop(&shell, &strip, &glass, now);
             }
         }
         // a language switch: the window's title (Ctrl+Alt+Tab, a screen reader) in the new one, as strips::retitle
@@ -211,12 +216,14 @@ impl Input {
     }
 
     /// After a frame: a region set before it went out with it, so tell the extension (from an idle: GDK flushes
-    /// that commit to the compositor before the next dispatch); then take the region this frame's layout asks for.
+    /// that commit to the compositor before the next dispatch); then take the region this frame's layout asks for,
+    /// and tell the extension where the open flyout's glass cards are now.
     fn after_paint(&self) {
         if self.announce.replace(false) {
             glib::idle_add_local_once(|| crate::core::shell().gnome.send("panel.inputChanged", json!({})));
         }
         self.sync();
+        self.host.sync_glass();
     }
 }
 
@@ -230,15 +237,21 @@ fn backdrop_options(shell: &Shell) -> (bool, bool, bool) {
     )
 }
 
-fn configure_backdrop(shell: &Shell, strip: &gtk::Widget, options: (bool, bool, bool)) {
+fn configure_backdrop(shell: &Shell, strip: &gtk::Widget, host: &FlyoutHost, options: (bool, bool, bool)) {
     let (transparency, high_contrast, auto_hide) = options;
     let args = json!({
         "pid": std::process::id(), "kind": "panel",
         "transparency": transparency, "highContrast": high_contrast, "autoHide": auto_hide,
     });
     match shell.gnome.call("nativeBackdrop.configure", &args) {
-        Ok(state) => apply_backdrop(strip, &state),
-        Err(_) => strip.remove_css_class("w11-glass"),
+        Ok(state) => {
+            apply_backdrop(strip, &state);
+            host.apply_backdrop(&state);
+        }
+        Err(_) => {
+            strip.remove_css_class("w11-glass");
+            host.apply_backdrop(&Value::Null);
+        }
     }
 }
 

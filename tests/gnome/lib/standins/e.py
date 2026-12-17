@@ -464,7 +464,7 @@ PAGES = {
 SCROLL_JS = (
     "(async()=>{{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
     "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{{r();return GLib.SOURCE_REMOVE;}}));"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);"
     "const d=globalThis.__ge1hPointer,us=()=>GLib.get_monotonic_time();"
     "d.notify_absolute_motion(us(),{x},{y});await wait(60);"

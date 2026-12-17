@@ -20,7 +20,7 @@ b=new G.Settings({schema_id:'org.gnome.mutter.keybindings'});return {edge:m.get_
 left:b.get_strv('toggle-tiled-left'),right:b.get_strv('toggle-tiled-right')};})()"""
 KEY_JS = """(async()=>{const C=(await import('gi://Clutter')).default,G=(await import('gi://GLib')).default;
 const wait=ms=>new Promise(r=>G.timeout_add(G.PRIORITY_DEFAULT,ms,()=>{r();return G.SOURCE_REMOVE;}));
-if(!globalThis.__snapKeys){globalThis.__snapKeys=C.get_default_backend().get_default_seat()
+if(!globalThis.__snapKeys){globalThis.__snapKeys=global.stage.get_context().get_backend().get_default_seat()
 .create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);await wait(150);}
 const d=globalThis.__snapKeys,keys=KEYS;
 for(const k of keys){d.notify_keyval(G.get_monotonic_time(),C['KEY_'+k],C.KeyState.PRESSED);await wait(60);}

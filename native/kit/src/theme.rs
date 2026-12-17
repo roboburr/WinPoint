@@ -459,9 +459,12 @@ fn parse_block(css: &str, head: &str) -> HashMap<String, String> {
     out
 }
 
-/// GNOME's On/Off Shapes in the kit's switches: GtkSwitch's own I (on) and O (off) images, which controls.css
-/// hides otherwise; the slider covers the image of the other state.
+/// GNOME's On/Off Shapes in the kit's switches: GtkSwitch's own I (on, its first child) and O (off) images, which
+/// controls.css hides otherwise; the droplet covers the image of the other state. Each image gets its half of the
+/// content box; the margins move it into the track the droplet leaves free (controls.css).
 const STATUS_SHAPES_CSS: &str = "switch.w11-switch > image { color: var(--text-2); opacity: 1; -gtk-icon-size: 10px; }\n\
+    switch.w11-switch > image:first-child { margin: 0 6px 0 -6px; }\n\
+    switch.w11-switch > image:nth-child(2) { margin: 0 -6px 0 6px; }\n\
     switch.w11-switch:checked > image { color: var(--accent-text); }\n\
     switch.w11-switch:disabled > image { color: var(--text-disabled); }\n";
 

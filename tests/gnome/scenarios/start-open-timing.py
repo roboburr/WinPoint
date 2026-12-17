@@ -1,0 +1,90 @@
+"""How Start opens, frame by frame, as GNOME Shell paints it: when the window first shows, how often GTK delivers a new
+picture while it rises, how long the compositor's frames take, and where the glass is meanwhile.
+
+Robin, 17-12: "waarom start hapert bij het openen van startmenu". It did because the panel (GTK's clock) and its
+glass (the compositor's) rose apart: the first frame showed Start without glass, and the glass trailed 15-35 px
+behind the panel. Now the compositor moves the window and the glass together (frostedBridge.js _riseStart):
+every frame that shows Start has its glass, exactly as far down as the window.
+"""
+
+import json
+
+PANEL_BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+OPEN_JS = ("(async()=>{const GLib=(await import('gi://GLib')).default;"
+           "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{r();return GLib.SOURCE_REMOVE;}));"
+           f"const pb={PANEL_BRIDGE};const fb=pb._frostedBridge;"
+           "const now=()=>GLib.get_monotonic_time()/1000;const START='io.github.win11shell.Start';"
+           "const find=()=>global.get_window_actors().find(a=>{const w=a.meta_window;"
+           "return w.get_gtk_application_id()===START||w.get_wm_class()===START;});"
+           "const frames=[];let commits=0,actor=null,dmg=0,last=null,closing=false;const t0=now();"
+           "const id=global.stage.connect('after-paint',()=>{const t=now();const a=find();"
+           "if(a&&a!==actor){if(actor&&dmg)actor.disconnect(dmg);actor=a;dmg=a.connect('damaged',()=>commits++);}"
+           "const e=[...fb._entries.values()].find(e=>e.kind==='start');"
+           "frames.push({t:Math.round((t-t0)*10)/10,dt:last===null?0:Math.round((t-last)*10)/10,closing,"
+           "shown:Boolean(a&&a.mapped&&a.visible&&a.opacity>0),commits,ty:a?Math.round(a.translation_y*10)/10:null,"
+           "glass:e?(e.effect?Math.round(e.backdrop.translation_y*10)/10:'noblur'):null});last=t;});"
+           "pb._toggleStart();await wait(%d);closing=true;pb._toggleStart();await wait(400);"
+           "global.stage.disconnect(id);if(actor&&dmg)actor.disconnect(dmg);await wait(100);return frames;})()")
+
+
+def summary(all_frames):
+    frames = [f for f in all_frames if not f.get('closing')]
+    closing = [f for f in all_frames if f.get('closing') and f['shown']]
+    shown = next((f for f in frames if f['shown']), None)
+    if not shown:
+        return {'shown': None}
+    t1 = shown['t']
+    rise = [f for f in frames if t1 <= f['t'] <= t1 + 300]
+    gaps = [f['dt'] for f in rise[1:]]
+    first_glass = next((f['t'] for f in frames if isinstance(f['glass'], (int, float))), None)
+    return {
+        'firstShownMs': t1,
+        'framesIn300ms': len(rise),
+        'gtkPicturesIn300ms': rise[-1]['commits'] - shown['commits'] if rise else 0,
+        'longestFrameMs': max(gaps) if gaps else None,
+        'framesOver25ms': sum(1 for g in gaps if g > 25),
+        'glassStartsMsAfterShown': None if first_glass is None else round(first_glass - t1, 1),
+        'shownWithoutGlass': sum(1 for f in frames if f['shown'] and not isinstance(f['glass'], (int, float))),
+        'worstGlassOffsetPx': max((abs(f['glass'] - f['ty']) for f in frames
+                                   if f['shown'] and isinstance(f['glass'], (int, float)) and f['ty'] is not None),
+                                  default=None),
+        'rose': max((f['ty'] for f in frames if f['shown'] and f['ty'] is not None), default=0) >= 20,
+        'closingFrames': len(closing),
+        'closingWorstGlassOffsetPx': max((abs(f['glass'] - f['ty']) for f in closing
+                                          if isinstance(f['glass'], (int, float)) and f['ty'] is not None), default=None),
+        'dropped': max((f['ty'] for f in closing if f['ty'] is not None), default=0) >= 20,
+    }
+
+
+def configure(h, blur):
+    bridge = f'{PANEL_BRIDGE}._frostedBridge'
+    return h.eval(f"JSON.stringify({bridge}.configure({{enabled: true, blur: {str(blur).lower()}, windowBlur: true, "
+                  "shadows: true, radius: 14}))")
+
+
+def run(h):
+    out = {}
+    for label, blur in (('glass', True), ('no-glass', False)):
+        h.record(f'configure-{label}', configure(h, blur))
+        h.sleep(0.5)
+        runs = []
+        for i in range(4):
+            frames = h.eval(OPEN_JS % 700)
+            runs.append({'summary': summary(frames), 'frames': frames})
+            h.sleep(0.4)
+        out[label] = runs
+        h.record(f'open-{label}', [r['summary'] for r in runs])
+    (h.hm.RUN / 'start-open-timing.json').write_text(json.dumps(out, indent=1))
+    h.record('frames', out)
+    h.check('Start was measured', all(r['summary'].get('firstShownMs') is not None for rs in out.values() for r in rs))
+    glass = [r['summary'] for r in out['glass']]
+    h.check('Every frame that shows Start has its glass', all(s['shownWithoutGlass'] == 0 for s in glass), runs=glass)
+    h.check('The window and its glass rise together (within 0.5 px in every frame)',
+            all(s['worstGlassOffsetPx'] is not None and s['worstGlassOffsetPx'] <= 0.5 for s in glass), runs=glass)
+    h.check('The compositor moves Start (it starts 20+ px low)', all(s['rose'] for s in glass), runs=glass)
+    h.check('Start drops on closing, its glass with it (within 0.5 px)',
+            all(s['dropped'] and (s['closingWorstGlassOffsetPx'] or 0) <= 0.5 for s in glass), runs=glass)
+    h.check('No frame over 25 ms (1.5 frames) while Start rises', all(s['framesOver25ms'] == 0 for s in glass),
+            runs=glass)
+    failed = [c['check'] for c in h.results['checks'] if not c['ok']]
+    h.require('Start opens smoothly', not failed, failed=failed)

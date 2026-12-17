@@ -433,6 +433,8 @@ export class NativePanelBridge {
         if (!this._enabled || this._unmanagingWindows.has(window) || !this._isStart(window))
             return;
         this._positionStart(window);
+        // Not shown yet: invisible until win11-shell has painted it (its glass and motion come with that).
+        this._frostedBridge?.startShown(window);
         const actor = window.get_compositor_private();
         if (actor && !this._startActivated.has(window))
             // Start supplies its own upward/downward animation (win11-shell).
@@ -1766,6 +1768,8 @@ export class NativePanelBridge {
             return this._frostedBridge.register(args);
         if (method === 'nativeBackdrop.start')
             return this._frostedBridge.start(args);
+        if (method === 'nativeBackdrop.flyout')
+            return this._frostedBridge.flyout(args);
         if (method.startsWith('notifications.'))
             return this._notificationsBridge.call(method, args);
         if (method.startsWith('launch.'))

@@ -552,6 +552,7 @@ impl Center {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("nc-surface");
         card.add_css_class("fo-nc");
+        card.add_css_class(super::GLASS_CARD);
         card.set_overflow(gtk::Overflow::Hidden);
 
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 4);
@@ -1429,6 +1430,9 @@ impl Toasts {
         if !self.install() {
             return;
         }
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone() {
+            host.set_toasts(self.stack.upcast_ref());
+        }
         // A replacement keeps its notification ID: exactly one visible card.
         if let Some(id) = &id {
             let old = self.live.borrow().iter().find(|t| t.id.as_deref() == Some(id.as_str())).cloned();
@@ -1458,6 +1462,8 @@ impl Toasts {
         let toast = gtk::Box::new(gtk::Orientation::Vertical, 0);
         toast.add_css_class("nc-surface");
         toast.add_css_class("fo-toast");
+        // On glass, as the notification centre's cards, when the extension offers it (FlyoutHost::set_toasts).
+        toast.add_css_class(super::GLASS_CARD);
         if clickable {
             toast.add_css_class("is-clickable");
         }

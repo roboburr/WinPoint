@@ -74,7 +74,7 @@ FOCUS_JS = ("(()=>{const w=global.get_window_actors().map(a=>a.meta_window).find
 POINTER_JS = (
     "(async()=>{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
     "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{r();return GLib.SOURCE_REMOVE;}));"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);"
     "const d=globalThis.__ge1hPointer,us=()=>GLib.get_monotonic_time();"
     "for(const s of __STEPS__){if(s[0]==='move')d.notify_absolute_motion(us(),s[1],s[2]);"
@@ -85,14 +85,14 @@ POINTER_JS = (
 SCROLL_JS = (
     "(async()=>{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
     "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{r();return GLib.SOURCE_REMOVE;}));"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);"
     "const d=globalThis.__ge1hPointer,us=()=>GLib.get_monotonic_time();d.notify_absolute_motion(us(),__X__,__Y__);"
     "await wait(80);for(let i=0;i<__N__;i++){d.notify_discrete_scroll(us(),Clutter.ScrollDirection.DOWN,"
     "Clutter.ScrollSource.WHEEL);await wait(40);}return true;})()")
 KEY_JS = (
     "(async()=>{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__mmKeyboard??=seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);"
     "const d=globalThis.__mmKeyboard,us=()=>GLib.get_monotonic_time();"
     "d.notify_keyval(us(),Clutter.KEY___KEY__,Clutter.KeyState.PRESSED);"
@@ -101,7 +101,7 @@ KEY_JS = (
 # made once at the start: a key sent right after its device was created can be lost (as the pointer's first click)
 KEYBOARD_PREPARE_JS = (
     "(async()=>{const Clutter=(await import('gi://Clutter')).default;"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__mmKeyboard??=seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);return true;})()")
 FOCUS_WM_JS = "global.display.focus_window?.get_wm_class() ?? null"
 # the popup surfaces (menus) of a process as Mutter has them, the newest last: their whole surface (buffer rectangle)

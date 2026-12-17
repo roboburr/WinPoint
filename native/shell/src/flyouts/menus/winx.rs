@@ -150,12 +150,14 @@ pub fn register(shell: &Rc<Shell>) {
     let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     menu_box.add_css_class("w11-mn");
     menu_box.add_css_class("w11-winx");
+    menu_box.add_css_class(crate::flyouts::GLASS_CARD);
     menu_box.set_widget_name("menus-winx");
     menu_box.set_focusable(true);
     menu_box.set_valign(gtk::Align::End);
     let sub = gtk::Box::new(gtk::Orientation::Vertical, 0);
     sub.add_css_class("w11-mn");
     sub.add_css_class("w11-winx-sub");
+    sub.add_css_class(crate::flyouts::GLASS_CARD);
     sub.set_widget_name("menus-winx-power");
     sub.set_valign(gtk::Align::End);
     sub.set_visible(false);

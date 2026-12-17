@@ -1,0 +1,13 @@
+[package]
+name = "winpoint-glass-preview"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "MIT"
+description = "Standalone WinPoint glass preview for GNOME Wayland"
+
+[dependencies]
+rust-glass = "=0.4.0"
+
+[workspace]

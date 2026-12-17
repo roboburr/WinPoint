@@ -925,6 +925,8 @@ impl Tile {
 struct Ui {
     wrap: gtk::Box,
     media: gtk::Box,
+    /// The settings card (.fo-qs): with the media card, what lies on glass.
+    panel: gtk::Box,
     stack: gtk::Stack,
     notice: gtk::Box,
     grid: gtk::Grid,
@@ -993,6 +995,13 @@ impl Flyout for QuickFlyout {
         if let Some(q) = q() {
             q.on_close();
         }
+    }
+    fn glass(&self, window: &gtk::Window) -> Vec<gtk::cairo::RectangleInt> {
+        q().map(|q| q.glass_rects(window)).unwrap_or_default()
+    }
+    /// quick.css q-slide-in rises 24 px (no animation at all with reduced motion: GTK's animations are off then).
+    fn glass_rise(&self) -> i32 {
+        if crate::theme::look().reduce_motion { 0 } else { 24 }
     }
 }
 
@@ -1183,10 +1192,10 @@ impl Quick {
     fn build_ui(self: &Rc<Self>) -> Rc<Ui> {
         let wrap = vbox(12, &["fo-qs-wrap"]);
         wrap.set_size_request(360, -1);
-        let media = vbox(0, &["fo-media", "q-surface"]);
+        let media = vbox(0, &["fo-media", "q-surface", crate::flyouts::GLASS_CARD]);
         media.set_visible(false);
         set_a11y(&media, "Media");
-        let panel = vbox(0, &["fo-qs", "q-surface"]);
+        let panel = vbox(0, &["fo-qs", "q-surface", crate::flyouts::GLASS_CARD]);
         panel.set_overflow(gtk::Overflow::Hidden);
         set_a11y(&panel, &t("title"));
 
@@ -1303,6 +1312,7 @@ impl Quick {
         Rc::new(Ui {
             wrap,
             media,
+            panel,
             stack,
             notice,
             grid,
@@ -2180,6 +2190,7 @@ impl Quick {
             let sw = gtk::Switch::new();
             sw.add_css_class("q-switch");
             sw.set_valign(gtk::Align::Center);
+            glass_thumb(&sw);
             set_a11y(&sw, &title);
             header.append(&sw);
             Some(sw)
@@ -2356,6 +2367,7 @@ impl Quick {
             let sw = gtk::Switch::new();
             sw.add_css_class("q-switch");
             sw.set_valign(gtk::Align::Center);
+            glass_thumb(&sw);
             sw.set_active(on);
             sw.set_can_target(false);
             sw.set_can_focus(false);
@@ -3089,6 +3101,25 @@ impl Quick {
 
     /* ---------------------------------------------------------------- lifecycle */
 
+    /// The cards on glass (the media card while it shows, then the settings card) where they come to rest in
+    /// `window`. Each is measured inside the wrap, so the wrap's slide-in (q-slide-in) is left out: the wrap is the
+    /// root's only child, at its origin, and the root has no transform of its own.
+    fn glass_rects(&self, window: &gtk::Window) -> Vec<gtk::cairo::RectangleInt> {
+        let Some(ui) = self.ui() else { return Vec::new() };
+        let Some(origin) = self.root.compute_point(window, &gtk::graphene::Point::new(0.0, 0.0)) else {
+            return Vec::new();
+        };
+        [&ui.media, &ui.panel]
+            .into_iter()
+            .filter(|card| card.is_mapped())
+            .filter_map(|card| card.compute_bounds(&ui.wrap))
+            .filter_map(|b| {
+                let at = gtk::graphene::Rect::new(origin.x() + b.x(), origin.y() + b.y(), b.width(), b.height());
+                crate::flyouts::covering(&at)
+            })
+            .collect()
+    }
+
     fn on_open(self: &Rc<Self>) {
         if self.sub.borrow().is_some() {
             self.close_sub(true);
@@ -3338,6 +3369,53 @@ fn draw_battery(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, percent: f64,
     }
 }
 
+
+/// rust-glass's thumb on a Quick Settings switch (quick.css `switch.q-switch`), as the kit's
+/// `controls::glass_thumb`: `w11-lifted` while held down, `w11-bump` for a moment after each change. Watches the raw
+/// events before the switch's own gestures and never takes them.
+fn glass_thumb(switch: &gtk::Switch) {
+    let events = gtk::EventControllerLegacy::new();
+    events.set_propagation_phase(gtk::PropagationPhase::Capture);
+    events.connect_event(|c, event| {
+        let Some(sw) = c.widget() else { return glib::Propagation::Proceed };
+        match event.event_type() {
+            gdk::EventType::ButtonPress if event.downcast_ref::<gdk::ButtonEvent>().is_some_and(|b| b.button() == 1) => {
+                sw.add_css_class("w11-lifted")
+            }
+            gdk::EventType::TouchBegin => sw.add_css_class("w11-lifted"),
+            gdk::EventType::ButtonRelease
+            | gdk::EventType::TouchEnd
+            | gdk::EventType::TouchCancel
+            | gdk::EventType::GrabBroken => sw.remove_css_class("w11-lifted"),
+            _ => {}
+        }
+        glib::Propagation::Proceed
+    });
+    switch.add_controller(events);
+    switch.connect_unmap(|sw| sw.remove_css_class("w11-lifted"));
+    let bumps = Rc::new(Cell::new(0u32));
+    switch.connect_active_notify(move |sw| {
+        let n = bumps.get().wrapping_add(1);
+        bumps.set(n);
+        sw.remove_css_class("w11-bump");
+        let (weak, again) = (sw.downgrade(), bumps.clone());
+        glib::timeout_add_local_once(Duration::from_millis(16), move || {
+            let Some(sw) = weak.upgrade() else { return };
+            if again.get() != n {
+                return;
+            }
+            sw.add_css_class("w11-bump");
+            let (weak, again) = (sw.downgrade(), again.clone());
+            glib::timeout_add_local_once(Duration::from_millis(450), move || {
+                if let Some(sw) = weak.upgrade()
+                    && again.get() == n
+                {
+                    sw.remove_css_class("w11-bump");
+                }
+            });
+        });
+    });
+}
 
 #[cfg(test)]
 mod media_art_tests {

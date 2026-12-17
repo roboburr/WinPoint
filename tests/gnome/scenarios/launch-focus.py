@@ -97,7 +97,7 @@ class Test:
     def pointer(self, x, y, button=1):
         return self.h.eval("(async()=>{const C=(await import('gi://Clutter')).default,G=(await import('gi://GLib')).default;"
             "const wait=ms=>new Promise(r=>G.timeout_add(G.PRIORITY_DEFAULT,ms,()=>{r();return G.SOURCE_REMOVE;}));"
-            "globalThis.__launchFocusPointer??=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);"
+            "globalThis.__launchFocusPointer??=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);"
             f"const d=globalThis.__launchFocusPointer;d.notify_absolute_motion(G.get_monotonic_time(),{x},{y});await wait(30);"
             f"const pressed=G.get_monotonic_time();d.notify_button(pressed,{button},C.ButtonState.PRESSED);await wait(40);"
             f"const released=G.get_monotonic_time();d.notify_button(released,{button},C.ButtonState.RELEASED);"
@@ -121,7 +121,7 @@ class Test:
     def keys(self, names):
         self.h.eval("(async()=>{const C=(await import('gi://Clutter')).default,G=(await import('gi://GLib')).default;"
             "const wait=ms=>new Promise(r=>G.timeout_add(G.PRIORITY_DEFAULT,ms,()=>{r();return G.SOURCE_REMOVE;}));"
-            "globalThis.__launchFocusKeys??=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);"
+            "globalThis.__launchFocusKeys??=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);"
             "const d=globalThis.__launchFocusKeys;for(const n of " + json.dumps(names) + "){"
             "d.notify_keyval(G.get_monotonic_time(),C['KEY_'+n],C.KeyState.PRESSED);await wait(25);"
             "d.notify_keyval(G.get_monotonic_time(),C['KEY_'+n],C.KeyState.RELEASED);await wait(25);}return true;})()")

@@ -1,12 +1,11 @@
 /* Start (startmenu.js, search.js; shell.css .sh-start*, .sh-tile, .sh-rec*, .sh-allapps*, .sh-sbox, .sh-sr*;
-   native-backdrop.css). The window is exactly the menu: transparent, the panel inside carries the glass. With the
-   extension's blur the tint is 90 % (D-G60), without it the solid Acrylic fallback. */
+   native-backdrop.css). The panel tints the backdrop supplied by GNOME. The solid surface is used when
+   transparency is disabled, contrast is increased or the backdrop is unavailable. */
 
 window.w11-start-window {
   background: transparent;
   box-shadow: none;
   --st-solid: #242424;
-  --st-glass: rgba(32, 32, 32, 0.90);
   --st-stroke: rgba(0, 0, 0, 0.36);
   --st-top: rgba(255, 255, 255, 0.08);
   --st-footer: rgba(0, 0, 0, 0.14);
@@ -36,7 +35,6 @@ window.w11-start-window {
 }
 window.w11-start-window.w11-light {
   --st-solid: #f3f3f3;
-  --st-glass: rgba(243, 243, 243, 0.90);
   --st-stroke: rgba(0, 0, 0, 0.1);
   --st-top: rgba(255, 255, 255, 0.5);
   --st-footer: rgba(0, 0, 0, 0.032);
@@ -97,14 +95,23 @@ window.w11-start-window.w11-light {
   color: var(--text-1);
   font-size: var(--fs-body);
 }
-.w11-start-window .w11-start.w11-glass { background-color: var(--st-glass); }
 .w11-start-window .w11-start.w11-accent-surface {
   background-color: color-mix(in srgb, color-mix(in srgb, var(--accent) 50%, black) 40%, rgb(28, 28, 28));
 }
-.w11-start-window .w11-start.w11-accent-surface.w11-glass {
-  background-color: color-mix(in srgb, color-mix(in srgb, color-mix(in srgb, var(--accent) 50%, black) 40%, rgb(24, 24, 24)) 90%, transparent);
+.w11-start-window.w11-transparent:not(.w11-high-contrast) .w11-start.w11-glass:not(.w11-hc) {
+  background-color: var(--frosted-tint);
+  background-image:
+    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
+  border-color: var(--frosted-rim);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
 }
-.w11-start-window .w11-start.w11-hc { background-color: var(--st-solid); }
+.w11-start-window.w11-transparent:not(.w11-high-contrast) .w11-start.w11-glass.w11-accent-surface:not(.w11-hc) {
+  --frosted-tint: color-mix(in srgb, var(--accent) 16%, rgba(22, 26, 38, 0.74));
+  --frosted-bloom: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.w11-start-window .w11-start.w11-hc,
+.w11-start-window.w11-high-contrast .w11-start { background-color: var(--st-solid); }
 
 /* ---- search box ----------------------------------------------------------- */
 .w11-start-window .w11-start-top { padding: 32px 32px 0; }

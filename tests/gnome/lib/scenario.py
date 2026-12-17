@@ -56,7 +56,7 @@ VIAS = ('dropdown', 'rename', 'rewrite')
 POINTER_CLICK_JS = (
     "(async()=>{{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
     "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{{r();return GLib.SOURCE_REMOVE;}}));"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);"
     "const d=globalThis.__ge1hPointer,us=()=>GLib.get_monotonic_time();"
     "d.notify_absolute_motion(us(),{x},{y});await wait(80);const [px,py]=global.get_pointer();"
@@ -68,7 +68,7 @@ POINTER_CLICK_JS = (
 # so a click sent right after creating the device can be lost. Parks the pointer on empty wallpaper.
 POINTER_PREPARE_JS = (
     "(async()=>{{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);"
     "globalThis.__ge1hPointer.notify_absolute_motion(GLib.get_monotonic_time(),{x},{y});"
     "return global.get_pointer().slice(0,2);}})()")
@@ -157,7 +157,7 @@ def redact_api(value, secrets: frozenset[str]):
     return out
 
 
-SCROLL_JS = "(async()=>{{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{{r();return GLib.SOURCE_REMOVE;}}));const seat=Clutter.get_default_backend().get_default_seat();globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);const d=globalThis.__ge1hPointer,us=()=>GLib.get_monotonic_time();d.notify_absolute_motion(us(),{x},{y});await wait(60);for(let i=0;i<{n};i++){{d.notify_discrete_scroll(us(),Clutter.ScrollDirection.{dir},Clutter.ScrollSource.WHEEL);await wait(35);}}await wait(200);return true;}})()"
+SCROLL_JS = "(async()=>{{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{{r();return GLib.SOURCE_REMOVE;}}));const seat=global.stage.get_context().get_backend().get_default_seat();globalThis.__ge1hPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);const d=globalThis.__ge1hPointer,us=()=>GLib.get_monotonic_time();d.notify_absolute_motion(us(),{x},{y});await wait(60);for(let i=0;i<{n};i++){{d.notify_discrete_scroll(us(),Clutter.ScrollDirection.{dir},Clutter.ScrollSource.WHEEL);await wait(35);}}await wait(200);return true;}})()"
 
 
 class Surface:

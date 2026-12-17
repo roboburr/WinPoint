@@ -5,6 +5,22 @@ section here.
 
 ## Unreleased
 
+## 0.9.16
+
+2026-12-17
+
+- **Frosted glass and edge refraction across every WinPoint surface.** Extended GNOME Shell compositor blur and edge
+  refraction to the taskbar, Quick Settings, the notification centre, the Win+X menu, pop-up notification toasts
+  (`toastGlass`), and app windows (`w11-glass`), keeping backdrop layers aligned during drags and falling back cleanly
+  when transparency is off or high contrast is enabled.
+- **Smooth Start open and close motion.** Synchronized Start's rise and drop animation in `frostedBridge.js`
+  (`startMotion`) so the window and its glass move together on the compositor clock without trailing or unblurred
+  frames, and tuned Start sizing so rows fit without scrolling.
+- **`rust-glass`-inspired droplet toggle switches.** Updated `w11-switch` (`win11-kit`) and `q-switch` (Quick
+  Settings) to a 40×20 Windows track with a glossy 24×16 droplet thumb that lifts into a clear glass lens while
+  pressed, bounces subtly after toggling, and supports GNOME On/Off shapes (`show-status-shapes`). Added an optional
+  standalone `native/examples/glass-preview` Wayland example built on `rust-glass` 0.4.0.
+
 ## 0.9.15
 
 2026-12-15

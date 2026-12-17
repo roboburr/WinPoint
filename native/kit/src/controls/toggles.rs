@@ -15,6 +15,56 @@ struct SwitchInner {
     texts: RefCell<Option<(String, String)>>,
 }
 
+/// rust-glass's thumb on a GtkSwitch (controls.css): `w11-lifted` while a pointer or finger holds it down (also
+/// while it drags the thumb), `w11-bump` for a moment after each change. Watches the raw events before the switch's
+/// own gestures see them and never takes them.
+pub fn glass_thumb(switch: &gtk::Switch) {
+    let events = gtk::EventControllerLegacy::new();
+    events.set_propagation_phase(gtk::PropagationPhase::Capture);
+    events.connect_event(|c, event| {
+        let Some(sw) = c.widget() else { return gtk::glib::Propagation::Proceed };
+        match event.event_type() {
+            gtk::gdk::EventType::ButtonPress
+                if event.downcast_ref::<gtk::gdk::ButtonEvent>().is_some_and(|b| b.button() == 1) =>
+            {
+                sw.add_css_class("w11-lifted")
+            }
+            gtk::gdk::EventType::TouchBegin => sw.add_css_class("w11-lifted"),
+            gtk::gdk::EventType::ButtonRelease
+            | gtk::gdk::EventType::TouchEnd
+            | gtk::gdk::EventType::TouchCancel
+            | gtk::gdk::EventType::GrabBroken => sw.remove_css_class("w11-lifted"),
+            _ => {}
+        }
+        gtk::glib::Propagation::Proceed
+    });
+    switch.add_controller(events);
+    switch.connect_unmap(|sw| sw.remove_css_class("w11-lifted"));
+    let bumps = Rc::new(Cell::new(0u32));
+    switch.connect_active_notify(move |sw| {
+        // A new change restarts the bob: the class goes for a frame, then comes back.
+        let n = bumps.get().wrapping_add(1);
+        bumps.set(n);
+        sw.remove_css_class("w11-bump");
+        let (weak, again) = (sw.downgrade(), bumps.clone());
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(16), move || {
+            let Some(sw) = weak.upgrade() else { return };
+            if again.get() != n {
+                return;
+            }
+            sw.add_css_class("w11-bump");
+            let (weak, again) = (sw.downgrade(), again.clone());
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(450), move || {
+                if let Some(sw) = weak.upgrade()
+                    && again.get() == n
+                {
+                    sw.remove_css_class("w11-bump");
+                }
+            });
+        });
+    });
+}
+
 /// A 40 x 20 toggle switch with "Aan" / "Uit" before it (WinUI ToggleSwitch; the state text follows the
 /// language). Clicking the text toggles too.
 #[derive(Clone)]
@@ -34,6 +84,7 @@ impl ToggleSwitch {
         let switch = gtk::Switch::new();
         switch.add_css_class("w11-switch");
         switch.set_valign(gtk::Align::Center);
+        glass_thumb(&switch);
         switch.set_active(active);
         root.append(&state);
         root.append(&switch);

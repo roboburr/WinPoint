@@ -216,6 +216,7 @@ impl Flyout for Handle {
 pub fn register(shell: &Rc<Shell>) {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("w11-mn");
+    root.add_css_class(crate::flyouts::GLASS_CARD);
     root.set_widget_name("menus-jumplist");
     root.set_focusable(true);
     let menu = Rc::new(MenuFlyout {

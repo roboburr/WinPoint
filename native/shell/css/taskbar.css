@@ -43,7 +43,9 @@ window.w11.w11-light {
 /* the window of a taskbar on another monitor (panel/strips.rs) is the strip itself */
 window.w11-strip-window { background: transparent; }
 
-/* the strip: solid, or the 70 % tint over the extension's blur; 1 px top border */
+/* the strip: solid with a 1 px top border, or over the extension's blur (.w11-glass, panel/mod.rs and strips.rs)
+   Start's glass (base.css --frosted-*): its tint, a glint along the top, a lit top edge. With accent surfaces the
+   accent tint stays (theme.rs --tb-tint). */
 .w11-taskbar {
   min-height: 48px;
   background-color: var(--tb-solid);
@@ -53,6 +55,14 @@ window.w11-strip-window { background: transparent; }
   font-size: 12px;
 }
 .w11-taskbar.w11-glass { background-color: var(--tb-tint); }
+window.w11-transparent:not(.w11-high-contrast) .w11-taskbar.w11-glass {
+  background-color: var(--frosted-tint);
+  background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 65%);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight);
+}
+window.w11-transparent.w11-accent-surfaces:not(.w11-high-contrast) .w11-taskbar.w11-glass {
+  background-color: var(--tb-tint);
+}
 .w11-tb-bar { min-height: 48px; }
 .w11-tb-center { min-height: 40px; }
 .w11-tb-apps { min-height: 40px; }

@@ -242,6 +242,7 @@ impl Calendar {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.add_css_class("nc-surface");
         root.add_css_class("fo-cal");
+        root.add_css_class(super::GLASS_CARD);
         root.set_overflow(gtk::Overflow::Hidden);
 
         let header = gtk::Button::new();

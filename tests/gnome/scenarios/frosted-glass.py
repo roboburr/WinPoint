@@ -63,7 +63,7 @@ DRAG_JS = (f"(async()=>{{const GLib=(await import('gi://GLib')).default;const f=
 REAL_DRAG_JS = (
     "(async()=>{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
     "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{r();return GLib.SOURCE_REMOVE;}));"
-    "const seat=Clutter.get_default_backend().get_default_seat();"
+    "const seat=global.stage.get_context().get_backend().get_default_seat();"
     "globalThis.__w11DragPointer??=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);"
     "const p=globalThis.__w11DragPointer;const us=()=>GLib.get_monotonic_time();"
     "const w=global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_wm_class()==='io.github.win11shell.Settings');"
