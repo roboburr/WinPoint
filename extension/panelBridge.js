@@ -2176,7 +2176,7 @@ export class NativePanelBridge {
             if (filterIds && !filterIds.has(id))
                 continue;
             const actor = window.get_compositor_private();
-            if (!window.minimized && actor?.mapped && actor.visible) {
+            if (actor && (actor.mapped || actor.get_first_child?.())) {
                 try {
                     const content = actor.paint_to_content(null);
                     const tex = content?.get_texture?.();

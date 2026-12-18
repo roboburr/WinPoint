@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Live window previews (Clutter.Clone) inside WinPoint's Taskbar hover cards and Task View cards.
 // Each slot reports logical coordinates relative to either the panel window (taskview) or its active
-// taskbar preview popup window (taskbar). Minimized or off-workspace windows are omitted from `cloned`
-// so GTK displays cached snapshots or icons cleanly instead.
+// taskbar preview popup window (taskbar), including minimized or off-workspace windows while their
+// compositor actor keeps a live surface. Windows without a surface are omitted from `cloned` so GTK
+// falls back cleanly.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -272,7 +273,9 @@ export class NativeCloneBridge {
         for (const slot of req.slots) {
             const win = userWins.get(slot.id);
             const srcActor = win?.get_compositor_private();
-            if (!win || win.minimized || !win.showing_on_its_workspace() || !srcActor?.mapped || !srcActor.visible)
+            if (!win || !srcActor)
+                continue;
+            if (!srcActor.mapped && !srcActor.get_first_child?.())
                 continue;
             const frame = win.get_frame_rect();
             const buf = win.get_buffer_rect();
