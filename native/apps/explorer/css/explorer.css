@@ -32,13 +32,13 @@ window.xp-window .w11-titlebar-center { padding: 0 8px 0 0; }
   border-radius: 8px 8px 0 0;
   color: var(--text-1);
   font-size: var(--fs-caption);
-  transition: background-color 90ms linear, transform 90ms cubic-bezier(0, 0, 0, 1);
+  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 90ms cubic-bezier(0, 0, 0, 1);
 }
 .xp-tabwrap:not(.is-active) .xp-tab:hover { background-color: var(--xp-hover); }
 .xp-tabwrap:not(.is-active) .xp-tab:active { background-color: var(--xp-press); transform: scale(0.985); }
 .xp-tabwrap.is-active .xp-tab { background-color: var(--xp-layer); }
 .xp-tabwrap:focus-visible .xp-tab { box-shadow: inset 0 0 0 2px var(--focus-outer); }
-.xp-tab-flare { color: var(--xp-layer); opacity: 0; }
+.xp-tab-flare { color: var(--xp-layer); opacity: 0; transition: color 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 90ms linear; }
 .xp-tabwrap.is-active .xp-tab-flare { opacity: 1; }
 .xp-tab-sep { background-color: var(--stroke-divider); opacity: 0; transition: opacity 83ms linear; }
 .xp-tabwrap.has-sep .xp-tab-sep { opacity: 1; }
@@ -81,7 +81,7 @@ button.xp-tabs-add:hover { background-color: var(--xp-hover); }
 button.xp-tabs-add:active { background-color: var(--xp-press); color: var(--text-2); transform: scale(0.93); }
 
 /* ---- toolbar: address row + command bar ------------------------------------------------------------- */
-.xp-toolbar { background-color: var(--xp-layer); border-bottom: 1px solid var(--stroke-divider); }
+.xp-toolbar { background-color: var(--xp-layer); border-bottom: 1px solid var(--stroke-divider); transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1); }
 .xp-addrrow { min-height: 48px; padding: 0 12px 0 8px; }
 button.xp-navbtn, button.xp-cmd, button.xp-status-btn,
 button.xp-crumb, button.xp-crumb-chev, button.xp-crumbs-more, button.xp-addr-hist, button.xp-sec-head {
@@ -255,7 +255,7 @@ window.xp-kbd .xp-canvas:focus-within .xp-item.is-focus { box-shadow: inset 0 0 
   border-radius: var(--radius-control);
   color: var(--text-1);
   font-size: var(--fs-caption);
-  transition: background-color 90ms linear, transform 90ms cubic-bezier(0, 0, 0, 1);
+  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 90ms cubic-bezier(0, 0, 0, 1);
 }
 .xp-group:hover { background-color: var(--xp-hover); }
 .xp-group:active { background-color: var(--xp-press); transform: scale(0.992); }
@@ -407,6 +407,8 @@ window.w11-reduce-motion .xp-details-content.xp-details-fade {
   animation: none;
 }
 window.w11-reduce-motion .xp-tab,
+window.w11-reduce-motion .xp-tab-flare,
+window.w11-reduce-motion .xp-toolbar,
 window.w11-reduce-motion button.xp-tab-close,
 window.w11-reduce-motion button.xp-tabs-add,
 window.w11-reduce-motion button.xp-navbtn,

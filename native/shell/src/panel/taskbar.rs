@@ -5,6 +5,7 @@
 //! strip while the extension blurs it (then the 70 % tint, else the solid colour).
 mod apps;
 mod input;
+mod recording;
 mod system;
 pub(crate) mod tray;
 mod util;
@@ -35,6 +36,7 @@ struct Bar {
     taskview_btn: gtk::Button,
     sys: Rc<system::System>,
     _input: Rc<input::Input>,
+    _recording: Rc<recording::Recording>,
     align: RefCell<String>,
     lang: RefCell<String>,
     hooked: Cell<bool>,
@@ -175,7 +177,14 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     let area = tray::build(shell, &strip);
     let sys = system::build(shell, &strip);
     let input = input::build(shell, &strip);
-    for w in [area.upcast_ref::<gtk::Widget>(), input.button.upcast_ref(), sys.sys_btn.upcast_ref(), sys.clock_btn.upcast_ref()] {
+    let rec = recording::build(shell, &strip);
+    for w in [
+        rec.button.upcast_ref::<gtk::Widget>(),
+        area.upcast_ref::<gtk::Widget>(),
+        input.button.upcast_ref(),
+        sys.sys_btn.upcast_ref(),
+        sys.clock_btn.upcast_ref(),
+    ] {
         w.set_valign(gtk::Align::Center);
         tray_box.append(w);
     }
@@ -204,6 +213,7 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
         taskview_btn,
         sys,
         _input: input,
+        _recording: rec,
         align: RefCell::new(String::new()),
         lang: RefCell::new(shell.lang().to_owned()),
         hooked: Cell::new(false),

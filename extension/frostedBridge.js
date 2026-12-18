@@ -67,8 +67,9 @@ const START_RISE = 12, START_RISE_MS = 220;
 const START_DROP = 12, START_DROP_MS = 167;
 // A new Start window stays invisible until its host has painted it (nativeBackdrop.start "open"), at most this long.
 const START_REVEAL_MS = 900;
-// Keep the compositor blur alive briefly after an app window loses focus while its GTK frame fades back to opaque.
-const FOCUS_BLUR_HOLD_MS = 210;
+// Fade duration and hold window when an app window gains or loses focus (synchronized with 340 ms CSS fade).
+const FOCUS_FADE_MS = 340;
+const FOCUS_BLUR_HOLD_MS = 380;
 // Flyouts whose cards may lie on glass (nativeBackdrop.flyout), how many cards one shows at most, and how long they
 // rise into place (quick.css q-slide-in: 250 ms, cubic-bezier(0, 0, 0, 1)).
 // toasts: the notifications that arrive while the centre is closed, beside any open flyout (Robin, 17-12).
@@ -86,59 +87,138 @@ uniform vec2 win11_size;
 uniform vec4 win11_edges;
 uniform vec2 win11_bevel;
 uniform vec2 win11_strength;
-uniform float win11_radius;
+uniform vec2 win11_corner;
+uniform vec2 win11_origin;
+varying vec2 win11_pos;
+`;
+const MODERN_VERTEX_DECLARATIONS = `
+varying vec2 win11_pos;
+`;
+const REFRACTION_VERTEX_GLSL = `
+    win11_pos = cogl_position_in.xy;
+`;
+const MODERN_VERTEX_GLSL = `
+    win11_pos = (cogl_modelview_matrix * vec4(cogl_position_in.xy, 0.0, 1.0)).xy;
+`;
+// Modern Clutter.ShaderEffect (GNOME 50/51): recover stage-space coordinates via cogl_modelview_matrix
+// minus live actor origin so downscaled BlurEffect FBOs keep exact 1:1 logical actor px coordinates
+// without cogl_sampler0 or any offset at any blur radius or display scale.
+const MODERN_REFRACTION_GLSL = `
+    vec2 size = max(win11_size, vec2(1.0));
+    vec2 px = win11_pos - win11_origin;
+    float a = cogl_color_out.a;
+    vec3 rgb = (a > 0.001) ? (cogl_color_out.rgb / a) : vec3(0.0);
+    vec4 toEdge = vec4(px, size - px);
+    vec4 bevel = win11_edges * (1.0 - smoothstep(vec4(0.0), max(win11_bevel.xyxy, vec4(1.0)), toEdge));
+    float rim = max(max(bevel.x, bevel.y), max(bevel.z, bevel.w));
+    float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+    rgb = clamp(mix(vec3(luma), rgb, 1.28) + rim * 0.035, 0.0, 1.0);
+    vec3 p3 = fract(vec3(floor(px * max(win11_corner.y, 1.0)).xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
+    rgb = clamp(rgb + grain * 0.038, 0.0, 1.0);
+    cogl_color_out.rgb = rgb * a;
+    if (win11_corner.x > 0.0) {
+        vec2 halfSize = size * 0.5;
+        vec2 q = abs(px - halfSize) - halfSize + vec2(win11_corner.x);
+        float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - win11_corner.x;
+        float mask = 1.0 - smoothstep(-0.75, 0.75, dist);
+        cogl_color_out *= mask;
+    }
 `;
 const REFRACTION_GLSL = `
     vec2 uv = cogl_tex_coord0_in.st;
     vec2 size = max(win11_size, vec2(1.0));
-    vec2 px = uv * size;
+    vec2 px = win11_pos;
     vec4 toEdge = vec4(px, size - px);
     vec4 bevel = win11_edges * (1.0 - smoothstep(vec4(0.0), max(win11_bevel.xyxy, vec4(1.0)), toEdge));
     vec2 offset = vec2(bevel.x * bevel.x - bevel.z * bevel.z, bevel.y * bevel.y - bevel.w * bevel.w) * win11_strength / size;
-    vec2 baseUv = uv + offset;
-    vec2 pad = vec2(0.5) / size;
-    vec2 uvMin = pad;
-    vec2 uvMax = max(pad, vec2(1.0) - pad);
+    vec2 baseUv = clamp(uv + offset, vec2(0.0005), vec2(0.9995));
     vec2 d1 = vec2(5.5) / size;
     vec2 d2 = vec2(12.5) / size;
-    vec4 center = texture2D(cogl_sampler0, clamp(baseUv, uvMin, uvMax));
+    vec4 center = texture2D(cogl_sampler0, baseUv);
     vec4 sum = center * 0.24;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2(-d1.x, -d1.y), uvMin, uvMax)) * 0.11;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( d1.x, -d1.y), uvMin, uvMax)) * 0.11;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2(-d1.x,  d1.y), uvMin, uvMax)) * 0.11;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( d1.x,  d1.y), uvMin, uvMax)) * 0.11;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2(-d2.x,  0.0 ), uvMin, uvMax)) * 0.08;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( d2.x,  0.0 ), uvMin, uvMax)) * 0.08;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( 0.0 , -d2.y), uvMin, uvMax)) * 0.08;
-    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( 0.0 ,  d2.y), uvMin, uvMax)) * 0.08;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2(-d1.x, -d1.y), vec2(0.0005), vec2(0.9995))) * 0.11;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( d1.x, -d1.y), vec2(0.0005), vec2(0.9995))) * 0.11;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2(-d1.x,  d1.y), vec2(0.0005), vec2(0.9995))) * 0.11;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( d1.x,  d1.y), vec2(0.0005), vec2(0.9995))) * 0.11;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2(-d2.x,  0.0 ), vec2(0.0005), vec2(0.9995))) * 0.08;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( d2.x,  0.0 ), vec2(0.0005), vec2(0.9995))) * 0.08;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( 0.0 , -d2.y), vec2(0.0005), vec2(0.9995))) * 0.08;
+    sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( 0.0 ,  d2.y), vec2(0.0005), vec2(0.9995))) * 0.08;
     vec3 smoothRgb = (sum.a > 0.001) ? (sum.rgb / sum.a) : (cogl_color_out.rgb / max(cogl_color_out.a, 0.001));
     float luma = dot(smoothRgb, vec3(0.2126, 0.7152, 0.0722));
     smoothRgb = clamp(mix(vec3(luma), smoothRgb, 1.28), 0.0, 1.0);
-    vec3 p3 = fract(vec3(floor(px).xyx) * 0.1031);
+    vec3 p3 = fract(vec3(floor(px * max(win11_corner.y, 1.0)).xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
     smoothRgb = clamp(smoothRgb + grain * 0.038, 0.0, 1.0);
     cogl_color_out.rgb = smoothRgb * cogl_color_out.a;
-    if (win11_radius > 0.0) {
+    if (win11_corner.x > 0.0) {
         vec2 halfSize = size * 0.5;
-        vec2 q = abs(px - halfSize) - halfSize + vec2(win11_radius);
-        float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - win11_radius;
+        vec2 q = abs(px - halfSize) - halfSize + vec2(win11_corner.x);
+        float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - win11_corner.x;
         float mask = 1.0 - smoothstep(-0.75, 0.75, dist);
         cogl_color_out *= mask;
     }
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
+// Hook VERTEX (cogl_position_in.xy -> win11_pos) alongside vfunc_get_static_snippet (FRAGMENT)
+// so Clutter.ShaderEffect's C uniform uploader runs cleanly and edge bevels, grain, and
+// rounded-corner SDF clipping stay in exact logical actor coordinates inside BlurEffect textures.
+const MODERN_VERTEX_SNIPPET = modernRefraction
+    ? Cogl.Snippet.new(Cogl.SnippetHook.VERTEX, MODERN_VERTEX_DECLARATIONS, MODERN_VERTEX_GLSL)
+    : null;
+const MODERN_FRAGMENT_SNIPPET = modernRefraction
+    ? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, REFRACTION_DECLARATIONS, MODERN_REFRACTION_GLSL)
+    : null;
+const ModernRefraction = modernRefraction
+    ? GObject.registerClass(class Win11EdgeRefractionModern extends Clutter.ShaderEffect {
+        _init() {
+            super._init();
+            this._hooked = false;
+            this._ox = NaN;
+            this._oy = NaN;
+        }
+        vfunc_get_static_snippet() {
+            return MODERN_FRAGMENT_SNIPPET;
+        }
+        vfunc_paint_target(paintNode, paintContext) {
+            if (!this._hooked) {
+                const pipeline = this.get_pipeline();
+                if (pipeline) {
+                    this._hooked = true;
+                    pipeline.add_snippet(MODERN_VERTEX_SNIPPET);
+                }
+            }
+            const actor = this.get_actor();
+            if (actor) {
+                let [ox, oy] = actor.get_transformed_position();
+                const layout = paintContext?.get_view?.()?.get_layout?.();
+                if (layout) {
+                    ox -= layout.x;
+                    oy -= layout.y;
+                }
+                if (ox !== this._ox || oy !== this._oy) {
+                    this._ox = ox;
+                    this._oy = oy;
+                    this.set_uniform_float('win11_origin', 2, [ox, oy]);
+                }
+            }
+            super.vfunc_paint_target(paintNode, paintContext);
+        }
+    }) : null;
 const LegacyRefraction = !modernRefraction && typeof Shell.GLSLEffect?.prototype.add_glsl_snippet === 'function'
     ? GObject.registerClass(class Win11EdgeRefraction extends Shell.GLSLEffect {
         vfunc_build_pipeline() {
+            this.add_glsl_snippet(Cogl.SnippetHook.VERTEX, REFRACTION_DECLARATIONS, REFRACTION_VERTEX_GLSL, false);
             this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, REFRACTION_DECLARATIONS, REFRACTION_GLSL, false);
         }
     }) : null;
 
 function edgeRefraction() {
-    if (modernRefraction)
-        return Clutter.ShaderEffect.new_with_snippet(
-            Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, REFRACTION_DECLARATIONS, REFRACTION_GLSL));
+    if (ModernRefraction)
+        return new ModernRefraction();
     return LegacyRefraction ? new LegacyRefraction() : null;
 }
 
@@ -147,19 +227,18 @@ function setUniform(effect, name, values) {
     else effect.set_uniform_float(effect.get_uniform_location(name), values.length, values);
 }
 
-/** The refraction of an entry's glass, for its size (stage px): Start, the flyout cards and the apps' windows bend
- *  light at all four edges, as wide as 4.5 % and as strong as 2 % of the glass (Start's look since 17-12), but no
- *  wider than 34 px nor stronger than 15 px (Start's own, which a large window would otherwise far exceed); a
- *  taskbar only at its top edge, the one that is not the screen's edge, within 14 px by up to 5 px. */
+/** The refraction of an entry's glass, for its size (logical stage px): Start, the flyout cards and the apps' windows
+ *  bend light at all four edges, as wide as 4.5 % and as strong as 2 % of the glass, clamped to 34 px / 15 px; a
+ *  taskbar only at its top edge within 14 px by up to 5 px. win11_corner packs [logicalRadius, scale]. */
 function refractionFor(kind, w, h, scale, square = false, cornerRadius = 0) {
     if (square)
-        return { win11_size: [w, h], win11_edges: [0, 0, 0, 0], win11_bevel: [1, 1], win11_strength: [0, 0], win11_radius: [0] };
+        return { win11_size: [w, h], win11_edges: [0, 0, 0, 0], win11_bevel: [1, 1], win11_strength: [0, 0], win11_corner: [0, scale] };
     if (kind === 'taskbar' || kind === 'strip')
-        return { win11_size: [w, h], win11_edges: [0, 1, 0, 0], win11_bevel: [1, 14 * scale], win11_strength: [0, 5 * scale], win11_radius: [0] };
-    const bevel = size => Math.min(size * 0.045, 34 * scale), strength = size => Math.min(size * 0.02, 15 * scale);
+        return { win11_size: [w, h], win11_edges: [0, 1, 0, 0], win11_bevel: [1, 14], win11_strength: [0, 5], win11_corner: [0, scale] };
+    const bevel = size => Math.min(size * 0.045, 34), strength = size => Math.min(size * 0.02, 15);
     return {
         win11_size: [w, h], win11_edges: [1, 1, 1, 1], win11_bevel: [bevel(w), bevel(h)],
-        win11_strength: [strength(w), strength(h)], win11_radius: [cornerRadius * scale]
+        win11_strength: [strength(w), strength(h)], win11_corner: [cornerRadius, scale]
     };
 }
 
@@ -225,7 +304,7 @@ export class NativeFrostedBridge {
         this._generation = String(GLib.get_monotonic_time());
         this._serial = 0;
         this._lastState = '';
-        this._options = { blur: true, windowBlur: true, shadows: true, taskbarAutoHide: false, radius: 6 };
+        this._options = { blur: true, windowBlur: true, shadows: true, taskbarAutoHide: false, radius: 32 };
         this._entries = new Map();
         this._sources = new Map();
         this._sourceCaptures = 0;
@@ -247,12 +326,12 @@ export class NativeFrostedBridge {
         this._blurHoldTimer = 0;
     }
 
-    configure({ enabled = false, blur = true, windowBlur = true, shadows = true, taskbarAutoHide = false, radius = 6 } = {}) {
+    configure({ enabled = false, blur = true, windowBlur = true, shadows = true, taskbarAutoHide = false, radius = 32 } = {}) {
         this._enabled = enabled === true;
         this._options = {
             blur: blur === true, windowBlur: windowBlur === true, shadows: shadows === true,
             taskbarAutoHide: taskbarAutoHide === true,
-            radius: Math.max(1, Math.min(64, Math.round(radius) || 6))
+            radius: Math.max(1, Math.min(96, Math.round(radius) || 32))
         };
         this.sync();
         return this.status();
@@ -661,6 +740,9 @@ export class NativeFrostedBridge {
         this._blurHold.delete(key);
         const entry = this._entries.get(key);
         if (!entry) return;
+        entry.blurTimeline?.stop();
+        entry.blurTimeline = null;
+        entry.blurTarget = null;
         this._entries.delete(key);
         this._disconnectScene(entry);
         if (entry.effect) entry.backdrop.remove_effect(entry.effect);
@@ -826,7 +908,8 @@ export class NativeFrostedBridge {
         const key = item.key ?? item.window;
         const entry = {
             outer, backdrop, effect: null, refraction: null, focused: null, kind: item.kind,
-            window: item.window, rect: null, layers: new Map(), places: new Map()
+            window: item.window, rect: null, layers: new Map(), places: new Map(),
+            blurTimeline: null, blurTarget: null,
         };
         entry.origin = () => this._origin(entry);
         this._entries.set(key, entry);
@@ -842,6 +925,9 @@ export class NativeFrostedBridge {
         outer.connect('destroy', () => {
             entry.flyoutTimeline?.stop();
             entry.flyoutTimeline = null;
+            entry.blurTimeline?.stop();
+            entry.blurTimeline = null;
+            entry.blurTarget = null;
             this._disconnectScene(entry, false);
             // A compositor shutdown can dispose the containing window group before
             // the extension's disable callback; never revisit an already dead actor.
@@ -1108,10 +1194,37 @@ export class NativeFrostedBridge {
                 (this._options.windowBlur && (popup || ((focused || item.held) && !(windowIdentity(item.window)).endsWith('.Search')))));
             blurOn = blurOn && this._scene(entry, item, parent);
             if (!blurOn) this._disconnectScene(entry);
+            const targetRadius = this._options.radius * scale;
+            const startBlurTween = (direction, fromRadius, toRadius) => {
+                entry.blurTimeline?.stop();
+                entry.blurTarget = direction;
+                if (Math.abs(fromRadius - toRadius) < 0.5) {
+                    entry.blurTimeline = null;
+                    if (entry.effect) entry.effect.radius = toRadius;
+                    return;
+                }
+                const tl = new Clutter.Timeline({ actor: item.actor, duration: FOCUS_FADE_MS });
+                entry.blurTimeline = tl;
+                tl.connect('new-frame', () => {
+                    if (entry.blurTimeline !== tl || !entry.effect) return;
+                    const p = tl.get_progress();
+                    const ease = 1 - Math.pow(1 - p, 3);
+                    entry.effect.radius = Math.max(1, Math.round(fromRadius + (toRadius - fromRadius) * ease));
+                });
+                tl.connect('completed', () => {
+                    if (entry.blurTimeline !== tl) return;
+                    entry.blurTimeline = null;
+                    if (entry.effect) entry.effect.radius = toRadius;
+                });
+                tl.start();
+            };
             if (blurOn && !entry.effect) {
+                const startRadius = item.kind === 'window' && !popup
+                    ? Math.max(4, Math.round(targetRadius * 0.15))
+                    : targetRadius;
                 entry.effect = new Shell.BlurEffect({
                     mode: Shell.BlurMode.ACTOR,
-                    radius: this._options.radius * scale, brightness: 1
+                    radius: startRadius, brightness: 1
                 });
                 entry.backdrop.add_effect_with_name('win11-frosted-backdrop', entry.effect);
                 // Light bends at the edges of all glass and gets subtle Acrylic grain across the whole surface.
@@ -1120,6 +1233,8 @@ export class NativeFrostedBridge {
                 entry.refractionKey = null;
                 entry.refractionOn = (item.kind !== 'taskbar' && item.kind !== 'strip') ? entry.backdrop : entry.outer;
                 if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
+                if (item.kind === 'window' && !popup)
+                    startBlurTween('in', startRadius, targetRadius);
                 if (item.kind === 'start') {
                     // When the host leaves motion to the compositor, _riseStart/_dropStart move outer + actor together.
                     // An older host without startMotion falls back to rising the backdrop inside its outer box.
@@ -1163,13 +1278,21 @@ export class NativeFrostedBridge {
                     entry.outer.ease({ opacity: 255, duration: 110, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
                 }
             } else if (!blurOn && entry.effect) {
+                entry.blurTimeline?.stop();
+                entry.blurTimeline = null;
+                entry.blurTarget = null;
                 entry.backdrop.remove_effect(entry.effect);
                 if (entry.refraction) entry.refractionOn.remove_effect(entry.refraction);
                 entry.refraction = null;
                 entry.effect = null;
+            } else if (blurOn && entry.effect && item.kind === 'window' && !popup) {
+                if (item.held && entry.blurTarget !== 'out')
+                    startBlurTween('out', entry.effect.radius, Math.max(4, Math.round(targetRadius * 0.15)));
+                else if (!item.held && entry.blurTarget === 'out')
+                    startBlurTween('in', entry.effect.radius, targetRadius);
             }
-            if (entry.effect && entry.effect.radius !== this._options.radius * scale)
-                entry.effect.radius = this._options.radius * scale;
+            if (entry.effect && !entry.blurTimeline && entry.effect.radius !== targetRadius)
+                entry.effect.radius = targetRadius;
             if (entry.refraction) this._refract(entry, item, scale, squareFlyout, radius);
             entry.outer.show();
         }

@@ -5,6 +5,30 @@ section here.
 
 ## Unreleased
 
+## 0.9.31
+
+2026-12-18
+
+- **Fix square corner artifacts on Explorer dropdowns and frosted popups.** Updated `ModernRefraction` in
+  `extension/frostedBridge.js` to provide `vfunc_get_static_snippet()` for `Clutter.ShaderEffect` uniform uploads,
+  drop `cogl_sampler0` in `MODERN_REFRACTION_GLSL`, and compute actor-local pixel coordinates via
+  `cogl_modelview_matrix` minus live per-frame `win11_origin` (with multi-monitor stage-view layout offset). Padded and
+  downscaled `Shell.BlurEffect` buffers behind `Sort`, `View`, and context popups now clip pixel-perfectly to their
+  `8 px` rounded corners.
+- **Add taskbar tray recording and screen-sharing indicator with stop control.** Mirrored GNOME Shell’s
+  `Main.screenshotUI.screencast_in_progress` and `global.backend.get_remote_access_controller()` sessions in
+  `extension/panelBridge.js` (`panel.recordingStatus`, `panel.stopRecording`, `panel.recordingChanged`) into a native
+  taskbar pill (`native/shell/src/panel/taskbar/recording.rs`, `taskbar.css`, `icons.rs`) displaying a pulsing red dot,
+  elapsed `m:ss` timer (or sharing label), and stop icon so active screen recordings stay visible in the tray and stop on
+  click or via right-click menu. Guarded `Main.screenshotUI` signal disconnect on `destroy` to avoid shutdown warnings.
+- **Double Acrylic blur strength and animate window focus blur fades.** Doubled the global `Shell.BlurEffect` blur
+  `radius` from `16` to `32` in `extension/panelBridge.js` and `extension/frostedBridge.js` across all windows, Start,
+  taskbar, flyouts, and popups for deeper Acrylic glass, and synchronized a `340 ms` `Clutter.Timeline` blur-radius
+  tween (`FOCUS_FADE_MS = 340`, `FOCUS_BLUR_HOLD_MS = 380`) with `340 ms` GTK CSS frame, layer, and Explorer toolbar
+  transitions (`native/kit/css/frame.css`, `native/apps/explorer/css/explorer.css`,
+  `native/calendar/css/calendar.css`), all disabled under `w11-reduce-motion`. Because the GNOME Shell extension
+  changed, sign out and back in after installing to load it.
+
 ## 0.9.30
 
 2026-12-18

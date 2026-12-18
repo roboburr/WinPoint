@@ -255,7 +255,7 @@ export class NativePanelBridge {
             available: () => this._enabled && !this._hidden() && !this._highContrast,
             onChanged: data => this._emit('nativeBackdrop.changed', data), language: this._language
         });
-        this._frostedBridge.configure({ enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 16 });
+        this._frostedBridge.configure({ enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 32 });
         this._cloneBridge = new NativeCloneBridge({
             panel: () => this._panel,
             strips: () => [...this._strips].filter(([, entry]) => !entry.inhibited)
@@ -374,6 +374,90 @@ export class NativePanelBridge {
             this._lastUserFocus = initialFocus;
         this._queueWindows();
         this._syncAutoHideTimer();
+        this._initRecordingWatch();
+    }
+
+    _initRecordingWatch() {
+        this._remoteHandles = new Map();
+        this._recordingSinceUs = 0;
+        if (Main.screenshotUI) {
+            const ui = Main.screenshotUI;
+            const id = ui.connect('notify::screencast-in-progress', () => {
+                if (Main.screenshotUI?.screencast_in_progress && !this._recordingSinceUs)
+                    this._recordingSinceUs = GLib.get_monotonic_time();
+                this._emitRecording();
+            });
+            let destroyId = 0;
+            const drop = () => {
+                const idx = this._signals.findIndex(([o, s]) => o === ui && s === id);
+                if (idx >= 0) this._signals.splice(idx, 1);
+                if (destroyId) {
+                    const didx = this._signals.findIndex(([o, s]) => o === ui && s === destroyId);
+                    if (didx >= 0) this._signals.splice(didx, 1);
+                }
+            };
+            destroyId = ui.connect('destroy', drop);
+            this._signals.push([ui, id], [ui, destroyId]);
+            if (ui.screencast_in_progress)
+                this._recordingSinceUs = GLib.get_monotonic_time();
+        }
+        try {
+            const controller = global.backend?.get_remote_access_controller?.();
+            if (controller) {
+                this._connect(controller, 'new-handle', (_c, handle) => {
+                    if (!handle || this._remoteHandles.has(handle)) return;
+                    const sid = handle.connect('stopped', () => {
+                        this._remoteHandles.delete(handle);
+                        this._emitRecording();
+                    });
+                    this._remoteHandles.set(handle, sid);
+                    if (!this._recordingSinceUs)
+                        this._recordingSinceUs = GLib.get_monotonic_time();
+                    this._emitRecording();
+                });
+            }
+        } catch { }
+    }
+
+    _recordingJSON() {
+        const screencast = Boolean(Main.screenshotUI?.screencast_in_progress);
+        let recHandles = 0, shareHandles = 0;
+        for (const handle of this._remoteHandles?.keys() ?? []) {
+            if (handle.is_recording ?? handle.isRecording) recHandles++;
+            else shareHandles++;
+        }
+        const externalRecording = screencast ? recHandles > 1 : recHandles > 0;
+        const recording = screencast || externalRecording;
+        const sharing = shareHandles > 0;
+        const active = recording || sharing;
+        if (!active) {
+            this._recordingSinceUs = 0;
+        } else if (!this._recordingSinceUs) {
+            this._recordingSinceUs = GLib.get_monotonic_time();
+        }
+        const elapsed = active && this._recordingSinceUs
+            ? Math.max(0, Math.floor((GLib.get_monotonic_time() - this._recordingSinceUs) / 1000000))
+            : 0;
+        return { recording, sharing, elapsed };
+    }
+
+    _emitRecording() {
+        this._emit('panel.recordingChanged', this._recordingJSON());
+    }
+
+    async _stopRecording() {
+        try {
+            if (Main.screenshotUI?.screencast_in_progress)
+                await Main.screenshotUI.stopScreencast();
+        } catch { }
+        for (const [handle, sid] of [...(this._remoteHandles ?? [])]) {
+            try { handle.disconnect(sid); } catch { }
+            this._remoteHandles.delete(handle);
+            try { handle.stop(); } catch { }
+        }
+        this._recordingSinceUs = 0;
+        this._emitRecording();
+        return this._recordingJSON();
     }
 
     /** The existing settings-file watcher calls this, without reloading the extension. */
@@ -1917,6 +2001,10 @@ export class NativePanelBridge {
             return this._toggleStart();
         if (method === 'panel.power')
             return this._openPower(args);
+        if (method === 'panel.recordingStatus')
+            return this._recordingJSON();
+        if (method === 'panel.stopRecording')
+            return this._stopRecording();
         if (method === 'explorer.tabPosition') {
             const window = this._userWindows().find(candidate => candidate.get_pid() === args.pid &&
                 (candidate.get_gtk_application_id() === 'io.github.win11shell.Explorer' ||
@@ -2479,5 +2567,10 @@ export class NativePanelBridge {
         this._tabDrags?.clear();
         this._dndSourcePid = null;
         this._dndEnded = null;
+        for (const [handle, sid] of [...(this._remoteHandles ?? [])]) {
+            try { handle.disconnect(sid); } catch { }
+        }
+        this._remoteHandles?.clear();
+        this._recordingSinceUs = 0;
     }
 }

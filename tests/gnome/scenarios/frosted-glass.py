@@ -44,7 +44,7 @@ import os
 BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
 STATUS_JS = f"JSON.stringify({BRIDGE}._frostedBridge.status())"
 CONFIGURE_JS = (f"JSON.stringify({BRIDGE}._frostedBridge.configure({{enabled: true, blur: true, windowBlur: %s, "
-                "shadows: true, radius: 16}))")
+                "shadows: true, radius: 32}))")
 PAINT_JS = "(()=>{global.stage.queue_redraw();return true;})()"
 # Settings moved 12 times by 15 px, 40 ms apart; after each step: does it have its blur, does the blur sit under the
 # drawn window (its actor, which can be a frame behind its frame), and how many entries were created meanwhile
