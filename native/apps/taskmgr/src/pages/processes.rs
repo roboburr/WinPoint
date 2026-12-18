@@ -682,10 +682,11 @@ impl Processes {
         let perf = self.perf.borrow().clone();
         let tot = data.as_ref().map(|d| d["totals"].clone()).unwrap_or(Value::Null);
         let cpu = tot["cpu"].as_f64().map(|c| format!("{}%", c.round() as i64)).unwrap_or_default();
-        let mem = match (tot["memoryUsed"].as_f64(), tot["memoryTotal"].as_f64()) {
-            (Some(u), Some(t)) if t > 0.0 => format!("{}%", (u / t * 100.0).round() as i64),
-            _ => String::new(),
-        };
+        let mem = tot["memoryUsed"]
+            .as_f64()
+            .filter(|u| u.is_finite() && *u >= 0.0)
+            .map(|u| kit::format::bytes_digits(u, Some(1)))
+            .unwrap_or_default();
         let disk = if let Some(a) = tot["diskActive"].as_f64() {
             format!("{}%", a.round() as i64)
         } else if let Some(disks) = perf.as_ref().and_then(|p| p["disks"].as_array().cloned()).filter(|d| !d.is_empty()) {

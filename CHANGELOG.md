@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 0.9.22
+
+2026-12-18
+
+- **Show total RAM used in Task Manager's Memory column header.** Replaced the percentage readout above the Processes
+  Memory column (`processes.rs`) with the formatted total used RAM value (for example `16.4 GB`), matching the unit scale
+  shown in Summary and Performance.
+
 ## 0.9.21
 
 2026-12-18
