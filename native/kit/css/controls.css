@@ -281,19 +281,12 @@ popover.w11-popup > contents, popover.w11-menu > contents {
   animation: w11-menu-in 167ms cubic-bezier(0, 0, 0, 1);
 }
 popover.w11-menu > contents { min-width: 200px; padding: 4px 0; background-color: var(--menu-bg); box-shadow: inset 0 1px 0 var(--acrylic-stroke), var(--shadow-menu); }
+/* In-app popovers and menus draw over unblurred app content, so keep solid --menu-bg / --layer-solid fills. */
 window.w11.w11-transparent:not(.w11-hc) popover.w11-popup > contents,
 window.w11.w11-transparent:not(.w11-hc) popover.w11-menu > contents {
-  border-color: var(--frosted-rim);
-  background-color: var(--frosted-tint);
-  background-image:
-    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
-    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
-  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge), var(--shadow-menu);
-}
-/* With native compositor blur (w11-glass), Mutter draws the outer shadow around frame_rect, so keep GTK popup bounds tight. */
-window.w11.w11-app-window.w11-glass:not(.w11-hc) popover.w11-popup > contents,
-window.w11.w11-app-window.w11-glass:not(.w11-hc) popover.w11-menu > contents {
-  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
+  border-color: var(--stroke-flyout);
+  background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 42%);
+  box-shadow: inset 0 1px 0 var(--acrylic-stroke), var(--shadow-menu);
 }
 
 /* list items (.fl-list-item): dropdown options, suggestions, simple lists */
@@ -566,7 +559,7 @@ window.w11-square .w11-smoke { border-radius: 0; }
   color: var(--text-1);
   animation: w11-dialog-in 220ms cubic-bezier(0, 0, 0, 1);
 }
-.w11-dialog-body { padding: 24px; background-color: var(--bg-dialog-top); border-radius: 1px 1px 0 0; }
+.w11-dialog-body { padding: 24px; background-color: var(--bg-dialog-top); border-radius: 7px 7px 0 0; }
 .w11-dialog-title {
   margin: 0 0 12px 0;
   font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "Selawik", "Inter Display", "Inter", "Noto Sans", "Ubuntu Sans", sans-serif;
@@ -578,24 +571,12 @@ window.w11-square .w11-smoke { border-radius: 0; }
 .w11-dialog-footer {
   padding: 24px;
   border-top: 1px solid var(--stroke-card);
-  border-radius: 0 0 1px 1px;
+  border-radius: 0 0 7px 7px;
   background-color: var(--bg-dialog-bottom);
 }
 window.w11.w11-transparent:not(.w11-hc) .w11-dialog {
-  border-color: var(--frosted-rim);
-  background-color: var(--frosted-tint);
-  background-image:
-    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
-    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
-  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge), var(--shadow-dialog);
-}
-window.w11.w11-transparent:not(.w11-hc) .w11-dialog-body { background-color: transparent; }
-window.w11.w11-transparent:not(.w11-hc) .w11-dialog-footer {
-  background-color: rgba(0, 0, 0, 0.16);
-  border-top-color: var(--frosted-rim);
-}
-window.w11.w11-light.w11-transparent:not(.w11-hc) .w11-dialog-footer {
-  background-color: rgba(255, 255, 255, 0.28);
+  border-color: var(--stroke-surface);
+  box-shadow: inset 0 1px 0 var(--acrylic-stroke), var(--shadow-dialog);
 }
 
 /* ---- Navigation view (.fl-nav) ---------------------------------------------------------------------- */
@@ -792,7 +773,7 @@ button.w11-toast-close { min-width: 26px; min-height: 26px; }
   min-width: 8px;
   min-height: 16px;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: 8px;
   background-color: var(--accent);
   color: var(--accent-text);
   font-size: 11px;

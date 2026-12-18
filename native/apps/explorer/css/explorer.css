@@ -96,7 +96,7 @@ button.xp-crumb, button.xp-crumb-chev, button.xp-crumbs-more, button.xp-addr-his
   font-weight: 400;
   transition: background-color 83ms linear, color 83ms linear;
 }
-button.xp-navbtn { min-width: 36px; min-height: 32px; }
+button.xp-navbtn { min-width: 32px; min-height: 32px; }
 button.xp-navbtn:hover, button.xp-cmd:hover, button.xp-status-btn:hover { background-color: var(--xp-hover); }
 button.xp-navbtn:active, button.xp-cmd:active, button.xp-status-btn:active { background-color: var(--xp-press); color: var(--text-2); }
 button.xp-navbtn:disabled, button.xp-cmd:disabled { background-color: transparent; color: var(--text-disabled); }
@@ -133,8 +133,8 @@ button.xp-sug-item .w11-item-body { margin: 5px 11px; }
 box.xp-search > text { font-size: var(--fs-caption); }
 
 /* command bar */
-.xp-cmdbar { min-height: 48px; padding: 0 8px; }
-button.xp-cmd { min-width: 36px; min-height: 32px; padding: 0 10px; font-size: var(--fs-caption); }
+.xp-cmdbar { min-height: 44px; padding: 0 8px; }
+button.xp-cmd { min-width: 0; min-height: 32px; padding: 0 8px; font-size: var(--fs-caption); }
 button.xp-cmd.has-text { padding: 0 8px 0 10px; }
 .xp-cmd-icon { min-width: 16px; min-height: 16px; }
 .xp-cmd-chev { margin-left: -2px; color: var(--text-2); }

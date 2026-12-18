@@ -5,6 +5,26 @@ section here.
 
 ## Unreleased
 
+## 0.9.28
+
+2026-12-18
+
+- **Light-mode-equivalent dark mode cards and controls.** Raised dark mode card, button, search box, Quick Settings
+  tile, Task Manager chip/card/hover (`--tm-card-hover: rgba(58, 61, 70, 0.82)`), and Notification card fills from
+  near-transparent `4-6%` white to crisp lifted dark slate (`--bg-card: rgba(44, 46, 52, 0.74)`, `--fill-control:
+  rgba(50, 52, 60, 0.76)`, `--fill-control-2: rgba(62, 65, 74, 0.84)`) across `win11-kit`, `win11-shell`,
+  `win11-calendar`, Settings, Task Manager, and Disks, matching Light Mode's crisp elevated contrast over translucent
+  blurred windows.
+- **Solid in-app dropdown menus, compact centered Explorer buttons, and 4 px / 8 px radii.** Kept in-app popovers,
+  dropdowns (`New`, `Sort`, `View`), and dialogs on solid `--menu-bg` / `--layer-solid` / `--bg-dialog-*` fills instead
+  of translucent `--frosted-tint` so unblurred app sidebars never bleed behind menus (`controls.css`); centered Explorer
+  and Task Manager command-bar button rows at compact widths and `32 px` height with zero wasted right-side icon
+  padding (`toolbar.rs`, `explorer.css`, `taskmgr.css`, `util.rs`); and restored `--radius-control: 4px`,
+  `--radius-card: 8px`, and `--radius-overlay: 8px` (`tokens.css`, `base.css`).
+- **50% softer frosted texture grain aligned with Start.** Reduced `REFRACTION_GLSL` grain amplitude from `0.075` to
+  `0.038` and attached the blur/grain shader directly on `entry.backdrop` for Start menu and flyouts in
+  `extension/frostedBridge.js`. Sign out and back in after updating so the updated GNOME Shell extension loads.
+
 ## 0.9.27
 
 2026-12-18

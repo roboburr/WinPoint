@@ -113,7 +113,7 @@ const REFRACTION_GLSL = `
     vec3 p3 = fract(vec3(floor(px).xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
-    smoothRgb = clamp(smoothRgb + grain * 0.075, 0.0, 1.0);
+    smoothRgb = clamp(smoothRgb + grain * 0.038, 0.0, 1.0);
     cogl_color_out.rgb = smoothRgb * cogl_color_out.a;
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
@@ -1052,7 +1052,7 @@ export class NativeFrostedBridge {
                 // Full-screen Task View keeps win11_edges zeroed (grain without edge bending).
                 entry.refraction = edgeRefraction();
                 entry.refractionKey = null;
-                entry.refractionOn = (item.kind === 'window' || popup) ? entry.backdrop : entry.outer;
+                entry.refractionOn = (item.kind !== 'taskbar' && item.kind !== 'strip') ? entry.backdrop : entry.outer;
                 if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
                 if (item.kind === 'start') {
                     // When the host leaves motion to the compositor, _riseStart/_dropStart move outer + actor together.
@@ -1112,7 +1112,7 @@ export class NativeFrostedBridge {
     /** The refraction's uniforms for the entry's current size (refractionFor), set when they change: an app
      *  window's glass is its backdrop, inset within the window (_place). */
     _refract(entry, item, scale, square = false) {
-        const size = (item.kind === 'window' || item.kind === 'popup') && entry.blurRect ? entry.blurRect : item.rect;
+        const size = entry.refractionOn === entry.backdrop && entry.blurRect ? entry.blurRect : item.rect;
         const values = refractionFor(item.kind, size.w, size.h, scale, square);
         const key = JSON.stringify(values);
         if (entry.refractionKey === key) return;

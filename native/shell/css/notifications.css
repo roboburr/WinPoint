@@ -9,11 +9,11 @@
   --nc-surface-stroke: rgba(0, 0, 0, 0.2);
   --nc-top: rgba(255, 255, 255, 0.08);
   --nc-shadow: rgba(0, 0, 0, 0.26);
-  --nc-card: rgba(255, 255, 255, 0.0512);
-  --nc-card-stroke: rgba(0, 0, 0, 0.1);
-  --nc-control: rgba(255, 255, 255, 0.0605);
-  --nc-control-2: rgba(255, 255, 255, 0.0837);
-  --nc-control-3: rgba(255, 255, 255, 0.0326);
+  --nc-card: rgba(44, 46, 52, 0.74);
+  --nc-card-stroke: rgba(255, 255, 255, 0.09);
+  --nc-control: rgba(50, 52, 60, 0.74);
+  --nc-control-2: rgba(62, 65, 74, 0.84);
+  --nc-control-3: rgba(40, 42, 48, 0.70);
   --nc-control-stroke: rgba(255, 255, 255, 0.0698);
   --nc-control-top: rgba(255, 255, 255, 0.093);
   --nc-control-bottom: rgba(255, 255, 255, 0.0698);

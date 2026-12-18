@@ -14,9 +14,9 @@ window.w11-panel-window, window.w11-panel-window > overlay, .w11-dismiss { backg
 /* ---- Palette: dark (the shell's default) ---------------------------------- */
 window.w11 {
   /* geometry (tokens.css) */
-  --radius-control: 2px;
-  --radius-card: 2px;
-  --radius-overlay: 2px;
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-overlay: 8px;
   --radius-small: 2px;
   --radius-pill: 999px;
 
@@ -72,11 +72,11 @@ window.w11 {
   --text-inverse: #000000;
 
   /* control fills */
-  --fill-control: rgba(255, 255, 255, 0.0605);
-  --fill-control-2: rgba(255, 255, 255, 0.0837);
-  --fill-control-3: rgba(255, 255, 255, 0.0326);
-  --fill-control-disabled: rgba(255, 255, 255, 0.0419);
-  --fill-control-input: rgba(30, 30, 30, 0.7);
+  --fill-control: rgba(50, 52, 60, 0.76);
+  --fill-control-2: rgba(62, 65, 74, 0.84);
+  --fill-control-3: rgba(40, 42, 48, 0.72);
+  --fill-control-disabled: rgba(42, 44, 50, 0.52);
+  --fill-control-input: rgba(30, 32, 38, 0.92);
   --fill-control-strong: rgba(255, 255, 255, 0.5442);
   --fill-control-strong-disabled: rgba(255, 255, 255, 0.2465);
   --fill-control-solid: #454545;
@@ -92,15 +92,15 @@ window.w11 {
   --press: rgba(255, 255, 255, 0.0419);
 
   /* strokes */
-  --stroke-control: rgba(255, 255, 255, 0.0698);
-  --stroke-control-top: rgba(255, 255, 255, 0.093);
-  --stroke-control-bottom: rgba(255, 255, 255, 0.0698);
-  --stroke-control-2: rgba(255, 255, 255, 0.093);
+  --stroke-control: rgba(255, 255, 255, 0.10);
+  --stroke-control-top: rgba(255, 255, 255, 0.14);
+  --stroke-control-bottom: rgba(255, 255, 255, 0.08);
+  --stroke-control-2: rgba(255, 255, 255, 0.12);
   --stroke-control-strong: rgba(255, 255, 255, 0.5442);
   --stroke-control-strong-disabled: rgba(255, 255, 255, 0.1581);
   --stroke-on-accent: rgba(255, 255, 255, 0.08);
   --stroke-on-accent-bottom: rgba(0, 0, 0, 0.14);
-  --stroke-card: rgba(255, 255, 255, 0.08);
+  --stroke-card: rgba(255, 255, 255, 0.09);
   --stroke-card-solid: #1c1c1c;
   --stroke-divider: rgba(255, 255, 255, 0.0837);
   --stroke-surface: rgba(117, 117, 117, 0.4);
@@ -116,9 +116,9 @@ window.w11 {
   --bg-solid-3: #282828;
   --bg-solid-4: #2c2c2c;
   --bg-mica-solid: #202020;
-  --bg-card: rgba(255, 255, 255, 0.04);
-  --bg-card-2: rgba(255, 255, 255, 0.03);
-  --bg-card-3: rgba(255, 255, 255, 0.02);
+  --bg-card: rgba(44, 46, 52, 0.74);
+  --bg-card-2: rgba(38, 40, 46, 0.64);
+  --bg-card-3: rgba(34, 36, 42, 0.52);
   --bg-card-solid: #2b2b2b;
   --bg-layer-alt: rgba(255, 255, 255, 0.0538);
   --bg-smoke: rgba(0, 0, 0, 0.3);

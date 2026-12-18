@@ -25,10 +25,10 @@
   --q-surface-shadow: rgba(0, 0, 0, 0.26);
   --q-stroke-flyout: rgba(0, 0, 0, 0.2);
   --q-footer: rgba(0, 0, 0, 0.16);
-  --q-fill-control: rgba(255, 255, 255, 0.0605);
-  --q-fill-control-2: rgba(255, 255, 255, 0.0837);
-  --q-fill-control-3: rgba(255, 255, 255, 0.0326);
-  --q-fill-control-disabled: rgba(255, 255, 255, 0.0419);
+  --q-fill-control: rgba(50, 52, 60, 0.74);
+  --q-fill-control-2: rgba(62, 65, 74, 0.84);
+  --q-fill-control-3: rgba(40, 42, 48, 0.70);
+  --q-fill-control-disabled: rgba(42, 44, 50, 0.50);
   --q-fill-subtle-2: rgba(255, 255, 255, 0.0605);
   --q-fill-subtle-3: rgba(255, 255, 255, 0.0419);
   --q-fill-strong: rgba(255, 255, 255, 0.5442);
@@ -44,7 +44,7 @@
   --q-stroke-strong: rgba(255, 255, 255, 0.5442);
   --q-stroke-strong-disabled: rgba(255, 255, 255, 0.1581);
   --q-stroke-divider: rgba(255, 255, 255, 0.0837);
-  --q-stroke-card: rgba(0, 0, 0, 0.1);
+  --q-stroke-card: rgba(255, 255, 255, 0.09);
   --q-stroke-surface: rgba(117, 117, 117, 0.4);
   --q-on-accent-stroke: rgba(255, 255, 255, 0.08);
   --q-on-accent-stroke-bottom: rgba(0, 0, 0, 0.14);

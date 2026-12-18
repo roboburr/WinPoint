@@ -747,7 +747,7 @@ pub fn cmd_button(icon: Icon, label: &str) -> gtk::Button {
     b.add_css_class("w11-button");
     b.add_css_class("w11-subtle");
     b.add_css_class("taskmgr-cmd");
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     row.set_halign(gtk::Align::Center);
     if let Some(img) = icon.image(16) {
         img.add_css_class("taskmgr-cmd-icon");

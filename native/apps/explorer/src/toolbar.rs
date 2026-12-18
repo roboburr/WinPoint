@@ -874,7 +874,9 @@ impl CommandBar {
             b.add_css_class("xp-cmd");
             b.set_widget_name(name);
             b.set_focus_on_click(false);
-            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            b.set_valign(gtk::Align::Center);
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+            row.set_halign(gtk::Align::Center);
             let icon = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             icon.add_css_class("xp-cmd-icon");
             icon.set_valign(gtk::Align::Center);
