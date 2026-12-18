@@ -7,6 +7,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const isPopupType = wt => wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU;
 
@@ -237,20 +238,20 @@ export class NativeCloneBridge {
         const geom = this._hostGeometry(surface, hostWin, hostActor, req.size);
         if (!geom) return [];
 
+        const stageHost = Main.uiGroup;
         if (!state.container) {
             state.container = new St.Widget({
                 reactive: false,
                 can_focus: false,
                 name: `win11-live-clones-${surface}`,
             });
-            parent.insert_child_above(state.container, hostActor);
+            stageHost.add_child(state.container);
         } else {
-            if (state.container.get_parent() !== parent) {
+            if (state.container.get_parent() !== stageHost) {
                 state.container.get_parent()?.remove_child(state.container);
-                parent.insert_child_above(state.container, hostActor);
-            } else if (hostActor.get_next_sibling() !== state.container) {
-                parent.set_child_above_sibling(state.container, hostActor);
+                stageHost.add_child(state.container);
             }
+            stageHost.set_child_above_sibling(state.container, null);
             state.container.show();
         }
         state.container.set_position(0, 0);
@@ -264,7 +265,7 @@ export class NativeCloneBridge {
             entry.clip.destroy();
 
         const [ox, oy] = (() => {
-            const [ok, px, py] = parent.transform_stage_point(0, 0);
+            const [ok, px, py] = stageHost.transform_stage_point(0, 0);
             return ok ? [px, py] : [0, 0];
         })();
 
@@ -302,7 +303,7 @@ export class NativeCloneBridge {
                 source: srcActor,
                 reactive: false,
             });
-            clone.set_size(Math.max(1, Math.round(buf.width * fit)), Math.max(1, Math.round(buf.height * fit)));
+            clone.set_scale(fit, fit);
             clone.set_position(
                 Math.round(-(frame.x - buf.x) * fit),
                 Math.round(-(frame.y - buf.y) * fit),
@@ -333,12 +334,10 @@ export class NativeCloneBridge {
 
     restack() {
         if (!this._enabled) return;
-        for (const [surface, state] of this._surfaces) {
-            if (!state.container || !state.target) continue;
-            const parent = state.target.get_parent();
-            if (!parent || state.container.get_parent() !== parent) continue;
-            if (state.target.get_next_sibling() !== state.container)
-                parent.set_child_above_sibling(state.container, state.target);
+        for (const [, state] of this._surfaces) {
+            if (!state.container || !state.container.visible) continue;
+            const parent = state.container.get_parent();
+            if (parent) parent.set_child_above_sibling(state.container, null);
         }
     }
 

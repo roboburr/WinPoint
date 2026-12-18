@@ -6,13 +6,14 @@ use super::menu::{self, Icon, Item};
 use super::util;
 use crate::core::Shell;
 use crate::flyouts::{Flyout, Placement};
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gdk, glib};
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const MAX_COLS: usize = 5;
+const TRAY_DRAG_PREFIX: &str = "w11-tray:";
 
 pub struct Tray {
     shell: Rc<Shell>,
@@ -67,6 +68,9 @@ impl Flyout for Handle {
             });
         }
     }
+    fn closed(&self) {
+        crate::panel::taskbar::tray::set_overflow_dragging(false);
+    }
 }
 
 pub fn register(shell: &Rc<Shell>) {
@@ -82,12 +86,16 @@ pub fn register(shell: &Rc<Shell>) {
     root.append(&grid);
     let tray = Rc::new(Tray {
         shell: shell.clone(),
-        root,
+        root: root.clone(),
         grid,
         items: RefCell::new(Vec::new()),
         changed_seq: Cell::new(0),
         supported: Cell::new(false),
         anchor: Cell::new(None),
+    });
+    attach_drop_target(&root, |key| {
+        let Some(tray) = TRAY.with(|t| t.borrow().clone()) else { return false };
+        apply_move(&tray.shell, &tray.items.borrow(), &key, Some(false), None)
     });
     shell.flyouts().register(Rc::new(Handle(tray.clone())));
     TRAY.with(|t| *t.borrow_mut() = Some(tray.clone()));
@@ -152,6 +160,185 @@ pub fn open(shell: &Rc<Shell>, x: Option<i32>) {
         tray.place();
     }
     host.open("tray");
+}
+
+/// The key used by `taskbar.tray.shown` and `taskbar.tray.order`.
+pub fn item_key(item: &Value) -> String {
+    let k = util::str_of(item, "key");
+    if k.is_empty() { util::str_of(item, "id") } else { k }
+}
+
+fn drag_payload(key: &str) -> glib::Value {
+    format!("{TRAY_DRAG_PREFIX}{key}").to_value()
+}
+
+fn drag_key(value: &glib::Value) -> Option<String> {
+    value.get::<String>().ok()?.strip_prefix(TRAY_DRAG_PREFIX).filter(|s| !s.is_empty()).map(str::to_owned)
+}
+
+/// Attach a primary-button drag source for a tray item (`w11-tray:<key>`).
+pub fn attach_drag_source(
+    button: &gtk::Button,
+    icon_widget: &impl IsA<gtk::Widget>,
+    key_fn: impl Fn() -> Option<String> + 'static,
+    on_drag: impl Fn(bool) + 'static,
+) {
+    let src = gtk::DragSource::new();
+    src.set_actions(gdk::DragAction::MOVE);
+    src.connect_prepare(move |_, _, _| key_fn().map(|k| gdk::ContentProvider::for_value(&drag_payload(&k))));
+    let icon = icon_widget.as_ref().clone();
+    let on_drag = Rc::new(on_drag);
+    let on_begin = on_drag.clone();
+    src.connect_drag_begin(move |s, _| {
+        let paintable = gtk::WidgetPaintable::new(Some(&icon));
+        let w = icon.width().max(16);
+        let h = icon.height().max(16);
+        s.set_icon(Some(&paintable), w / 2, h / 2);
+        if let Some(widget) = s.widget() {
+            widget.add_css_class("is-dragging");
+        }
+        on_begin(true);
+    });
+    src.connect_drag_end(move |s, _, _| {
+        if let Some(widget) = s.widget() {
+            widget.remove_css_class("is-dragging");
+        }
+        on_drag(false);
+    });
+    button.add_controller(src);
+}
+
+/// Attach an internal-only drop target for dragged tray icons (`w11-tray:<key>`).
+pub fn attach_drop_target(widget: &impl IsA<gtk::Widget>, on_drop: impl Fn(String) -> bool + 'static) {
+    let drop = gtk::DropTarget::new(String::static_type(), gdk::DragAction::MOVE);
+    drop.set_preload(true);
+    let accept = |d: &gtk::DropTarget| d.current_drop().is_some_and(|cur| cur.drag().is_some());
+    drop.connect_accept(|_, d| d.drag().is_some());
+    drop.connect_enter(move |t, _, _| {
+        if !accept(t) {
+            return gdk::DragAction::empty();
+        }
+        if let Some(w) = t.widget() {
+            w.add_css_class("is-drop-target");
+        }
+        gdk::DragAction::MOVE
+    });
+    drop.connect_motion(move |t, _, _| if accept(t) { gdk::DragAction::MOVE } else { gdk::DragAction::empty() });
+    drop.connect_leave(|t| {
+        if let Some(w) = t.widget() {
+            w.remove_css_class("is-drop-target");
+        }
+    });
+    drop.connect_drop(move |t, value, _, _| {
+        if let Some(w) = t.widget() {
+            w.remove_css_class("is-drop-target");
+        }
+        let Some(key) = drag_key(value) else { return false };
+        on_drop(key)
+    });
+    widget.add_controller(drop);
+}
+
+/// Plan updated `(shown, order)` arrays when moving `drag_key` onto the bar (`Some(true)`), into overflow
+/// (`Some(false)`), or reordering (`None` / `Some(...)`) onto `target_key`.
+pub fn plan_move(
+    prefs: &Value,
+    items: &[Value],
+    drag_key: &str,
+    to_bar: Option<bool>,
+    target_key: Option<&str>,
+) -> Option<(Option<Vec<String>>, Option<Vec<String>>)> {
+    let list = |v: &Value| -> Vec<String> {
+        v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect()).unwrap_or_default()
+    };
+    let hidden_menu = prefs["hiddenMenu"] != false;
+    let shown = list(&prefs["shown"]);
+    let order = list(&prefs["order"]);
+    let mut live: Vec<(usize, usize, String)> = items
+        .iter()
+        .filter(|x| x["status"].as_str() != Some("passive") && x["id"].is_string())
+        .enumerate()
+        .filter_map(|(i, x)| {
+            let key = item_key(x);
+            if key.is_empty() {
+                return None;
+            }
+            let rank = order.iter().position(|o| o == &key).unwrap_or(order.len() + i);
+            Some((rank, i, key))
+        })
+        .collect();
+    live.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    let mut live_keys: Vec<String> = Vec::new();
+    for (_, _, k) in live {
+        if !live_keys.contains(&k) {
+            live_keys.push(k);
+        }
+    }
+    if !live_keys.iter().any(|k| k == drag_key) {
+        return None;
+    }
+
+    let mut next_shown = shown.clone();
+    match to_bar {
+        Some(true) => {
+            if !next_shown.iter().any(|k| k == drag_key) {
+                next_shown.push(drag_key.to_owned());
+            }
+        }
+        Some(false) => {
+            if !hidden_menu {
+                return None;
+            }
+            next_shown.retain(|k| k != drag_key);
+        }
+        None => {}
+    }
+
+    let mut next_order = order.clone();
+    for k in &live_keys {
+        if !next_order.contains(k) {
+            next_order.push(k.clone());
+        }
+    }
+    if let Some(tk) = target_key.filter(|tk| *tk != drag_key) {
+        if let (Some(from), Some(to)) = (next_order.iter().position(|k| k == drag_key), next_order.iter().position(|k| k == tk)) {
+            let moved = next_order.remove(from);
+            next_order.insert(to.min(next_order.len()), moved);
+        }
+    } else if to_bar == Some(true)
+        && !shown.iter().any(|k| k == drag_key)
+        && let Some(from) = next_order.iter().position(|k| k == drag_key)
+    {
+        let moved = next_order.remove(from);
+        next_order.push(moved);
+    }
+
+    let changed_shown = (next_shown != shown).then_some(next_shown);
+    let changed_order = (next_order != order).then_some(next_order);
+    (changed_shown.is_some() || changed_order.is_some()).then_some((changed_shown, changed_order))
+}
+
+/// Persist a tray move or reorder to `taskbar.tray.shown` and `taskbar.tray.order`.
+pub fn apply_move(
+    shell: &Shell,
+    items: &[Value],
+    drag_key: &str,
+    to_bar: Option<bool>,
+    target_key: Option<&str>,
+) -> bool {
+    crate::panel::taskbar::tray::set_overflow_dragging(false);
+    crate::panel::taskbar::tray::set_bar_dragging(false);
+    let prefs = shell.setting("taskbar.tray");
+    let Some((next_shown, next_order)) = plan_move(&prefs, items, drag_key, to_bar, target_key) else {
+        return false;
+    };
+    if let Some(shown) = next_shown {
+        shell.set_setting("taskbar.tray.shown", json!(shown));
+    }
+    if let Some(order) = next_order {
+        shell.set_setting("taskbar.tray.order", json!(order));
+    }
+    true
 }
 
 /// The tray items split as the taskbar shows them: (hiddenMenu, on the taskbar, in the overflow) by the
@@ -355,6 +542,18 @@ impl Tray {
             glib::Propagation::Proceed
         });
         button.add_controller(keys);
+        let key = item_key(x);
+        if !key.is_empty() {
+            let drag_k = key.clone();
+            attach_drag_source(&button, &overlay, move || Some(drag_k.clone()), |active| {
+                crate::panel::taskbar::tray::set_overflow_dragging(active);
+            });
+            let drop_k = key;
+            attach_drop_target(&button, move |src_key| {
+                let Some(tray) = TRAY.with(|t| t.borrow().clone()) else { return false };
+                apply_move(&tray.shell, &tray.items.borrow(), &src_key, Some(false), Some(&drop_k))
+            });
+        }
         button
     }
 
@@ -604,4 +803,48 @@ fn refresh_menu() {
             refresh_menu();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plan_move;
+    use serde_json::json;
+
+    fn sample_items() -> Vec<serde_json::Value> {
+        vec![
+            json!({"id": "1", "key": "sni:alpha", "status": "active"}),
+            json!({"id": "2", "key": "sni:beta", "status": "active"}),
+            json!({"id": "3", "key": "sni:gamma", "status": "active"}),
+        ]
+    }
+
+    #[test]
+    fn move_from_overflow_to_bar_appends_to_end_when_no_target() {
+        let prefs = json!({"hiddenMenu": true, "shown": ["sni:alpha"], "order": []});
+        let (shown, order) = plan_move(&prefs, &sample_items(), "sni:beta", Some(true), None).unwrap();
+        assert_eq!(shown.unwrap(), vec!["sni:alpha", "sni:beta"]);
+        assert_eq!(order.unwrap(), vec!["sni:alpha", "sni:gamma", "sni:beta"]);
+    }
+
+    #[test]
+    fn move_from_bar_to_overflow_removes_from_shown() {
+        let prefs = json!({"hiddenMenu": true, "shown": ["sni:alpha", "sni:beta"], "order": ["sni:alpha", "sni:beta", "sni:gamma"]});
+        let (shown, order) = plan_move(&prefs, &sample_items(), "sni:alpha", Some(false), None).unwrap();
+        assert_eq!(shown.unwrap(), vec!["sni:beta"]);
+        assert!(order.is_none());
+    }
+
+    #[test]
+    fn reorder_within_group_moves_item_to_target_slot() {
+        let prefs = json!({"hiddenMenu": true, "shown": ["sni:alpha", "sni:beta", "sni:gamma"], "order": ["sni:alpha", "sni:beta", "sni:gamma"]});
+        let (shown, order) = plan_move(&prefs, &sample_items(), "sni:gamma", Some(true), Some("sni:alpha")).unwrap();
+        assert!(shown.is_none());
+        assert_eq!(order.unwrap(), vec!["sni:gamma", "sni:alpha", "sni:beta"]);
+    }
+
+    #[test]
+    fn moving_to_overflow_refused_when_hidden_menu_off() {
+        let prefs = json!({"hiddenMenu": false, "shown": [], "order": []});
+        assert!(plan_move(&prefs, &sample_items(), "sni:alpha", Some(false), None).is_none());
+    }
 }

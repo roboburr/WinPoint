@@ -1222,8 +1222,10 @@ export class NativePanelBridge {
             this._considerStrip(window);
             this._considerStart(window, true);
             this._considerPicker(window);
-            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type()))
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type())) {
                 this._queueFrosted();
+                this._cloneBridge?.queueSync();
+            }
             if (this._panel === window)
                 this._reportPanel(true);
             if (this._isStart(window))

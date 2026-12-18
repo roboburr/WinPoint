@@ -1620,14 +1620,26 @@ impl Apps {
             if !p.is_visible() || p.width() <= 0 || p.height() <= 0 {
                 let n = attempts.get().saturating_add(1);
                 attempts.set(n);
-                return if n < 12 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
+                return if n < 15 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
             }
-            a.send_preview_clones(p);
+            let ready = a.preview_slots.borrow().iter().all(|(_, frame, _)| {
+                frame.width() > 0
+                    && frame.height() > 0
+                    && frame
+                        .compute_bounds(p)
+                        .is_some_and(|b| b.width() >= 16.0 && b.height() >= 12.0)
+            });
+            if !ready {
+                let n = attempts.get().saturating_add(1);
+                attempts.set(n);
+                return if n < 15 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
+            }
+            a.send_preview_clones(p, 0);
             glib::ControlFlow::Break
         });
     }
 
-    fn send_preview_clones(self: &Rc<Self>, popover: &gtk::Popover) {
+    fn send_preview_clones(self: &Rc<Self>, popover: &gtk::Popover, attempt: u8) {
         let pw = popover.width() as f32;
         let ph = popover.height() as f32;
         if pw <= 0.0 || ph <= 0.0 {
@@ -1641,15 +1653,20 @@ impl Apps {
                 && b.x() >= -1.0
                 && b.x() + b.width() <= pw + 1.0
             {
+                let inset = 1.0_f32;
                 slots.push(json!({
                     "id": wid,
-                    "x": b.x(),
-                    "y": b.y(),
-                    "w": b.width(),
-                    "h": b.height(),
+                    "x": b.x() + inset,
+                    "y": b.y() + inset,
+                    "w": (b.width() - inset * 2.0).max(1.0),
+                    "h": (b.height() - inset * 2.0).max(1.0),
                 }));
             }
         }
+        if !self.preview_slots.borrow().is_empty() && slots.is_empty() {
+            return;
+        }
+        let has_slots = !slots.is_empty();
         let monitor = match self.role {
             Role::Main => json!("main"),
             Role::Secondary(m) => json!(m),
@@ -1664,9 +1681,9 @@ impl Apps {
         if *self.preview_clones_sent.borrow() == sig {
             return;
         }
-        *self.preview_clones_sent.borrow_mut() = sig;
         let seq = self.preview_clone_seq.get();
         let weak = Rc::downgrade(self);
+        let pop_weak = popover.downgrade();
         self.shell.gnome.call_async("windows.clones", &payload, move |res| {
             let Some(a) = weak.upgrade() else { return };
             if a.preview_clone_seq.get() != seq {
@@ -1678,6 +1695,25 @@ impl Apps {
                 .and_then(Value::as_array)
                 .map(|arr| arr.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
                 .unwrap_or_default();
+            if has_slots && cloned.is_empty() && attempt < 10 {
+                if let Some(p) = pop_weak.upgrade() {
+                    let retry_weak = Rc::downgrade(&a);
+                    let retry_pop = p.downgrade();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(45), move || {
+                        let (Some(a), Some(p)) = (retry_weak.upgrade(), retry_pop.upgrade()) else {
+                            return;
+                        };
+                        if a.preview_clone_seq.get() == seq
+                            && a.preview.borrow().as_ref() == Some(&p)
+                            && p.is_visible()
+                        {
+                            a.send_preview_clones(&p, attempt + 1);
+                        }
+                    });
+                }
+                return;
+            }
+            *a.preview_clones_sent.borrow_mut() = sig;
             *a.preview_cloned.borrow_mut() = cloned.clone();
             for (wid, _, fallback) in a.preview_slots.borrow().iter() {
                 fallback.set_visible(!cloned.contains(wid));

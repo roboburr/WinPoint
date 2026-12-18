@@ -33,6 +33,8 @@ pub struct Tray {
     buttons: RefCell<HashMap<String, Rc<TrayButton>>>,
     overflow_count: Cell<usize>,
     wheel: Cell<f64>,
+    bar_dragging: Cell<bool>,
+    overflow_dragging: Cell<bool>,
 }
 
 thread_local! {
@@ -85,6 +87,14 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
     });
     let list = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     list.add_css_class("w11-ni-list");
+    crate::flyouts::menus::tray::attach_drop_target(&chevron, |key| {
+        with(|t| crate::flyouts::menus::tray::apply_move(&t.shell, &t.items.borrow(), &key, Some(false), None))
+            .unwrap_or(false)
+    });
+    crate::flyouts::menus::tray::attach_drop_target(&list, |key| {
+        with(|t| crate::flyouts::menus::tray::apply_move(&t.shell, &t.items.borrow(), &key, Some(true), None))
+            .unwrap_or(false)
+    });
     area.append(&chevron);
     area.append(&list);
 
@@ -99,6 +109,8 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
         buttons: RefCell::new(HashMap::new()),
         overflow_count: Cell::new(0),
         wheel: Cell::new(0.0),
+        bar_dragging: Cell::new(false),
+        overflow_dragging: Cell::new(false),
     });
     TRAY.with(|x| *x.borrow_mut() = Some(tray.clone()));
     tray.update_texts();
@@ -177,6 +189,25 @@ pub fn sync_active(open: bool) {
     with(|t| util::set_class(&t.chevron, "is-active", open));
 }
 
+/// An overflow tray icon drag began or ended: show a drop slot on the taskbar list.
+pub fn set_overflow_dragging(active: bool) {
+    with(|t| {
+        if t.overflow_dragging.replace(active) != active {
+            util::set_class(&t.list, "is-drop-ready", active);
+            super::tray_resized();
+        }
+    });
+}
+
+/// A taskbar tray icon drag began or ended: reveal the `^` chevron as a drop target.
+pub fn set_bar_dragging(active: bool) {
+    with(|t| {
+        if t.bar_dragging.replace(active) != active {
+            t.render();
+        }
+    });
+}
+
 impl Tray {
     fn update_texts(&self) {
         let tip = self.shell.t("Verborgen pictogrammen weergeven", "Show hidden icons");
@@ -237,8 +268,11 @@ impl Tray {
         let supported = self.supported.get();
         let (hidden_menu, bar, overflow) = if supported { self.arrange() } else { (true, Vec::new(), Vec::new()) };
         self.area.set_visible(supported);
-        let want_chevron = supported && hidden_menu && !overflow.is_empty();
+        let drag_bar = supported && hidden_menu && self.bar_dragging.get();
+        let want_chevron = supported && hidden_menu && (!overflow.is_empty() || drag_bar);
         self.overflow_count.set(overflow.len());
+        util::set_class(&self.chevron, "is-drop-ready", drag_bar);
+        util::set_class(&self.list, "is-drop-ready", supported && self.overflow_dragging.get());
         // reconcile the taskbar's icons
         let wanted: Vec<String> = bar.iter().map(|x| s(x, "id")).collect();
         let stale: Vec<String> = self.buttons.borrow().keys().filter(|k| !wanted.contains(k)).cloned().collect();
@@ -369,6 +403,36 @@ impl Tray {
             glib::Propagation::Stop
         });
         button.add_controller(scroll);
+        let k = id.to_owned();
+        let k_drop = id.to_owned();
+        crate::flyouts::menus::tray::attach_drag_source(
+            &button,
+            &overlay,
+            move || {
+                with(|t| t.item(&k).map(|x| crate::flyouts::menus::tray::item_key(&x)).filter(|s| !s.is_empty()))
+                    .flatten()
+            },
+            |active| {
+                with(|t| {
+                    if t.bar_dragging.replace(active) != active {
+                        t.render();
+                    }
+                });
+            },
+        );
+        crate::flyouts::menus::tray::attach_drop_target(&button, move |src_key| {
+            with(|t| {
+                let target_key = t.item(&k_drop).map(|x| crate::flyouts::menus::tray::item_key(&x)).filter(|s| !s.is_empty());
+                crate::flyouts::menus::tray::apply_move(
+                    &t.shell,
+                    &t.items.borrow(),
+                    &src_key,
+                    Some(true),
+                    target_key.as_deref(),
+                )
+            })
+            .unwrap_or(false)
+        });
 
         Rc::new(TrayButton { button, image, overlay_img, dot, status: RefCell::new(String::new()) })
     }

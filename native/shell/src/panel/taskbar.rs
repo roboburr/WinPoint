@@ -6,7 +6,7 @@
 mod apps;
 mod input;
 mod system;
-mod tray;
+pub(crate) mod tray;
 mod util;
 pub(crate) use util::keep_taskbar_visible;
 

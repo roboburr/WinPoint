@@ -655,7 +655,19 @@ impl TaskView {
             if panel_win.width() <= 0 || panel_win.height() <= 0 || tv.scroller.height() <= 0 {
                 let n = attempts.get().saturating_add(1);
                 attempts.set(n);
-                return if n < 12 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
+                return if n < 15 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
+            }
+            let ready = tv.thumb_slots.borrow().iter().all(|(_, thumb, _)| {
+                thumb.width() > 0
+                    && thumb.height() > 0
+                    && thumb
+                        .compute_bounds(&panel_win)
+                        .is_some_and(|b| b.width() >= 16.0 && b.height() >= 12.0)
+            });
+            if !ready {
+                let n = attempts.get().saturating_add(1);
+                attempts.set(n);
+                return if n < 15 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
             }
             tv.send_clones(&panel_win);
             glib::ControlFlow::Break
@@ -674,14 +686,20 @@ impl TaskView {
                 && b.y() >= clip.y() - 1.0
                 && b.y() + b.height() <= clip.y() + clip.height() + 1.0
             {
+                let inset = 2.0_f32;
+                let w = (b.width() - inset * 2.0).max(1.0);
+                let h = (b.height() - inset * 2.0).max(1.0);
                 slots.push(json!({
                     "id": wid,
-                    "x": b.x(),
-                    "y": b.y(),
-                    "w": b.width(),
-                    "h": b.height(),
+                    "x": b.x() + inset,
+                    "y": b.y() + inset,
+                    "w": w,
+                    "h": h,
                 }));
             }
+        }
+        if !self.thumb_slots.borrow().is_empty() && slots.is_empty() {
+            return;
         }
         let payload = json!({
             "surface": "taskview",

@@ -173,6 +173,14 @@ button.w11-tray-cell {
 button.w11-tray-cell:hover { background-color: var(--mn-hover); transform: scale(1.06); }
 button.w11-tray-cell:active { background-color: var(--mn-press); transform: scale(0.92); }
 button.w11-tray-cell:focus-visible { box-shadow: inset 0 0 0 2px var(--mn-focus); }
+button.w11-tray-cell.is-dragging { opacity: 0.4; transform: scale(0.95); }
+button.w11-tray-cell.is-drop-target {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.w11-tray-flyout.is-drop-target {
+  border-color: var(--accent);
+}
 .w11-tray-dot {
   min-width: 6px;
   min-height: 6px;
