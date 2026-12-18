@@ -5,6 +5,27 @@ section here.
 
 ## Unreleased
 
+## 0.9.35
+
+2026-12-18
+
+- **Fix `Desktop Icons 1` (`com.rastersoft.ding`) repeatedly popping in and out of the taskbar on Ubuntu.**
+  - Exported `isDingDesktopWindow(window)` in `extension/desktopBridge.js` to match only DING desktop surfaces
+    (`Meta.WindowType.DESKTOP` or title starting with `Desktop Icons `), never normal DING settings/file windows.
+  - Stopped calling `window.inhibit_mapped()` before DING finishes mapping a new desktop window: Ubuntu's
+    `ding@rastersoft.com` (GNOME 50/51) cancels its 6-second launch watchdog and sets `Meta.WindowType.DESKTOP`
+    only inside `global.window_manager`'s `map` signal (`emulateX11WindowType.js`). Blocking `map` caused DING to
+    call `force_exit()` and relaunch in a loop.
+  - Hid new DING desktop windows quietly while mapping (`hide_from_window_list()`, `skipNextEffect`, `opacity = 0`),
+    then inhibited, lowered, hid the actor, and restored opacity once `Meta.WindowType.DESKTOP` is set. Replaced
+    `_inhibitedDing` with `_hiddenDing` (`Map`) so disabling or locking cleanly restores `uninhibit_mapped()`,
+    actor visibility, opacity, and `show_in_window_list()`.
+  - Filtered `!isDingDesktopWindow(window)` inside `_userWindows()` in `extension/panelBridge.js`, keeping DING out
+    of the taskbar, previews, live clones, Task View, and Alt+Tab.
+  - Sign out and back in after installing to load the updated GNOME extension.
+  Verified with `check_pairs.py --warnings` (0 errors, 0 warnings), `node --input-type=module --check`, a mocked
+  `NativeDesktopBridge` unit check, and the headless GNOME 51 `frosted-glass.py` regression (29/29 checks).
+
 ## 0.9.34
 
 2026-12-18

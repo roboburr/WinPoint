@@ -22,6 +22,12 @@ const DING_APP_ID = 'com.rastersoft.ding';
 const sameRect = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 const rectJSON = rect => ({x: rect.x, y: rect.y, w: rect.width, h: rect.height});
 const identity = (window, id) => window.get_gtk_application_id() === id || window.get_wm_class() === id;
+/** A DING desktop surface (never a normal DING settings/file window or an unrelated desktop). */
+export function isDingDesktopWindow(window) {
+    if (!window || !identity(window, DING_APP_ID)) return false;
+    return window.get_window_type() === Meta.WindowType.DESKTOP ||
+        (window.get_title() || '').startsWith('Desktop Icons ');
+}
 // i18n: pairs (tools/i18n/check_pairs.py): texts in Win11's language (contracts C1, C3).
 const TEXT = {
     badPid: {nl: 'Er is een geldig proces-ID van het bureaublad nodig.', en: 'A valid desktop process ID is required.'},
@@ -35,7 +41,7 @@ export class NativeDesktopBridge {
         this._signals = [];
         this._windows = new Map();
         this._readyPids = new Set();
-        this._inhibitedDing = new Set();
+        this._hiddenDing = new Map();
         this._present = false;
         this._geometryId = 0;
         this._positioning = false;
@@ -54,12 +60,7 @@ export class NativeDesktopBridge {
     isDesktop(window) { return identity(window, DESKTOP_APP_ID); }
     /** The desktop or the desktop window of another monitor. */
     _ours(window) { return this.isDesktop(window) || secondaryDesktop(window) >= 0; }
-    _isDing(window) {
-        // Never hide a normal DING settings/file window or an unrelated desktop.
-        if (!identity(window, DING_APP_ID)) return false;
-        return window.get_window_type() === Meta.WindowType.DESKTOP ||
-            (window.get_title() || '').startsWith('Desktop Icons ');
-    }
+    _isDing(window) { return isDingDesktopWindow(window); }
     _userSession() { return Main.sessionMode.hasWindows && !Main.sessionMode.isLocked && !Main.sessionMode.isGreeter; }
 
     _watchWindow(window, existing = false) {
@@ -76,7 +77,7 @@ export class NativeDesktopBridge {
         connect('raised', () => { if (entry.original && this._enabled) window.lower(); });
         connect('notify::above', () => { if (entry.original && window.is_above()) window.unmake_above(); });
         connect('unmanaged', () => {
-            this._inhibitedDing.delete(window);
+            this._hiddenDing.delete(window);
             const pid = window.get_pid();
             this._unwatchWindow(window);
             // Only the desktop window takes its pid along: Start, a popup menu or a dialog of the same
@@ -210,20 +211,37 @@ export class NativeDesktopBridge {
             const actor = window.get_compositor_private();
             if (userSession && entry.painted && actor?.mapped && this._readyPids.has(window.get_pid())) present = true;
         }
-        for (const window of [...this._inhibitedDing]) {
-            if (!present || !this._isDing(window)) {
-                this._inhibitedDing.delete(window);
-                window.uninhibit_mapped();
-                window.get_compositor_private()?.show();
-            }
+        for (const [window, state] of [...this._hiddenDing]) {
+            if (!present || !this._isDing(window))
+                this._restoreDing(window, state);
         }
         if (present) {
             for (const window of this._windows.keys()) {
-                if (this._isDing(window) && !this._inhibitedDing.has(window)) {
-                    window.inhibit_mapped();
-                    window.lower();
-                    window.get_compositor_private()?.hide();
-                    this._inhibitedDing.add(window);
+                if (!this._isDing(window)) continue;
+                let state = this._hiddenDing.get(window);
+                if (!state) {
+                    state = {skip: window.skip_taskbar, inhibited: false, actor: null, opacity: null};
+                    this._hiddenDing.set(window, state);
+                    if (!state.skip) window.hide_from_window_list();
+                }
+                const actor = window.get_compositor_private();
+                // Wait for DING to finish mapping a new window before inhibit_mapped():
+                // ding@rastersoft.com only cancels its 6 s launch watchdog and sets DESKTOP
+                // type inside global.window_manager's 'map' signal (emulateX11WindowType.js).
+                if (window.get_window_type() === Meta.WindowType.DESKTOP) {
+                    if (!state.inhibited) {
+                        window.inhibit_mapped();
+                        window.lower();
+                        actor?.hide();
+                        state.inhibited = true;
+                        this._restoreDingOpacity(state);
+                    }
+                } else if (actor && actor !== state.actor) {
+                    this._restoreDingOpacity(state);
+                    state.actor = actor;
+                    state.opacity = actor.opacity;
+                    if (!actor.mapped) Main.wm.skipNextEffect(actor);
+                    actor.set_opacity(0);
                 }
             }
         }
@@ -264,6 +282,24 @@ export class NativeDesktopBridge {
         }
     }
 
+    _restoreDingOpacity(state) {
+        if (state.opacity !== null && state.actor) {
+            try { state.actor.set_opacity(state.opacity); } catch { /* Disposed meanwhile. */ }
+        }
+        state.actor = null;
+        state.opacity = null;
+    }
+
+    _restoreDing(window, state) {
+        this._hiddenDing.delete(window);
+        if (state.inhibited) {
+            window.uninhibit_mapped();
+            window.get_compositor_private()?.show();
+        }
+        this._restoreDingOpacity(state);
+        if (!state.skip) window.show_in_window_list();
+    }
+
     _unwatchWindow(window) {
         const entry = this._windows.get(window);
         if (!entry) return;
@@ -288,11 +324,8 @@ export class NativeDesktopBridge {
         if (this._geometryId) GLib.source_remove(this._geometryId);
         this._geometryId = 0;
         for (const [object, id] of this._signals) object.disconnect(id);
-        for (const window of this._inhibitedDing) {
-            window.uninhibit_mapped();
-            window.get_compositor_private()?.show();
-        }
-        this._inhibitedDing.clear();
+        for (const [window, state] of [...this._hiddenDing])
+            this._restoreDing(window, state);
         for (const [window, entry] of this._windows) {
             if (!entry.original) continue;
             if (entry.inhibited) window.uninhibit_mapped();

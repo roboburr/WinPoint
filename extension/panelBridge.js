@@ -14,7 +14,7 @@ try {
     Gio._promisify(Shell.Screenshot, 'composite_to_stream', 'composite_to_stream_finish');
 } catch { }
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { NativeDesktopBridge, DESKTOP_APP_ID, secondaryDesktop } from './desktopBridge.js';
+import { NativeDesktopBridge, DESKTOP_APP_ID, isDingDesktopWindow, secondaryDesktop } from './desktopBridge.js';
 import { NativeNotificationsBridge } from './notificationsBridge.js';
 import { NativeFrostedBridge } from './frostedBridge.js';
 import { NativeCloneBridge } from './cloneBridge.js';
@@ -1834,6 +1834,7 @@ export class NativePanelBridge {
             return [];
         return global.get_window_actors().map(actor => actor.meta_window)
             .filter(window => window && !this._isPanel(window) && stripMonitor(window) < 0 && secondaryDesktop(window) < 0 &&
+                !isDingDesktopWindow(window) &&
                 window.get_gtk_application_id() !== DESKTOP_APP_ID && window.get_wm_class() !== DESKTOP_APP_ID &&
                 window.get_gtk_application_id() !== 'io.github.win11shell.Start' && window.get_wm_class() !== 'io.github.win11shell.Start' &&
                 USER_WINDOW_TYPES.has(window.get_window_type()) &&

@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.34-linux-x86_64.tar.gz && ./winpoint-0.9.34/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.35-linux-x86_64.tar.gz && ./winpoint-0.9.35/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,21 +82,17 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.34](https://github.com/roboburr/WinPoint/releases/tag/v0.9.34)**. It fixes
-duplicate stacked taskbars, HiDPI monitor coordinate/rotation handling, and missing secondary taskbar blur on
-multi-monitor Hyprland and Omarchy setups by matching monitors by Wayland connector name (`panel.geometry`,
-`panel.monitors`, `desktop.geometry`), preventing secondary strips from attaching to the primary panel's monitor,
-keeping Hyprland's already-logical `x`/`y` coordinates unscaled, accounting for `transform` rotation, emitting
-`taskbar-secondary` blur entries, and adding the `win11-panel-strip` `layerrule` and secondary fallback `windowrule`s
-in `host/data/hyprland/winpoint.conf`. It also fixes Start menu click/focus handling (`nativeBackdrop.start` reading
-`phase: "open"` and binding Start to the primary monitor) and restoring minimized windows from `special:minimized` /
-`special:desktop` (`movetoworkspace`, case-insensitive address lookup, and immediate `sync_and_emit()`). Builds on
-0.9.33's Hyprland/Omarchy support, live toggle controls, and clean live uninstall. See the
-[changelog](CHANGELOG.md#0934) for details.
+The latest release is **[WinPoint 0.9.35](https://github.com/roboburr/WinPoint/releases/tag/v0.9.35)**. It fixes
+`Desktop Icons 1` (`com.rastersoft.ding`) repeatedly popping in and out of the taskbar on Ubuntu: `desktopBridge.js`
+now lets DING finish mapping before calling `inhibit_mapped()` (preventing `ding@rastersoft.com`'s 6-second watchdog
+from force-exiting and relaunching it in a loop), quietly hides the window during map and restores it on disable or
+lock, and `panelBridge.js` filters DING desktop surfaces out of `_userWindows()` (taskbar, previews, live clones,
+Task View, and Alt+Tab). Because the GNOME extension changed, sign out and back in after installing. See the
+[changelog](CHANGELOG.md#0935) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.34 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.35 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 
