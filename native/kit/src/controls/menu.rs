@@ -179,6 +179,7 @@ pub fn show_menu_with_top(widget: &impl IsA<gtk::Widget>, x: f64, y: f64, top: V
     p.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
     p.set_position(gtk::PositionType::Bottom);
     p.set_halign(gtk::Align::Start);
+    super::frosted::prepare(&p, widget);
     p.popup();
     focus_first(&p);
     p
@@ -192,6 +193,7 @@ pub fn show_menu_for(anchor: &impl IsA<gtk::Widget>, items: Vec<MenuItem>) -> gt
     p.set_position(gtk::PositionType::Bottom);
     p.set_halign(gtk::Align::Start);
     p.set_offset(0, 4);
+    super::frosted::prepare(&p, a);
     p.popup();
     focus_first(&p);
     p
@@ -356,6 +358,7 @@ fn build(parent: &gtk::Widget, top: &[TopAction], items: &[MenuItem], owner: Opt
                                 b.remove_css_class("w11-active");
                             }
                         });
+                        super::frosted::prepare(&sub, b);
                         sub.popup();
                         *os.borrow_mut() = Some(sub);
                     });
@@ -410,7 +413,7 @@ fn build(parent: &gtk::Widget, top: &[TopAction], items: &[MenuItem], owner: Opt
     sc.set_propagate_natural_width(true);
     sc.set_max_content_height(640);
     sc.set_child(Some(&menu));
-    popover.set_child(Some(&sc));
+    super::frosted::install(&popover, &sc);
     popover.set_parent(parent);
     // Up / Down / Home / End move through the items; Left closes a submenu.
     let keys = gtk::EventControllerKey::new();
@@ -446,6 +449,7 @@ fn build(parent: &gtk::Widget, top: &[TopAction], items: &[MenuItem], owner: Opt
     });
     popover.add_controller(keys);
     popover.connect_closed(move |p| {
+        super::frosted::clear(p);
         let p = p.clone();
         glib::idle_add_local_once(move || {
             if p.parent().is_some() {

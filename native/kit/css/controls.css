@@ -281,12 +281,41 @@ popover.w11-popup > contents, popover.w11-menu > contents {
   animation: w11-menu-in 167ms cubic-bezier(0, 0, 0, 1);
 }
 popover.w11-menu > contents { min-width: 200px; padding: 4px 0; background-color: var(--menu-bg); box-shadow: inset 0 1px 0 var(--acrylic-stroke), var(--shadow-menu); }
-/* In-app popovers and menus draw over unblurred app content, so keep solid --menu-bg / --layer-solid fills. */
+popover.w11-popup.w11-frosted-popover > contents, popover.w11-menu.w11-frosted-popover > contents { padding: 0; }
+popover.w11-menu.w11-frosted-popover .w11-menu-box { padding: 4px 0; }
+popover.w11-popup.w11-frosted-popover .w11-popup-box { padding: 2px 0; }
+/* Frosted in-app popovers blur a cached crop of the underlying window behind Screenshot 2's Acrylic sheen; opaque/HC modes keep solid --menu-bg / --layer-solid fills. */
 window.w11.w11-transparent:not(.w11-hc) popover.w11-popup > contents,
 window.w11.w11-transparent:not(.w11-hc) popover.w11-menu > contents {
   border-color: var(--stroke-flyout);
   background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 42%);
   box-shadow: inset 0 1px 0 var(--acrylic-stroke), var(--shadow-menu);
+}
+window.w11.w11-transparent:not(.w11-hc) popover.w11-popup.w11-frosted-popover > contents,
+window.w11.w11-transparent:not(.w11-hc) popover.w11-menu.w11-frosted-popover > contents {
+  border-color: var(--frosted-rim);
+  background-color: transparent;
+  background-image: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
+window.w11.w11-light.w11-transparent:not(.w11-hc) popover.w11-popup.w11-frosted-popover > contents,
+window.w11.w11-light.w11-transparent:not(.w11-hc) popover.w11-menu.w11-frosted-popover > contents {
+  box-shadow: var(--shadow-menu);
+}
+window.w11.w11-transparent:not(.w11-hc) .w11-frosted-backdrop {
+  border-radius: 7px;
+  background-color: rgba(24, 26, 32, 0.78);
+}
+window.w11.w11-light.w11-transparent:not(.w11-hc) .w11-frosted-backdrop {
+  background-color: rgba(246, 247, 250, 0.82);
+}
+window.w11.w11-transparent:not(.w11-hc) .w11-frosted-sheen {
+  border-radius: 7px;
+  background-color: var(--frosted-tint);
+  background-image:
+    radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
 }
 
 /* list items (.fl-list-item): dropdown options, suggestions, simple lists */

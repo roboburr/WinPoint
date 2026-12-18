@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.28-linux-x86_64.tar.gz && ./winpoint-0.9.28/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.29-linux-x86_64.tar.gz && ./winpoint-0.9.29/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,17 +82,17 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.28](https://github.com/roboburr/WinPoint/releases/tag/v0.9.28)**. It aligns
-Dark Mode with Light Mode by lifting cards, menu items, search boxes, and quick tiles to crisp `~74%` dark slate
-surfaces (`--bg-card` `0.74`, `--fill-control` `0.76`) over translucent blurred windows, fixes transparent
-in-app Explorer dropdowns (`controls.css`) and stretched command-bar buttons (`toolbar.rs`, `4 px` / `8 px`
-control and menu corners), and applies `50%` softer frosted grain evenly to Start menu and windows
-(`extension/frostedBridge.js`). Because the GNOME Shell extension changed, sign out and back in after installing
-to load it. See the [changelog](CHANGELOG.md#0928) for details.
+The latest release is **[WinPoint 0.9.29](https://github.com/roboburr/WinPoint/releases/tag/v0.9.29)**. It gives
+in-app menus and dropdown popups (`Sort`, `View`, `New`, context menus, `Group by` submenus, `Dropdown`, and
+`SearchBox` suggestions) the same frosted Acrylic blurred glass look as shell tray menus (`FrostedBackdrop` in
+`win11-kit`), blurring the underlying window layer without sharp text bleed-through while keeping solid fallbacks when
+transparency is off or high contrast is enabled. Because only the app toolkit changed, reopening your apps is enough
+after updating (or restart WinPoint from **Settings › Update & recovery**). See the [changelog](CHANGELOG.md#0929) for
+details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.28 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.29 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 

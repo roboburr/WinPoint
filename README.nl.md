@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.28-linux-x86_64.tar.gz && ./winpoint-0.9.28/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.29-linux-x86_64.tar.gz && ./winpoint-0.9.29/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,17 +82,16 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.28](https://github.com/roboburr/WinPoint/releases/tag/v0.9.28)**. Deze maakt
-Dark Mode gelijkwaardig aan Light Mode: kaarten, menu-items, zoekvelden en snelle tegels krijgen een heldere, bijna
-ondoorzichtige (`~74%`) donkere kaartlaag boven de transparante geblurde vensterachtergrond (`--bg-card` `0.74`,
-`--fill-control` `0.76`), Verkenner-dropdowns schijnen niet meer door (`controls.css`), taak-/werkbalkknoppen staan
-gecentreerd met `4 px` / `8 px` afrondingen (`toolbar.rs`), en het startmenu krijgt dezelfde 50% zachtere texture
-grain (`extension/frostedBridge.js`). Omdat de GNOME Shell-extensie is bijgewerkt, meld je na installeren eenmalig
-af en weer aan om die te laden. Zie de [changelog](CHANGELOG.md#0928) voor de details.
+De nieuwste uitgave is **[WinPoint 0.9.29](https://github.com/roboburr/WinPoint/releases/tag/v0.9.29)**. Alle
+in-app menu's en dropdowns (`Sorteren`, `Beeld`, `Nieuw`, contextmenu's, het `Groeperen op`-submenu, `Dropdown` en
+`SearchBox`) krijgen nu hetzelfde frosted Acrylic geblurde glas als de shell-menu's (`FrostedBackdrop` in `win11-kit`),
+zonder dat scherpe tekst eronder doorheen lekt. Als transparantie uitstaat of hoog contrast actief is blijft de vaste
+vulling behouden. Heropenen van je apps na het updaten is voldoende (of volg **Instellingen › Update en herstel**). Zie
+de [changelog](CHANGELOG.md#0929) voor de details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.28 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.29 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

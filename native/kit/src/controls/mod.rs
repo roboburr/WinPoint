@@ -6,6 +6,7 @@ pub mod buttons;
 pub mod cards;
 pub mod dialog;
 pub mod feedback;
+pub(crate) mod frosted;
 pub mod inputs;
 pub mod menu;
 pub mod misc;

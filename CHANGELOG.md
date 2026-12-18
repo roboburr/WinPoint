@@ -5,6 +5,18 @@ section here.
 
 ## Unreleased
 
+## 0.9.29
+
+2026-12-18
+
+- **Frosted Acrylic blur for in-app menus and dropdowns.** Added `FrostedBackdrop` in `win11-kit` (`controls/frosted.rs`,
+  `controls/menu.rs`, `controls/inputs.rs`, `css/controls.css`): right before any in-app menu, nested submenu, `Dropdown`,
+  or `SearchBox` popup opens inside an `AppWindow`, it captures the underlying window layer and renders a cached
+  Gaussian-blurred slice (`36 px` blur radius, `7 px` inner corner clip) behind `--frosted-tint`, `--frosted-glint`,
+  `--frosted-bloom`, `--frosted-rim`, `--frosted-highlight`, and `--frosted-inner-edge`. Matches shell menus (`win11-shell`)
+  visually with zero sharp underlying text bleed-through, while keeping solid `--menu-bg` / `--layer-solid` fallbacks when
+  transparency is disabled or high contrast (`w11-hc`) is active.
+
 ## 0.9.28
 
 2026-12-18

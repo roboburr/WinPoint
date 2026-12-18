@@ -131,13 +131,15 @@ impl SearchBox {
         popover.set_position(gtk::PositionType::Bottom);
         popover.set_halign(gtk::Align::Start);
         let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        list.add_css_class("w11-popup-box");
         let sc = gtk::ScrolledWindow::new();
         sc.set_hscrollbar_policy(gtk::PolicyType::Never);
         sc.set_propagate_natural_height(true);
         sc.set_max_content_height(420);
         sc.set_child(Some(&list));
-        popover.set_child(Some(&sc));
+        super::frosted::install(&popover, &sc);
         popover.set_parent(&root);
+        popover.connect_closed(super::frosted::clear);
         let inner = Rc::new(SearchInner {
             root: root.downgrade(),
             text: text.clone(),
@@ -407,6 +409,7 @@ impl SearchBox {
             if w > 0 {
                 self.inner.list.set_size_request(w - 2, -1);
             }
+            super::frosted::prepare(&self.inner.popover, &self.root);
             self.inner.popover.popup();
         } else {
             self.inner.popover.popdown();
@@ -723,6 +726,7 @@ impl Dropdown {
         popover.set_position(gtk::PositionType::Bottom);
         popover.set_halign(gtk::Align::Start);
         let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        list.add_css_class("w11-popup-box");
         let width = self.button.width().max(120);
         list.set_size_request(width - 2, -1);
         let sel = self.inner.selected.borrow().clone();
@@ -785,12 +789,14 @@ impl Dropdown {
         sc.set_propagate_natural_height(true);
         sc.set_max_content_height(520);
         sc.set_child(Some(&list));
-        popover.set_child(Some(&sc));
+        super::frosted::install(&popover, &sc);
         popover.set_parent(&self.button);
         popover.connect_closed(|p| {
+            super::frosted::clear(p);
             let p = p.clone();
             glib::idle_add_local_once(move || p.unparent());
         });
+        super::frosted::prepare(&popover, &self.button);
         popover.popup();
         if let Some(f) = focus {
             f.grab_focus();
