@@ -1057,6 +1057,9 @@ pub(crate) fn run() -> i32 {
     0
 }
 fn check(setup: Setup) {
+    if setup.tools.is_none() && std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|v| !v.is_empty()) {
+        return;
+    }
     // while Ubuntu's upgrader runs (its files may already be the new release's), the next login checks
     if upgrader_running(&setup.at(PROC)) {
         return;

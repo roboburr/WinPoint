@@ -33,6 +33,8 @@ pub fn install(shell: &Rc<Shell>) {
         .build();
     window.add_css_class("w11-panel-window");
     crate::wayland::set_app_id(&window, crate::PANEL_ID);
+    let primary_mon = crate::wayland::monitor_at(0, 0);
+    crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelPrimary, primary_mon.as_ref(), "win11-panel");
     // The extension closes this window when it is disabled (the lock screen does that; a full-monitor transparent
     // client must not outlive it) and asks for the taskbar again when it comes back (open_new_window, an activate
     // of this GApplication). GTK would destroy the window and the taskbar stayed away after every unlock: hide it,
@@ -165,6 +167,15 @@ pub fn show_again() {
     strips::show_again();
 }
 
+/// Update layer-shell keyboard interactivity for the panel overlay under Hyprland.
+pub fn set_layer_keyboard(exclusive: bool) {
+    WINDOW.with(|cell| {
+        if let Some(window) = cell.borrow().upgrade() {
+            crate::wayland::set_keyboard_mode(&window, exclusive, false);
+        }
+    });
+}
+
 fn monitor_size(shell: &Shell) -> (i32, i32) {
     let geo = shell.gnome.call("panel.geometry", &json!({})).unwrap_or(Value::Null);
     let w = geo["logical"]["w"].as_i64().or(geo["w"].as_i64()).unwrap_or(1920) as i32;
@@ -242,6 +253,7 @@ fn configure_backdrop(shell: &Shell, strip: &gtk::Widget, host: &FlyoutHost, opt
     let args = json!({
         "pid": std::process::id(), "kind": "panel",
         "transparency": transparency, "highContrast": high_contrast, "autoHide": auto_hide,
+        "layerShell": crate::wayland::layer_available(),
     });
     match shell.gnome.call("nativeBackdrop.configure", &args) {
         Ok(state) => {

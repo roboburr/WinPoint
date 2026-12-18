@@ -18,8 +18,8 @@ if ! command -v cargo >/dev/null || ! command -v pkg-config >/dev/null; then
     exit 1
 fi
 if ! pkg-config --exists 'glib-2.0 >= 2.70' gio-2.0 gdk-pixbuf-2.0 'gtk4 >= 4.22'; then
-    pair 'Bouwpakketten ontbreken. Op Ubuntu: sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev' \
-         'Build packages are missing. On Ubuntu: sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev' >&2
+    pair 'Bouwpakketten ontbreken. Ubuntu: sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev | Arch/Omarchy: sudo pacman -S base-devel pkgconf glib2 gdk-pixbuf2 gtk4' \
+         'Build packages are missing. Ubuntu: sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev | Arch/Omarchy: sudo pacman -S base-devel pkgconf glib2 gdk-pixbuf2 gtk4' >&2
     exit 1
 fi
 # Offline, locked, two jobs by default (notes/claude/contracts.md C8, plan-critique F34): no download, and a

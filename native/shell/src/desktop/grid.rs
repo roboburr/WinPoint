@@ -209,6 +209,8 @@ impl Desk {
         window.set_widget_name("desktop-window");
         window.add_css_class("w11-desktop");
         crate::wayland::set_app_id(&window, crate::DESKTOP_ID);
+        let mon = crate::wayland::monitor_at(0, 0);
+        crate::wayland::init_layer(&window, crate::wayland::LayerRole::Desktop, mon.as_ref(), "win11-desktop");
         let (w, h) = super::geometry(shell);
         window.set_default_size(w, h);
         // The whole monitor, not GTK's work-area bounds (wayland::keep_size); on_geometry updates the default size.

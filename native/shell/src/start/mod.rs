@@ -271,6 +271,7 @@ fn show_taskbar_query(query: &str, activate: bool) {
         }
         if entering || activate {
             crate::panel::taskbar::set_search_expanded(true);
+            crate::panel::set_layer_keyboard(true);
             let _ = s.shell.gnome.call("panel.keyboard", &json!({"exclusive": true, "search": true}));
         }
         s.show_query(Some(query), true);
@@ -602,6 +603,7 @@ impl Start {
         window.set_widget_name("start-window");
         window.add_css_class("w11-start-window");
         crate::wayland::set_app_id(&window, crate::START_ID);
+        crate::wayland::init_layer(&window, crate::wayland::LayerRole::Start, None, "win11-start");
 
         let root = gtk::Overlay::new();
         window.set_child(Some(&root));
@@ -1016,8 +1018,10 @@ impl Start {
         self.pending_search_focus.set(!preserve_taskbar && self.top.is_visible());
         if preserve_taskbar {
             // Mapping the result surface must not request the keyboard on every keystroke.
+            crate::wayland::set_keyboard_mode(&self.window, false, false);
             self.window.set_visible(true);
         } else {
+            crate::wayland::set_keyboard_mode(&self.window, true, false);
             if self.top.is_visible() {
                 self.text.grab_focus();
                 self.text.set_position(-1);
@@ -1062,6 +1066,7 @@ impl Start {
     fn end_taskbar_search(&self, restore_focus: bool) {
         if self.taskbar_search.replace(false) {
             crate::panel::taskbar::finish_search_input();
+            crate::panel::set_layer_keyboard(false);
             self.shell.gnome.send("panel.keyboard", json!({"exclusive": false, "search": true, "restore": restore_focus}));
         }
     }
@@ -1093,6 +1098,7 @@ impl Start {
                 && s.epoch.get() == epoch
             {
                 s.window.set_visible(false);
+                crate::wayland::set_keyboard_mode(&s.window, false, false);
                 s.glass_phase("hidden");
                 s.reset();
             }
@@ -1105,6 +1111,7 @@ impl Start {
         self.pending_search_focus.set(false);
         self.epoch.set(self.epoch.get() + 1);
         self.menu.close();
+        crate::wayland::set_keyboard_mode(&self.window, false, false);
         self.window.set_visible(false);
         self.glass_phase("hidden");
         self.reset();
@@ -1191,6 +1198,7 @@ impl Start {
             "transparency": settings["theme"]["transparency"] != false,
             "highContrast": settings["accessibility"]["highContrast"] == true,
             "autoHide": settings["taskbar"]["autoHide"] == true,
+            "layerShell": crate::wayland::layer_available(),
         });
         match self.shell.gnome.call("nativeBackdrop.configure", &args) {
             Ok(state) => {

@@ -112,6 +112,8 @@ fn create(desk: &Rc<Desk>, index: i64, size: (i32, i32), span: Option<super::wal
     window.set_widget_name(&format!("desktop-window-m{index}"));
     window.add_css_class("w11-desktop");
     crate::wayland::set_app_id(&window, &format!("{APP_ID_PREFIX}{index}"));
+    let mon = gtk::gdk::Display::default().and_then(|d| d.monitors().item(index as u32).and_downcast::<gtk::gdk::Monitor>());
+    crate::wayland::init_layer(&window, crate::wayland::LayerRole::Desktop, mon.as_ref(), "win11-desktop");
     window.set_default_size(size.0, size.1);
     let cell = Rc::new(Cell::new(size));
     let wanted = cell.clone();

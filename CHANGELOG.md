@@ -5,6 +5,40 @@ section here.
 
 ## Unreleased
 
+## 0.9.33
+
+2026-12-18
+
+- **Add native Hyprland and Omarchy support alongside GNOME 50/51.**
+  - Added a Hyprland IPC client and D-Bus `io.github.win11shell.GnomeBridge` server inside `win11-panel --hypr-bridge`
+    (`host/src/hypr/{mod.rs,ipc.rs,bridge.rs}`, `host/src/bin/panel.rs`, `host/src/lib.rs`, reusing IPC helpers in
+    `host/src/services/display.rs`). Supports monitor/workspace geometry, `addreserved` struts, window list and actions
+    (focus, minimize, maximize, restore, close, pin, snap, show desktop, move to workspace), Start and Task View
+    triggers, optional `grim` thumbnails, and `nativeBackdrop.*` blur signaling.
+  - Added runtime `dlopen` bindings for `libgtk4-layer-shell.so.0` and automatic `win11-panel --hypr-bridge` startup
+    when `HYPRLAND_INSTANCE_SIGNATURE` is set (`native/shell/src/{wayland.rs,main.rs}`), wired into the panel, desktop,
+    Start menu, and flyouts with no hard `.so` dependency on Ubuntu/GNOME.
+  - Added a Hyprland guard in `host/src/post_upgrade.rs` so the post-upgrade check exits cleanly without waiting for
+    GNOME Shell.
+  - Added Hyprland 0.50+ and Omarchy integration configs under `host/data/hyprland/` (`winpoint.conf`, `omarchy.conf`,
+    `winpoint-hyprland.desktop`) with Acrylic blur rules, `layerrule` and fallback `windowrule` entries, `waybar`/`mako`
+    handoff, and Windows 11 shortcuts (`SUPER`, `SUPER+Tab`, `SUPER+D`, `SUPER+E`, `SUPER+I`).
+  - Updated `scripts/install.py`, `scripts/uninstall.py`, and `scripts/build.sh` with `--hyprland` / `--omarchy` flags
+    and Arch/Omarchy auto-detection when GNOME Shell is absent, `pacman` dependency hints, user-local
+    `~/.config/winpoint/{hyprland.conf,omarchy.conf}` and `<prefix>/bin/winpoint-hyprland` installation/removal, and
+    no GNOME `pkexec` session step in Hyprland mode. Preserves the 19-binary layout and Ubuntu/GNOME 50/51 behaviour.
+  - Added live toggle controls to `<prefix>/bin/winpoint-hyprland` (`--on`, `--off`, `--toggle`, `--status`) so
+    Hyprland and Omarchy users can enable or disable WinPoint without uninstalling or signing out (resets monitor
+    `addreserved` struts, runs `hyprctl reload`, and restores `waybar`/`mako` on Omarchy when turned off).
+  - Upgraded `scripts/uninstall.py` for clean live Hyprland/Omarchy removal: allows uninstalling inside
+    `Hyprland:WinPoint` (while keeping the GNOME WinPoint guard), stops running `win11-panel`/`win11-shell` processes
+    for the prefix, strips WinPoint's own `source = ...` lines from `~/.config/hypr/hyprland.conf`, clears monitor
+    `addreserved` struts and runs `hyprctl reload`, restarts `waybar`/`mako` when Omarchy is present, and skips GNOME
+    `--gnome-look`/AccountsService/`GSettings` steps when GNOME Shell is absent.
+  Verified on headless GNOME 51 (`frosted-glass.py`, 29/29 checks), `Hyprland 0.56.2 --verify-config`, isolated
+  `--hyprland` install/uninstall and live Hyprland uninstall smoke checks, `check_pairs.py` (0 errors, 0 warnings), and
+  `native` unit tests (288 passed, 0 failed).
+
 ## 0.9.32
 
 2026-12-18

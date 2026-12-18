@@ -220,7 +220,7 @@ fn announce() {
         cancel_retry();
         return;
     }
-    match crate::core::shell().gnome.call("desktop.ready", &json!({"pid": std::process::id()})) {
+    match crate::core::shell().gnome.call("desktop.ready", &json!({"pid": std::process::id(), "layerShell": crate::wayland::layer_available()})) {
         Ok(answer) if answer["ready"] == true && answer["present"] != false => {
             READY.with(|r| r.set(Ready::Known));
             cancel_retry();

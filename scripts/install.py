@@ -135,6 +135,7 @@ T = {
     "previousCopy": {"nl": "Eerdere installatiekopie bestaat nog: {backup}", "en": "A previous installation copy still exists: {backup}"},
     "missingParts": {"nl": "Ontbrekende systeemonderdelen: {missing}.", "en": "Missing system components: {missing}."},
     "installParts": {"nl": "Installeer ze op Ubuntu met: sudo apt install {packages}", "en": "On Ubuntu, install them with: sudo apt install {packages}"},
+    "installPartsArch": {"nl": "Installeer ze op Arch/Omarchy met: sudo pacman -S {packages}", "en": "On Arch/Omarchy, install them with: sudo pacman -S {packages}"},
     "noDesktopDatabase": {"nl": "Let op: update-desktop-database ontbreekt (pakket desktop-file-utils); de app-database van GNOME wordt niet bijgewerkt.",
                           "en": "Note: update-desktop-database is missing (package desktop-file-utils); GNOME’s app database is not updated."},
     "configNotOwn": {"nl": "Niet overschreven: {path} moet een gewone map van deze gebruiker zijn.", "en": "Not overwritten: {path} must be a plain folder of this user."},
@@ -165,6 +166,9 @@ T = {
     "done3": {"nl": "De taakbalk is geïnstalleerd, maar nog niet aangezet.", "en": "The taskbar is installed, but not turned on yet."},
     "done4": {"nl": "Meld je aan bij Ubuntu/GNOME; na eerste installatie zo nodig af- en aanmelden.", "en": "Sign in to Ubuntu/GNOME; after a first installation, sign out and back in if needed."},
     "done5": {"nl": "Taakbalk aan: gnome-extensions enable {uuid}", "en": "Turn the taskbar on: gnome-extensions enable {uuid}"},
+    "hyprland1": {"nl": "Hyprland/Omarchy-integratie staat in {config}.", "en": "Hyprland/Omarchy integration is saved in {config}."},
+    "hyprland2": {"nl": "Start of wissel WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) of voeg toe aan ~/.config/hypr/hyprland.conf: source = {omarchy}",
+                  "en": "Start or toggle WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) or add to ~/.config/hypr/hyprland.conf: source = {omarchy}"},
     "session1": {"nl": "WinPoint is een eigen keuze bij het inloggen. Je gewone Ubuntu-sessie blijft zoals hij was.", "en": "WinPoint is its own choice at the login screen. Your normal Ubuntu session stays as it was."},
     "session2": {"nl": "Meld je af en kies WinPoint bij het inloggen: klik op je naam en daarna op het tandwiel rechtsonder.", "en": "Sign out and choose WinPoint at the login screen: click your name, then the gear at the bottom right."},
     # 0.9.1 (Robin, 16-11): the terminal install's one password, its refusals and the choice at the next sign-in
@@ -353,11 +357,24 @@ def system_root() -> Path:
     return session_script().system_root()
 
 
-def terminal_install(check: bool = False) -> bool:
+def is_arch_system() -> bool:
+    return Path("/etc/arch-release").is_file()
+
+
+def hyprland_mode(explicit_hyprland: bool = False) -> bool:
+    if explicit_hyprland:
+        return True
+    if Path(GNOME_SHELL).is_file():
+        return False
+    return is_arch_system() or bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+
+
+def terminal_install(check: bool = False, hyprland: bool = False) -> bool:
     """The terminal path (module docstring): a tty on stdin, no --no-session, WIN11_NO_SESSION not 1, not --check.
     --no-session and WIN11_NO_SESSION=1 are 0.9.0's path (False); no tty refuses (sessionTerminal), and so does a
-    system without gnome-session or pkexec (missingParts, with their packages)."""
-    if check or NO_SESSION or os.environ.get("WIN11_NO_SESSION") == "1":
+    system without gnome-session or pkexec (missingParts, with their packages). Hyprland/Omarchy installs run in the
+    user's Hyprland session and need no GNOME session root step."""
+    if check or NO_SESSION or os.environ.get("WIN11_NO_SESSION") == "1" or hyprland:
         return False
     if not sys.stdin.isatty():
         refuse("sessionTerminal")
@@ -611,6 +628,7 @@ NO_SESSION = False   # --no-session (or WIN11_NO_SESSION=1): 0.9.0's path, never
 class Options:
     explicit: str | None = None      # --lang
     check: bool = False              # --check
+    hyprland: bool = False           # --hyprland / --omarchy
     status: str | None = None        # --status FILE
     log: str | None = None           # --log FILE
 
@@ -644,6 +662,8 @@ def parse_arguments(argv: list[str]) -> Options:
             NO_SESSION = True
         elif argument == "--check":
             options.check = True
+        elif argument in ("--hyprland", "--omarchy"):
+            options.hyprland = True
         elif argument in FILE_OPTIONS or argument.startswith(tuple(f"{name}=" for name in FILE_OPTIONS)):
             name, _, value = argument.partition("=")
             if argument in FILE_OPTIONS:
@@ -723,6 +743,12 @@ PACKAGES = {   # the Ubuntu 26.04 package of each library the binaries need (dpk
     "libgtk-4.so.1": "libgtk-4-1", "libgraphene-1.0.so.0": "libgraphene-1.0-0",   # win11-shell, win11-calendar, win11-gtk-*
     "libpango-1.0.so.0": "libpango-1.0-0",   # win11-gtk-{explorer,settings,taskmgr,alles} (dpkg -S, 2026-11-13)
 }
+ARCH_PACKAGES = {
+    "libgdk_pixbuf-2.0.so.0": "gdk-pixbuf2", "libcairo.so.2": "cairo", "libz.so.1": "zlib",
+    "libglib-2.0.so.0": "glib2", "libgio-2.0.so.0": "glib2", "libgobject-2.0.so.0": "glib2",
+    "libarchive.so.13": "libarchive", "libgcc_s.so.1": "gcc-libs",
+    "libgtk-4.so.1": "gtk4", "libgraphene-1.0.so.0": "graphene", "libpango-1.0.so.0": "pango",
+}
 # The rest of DT_NEEDED is libc6 (libc.so.6, libm.so.6, ld-linux-*.so.2): every Ubuntu has it.
 DLOPENED = ("libarchive.so.13",)          # host/src/files/archive_ffi.rs opens it at run time
 
@@ -785,6 +811,8 @@ def known_libraries() -> set[str]:
 
 def preflight_runtime(build: Path) -> None:
     """The system parts the installed apps and this installer need (gnome-map §6 NucBox; plan-critique F21)."""
+    arch = is_arch_system()
+    pkg_map = ARCH_PACKAGES if arch else PACKAGES
     known = known_libraries()
     needed = []
     for name in BINS:
@@ -793,22 +821,22 @@ def preflight_runtime(build: Path) -> None:
                 needed.append(library)
     needed += [library for library in DLOPENED if library not in needed]
     missing = [library for library in needed if library not in known]
-    packages = [PACKAGES[library] for library in missing if library in PACKAGES]
+    packages = [pkg_map[library] for library in missing if library in pkg_map]
     try:
         import gi
         gi.require_version("Gio", "2.0")
         from gi.repository import Gio  # noqa: F401
     except (ImportError, ValueError):
-        missing.append("python3-gi")
-        packages.append("python3-gi")
+        missing.append("python-gobject" if arch else "python3-gi")
+        packages.append("python-gobject" if arch else "python3-gi")
     if not shutil.which("glib-compile-schemas"):
         missing.append("glib-compile-schemas")
-        packages.append("libglib2.0-bin")
+        packages.append("glib2" if arch else "libglib2.0-bin")
     if missing:
         packages = " ".join(dict.fromkeys(packages))
         lines = [t("missingParts", missing=", ".join(missing))]
         if packages:
-            lines.append(t("installParts", packages=packages))
+            lines.append(t("installPartsArch", packages=packages) if arch else t("installParts", packages=packages))
         raise Refusal("missingParts", {"missing": ", ".join(missing), "packages": packages}, "\n".join(lines))
     if not shutil.which("update-desktop-database"):
         print(t("noDesktopDatabase"), file=sys.stderr)
@@ -1478,6 +1506,191 @@ class Plan:
     hint: bool = True               # the systemHint line may follow (root_step: not when it saw to the system files)
     root_changed: bool = False      # root_step ran install-session.py: a rollback leaves its files (rolledBackRoot)
     uninstaller: bool = True        # <prefix>/bin/winpoint-uninstall is written (not over another one on an update)
+    hyprland: bool = False          # install Hyprland/Omarchy config & launcher
+
+
+def hyprland_launcher_text(prefix: Path, config: Path) -> str:
+    bindir = prefix/"bin"
+    winpoint_cfg = config/"winpoint"
+    q = shlex.quote
+    return (
+        "#!/bin/sh\n"
+        f"BIN_PANEL={q(str(bindir/'win11-panel'))}\n"
+        f"BIN_SHELL={q(str(bindir/'win11-shell'))}\n"
+        f"HYPR_CONF={q(str(winpoint_cfg/'hyprland.conf'))}\n"
+        f"OMARCHY_CONF={q(str(winpoint_cfg/'omarchy.conf'))}\n"
+        "find_pids() {\n"
+        "    if command -v python3 >/dev/null 2>&1; then\n"
+        "        python3 -c '\n"
+        "import os, sys\n"
+        "targets = set(sys.argv[1:])\n"
+        "uid = os.geteuid()\n"
+        "for name in os.listdir(\"/proc\"):\n"
+        "    if not name.isdigit():\n"
+        "        continue\n"
+        "    try:\n"
+        "        if os.stat(f\"/proc/{name}\").st_uid != uid:\n"
+        "            continue\n"
+        "        exe = os.readlink(f\"/proc/{name}/exe\")\n"
+        "    except OSError:\n"
+        "        continue\n"
+        "    if exe in targets or (exe.endswith(\" (deleted)\") and exe[:-10] in targets):\n"
+        "        print(name)\n"
+        "' \"$BIN_PANEL\" \"$BIN_SHELL\"\n"
+        "        return 0\n"
+        "    fi\n"
+        "    for p in /proc/[0-9]*; do\n"
+        "        [ \"$p\" = \"/proc/$$\" ] && continue\n"
+        "        exe=$(readlink \"$p/exe\" 2>/dev/null) || continue\n"
+        "        case \"$exe\" in\n"
+        "            \"$BIN_PANEL\"|\"$BIN_PANEL (deleted)\"|\"$BIN_SHELL\"|\"$BIN_SHELL (deleted)\")\n"
+        "                printf '%s\\n' \"${p#/proc/}\"\n"
+        "                ;;\n"
+        "        esac\n"
+        "    done\n"
+        "}\n"
+        "is_running() {\n"
+        "    [ -n \"$(find_pids)\" ]\n"
+        "}\n"
+        "has_comm() {\n"
+        "    want=\"$1\"\n"
+        "    for p in /proc/[0-9]*/comm; do\n"
+        "        IFS= read -r c < \"$p\" 2>/dev/null || continue\n"
+        "        [ \"$c\" = \"$want\" ] && return 0\n"
+        "    done\n"
+        "    return 1\n"
+        "}\n"
+        "is_omarchy() {\n"
+        "    [ -d \"${XDG_DATA_HOME:-$HOME/.local/share}/omarchy\" ] || [ -d \"$HOME/.local/share/omarchy\" ]\n"
+        "}\n"
+        "start_live() {\n"
+        "    detach=\"$1\"\n"
+        "    shift || true\n"
+        "    if [ \"$detach\" = \"1\" ] && is_running; then\n"
+        "        echo \"on\"\n"
+        "        return 0\n"
+        "    fi\n"
+        "    if is_omarchy; then\n"
+        "        pkill -x waybar >/dev/null 2>&1 || true\n"
+        "        pkill -x mako >/dev/null 2>&1 || true\n"
+        "    fi\n"
+        "    if command -v hyprctl >/dev/null 2>&1; then\n"
+        "        hyprctl keyword source \"$HYPR_CONF\" >/dev/null 2>&1 || true\n"
+        "    fi\n"
+        "    nohup \"$BIN_PANEL\" --hypr-bridge </dev/null >/dev/null 2>&1 &\n"
+        "    sleep 0.2\n"
+        "    if [ \"$detach\" = \"1\" ]; then\n"
+        "        nohup \"$BIN_PANEL\" \"$@\" </dev/null >/dev/null 2>&1 &\n"
+        "        echo \"on\"\n"
+        "        return 0\n"
+        "    fi\n"
+        "    exec \"$BIN_PANEL\" \"$@\"\n"
+        "}\n"
+        "stop_live() {\n"
+        "    pids=$(find_pids)\n"
+        "    if [ -n \"$pids\" ]; then\n"
+        "        for pid in $pids; do kill -TERM \"$pid\" 2>/dev/null || true; done\n"
+        "        i=0\n"
+        "        while [ \"$i\" -lt 30 ]; do\n"
+        "            alive=0\n"
+        "            for pid in $pids; do\n"
+        "                if kill -0 \"$pid\" 2>/dev/null; then alive=1; break; fi\n"
+        "            done\n"
+        "            [ \"$alive\" -eq 0 ] && break\n"
+        "            sleep 0.05\n"
+        "            i=$((i + 1))\n"
+        "        done\n"
+        "        for pid in $pids; do kill -KILL \"$pid\" 2>/dev/null || true; done\n"
+        "    fi\n"
+        "    if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && command -v hyprctl >/dev/null 2>&1; then\n"
+        "        if command -v python3 >/dev/null 2>&1; then\n"
+        "            hyprctl -j monitors 2>/dev/null | python3 -c '\n"
+        "import json, subprocess, sys\n"
+        "try:\n"
+        "    mons = json.load(sys.stdin)\n"
+        "except Exception:\n"
+        "    mons = []\n"
+        "for m in mons if isinstance(mons, list) else []:\n"
+        "    n = m.get(\"name\") if isinstance(m, dict) else None\n"
+        "    if isinstance(n, str) and n:\n"
+        "        subprocess.run([\"hyprctl\", \"keyword\", \"monitor\", f\"{n},addreserved,0,0,0,0\"],\n"
+        "                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        "' 2>/dev/null || true\n"
+        "        fi\n"
+        "        hyprctl reload >/dev/null 2>&1 || true\n"
+        "    fi\n"
+        "    if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && is_omarchy; then\n"
+        "        for tool in waybar mako; do\n"
+        "            if command -v \"$tool\" >/dev/null 2>&1 && ! has_comm \"$tool\"; then\n"
+        "                nohup \"$tool\" </dev/null >/dev/null 2>&1 &\n"
+        "            fi\n"
+        "        done\n"
+        "    fi\n"
+        "    echo \"off\"\n"
+        "}\n"
+        "case \"${1:-}\" in\n"
+        "    --status)\n"
+        "        if is_running; then echo \"on\"; exit 0; else echo \"off\"; exit 1; fi\n"
+        "        ;;\n"
+        "    --on)\n"
+        "        shift\n"
+        "        if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]; then\n"
+        "            start_live 1 \"$@\"\n"
+        "            exit 0\n"
+        "        fi\n"
+        "        exec Hyprland -c \"$OMARCHY_CONF\" \"$@\"\n"
+        "        ;;\n"
+        "    --off)\n"
+        "        stop_live\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "    --toggle)\n"
+        "        shift\n"
+        "        if is_running; then\n"
+        "            stop_live\n"
+        "            exit 0\n"
+        "        fi\n"
+        "        if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]; then\n"
+        "            start_live 1 \"$@\"\n"
+        "            exit 0\n"
+        "        fi\n"
+        "        echo \"Not inside a Hyprland session.\" >&2\n"
+        "        exit 1\n"
+        "        ;;\n"
+        "    -h|--help)\n"
+        "        printf 'Usage: %s [--on|--off|--toggle|--status]\\n' \"$0\"\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "esac\n"
+        "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]; then\n"
+        "    start_live 0 \"$@\"\n"
+        "fi\n"
+        "exec Hyprland -c \"$OMARCHY_CONF\" \"$@\"\n"
+    )
+
+
+def write_hyprland(plan: Plan, tx: Transaction) -> None:
+    src = plan.root/"host/data/hyprland"
+    if not src.is_dir():
+        return
+    winpoint_cfg = plan.config/"winpoint"
+    tx.makedirs(winpoint_cfg)
+    bindir = str(plan.prefix/"bin")
+    hypr_conf = winpoint_cfg/"hyprland.conf"
+    omarchy_conf = winpoint_cfg/"omarchy.conf"
+    for name, dest in (("winpoint.conf", hypr_conf), ("omarchy.conf", omarchy_conf)):
+        template = src/name
+        if not template.is_file():
+            continue
+        text = template.read_text(encoding="utf-8").replace("@BIN_DIR@", bindir)
+        if name == "omarchy.conf":
+            text = text.replace("~/.config/winpoint/hyprland.conf", str(hypr_conf))
+        tx.save(dest)
+        dest.write_text(text, encoding="utf-8")
+    launcher = plan.prefix/"bin/winpoint-hyprland"
+    tx.save(launcher)
+    launcher.write_text(hyprland_launcher_text(plan.prefix, plan.config), encoding="utf-8")
+    launcher.chmod(0o755)
 
 
 def locate(root: Path, options: Options) -> Plan:
@@ -1496,7 +1709,7 @@ def locate(root: Path, options: Options) -> Plan:
     payload = prefix/"share/win11-gnome"
     if options.explicit is None:
         set_language(resolve_language(None, config, data, payload)["lang"])
-    return Plan(root, options.explicit, prefix, data, config, cache_home(), payload)
+    return Plan(root, options.explicit, prefix, data, config, cache_home(), payload, hyprland=hyprland_mode(options.hyprland))
 
 
 def prepare(plan: Plan, check: bool = False) -> Plan:
@@ -1532,6 +1745,8 @@ def prepare(plan: Plan, check: bool = False) -> Plan:
         conflicts = [plan.prefix/"bin"/name for name in BINS]
         conflicts += [plan.applications/f"io.github.win11shell.{name}.desktop" for name in ENTRIES]
         conflicts += [plan.extension, config/"autostart"/AUTOSTART]
+        if plan.hyprland:
+            conflicts.append(plan.prefix/"bin/winpoint-hyprland")
         existing = [str(path) for path in conflicts if path.exists()] + ([str(uninstaller)] if foreign else [])
         if existing:
             raise Refusal("conflicts", {"paths": existing}, t("conflicts") + "\n" + "\n".join(existing))
@@ -1539,8 +1754,8 @@ def prepare(plan: Plan, check: bool = False) -> Plan:
         check_config_dir(config/"win11-gnome")
     icon_bundle.validate(root/"vendor")
     plan.previous_icons = icon_bundle.preflight_aliases(payload, data)
-    plan.terminal = terminal_install(check)
-    plan.session = plan.terminal or session_script().installed(system_root())
+    plan.terminal = terminal_install(check, plan.hyprland)
+    plan.session = False if plan.hyprland else (plan.terminal or session_script().installed(system_root()))
     plan.portal = file_portal.preflight(payload, plan.prefix, data, config, plan.session)
     return plan
 
@@ -1663,6 +1878,8 @@ def apply(plan: Plan) -> int:
         test_point("extension")
         write_entries(plan, tx)
         test_point("entries")
+        if plan.hyprland:
+            write_hyprland(plan, tx)
         autostart = config/"autostart"
         tx.makedirs(autostart)
         for name in (AUTOSTART, GNOME_LOOK):
@@ -1722,7 +1939,10 @@ def apply(plan: Plan) -> int:
     moved = plan.terminal and allow_mode_extension()
     print(t("done1", prefix=prefix))
     print(t("done2"))
-    if plan.session:
+    if plan.hyprland:
+        print(t("hyprland1", config=config/"winpoint"))
+        print(t("hyprland2", launcher=prefix/"bin/winpoint-hyprland", omarchy=config/"winpoint/omarchy.conf"))
+    elif plan.session:
         print(t("session1"))
         if moved:
             print(t("sessionMoved"))

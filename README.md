@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.32-linux-x86_64.tar.gz && ./winpoint-0.9.32/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.33-linux-x86_64.tar.gz && ./winpoint-0.9.33/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,17 +82,19 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.32](https://github.com/roboburr/WinPoint/releases/tag/v0.9.32)**. It restores
-full Acrylic liquid edge refraction, 9-tap smoothing, luminosity enrichment, grain, and rounded backdrop blur on GNOME
-50/51 (`extension/frostedBridge.js` `ModernRefraction` using `TEXTURE_LOOKUP` and actor-local `cogl_position_in.xy` so
-Settings, Start, taskbar, and Explorer `View`/`Sort` dropdowns render deep `32 px` Acrylic glass with crisp `8 px`
-rounded corners and zero shader errors), building on 0.9.31's focus blur fade (`340 ms`) and taskbar tray screen
-recording indicator. Because the GNOME Shell extension changed, sign out and back in after installing to load it. See
-the [changelog](CHANGELOG.md#0932) for details.
+The latest release is **[WinPoint 0.9.33](https://github.com/roboburr/WinPoint/releases/tag/v0.9.33)**. It adds
+native **Hyprland and Omarchy** support alongside GNOME 50/51: a built-in `win11-panel --hypr-bridge` D-Bus bridge
+with Hyprland IPC and `.socket2.sock` tracking, runtime `gtk4-layer-shell` loading via `dlopen` (zero hard dependency
+on Ubuntu/GNOME), Hyprland 0.50+ blur/layer/window configs and shortcuts under `host/data/hyprland/`, and `--hyprland`
+/ `--omarchy` support (plus Arch `pacman` hints and auto-detection without GNOME Shell) in `scripts/install.py`,
+`scripts/uninstall.py`, and `scripts/build.sh`. Run `~/.local/bin/winpoint-hyprland` (supports `--on`, `--off`,
+`--toggle`, and `--status`) or add `source = ~/.config/winpoint/omarchy.conf` to `~/.config/hypr/hyprland.conf`.
+Builds on 0.9.32's restored Acrylic liquid blur and edge refraction on GNOME 50/51. See the [changelog](CHANGELOG.md#0933)
+for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.32 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.33 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 

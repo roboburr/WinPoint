@@ -11,9 +11,6 @@ use crate::files::{ApiError, ApiResult};
 use glib::variant::ToVariant;
 use serde_json::{Value, json};
 use std::{
-    io::{Read, Write},
-    os::unix::net::UnixStream,
-    path::PathBuf,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicBool, Ordering},
@@ -472,21 +469,8 @@ fn watch_gnome(weak: Weak<Display>) {
         });
     });
 }
-fn hypr_path() -> Option<PathBuf> {
-    let sig = std::env::var("HYPRLAND_INSTANCE_SIGNATURE").ok()?;
-    let root = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::geteuid() })));
-    let p = root.join("hypr").join(&sig).join(".socket.sock");
-    if p.exists() {
-        Some(p)
-    } else {
-        let p = PathBuf::from("/tmp/hypr").join(sig).join(".socket.sock");
-        p.exists().then_some(p)
-    }
-}
 fn hypr_available() -> bool {
-    hypr_path().is_some()
+    crate::hypr::ipc::available()
 }
 /// D-G2: there is no Win11 session in the GNOME version, so displays are set in Ubuntu's Settings app. The text is
 /// the UI's own (display.js displaysNA) in both languages; the tests compare the two.
@@ -499,14 +483,7 @@ fn unsupported(lang: crate::i18n::Lang) -> ApiError {
     )
 }
 fn hypr(command: &str) -> Option<String> {
-    let mut s = UnixStream::connect(hypr_path()?).ok()?;
-    s.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
-    s.set_write_timeout(Some(Duration::from_secs(3))).ok()?;
-    s.write_all(command.as_bytes()).ok()?;
-    s.shutdown(std::net::Shutdown::Write).ok()?;
-    let mut out = String::new();
-    s.take(4 * 1024 * 1024).read_to_string(&mut out).ok()?;
-    Some(out)
+    crate::hypr::ipc::request(command)
 }
 fn hypr_raw() -> Option<Vec<Value>> {
     let mut empty = None;

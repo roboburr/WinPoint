@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=WinPoint (Hyprland)
+Comment=Windows 11 style desktop on Hyprland
+Exec=winpoint-hyprland
+Type=Application
+DesktopNames=Hyprland;WinPoint
+

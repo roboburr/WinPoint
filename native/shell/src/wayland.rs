@@ -1,14 +1,256 @@
-//! Per-window Wayland application ID: the extension tells our surfaces apart by it (Panel, Start, Desktop),
-//! and they all live in one process. GTK 4 has gdk_wayland_toplevel_set_application_id (4.10+) for that.
-//!
-//! GTK creates the xdg_toplevel only when the window maps (and again on every show after a hide), with the
-//! process's prgname (PANEL_ID) as its app ID; the call is a no-op before that. So the ID is applied on every map
-//! as well; mutter updates wm-class at once and the extension re-checks the window on notify::wm-class.
+//! Per-window Wayland application ID and optional runtime-loaded `gtk4-layer-shell` integration.
+//! On GNOME, Mutter places our surfaces by application ID (`io.github.win11shell.*`). Under Hyprland
+//! (`HYPRLAND_INSTANCE_SIGNATURE`), loading `libgtk4-layer-shell.so.0` at run time (zero link-time dependency so
+//! Ubuntu GNOME builds keep their minimal library set) places Desktop on Background, Panel/Strips on Top, and
+//! Start on Overlay cleanly.
 use gtk::glib::translate::ToGlibPtr;
 use gtk::prelude::*;
+use std::sync::OnceLock;
 
 unsafe extern "C" {
     fn gdk_wayland_toplevel_set_application_id(toplevel: *mut gtk::gdk::ffi::GdkToplevel, id: *const libc::c_char);
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LayerRole {
+    PanelPrimary,
+    PanelStrip,
+    Desktop,
+    Start,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+#[allow(dead_code)]
+enum Layer {
+    Background = 0,
+    Bottom = 1,
+    Top = 2,
+    Overlay = 3,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+enum Edge {
+    Left = 0,
+    Right = 1,
+    Top = 2,
+    Bottom = 3,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+enum KeyboardMode {
+    None = 0,
+    Exclusive = 1,
+    OnDemand = 2,
+}
+
+struct LayerFns {
+    is_supported: unsafe extern "C" fn() -> libc::c_int,
+    init_for_window: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow),
+    is_layer_window: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow) -> libc::c_int,
+    set_layer: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, libc::c_int),
+    set_anchor: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, libc::c_int, libc::c_int),
+    set_margin: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, libc::c_int, libc::c_int),
+    set_exclusive_zone: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, libc::c_int),
+    set_keyboard_mode: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, libc::c_int),
+    set_namespace: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, *const libc::c_char),
+    set_monitor: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, *mut gtk::gdk::ffi::GdkMonitor),
+}
+
+unsafe fn sym<T: Copy>(handle: *mut libc::c_void, name: &[u8]) -> Option<T> {
+    let ptr = unsafe { libc::dlsym(handle, name.as_ptr() as *const libc::c_char) };
+    if ptr.is_null() {
+        None
+    } else {
+        Some(unsafe { std::mem::transmute_copy::<*mut libc::c_void, T>(&ptr) })
+    }
+}
+
+fn load_layer_fns() -> Option<&'static LayerFns> {
+    static FNS: OnceLock<Option<LayerFns>> = OnceLock::new();
+    if !is_hyprland() {
+        return None;
+    }
+    FNS.get_or_init(|| unsafe {
+        for soname in [b"libgtk4-layer-shell.so.0\0".as_slice(), b"libgtk4-layer-shell.so\0".as_slice()] {
+            let handle = libc::dlopen(soname.as_ptr() as *const libc::c_char, libc::RTLD_LAZY | libc::RTLD_LOCAL);
+            if handle.is_null() {
+                continue;
+            }
+            let Some(is_supported): Option<unsafe extern "C" fn() -> libc::c_int> =
+                sym(handle, b"gtk_layer_is_supported\0") else {
+                libc::dlclose(handle);
+                continue;
+            };
+            let (
+                Some(init_for_window),
+                Some(is_layer_window),
+                Some(set_layer),
+                Some(set_anchor),
+                Some(set_margin),
+                Some(set_exclusive_zone),
+                Some(set_keyboard_mode),
+                Some(set_namespace),
+                Some(set_monitor),
+            ) = (
+                sym(handle, b"gtk_layer_init_for_window\0"),
+                sym(handle, b"gtk_layer_is_layer_window\0"),
+                sym(handle, b"gtk_layer_set_layer\0"),
+                sym(handle, b"gtk_layer_set_anchor\0"),
+                sym(handle, b"gtk_layer_set_margin\0"),
+                sym(handle, b"gtk_layer_set_exclusive_zone\0"),
+                sym(handle, b"gtk_layer_set_keyboard_mode\0"),
+                sym(handle, b"gtk_layer_set_namespace\0"),
+                sym(handle, b"gtk_layer_set_monitor\0"),
+            ) else {
+                libc::dlclose(handle);
+                continue;
+            };
+            if is_supported() == 0 {
+                libc::dlclose(handle);
+                return None;
+            }
+            return Some(LayerFns {
+                is_supported,
+                init_for_window,
+                is_layer_window,
+                set_layer,
+                set_anchor,
+                set_margin,
+                set_exclusive_zone,
+                set_keyboard_mode,
+                set_namespace,
+                set_monitor,
+            });
+        }
+        None
+    })
+    .as_ref()
+}
+
+pub fn is_hyprland() -> bool {
+    std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|v| !v.is_empty())
+}
+
+pub fn layer_available() -> bool {
+    load_layer_fns().is_some_and(|fns| unsafe { (fns.is_supported)() != 0 })
+}
+
+#[allow(dead_code)]
+pub fn is_layer_window(window: &impl IsA<gtk::Window>) -> bool {
+    let Some(fns) = load_layer_fns() else {
+        return false;
+    };
+    let w: *mut gtk::ffi::GtkWindow = window.upcast_ref::<gtk::Window>().to_glib_none().0;
+    unsafe { (fns.is_layer_window)(w) != 0 }
+}
+
+/// Find the `gdk::Monitor` whose geometry sits closest to `(x, y)` (for strips & secondary desktops).
+pub fn monitor_at(x: i32, y: i32) -> Option<gtk::gdk::Monitor> {
+    let display = gtk::gdk::Display::default()?;
+    let list = display.monitors();
+    let mut best: Option<(i64, gtk::gdk::Monitor)> = None;
+    for i in 0..list.n_items() {
+        let Some(obj) = list.item(i) else { continue };
+        let Ok(mon) = obj.downcast::<gtk::gdk::Monitor>() else { continue };
+        let g = mon.geometry();
+        let dist = i64::from((g.x() - x).abs()) + i64::from((g.y() - y).abs());
+        if best.as_ref().is_none_or(|(d, _)| dist < *d) {
+            best = Some((dist, mon));
+        }
+    }
+    best.map(|(_, mon)| mon)
+}
+
+/// Initialize `window` as a `wlr-layer-shell` surface under Hyprland when `libgtk4-layer-shell.so.0` is present.
+/// Must be called before `window.present()` / realization. Returns true when attached.
+pub fn init_layer(
+    window: &impl IsA<gtk::Window>,
+    role: LayerRole,
+    monitor: Option<&gtk::gdk::Monitor>,
+    namespace: &str,
+) -> bool {
+    let Some(fns) = load_layer_fns() else {
+        return false;
+    };
+    let w: *mut gtk::ffi::GtkWindow = window.upcast_ref::<gtk::Window>().to_glib_none().0;
+    let ns = std::ffi::CString::new(namespace).unwrap_or_default();
+    unsafe {
+        (fns.init_for_window)(w);
+        (fns.set_namespace)(w, ns.as_ptr());
+        if let Some(mon) = monitor {
+            (fns.set_monitor)(w, mon.to_glib_none().0);
+        }
+        match role {
+            LayerRole::PanelPrimary => {
+                (fns.set_layer)(w, Layer::Top as libc::c_int);
+                for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
+                    (fns.set_anchor)(w, e as libc::c_int, 1);
+                }
+                (fns.set_exclusive_zone)(w, -1);
+                (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
+            }
+            LayerRole::PanelStrip => {
+                (fns.set_layer)(w, Layer::Top as libc::c_int);
+                for e in [Edge::Left, Edge::Right, Edge::Bottom] {
+                    (fns.set_anchor)(w, e as libc::c_int, 1);
+                }
+                (fns.set_exclusive_zone)(w, 48);
+                (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
+            }
+            LayerRole::Desktop => {
+                (fns.set_layer)(w, Layer::Background as libc::c_int);
+                for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
+                    (fns.set_anchor)(w, e as libc::c_int, 1);
+                }
+                (fns.set_exclusive_zone)(w, -1);
+                (fns.set_keyboard_mode)(w, KeyboardMode::OnDemand as libc::c_int);
+            }
+            LayerRole::Start => {
+                (fns.set_layer)(w, Layer::Overlay as libc::c_int);
+                (fns.set_anchor)(w, Edge::Bottom as libc::c_int, 1);
+                (fns.set_margin)(w, Edge::Bottom as libc::c_int, 60);
+                (fns.set_exclusive_zone)(w, -1);
+                (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
+            }
+        }
+    }
+    true
+}
+
+pub fn set_keyboard_mode(window: &impl IsA<gtk::Window>, exclusive: bool, on_demand: bool) {
+    let Some(fns) = load_layer_fns() else {
+        return;
+    };
+    let w: *mut gtk::ffi::GtkWindow = window.upcast_ref::<gtk::Window>().to_glib_none().0;
+    unsafe {
+        if (fns.is_layer_window)(w) == 0 {
+            return;
+        }
+        let mode = if exclusive {
+            KeyboardMode::Exclusive
+        } else if on_demand {
+            KeyboardMode::OnDemand
+        } else {
+            KeyboardMode::None
+        };
+        (fns.set_keyboard_mode)(w, mode as libc::c_int);
+    }
+}
+
+#[allow(dead_code)]
+pub fn bind_monitor(window: &impl IsA<gtk::Window>, monitor: &gtk::gdk::Monitor) {
+    let Some(fns) = load_layer_fns() else {
+        return;
+    };
+    let w: *mut gtk::ffi::GtkWindow = window.upcast_ref::<gtk::Window>().to_glib_none().0;
+    unsafe {
+        if (fns.is_layer_window)(w) != 0 {
+            (fns.set_monitor)(w, monitor.to_glib_none().0);
+        }
+    }
 }
 
 /// Give the window's toplevel surface this application ID whenever it is realized or mapped (Wayland only). The ID

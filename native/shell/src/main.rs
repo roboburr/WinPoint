@@ -50,6 +50,7 @@ fn main() -> glib::ExitCode {
         .flags(gio::ApplicationFlags::empty())
         .build();
     app.connect_startup(|app| {
+        ensure_hypr_bridge();
         let backend = match backend::Backend::connect(core::backend_ready) {
             Ok(backend) => backend,
             Err(error) => {
@@ -166,4 +167,67 @@ fn exec_self(app: &gtk::Application, token: Option<&str>) -> std::io::Error {
         command.env("XDG_ACTIVATION_TOKEN", token).env("DESKTOP_STARTUP_ID", token);
     }
     command.exec()
+}
+
+/// Under Hyprland (`HYPRLAND_INSTANCE_SIGNATURE`), start the sibling `win11-panel --hypr-bridge` daemon
+/// automatically when `io.github.win11shell.GnomeBridge` does not yet have a D-Bus owner.
+fn ensure_hypr_bridge() {
+    if !wayland::is_hyprland() {
+        return;
+    }
+    let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) else {
+        return;
+    };
+    let owned = |bus: &gio::DBusConnection| {
+        bus.call_sync(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "NameHasOwner",
+            Some(&("io.github.win11shell.GnomeBridge",).to_variant()),
+            Some(glib::VariantTy::new("(b)").expect("static type")),
+            gio::DBusCallFlags::NONE,
+            500,
+            gio::Cancellable::NONE,
+        )
+        .ok()
+        .and_then(|r| r.child_value(0).get::<bool>())
+        .unwrap_or(false)
+    };
+    if owned(&bus) {
+        return;
+    }
+    let sibling = exec_target().with_file_name("win11-panel");
+    if !sibling.is_file() {
+        return;
+    }
+    let parent = std::process::id();
+    let mut cmd = std::process::Command::new(&sibling);
+    cmd.arg("--hypr-bridge");
+    unsafe {
+        use std::os::unix::process::CommandExt;
+        cmd.pre_exec(move || {
+            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+            if libc::getppid() as u32 != parent {
+                libc::_exit(0);
+            }
+            Ok(())
+        });
+    }
+    let Ok(mut child) = cmd.spawn() else {
+        return;
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(1500);
+    while std::time::Instant::now() < deadline {
+        if owned(&bus) {
+            // Keep child running until shell exits (PR_SET_PDEATHSIG cleans it up).
+            std::mem::forget(child);
+            return;
+        }
+        if let Ok(Some(_)) = child.try_wait() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    std::mem::forget(child);
 }

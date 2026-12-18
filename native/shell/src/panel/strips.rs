@@ -54,6 +54,8 @@ impl Mode {
 pub struct Monitor {
     pub index: i64,
     pub primary: bool,
+    pub x: i32,
+    pub y: i32,
     pub w: i32,
     pub h: i32,
 }
@@ -75,9 +77,11 @@ impl Layout {
             .iter()
             .filter_map(|m| {
                 let index = m["index"].as_i64()?;
+                let x = m["logical"]["x"].as_i64().or(m["x"].as_i64()).unwrap_or(0) as i32;
+                let y = m["logical"]["y"].as_i64().or(m["y"].as_i64()).unwrap_or(0) as i32;
                 let w = m["logical"]["w"].as_i64().filter(|w| *w > 0).or(m["w"].as_i64())?;
                 let h = m["logical"]["h"].as_i64().filter(|h| *h > 0).or(m["h"].as_i64())?;
-                Some(Monitor { index, primary: m["primary"] == true, w: w as i32, h: h as i32 })
+                Some(Monitor { index, primary: m["primary"] == true, x, y, w: w as i32, h: h as i32 })
             })
             .collect();
         Some(Layout { primary: data["primary"].as_i64().unwrap_or(-1), monitors, panel: data["panel"] == true })
@@ -228,7 +232,7 @@ fn reconcile() {
                 }
             }
             None => {
-                let strip = create(&shell, monitor.index, size);
+                let strip = create(&shell, monitor.index, (monitor.x, monitor.y), size);
                 STRIPS.with(|s| s.borrow_mut().push(strip));
                 created = true;
             }
@@ -258,12 +262,14 @@ fn retitle() {
     });
 }
 
-fn create(shell: &Rc<Shell>, monitor: i64, size: (i32, i32)) -> Strip {
+fn create(shell: &Rc<Shell>, monitor: i64, pos: (i32, i32), size: (i32, i32)) -> Strip {
     let window = gtk::Window::builder().decorated(false).resizable(true).title(title(shell)).build();
     window.add_css_class("w11-strip-window");
     window.set_widget_name(&format!("tb-strip-window-m{monitor}"));
     crate::theme::style_window(&window);
     crate::wayland::set_app_id(&window, &format!("{APP_ID_PREFIX}{monitor}"));
+    let mon = crate::wayland::monitor_at(pos.0, pos.1);
+    crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelStrip, mon.as_ref(), "win11-panel-strip");
     window.set_default_size(size.0, size.1);
     let cell = Rc::new(Cell::new(size));
     let wanted = cell.clone();
@@ -332,7 +338,7 @@ mod tests {
     fn layout(primary: i64, n: i64, panel: bool) -> Layout {
         Layout {
             primary,
-            monitors: (0..n).map(|i| Monitor { index: i, primary: i == primary, w: 1280, h: 1024 }).collect(),
+            monitors: (0..n).map(|i| Monitor { index: i, primary: i == primary, x: 0, y: 0, w: 1280, h: 1024 }).collect(),
             panel,
         }
     }
@@ -368,8 +374,8 @@ mod tests {
         let layout = Layout::parse(&data).unwrap();
         assert_eq!(layout.primary, 0);
         assert!(layout.panel);
-        assert_eq!(layout.monitors[0], Monitor { index: 0, primary: true, w: 1440, h: 900 });
-        assert_eq!(layout.monitors[1], Monitor { index: 1, primary: false, w: 1280, h: 1024 });
+        assert_eq!(layout.monitors[0], Monitor { index: 0, primary: true, x: 0, y: 0, w: 1440, h: 900 });
+        assert_eq!(layout.monitors[1], Monitor { index: 1, primary: false, x: 2880, y: 0, w: 1280, h: 1024 });
         assert_eq!(wanted(&layout, true), vec![1]);
         assert!(Layout::parse(&json!({"available": false})).is_none());
     }

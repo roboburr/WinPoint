@@ -18,6 +18,7 @@ mod events;
 mod files;
 mod gnome;
 mod gnome_look;
+mod hypr;
 mod i18n;
 mod images;
 mod launch;
@@ -262,6 +263,17 @@ fn native_shell_switch(kind: &str) {
 /// `win11-app --gnome-look`: GNOME's own look again in a session that is not WinPoint's (gnome_look.rs).
 pub fn restore_gnome_look() -> i32 {
     gnome_look::restore()
+}
+
+/// Run the Hyprland IPC -> `GnomeBridge` D-Bus service (`win11-panel --hypr-bridge`).
+pub fn run_hypr_bridge() -> i32 {
+    match hypr::run() {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("win11-panel --hypr-bridge: {error}");
+            1
+        }
+    }
 }
 
 /// The native GTK 4 app of a kind (native/apps): `win11-gtk-<kind>`, installed next to the host binaries.

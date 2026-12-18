@@ -286,6 +286,7 @@ impl FlyoutHost {
         self.focused.set(self.window.is_active());
         flyout.opened();
         drop(items);
+        crate::panel::set_layer_keyboard(true);
         crate::core::shell().gnome.send("panel.keyboard", json!({"exclusive": true}));
         self.notify(true);
         self.window.present();
@@ -320,6 +321,7 @@ impl FlyoutHost {
 
     pub fn close(&self) {
         if self.close_quietly() {
+            crate::panel::set_layer_keyboard(false);
             crate::core::shell().gnome.send("panel.keyboard", json!({"exclusive": false}));
             self.notify(false);
         }

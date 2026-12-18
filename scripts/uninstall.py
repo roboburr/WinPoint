@@ -24,9 +24,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import stat
 import subprocess
 import sys
+import time
 import install
 from install import MAGIC, MARKER, UUID, BINS, ENTRIES, LEGACY_BINS, LEGACY_ENTRIES, LANGUAGES, absolute_path, language_of_file, set_language
 import icon_bundle
@@ -52,6 +54,9 @@ T = {
     "rootCancelled": {"nl": "WinPoint is niet verwijderd. Start het verwijderen opnieuw en vul het wachtwoord in, of laat de systeembestanden van WinPoint staan met --keep-session.",
                       "en": "WinPoint was not removed. Run the uninstall again and enter the password, or keep WinPoint’s system files with --keep-session."},
     "removed": {"nl": "WinPoint is verwijderd. Je instellingen en oorspronkelijke Win11Shell zijn behouden.", "en": "WinPoint removed. Your settings and the original Win11Shell were kept."},
+    "hyprSourceRemoved": {"nl": "Verwijderd uit {path}: source-regel voor WinPoint.", "en": "Removed WinPoint source line from {path}."},
+    "hyprReloaded": {"nl": "Hyprland-balkruimte en configuratie zijn teruggezet.", "en": "Hyprland reserved space and configuration were restored."},
+    "omarchyRestored": {"nl": "Omarchy-balk en meldingen (waybar/mako) zijn opnieuw gestart.", "en": "Omarchy bar and notifications (waybar/mako) were restarted."},
 }
 
 
@@ -82,6 +87,166 @@ def drop_scheme_default(config):
         temporary.replace(path)
     except OSError:
         temporary.unlink(missing_ok=True)
+
+
+def _hypr_source_kind(line, config):
+    """Return 'omarchy' or 'hyprland' if line is a Hyprland source directive for WinPoint's own config."""
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#"):
+        return None
+    key, sep, value = stripped.partition("=")
+    if not sep or key.strip() != "source":
+        return None
+    raw = value.split("#", 1)[0].strip()
+    expanded = raw.replace("$XDG_CONFIG_HOME", str(config)).replace("$HOME", str(Path.home()))
+    norm = os.path.normpath(os.path.expanduser(expanded))
+    own = {
+        os.path.normpath(str(config/"winpoint/omarchy.conf")): "omarchy",
+        os.path.normpath(str(config/"winpoint/hyprland.conf")): "hyprland",
+        os.path.normpath(str(Path.home()/".config/winpoint/omarchy.conf")): "omarchy",
+        os.path.normpath(str(Path.home()/".config/winpoint/hyprland.conf")): "hyprland",
+    }
+    return own.get(norm)
+
+
+def drop_hypr_sources(config):
+    """Remove only source lines pointing to WinPoint's own Hyprland/Omarchy configs from hypr/hyprland.conf."""
+    path = config/"hypr/hyprland.conf"
+    if path.is_symlink() or not path.is_file():
+        return set()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    except (OSError, UnicodeError):
+        return set()
+    kept, removed = [], set()
+    for line in lines:
+        kind = _hypr_source_kind(line, config)
+        if kind:
+            removed.add(kind)
+        else:
+            kept.append(line)
+    if not removed:
+        return set()
+    temporary = path.with_name(f".hyprland.conf.win11-gnome-{os.getpid()}.tmp")
+    try:
+        temporary.write_text("".join(kept), encoding="utf-8")
+        temporary.chmod(path.stat().st_mode & 0o7777)
+        temporary.replace(path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        return set()
+    print(t("hyprSourceRemoved", path=path))
+    return removed
+
+
+def _own_pids_matching(exes):
+    own_uid, self_pid, found = os.geteuid(), os.getpid(), []
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return found
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        pid = int(entry.name)
+        if pid == self_pid:
+            continue
+        try:
+            if entry.stat().st_uid != own_uid:
+                continue
+            target = os.readlink(entry/"exe")
+        except OSError:
+            continue
+        if target in exes or (target.endswith(" (deleted)") and target[:-10] in exes):
+            found.append(pid)
+    return found
+
+
+def _own_process_comms():
+    own_uid, comms = os.geteuid(), set()
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return comms
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            if entry.stat().st_uid != own_uid:
+                continue
+            comms.add((entry/"comm").read_text(encoding="utf-8").strip())
+        except (OSError, UnicodeError):
+            continue
+    return comms
+
+
+def stop_winpoint_processes(prefix):
+    """Stop this prefix's running win11-panel and win11-shell processes cleanly before clearing Hyprland struts."""
+    exes = set()
+    for name in ("win11-panel", "win11-shell"):
+        path = prefix/"bin"/name
+        exes.add(str(path))
+        try:
+            exes.add(os.path.realpath(path))
+        except OSError:
+            pass
+    pids = _own_pids_matching(exes)
+    if not pids:
+        return
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    deadline = time.monotonic() + 1.5
+    while time.monotonic() < deadline:
+        pids = _own_pids_matching(exes)
+        if not pids:
+            return
+        time.sleep(0.05)
+    for pid in _own_pids_matching(exes):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+def restore_hyprland_live(removed_sources, had_omarchy_conf, data):
+    """Reset Hyprland reserved struts, reload rules/binds, and restart Omarchy bar/notifications if appropriate."""
+    hyprctl = shutil.which("hyprctl")
+    if hyprctl:
+        try:
+            out = subprocess.run([hyprctl, "-j", "monitors"], stdin=subprocess.DEVNULL, capture_output=True,
+                                 text=True, timeout=5, check=False).stdout
+            monitors = json.loads(out) if out.strip() else []
+            if isinstance(monitors, list):
+                for monitor in monitors:
+                    name = monitor.get("name") if isinstance(monitor, dict) else None
+                    if isinstance(name, str) and name:
+                        subprocess.run([hyprctl, "keyword", "monitor", f"{name},addreserved,0,0,0,0"],
+                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       timeout=5, check=False)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        try:
+            subprocess.run([hyprctl, "reload"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        print(t("hyprReloaded"))
+    omarchy_present = (data/"omarchy").is_dir() or (Path.home()/".local/share/omarchy").is_dir()
+    if ("omarchy" in removed_sources or had_omarchy_conf) and omarchy_present:
+        running = _own_process_comms()
+        restarted = False
+        for tool in ("waybar", "mako"):
+            binary = shutil.which(tool)
+            if binary and tool not in running:
+                try:
+                    subprocess.Popen([binary], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
+                    restarted = True
+                except OSError:
+                    pass
+        if restarted:
+            print(t("omarchyRestored"))
 
 
 def root_hint(session, system):
@@ -140,9 +305,10 @@ if not set(arguments) <= {"--files-only", "--keep-session"} or len(arguments) !=
     raise SystemExit(t("usage"))
 files_only = "--files-only" in arguments
 from_payload = os.path.realpath(tree) == os.path.realpath(payload)
-# 0.9.1: not from inside the WinPoint session (XDG_CURRENT_DESKTOP WinPoint:GNOME, install-session.py); the files only
-# touch nothing of the session
-if not files_only and "winpoint" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":"):
+# 0.9.1: not from inside the GNOME WinPoint session (XDG_CURRENT_DESKTOP WinPoint:GNOME, install-session.py);
+# Hyprland/Omarchy can uninstall live, and --files-only touches nothing of the session
+in_hyprland = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+if not files_only and not in_hyprland and "winpoint" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":"):
     raise SystemExit(t("insideWinPoint"))
 # D-G74: an uninstall (or an install) stopped halfway may have left no payload but an own old copy next to it and
 # its Transaction and stage folders: install.repair, inside the lock as in install.py, puts a lone own old copy back
@@ -165,23 +331,30 @@ install.lock_share(payload.parent)
 # 0.9.1: everything this needs is loaded now (it may run from the payload it removes): install-session.py too
 session = install.session_script()
 system = install.system_root()
+# Stop WinPoint's live Hyprland panel/shell/bridge before resetting struts and removing binaries
+if not files_only and in_hyprland:
+    stop_winpoint_processes(prefix)
 # the one root removal first (install-session.py --remove: the eight root files that are there, one password)
 if not files_only and "--keep-session" not in arguments and session.removable(system):
     removal = subprocess.run([sys.executable, "-E", "-s", "-B", str(Path(__file__).resolve().with_name("install-session.py")),
                               "--remove", "--lang", install.LANGUAGE])
     if removal.returncode != 0:
         raise SystemExit(t("rootCancelled"))
+has_gnome_shell = Path(install.GNOME_SHELL).is_file()
 # AccountsService: GDM's default again instead of the WinPoint session (install.py preselected it)
-if not files_only:
+if not files_only and has_gnome_shell:
     account = install.accounts_user()
     if account and install.accounts_session(account) == "winpoint":
         install.busctl("call", install.ACCOUNTS[0], account, install.ACCOUNTS_USER, "SetSession", "s", "")
 # the extension off in every session: its UUID out of both lists (what gnome-extensions disable did, without a
 # running GNOME Shell's D-Bus service and without leaving it in disabled-extensions)
-if not files_only:
+if not files_only and has_gnome_shell:
     install.drop_uuid(("enabled-extensions", "disabled-extensions"))
 # without a payload that was all, but the wrapper of this prefix (it names a release's uninstall.sh)
 if rest_only:
+    removed_sources = drop_hypr_sources(config) if not files_only else set()
+    if not files_only and in_hyprland:
+        restore_hyprland_live(removed_sources, False, data)
     if install.own_uninstaller(wrapper):
         wrapper.unlink()
     closing(session, system)
@@ -190,7 +363,7 @@ if rest_only:
 # while win11-app is still there: for WinPoint's own login session and for an install inside the normal GNOME session
 # (--no-session, 0.9.0's mode: no GnomeLook entry, and the extension ran there), after the UUID left
 # enabled-extensions, so an extension running in this session no longer writes its values
-if not files_only and (prefix/"bin/win11-app").is_file():
+if not files_only and (has_gnome_shell or not in_hyprland) and (prefix/"bin/win11-app").is_file():
     subprocess.run([str(prefix/"bin/win11-app"), "--gnome-look"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 # A previous Shell crash or an unavailable extension service can leave the owned
 # logout value behind. Recover before removing the extension's local schema.
@@ -240,8 +413,16 @@ if schema and schema.has_key("task-view-restore"):
             pass
 icon_bundle.unregister_aliases(payload, data)
 file_portal.unregister(payload, prefix, data, config)
-for binary in (*BINS, *LEGACY_BINS):  # D-G70: an earlier version's WebKit Start and desktop as well
+removed_sources = drop_hypr_sources(config) if not files_only else set()
+had_omarchy_conf = (config/"winpoint/omarchy.conf").is_file()
+for binary in (*BINS, *LEGACY_BINS, "winpoint-hyprland"):  # D-G70: an earlier version's WebKit Start and desktop as well
     (prefix/"bin"/binary).unlink(missing_ok=True)
+for name in ("hyprland.conf", "omarchy.conf"):
+    (config/"winpoint"/name).unlink(missing_ok=True)
+try:
+    (config/"winpoint").rmdir()
+except OSError:
+    pass
 install.remove_new_copies(prefix)       # what a killed install left of them and of the wrapper
 for name in (*ENTRIES, *LEGACY_ENTRIES):
     (data/"applications"/f"io.github.win11shell.{name}.desktop").unlink(missing_ok=True)
@@ -298,6 +479,8 @@ for leftover in install.leftovers(payload.parent):
     shutil.rmtree(leftover, ignore_errors=True)
 if shutil.which("update-desktop-database") and (data/"applications").is_dir():
     subprocess.run(["update-desktop-database", str(data/"applications")], check=True)
+if not files_only and in_hyprland:
+    restore_hyprland_live(removed_sources, had_omarchy_conf, data)
 # The root files stay with --keep-session or --files-only (or when they were installed by hand meanwhile): one hint
 # line on a terminal (root_hint), then the closing line.
 closing(session, system)
