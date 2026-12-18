@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 0.9.19
+
+2026-12-18
+
+- **Live `Clutter.Clone` and thumbnail previews for minimized windows.** Keep cloning and snapshotting minimized
+  or off-workspace windows in `cloneBridge.js` and `panelBridge.js` (`windows.thumbnails`) as long as their
+  compositor actor retains a live surface, so Task View and taskbar hover previews show crisp window content
+  instead of falling back to an icon.
+
 ## 0.9.18
 
 2026-12-18
