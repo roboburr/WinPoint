@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.17-linux-x86_64.tar.gz && ./winpoint-0.9.17/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.18-linux-x86_64.tar.gz && ./winpoint-0.9.18/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,15 +82,12 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.17](https://github.com/roboburr/WinPoint/releases/tag/v0.9.17)**. Deze verfijnt
-de Start- en flyout-animatie zodat de vervaagde achtergrondlagen elke frame op de pixel vast blijven staan op het
-bureaublad en de vensters erachter, en haalt de onderkant-clip van Start weg zodat alle afgeronde hoeken heel blijven
-boven de taakbalk. Eerdere matglas-, druppelschakelaar- en Ubuntu 26.10-verbeteringen uit 0.9.16 zijn inbegrepen. Zie
-de [changelog](CHANGELOG.md#0917) voor de details.
+De nieuwste uitgave is **[WinPoint 0.9.18](https://github.com/roboburr/WinPoint/releases/tag/v0.9.18)**. Deze voegt live
+`Clutter.Clone`-vensterpreviews toe in Taakweergave en de taakbalk, slepen en herschikken tussen het systeemvak op de balk en het overloopmenu, correct meebewegend `rust-glass` wanneer een venster buiten beeld wordt gesleept, algemene synchronisatie voor systeemvak en snelle instellingen, en vernieuwde `rust-glass`-schermafbeeldingen. Eerdere verbeteringen uit 0.9.17 en 0.9.16 zijn inbegrepen. Zie de [changelog](CHANGELOG.md#0918) voor de details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.17 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.18 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 
@@ -134,7 +131,6 @@ Instellingen staan in `~/.config/win11-gnome/settings.json` (standaardwaarden in
 
 ## Bekende beperkingen
 
-- De taakweergave toont app-pictogrammen, geen live miniaturen van de vensters.
 - De sneltoets Win+X werkt nog niet; open dat menu met een rechtsklik op Start.
 - Instellingen voor specifieke hardware zijn afhankelijk van de aanwezige hardware en GNOME-diensten. Zie [Instellingen valideren](VALIDATION_SETTINGS.md) voor het geteste bereik en de resterende grenzen.
 - Het App-installatieprogramma is nog niet getest met echte installaties op een systeem.

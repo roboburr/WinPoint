@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.17-linux-x86_64.tar.gz && ./winpoint-0.9.17/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.18-linux-x86_64.tar.gz && ./winpoint-0.9.18/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,15 +82,13 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.17](https://github.com/roboburr/WinPoint/releases/tag/v0.9.17)**. It refines
-Start and flyout glass motion so blurred background layers stay pixel-locked to the real desktop and windows behind
-them on every compositor frame, and removes Start's bottom clip so its rounded corners glide cleanly above the
-taskbar. Earlier 0.9.16 frosted-glass, droplet-switch and Ubuntu 26.10 updates are included. See the
-[changelog](CHANGELOG.md#0917) for details.
+The latest release is **[WinPoint 0.9.18](https://github.com/roboburr/WinPoint/releases/tag/v0.9.18)**. It adds live
+`Clutter.Clone` window previews in Task View and taskbar hover popovers, drag-and-drop reordering between taskbar tray icons and the overflow flyout, off-screen `rust-glass` alignment across monitor edges, universal tray/quick-settings sync, and refreshed `rust-glass` screenshots. Earlier 0.9.17 glass-motion and 0.9.16 frosted-glass updates are included. See the
+[changelog](CHANGELOG.md#0918) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.17 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.18 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 
@@ -134,7 +132,6 @@ Settings live in `~/.config/win11-gnome/settings.json` (defaults in [host/src/se
 
 ## Known limitations
 
-- Task View shows app icons, not live window thumbnails.
 - The Win+X shortcut does not work yet; right-click Start for that menu.
 - Hardware-specific Settings controls depend on the hardware and GNOME services available. See [Settings validation](VALIDATION_SETTINGS.md) for tested coverage and remaining limits.
 - App Installer has not yet been tested with real system installs.

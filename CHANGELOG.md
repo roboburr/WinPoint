@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 0.9.18
+
+2026-12-18
+
+- **Live `Clutter.Clone` window thumbnails in Task View and taskbar hover previews.** Added `NativeCloneBridge` (`extension/cloneBridge.js`) and wired `panelBridge.js`, `taskview.rs`, and `apps.rs` so open windows render live scaled previews inside Task View cards and taskbar hover popovers on GNOME 50 and 51.
+- **Tray icon drag-and-drop between taskbar and overflow.** Added dragging between taskbar tray icons, the overflow chevron, and overflow grid cells, and gave the flyout dismiss layer a bottom margin matching the taskbar strip so drops from the open tray flyout land cleanly on the taskbar.
+- **Keep off-screen window glass aligned and extend multi-monitor support.** Kept the desktop `SceneLayer` unclipped by window span so `rust-glass` stays anchored when dragging past screen edges, handled intersecting multi-monitor desktops, fixed rounded-frame corner clipping, and fixed desktop right-click menu reopening.
+- **Universal tray / quick-settings sync, virtual desktop polish, and Fluent animations.** Fixed stuck tray/quick-settings items and missing tray apps (such as Sunshine) generically in `tray.rs`, improved Task View virtual desktop shortcuts and drag-and-drop, aligned Task Manager table columns and resizing, and refreshed all `docs/screenshots/`.
+
 ## 0.9.17
 
 2026-12-17

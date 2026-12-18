@@ -1385,7 +1385,7 @@ impl TaskView {
                 if maximized {
                     self.shell.t("Herstellen", "Restore")
                 } else {
-                    self.shell.t("Maximaliseren", "Maximize")
+                    self.shell.t("Maximaliseren", "Maximise")
                 },
                 Icon::Glyph(if maximized { "restore" } else { "maximize" }),
                 {
