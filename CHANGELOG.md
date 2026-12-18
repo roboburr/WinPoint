@@ -5,6 +5,20 @@ section here.
 
 ## Unreleased
 
+## 0.9.23
+
+2026-12-18
+
+- **Open straight to the WinPoint desktop at sign-in.** Suppressed GNOME Shell's startup Overview in
+  `extension/extension.js` (`_suppressStartupOverview`) during WinPoint session startup without altering the user's
+  shared `org.gnome.shell` GSettings for Ubuntu sessions. Sign out and back in after updating so the updated GNOME
+  Shell extension loads.
+- **Sign-in screen wallpaper and display resolution in Settings.** Added `machine.login.screen.get`,
+  `machine.login.screen.setBackground` (`com.ubuntu.login-screen` via dconf and `pkexec`, supporting desktop wallpaper
+  copy, custom images including SVG conversion, fit modes, and reset), and `machine.login.screen.setDisplay`
+  (`/etc/xdg/monitors.xml` resolution/scale selection, user layout copy, and reset), wired into **Personalisation ›
+  Background** and **System › Display**.
+
 ## 0.9.22
 
 2026-12-18

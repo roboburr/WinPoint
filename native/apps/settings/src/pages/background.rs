@@ -14,11 +14,12 @@
 use super::themes::WALLPAPERS;
 use super::{Builder, Page, PageFuture};
 use crate::common;
+use crate::pickers::admin_button;
 use crate::preview::{DesktopPreview, PreviewOpts};
 use crate::widgets::Clamp;
 use gtk::subclass::prelude::*;
 use gtk::{graphene, gsk};
-use kit::controls::{self as c, ColorSwatches, Dropdown, DropdownOption, SettingsCard, SettingsExpander, SettingsGroup, Variant};
+use kit::controls::{self as c, ColorSwatches, Dropdown, DropdownOption, SettingsCard, SettingsExpander, SettingsGroup, Toast, Variant};
 use kit::prelude::*;
 use kit::t;
 use std::cell::{Cell, RefCell};
@@ -881,11 +882,248 @@ fn background(p: Page) -> PageFuture {
         let main = SettingsGroup::new("", "");
         main.add(exp.widget());
         main.add(follow_card.widget());
+        let login_group = login_background_group(&p);
         let related = SettingsGroup::new(common::ct::related(), "");
         related.add(common::link_card(&p, "colors").widget());
         related.add(common::link_card(&p, "themes").widget());
-        vec![Clamp::new(&prev, 384).upcast(), main.widget().clone().upcast(), related.widget().clone().upcast()]
+        related.add(common::link_card(&p, "display").widget());
+        vec![
+            Clamp::new(&prev, 384).upcast(),
+            main.widget().clone().upcast(),
+            login_group.widget().clone().upcast(),
+            related.widget().clone().upcast(),
+        ]
     })
+}
+
+fn login_background_group(p: &Page) -> SettingsGroup {
+    let group = SettingsGroup::new(
+        t("Aanmeldscherm", "Sign-in screen"),
+        t(
+            "Achtergrondafbeelding van het Ubuntu-aanmeldingsscherm (GDM)",
+            "Background picture for the Ubuntu sign-in screen (GDM)",
+        ),
+    );
+    let bg_card = SettingsCard::new("lock", t("Achtergrond van aanmeldscherm", "Sign-in screen background"), "");
+    let use_desktop = admin_button(t("Bureaublad gebruiken", "Use desktop"), Variant::Standard);
+    use_desktop.set_widget_name("background-login-desktop");
+    let choose_btn = admin_button(t("Bladeren…", "Browse…"), Variant::Standard);
+    choose_btn.set_widget_name("background-login-browse");
+    let reset_btn = admin_button(t("Standaard", "Reset"), Variant::Standard);
+    reset_btn.set_widget_name("background-login-reset");
+    reset_btn.set_sensitive(false);
+    let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    actions.append(&use_desktop);
+    actions.append(&choose_btn);
+    actions.append(&reset_btn);
+    bg_card.set_control(&actions);
+    group.add(bg_card.widget());
+
+    let fit_dd = Dropdown::new(
+        vec![
+            DropdownOption::new("cover", t("Opvullen", "Fill")),
+            DropdownOption::new("contain", t("Passend maken", "Fit")),
+            DropdownOption::new("default", t("Standaard", "Default")),
+        ],
+        Some("cover"),
+    );
+    fit_dd.widget().set_widget_name("background-login-fit");
+    let apply_fit = admin_button(t("Toepassen", "Apply"), Variant::Standard);
+    apply_fit.set_widget_name("background-login-fit-apply");
+    apply_fit.set_sensitive(false);
+    let fit_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    fit_box.append(&common::sized(fit_dd.widget(), 160));
+    fit_box.append(&apply_fit);
+    let fit_card = SettingsCard::new("display", t("Weergave op aanmeldscherm", "Sign-in screen display mode"), "");
+    fit_card.set_control(&fit_box);
+    group.add(fit_card.widget());
+
+    let state = Rc::new(RefCell::new(Value::Null));
+    let active_size = Rc::new(RefCell::new("cover".to_owned()));
+    let active_configured = Rc::new(Cell::new(false));
+    let active_path = Rc::new(RefCell::new(String::new()));
+    let active_color = Rc::new(RefCell::new("#0b2a4a".to_owned()));
+    let sync_fit_btn = {
+        let (fit_dd, apply_fit, active_size, active_configured) =
+            (fit_dd.clone(), apply_fit.clone(), active_size.clone(), active_configured.clone());
+        Rc::new(move || {
+            let cur = fit_dd.selected().unwrap_or_default();
+            apply_fit.set_sensitive(active_configured.get() && !cur.is_empty() && cur != *active_size.borrow());
+        })
+    };
+    {
+        let sync_fit_btn = sync_fit_btn.clone();
+        fit_dd.connect_changed(move |_| sync_fit_btn());
+    }
+
+    let load_state = {
+        let (p, bg_card, fit_dd, use_desktop, choose_btn, reset_btn) = (
+            p.clone(),
+            bg_card.clone(),
+            fit_dd.clone(),
+            use_desktop.clone(),
+            choose_btn.clone(),
+            reset_btn.clone(),
+        );
+        let (state, active_size, active_configured, active_path, active_color, sync_fit_btn) = (
+            state.clone(),
+            active_size.clone(),
+            active_configured.clone(),
+            active_path.clone(),
+            active_color.clone(),
+            sync_fit_btn.clone(),
+        );
+        Rc::new(move || {
+            let fut = p.get("machine.login.screen.get", json!({}));
+            let (p2, bg_card, fit_dd, use_desktop, choose_btn, reset_btn) = (
+                p.clone(),
+                bg_card.clone(),
+                fit_dd.clone(),
+                use_desktop.clone(),
+                choose_btn.clone(),
+                reset_btn.clone(),
+            );
+            let (state, active_size, active_configured, active_path, active_color, sync_fit_btn) = (
+                state.clone(),
+                active_size.clone(),
+                active_configured.clone(),
+                active_path.clone(),
+                active_color.clone(),
+                sync_fit_btn.clone(),
+            );
+            p.spawn(async move {
+                let Some(v) = fut.await else { return };
+                if !p2.alive() {
+                    return;
+                }
+                *state.borrow_mut() = v.clone();
+                let avail = v["available"] == true;
+                use_desktop.set_sensitive(avail);
+                choose_btn.set_sensitive(avail);
+                let bg = &v["background"];
+                let configured = bg["configured"] == true;
+                active_configured.set(configured);
+                reset_btn.set_sensitive(avail && configured);
+                let sz = bg["size"].as_str().unwrap_or("cover").to_owned();
+                *active_size.borrow_mut() = sz.clone();
+                *active_path.borrow_mut() = bg["path"].as_str().unwrap_or("").to_owned();
+                *active_color.borrow_mut() = bg["color"].as_str().unwrap_or("#0b2a4a").to_owned();
+                fit_dd.set_selected(Some(&sz));
+                let desc = if !avail {
+                    t("Beheerderstoegang (pkexec) ontbreekt", "Administrator approval (pkexec) unavailable").to_owned()
+                } else if configured {
+                    let p_str = bg["path"].as_str().unwrap_or("");
+                    if !p_str.is_empty() {
+                        let name = std::path::Path::new(p_str)
+                            .file_name()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or(p_str);
+                        common::fill(t("Aangepaste afbeelding: {name}", "Custom picture: {name}"), &[("name", name)])
+                    } else {
+                        t("Aangepaste achtergrondkleur ingesteld", "Custom background colour set").to_owned()
+                    }
+                } else {
+                    t("Standaard van Ubuntu", "Ubuntu default").to_owned()
+                };
+                bg_card.set_description(&desc);
+                sync_fit_btn();
+            });
+        })
+    };
+    load_state();
+    {
+        let load = load_state.clone();
+        p.on("machine.changed", move |data| {
+            if data["what"] == "loginScreen" {
+                load();
+            }
+        });
+    }
+
+    let run_bg = {
+        let (p, load) = (p.clone(), load_state.clone());
+        Rc::new(move |payload: Value, ok_msg: &'static str| {
+            let fut = p.run("machine.login.screen.setBackground", payload);
+            let (p2, load) = (p.clone(), load.clone());
+            p.spawn(async move {
+                if let Some(r) = fut.await
+                    && r["dryRun"] != true
+                {
+                    p2.toast(Toast::new(ok_msg).severity(c::Severity::Success).timeout(3000));
+                    load();
+                }
+            });
+        })
+    };
+
+    {
+        let (run_bg, fit_dd) = (run_bg.clone(), fit_dd.clone());
+        use_desktop.connect_clicked(move |_| {
+            let sz = fit_dd.selected().unwrap_or_else(|| "cover".into());
+            run_bg(
+                json!({ "fromDesktop": true, "size": sz }),
+                t("Achtergrond van aanmeldscherm bijgewerkt", "Sign-in screen background updated"),
+            );
+        });
+    }
+    {
+        let (run_bg, fit_dd, p2) = (run_bg.clone(), fit_dd.clone(), p.clone());
+        choose_btn.connect_clicked(move |_| {
+            let filter = gtk::FileFilter::new();
+            filter.set_name(Some(t("Afbeeldingen", "Pictures")));
+            for pattern in ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.gif", "*.svg"] {
+                filter.add_pattern(pattern);
+            }
+            filter.add_mime_type("image/*");
+            let filters = gio::ListStore::new::<gtk::FileFilter>();
+            filters.append(&filter);
+            let dialog = gtk::FileDialog::new();
+            dialog.set_title(t("Achtergrond voor aanmeldscherm kiezen", "Choose sign-in screen background"));
+            dialog.set_modal(true);
+            dialog.set_filters(Some(&filters));
+            dialog.set_default_filter(Some(&filter));
+            let (run_bg2, fit_dd2, p3) = (run_bg.clone(), fit_dd.clone(), p2.clone());
+            dialog.open(Some(p2.window().window()), gio::Cancellable::NONE, move |result| match result {
+                Ok(file) => {
+                    if let Some(path) = file.path().and_then(|x| x.to_str().map(str::to_owned)) {
+                        let sz = fit_dd2.selected().unwrap_or_else(|| "cover".into());
+                        run_bg2(
+                            json!({ "path": path, "size": sz }),
+                            t("Achtergrond van aanmeldscherm bijgewerkt", "Sign-in screen background updated"),
+                        );
+                    }
+                }
+                Err(e) if e.matches(gtk::DialogError::Dismissed) || e.matches(gtk::DialogError::Cancelled) => {}
+                Err(e) => p3.error(&kit::CallError::new("picker", e.message()), None),
+            });
+        });
+    }
+    {
+        let run_bg = run_bg.clone();
+        reset_btn.connect_clicked(move |_| {
+            run_bg(
+                json!({ "reset": true }),
+                t("Standaardachtergrond van aanmeldscherm hersteld", "Sign-in screen wallpaper reset to default"),
+            );
+        });
+    }
+    {
+        let (run_bg, fit_dd, active_path, active_color) =
+            (run_bg.clone(), fit_dd.clone(), active_path.clone(), active_color.clone());
+        apply_fit.connect_clicked(move |_| {
+            let sz = fit_dd.selected().unwrap_or_else(|| "cover".into());
+            let p_str = active_path.borrow().clone();
+            let c_str = active_color.borrow().clone();
+            let payload = if !p_str.is_empty() {
+                json!({ "path": p_str, "color": c_str, "size": sz })
+            } else {
+                json!({ "color": c_str, "size": sz })
+            };
+            run_bg(payload, t("Weergave van aanmeldscherm bijgewerkt", "Sign-in screen display mode updated"));
+        });
+    }
+
+    group
 }
 
 #[cfg(test)]

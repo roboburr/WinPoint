@@ -21,6 +21,7 @@
 //! Writes go to the daemons, which ask polkit themselves (§5.8, `call_interactive`, and the methods' own
 //! `interactive` argument true, as GNOME Settings passes it). Under `ctx.dry_run` a write checks its arguments and
 //! calls nothing.
+pub(crate) mod greeter;
 pub(crate) mod hostname;
 pub(crate) mod info;
 pub(crate) mod languages;
@@ -50,6 +51,9 @@ pub(crate) const METHODS: &[(&str, bool)] = &[
     ("machine.languages.install", true),
     ("machine.locales", false),
     ("machine.login.get", false),
+    ("machine.login.screen.get", false),
+    ("machine.login.screen.setBackground", true),
+    ("machine.login.screen.setDisplay", true),
     ("machine.login.setLocale", true),
     ("machine.setName", true),
     ("machine.time.get", false),
@@ -322,6 +326,13 @@ impl Machine {
             "machine.time.sync" => written("time", time::sync(b, &self.seen, lang, dry)),
             "machine.locales" => locale::locales(b, args, lang),
             "machine.login.get" => Ok(locale::login_get(b)),
+            "machine.login.screen.get" => Ok(greeter::get(&self.ctx, b)),
+            "machine.login.screen.setBackground" => {
+                written("loginScreen", greeter::set_background(&self.ctx, b, args, lang, dry))
+            }
+            "machine.login.screen.setDisplay" => {
+                written("loginScreen", greeter::set_display(&self.ctx, b, args, lang, dry))
+            }
             "machine.login.setLocale" => written("login", locale::login_set(b, args, lang, dry)),
             "machine.languages" => Ok(languages::list(b, &self.install, lang)),
             "machine.languages.install" => languages::install(

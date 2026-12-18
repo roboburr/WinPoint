@@ -9,8 +9,9 @@
 use super::{Builder, Content, Page, PageFuture};
 use crate::common::{self, ct};
 use crate::gs::{self, GKey, Gs};
+use crate::pickers::admin_button;
 use crate::widgets::{self, Clamp};
-use kit::controls::{self as c, Dialog, DialogResult, Dropdown, DropdownOption, SettingsCard, SettingsExpander, SettingsGroup, Slider, Toast, ToggleSwitch};
+use kit::controls::{self as c, Dialog, DialogResult, Dropdown, DropdownOption, SettingsCard, SettingsExpander, SettingsGroup, Slider, Toast, ToggleSwitch, Variant};
 use kit::prelude::*;
 use kit::t;
 use std::cell::{Cell, RefCell};
@@ -2012,13 +2013,229 @@ async fn gnome_display(p: Page, state: Value) -> Content {
     group.add(common::link_card(&p, "colorprofile").widget());
     out.push(group.widget().clone().upcast());
     out.push(gp.layout_slot.clone().upcast());
+    out.push(login_display_group(&p, &gp));
     let related = SettingsGroup::new(ct::related(), "");
     related.add(common::link_card(&p, "display-advanced").widget());
+    related.add(common::link_card(&p, "background").widget());
     out.push(related.widget().clone().upcast());
     render_all(&gp);
     follow_changes(&gp);
     follow_keep_question(&p);
     out
+}
+
+fn login_display_group(p: &Page, gp: &Rc<GPage>) -> gtk::Widget {
+    let group = SettingsGroup::new(
+        t("Aanmeldscherm", "Sign-in screen"),
+        t(
+            "Resolutie en schaal voor het aanmeldingsscherm (GDM via /etc/xdg/monitors.xml)",
+            "Resolution and scale for the sign-in screen (GDM via /etc/xdg/monitors.xml)",
+        ),
+    );
+    let st = gp.st();
+    let cfg = config_of(&st);
+    let primary_mon = cfg
+        .iter()
+        .find(|l| l.primary)
+        .and_then(|l| l.monitors.first())
+        .and_then(|mc| st.monitor(&mc.connector))
+        .or_else(|| st.monitors.first());
+
+    let mut res_opts: Vec<DropdownOption> = Vec::new();
+    let mut default_res = String::new();
+    if let Some(m) = primary_mon {
+        let mut sizes: Vec<(i64, i64)> = m.modes.iter().map(|x| (x.w, x.h)).collect();
+        sizes.sort_by_key(|(w, h)| std::cmp::Reverse(w * h));
+        sizes.dedup();
+        let best = m.preferred.as_deref().and_then(|id| m.mode(id)).map(|x| (x.w, x.h));
+        for (w, h) in sizes {
+            let v = format!("{w} × {h}");
+            res_opts.push(DropdownOption::new(&format!("{w}x{h}"), &if Some((w, h)) == best { recommended(&v) } else { v }));
+        }
+        if let Some(cur) = m.current.as_deref().and_then(|id| m.mode(id)) {
+            default_res = format!("{}x{}", cur.w, cur.h);
+        } else if let Some(first) = res_opts.first() {
+            default_res = first.value.clone();
+        }
+    }
+    if res_opts.is_empty() {
+        res_opts.push(DropdownOption::new("1920x1080", "1920 × 1080"));
+        default_res = "1920x1080".into();
+    }
+    let res_dd = Dropdown::new(res_opts, Some(&default_res));
+    res_dd.widget().set_widget_name("st-display-login-resolution");
+
+    let scale_opts: Vec<DropdownOption> = [1.0_f64, 1.25, 1.5, 1.75, 2.0]
+        .iter()
+        .map(|s| DropdownOption::new(&format!("{s}"), &format!("{}%", (s * 100.0).round() as i64)))
+        .collect();
+    let scale_dd = Dropdown::new(scale_opts, Some("1"));
+    scale_dd.widget().set_widget_name("st-display-login-scale");
+
+    let apply_btn = admin_button(t("Instellen", "Apply"), Variant::Standard);
+    apply_btn.set_widget_name("st-display-login-apply");
+    let ctrl_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    ctrl_box.append(&common::sized(res_dd.widget(), 185));
+    ctrl_box.append(&common::sized(scale_dd.widget(), 86));
+    ctrl_box.append(&apply_btn);
+    let res_card = SettingsCard::new("shield", t("Resolutie van aanmeldscherm", "Sign-in screen resolution"), "");
+    res_card.set_control(&ctrl_box);
+    group.add(res_card.widget());
+
+    let copy_btn = admin_button(t("Indeling kopiëren", "Copy layout"), Variant::Standard);
+    copy_btn.set_widget_name("st-display-login-copy");
+    let reset_btn = admin_button(t("Standaard", "Reset"), Variant::Standard);
+    reset_btn.set_widget_name("st-display-login-reset");
+    let layout_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    layout_box.append(&copy_btn);
+    layout_box.append(&reset_btn);
+    let copy_card = SettingsCard::new(
+        "devices",
+        t("Huidige beeldschermindeling gebruiken", "Use current display layout"),
+        t(
+            "Kopieer je beeldschermindeling (~/.config/monitors.xml) naar het aanmeldingsscherm",
+            "Copy your display layout (~/.config/monitors.xml) to the sign-in screen",
+        ),
+    );
+    copy_card.set_control(&layout_box);
+    group.add(copy_card.widget());
+
+    let load_state = {
+        let (p, res_card, res_dd, scale_dd, apply_btn, copy_btn, reset_btn) = (
+            p.clone(),
+            res_card.clone(),
+            res_dd.clone(),
+            scale_dd.clone(),
+            apply_btn.clone(),
+            copy_btn.clone(),
+            reset_btn.clone(),
+        );
+        Rc::new(move || {
+            let fut = p.get("machine.login.screen.get", json!({}));
+            let (p2, res_card, res_dd, scale_dd, apply_btn, copy_btn, reset_btn) = (
+                p.clone(),
+                res_card.clone(),
+                res_dd.clone(),
+                scale_dd.clone(),
+                apply_btn.clone(),
+                copy_btn.clone(),
+                reset_btn.clone(),
+            );
+            p.spawn(async move {
+                let Some(v) = fut.await else { return };
+                if !p2.alive() {
+                    return;
+                }
+                let avail = v["available"] == true;
+                let mons = &v["monitors"];
+                let configured = mons["configured"] == true;
+                let has_user = mons["hasUserConfig"] == true;
+                apply_btn.set_sensitive(avail);
+                copy_btn.set_sensitive(avail && has_user);
+                reset_btn.set_sensitive(avail && configured);
+                if !avail {
+                    res_card.set_description(t("Beheerderstoegang (pkexec) ontbreekt", "Administrator approval (pkexec) unavailable"));
+                    return;
+                }
+                if configured && let Some(pm) = mons.get("primary").filter(|x| x.is_object()) {
+                    let conn = pm["connector"].as_str().unwrap_or("");
+                    let w = pm["width"].as_i64().unwrap_or(0);
+                    let h = pm["height"].as_i64().unwrap_or(0);
+                    let hz = pm["refresh"].as_f64().unwrap_or(60.0).round() as i64;
+                    let sc = (pm["scale"].as_f64().unwrap_or(1.0) * 100.0).round() as i64;
+                    let summary = format!("{conn} · {w} × {h} @ {hz} Hz ({sc}%)");
+                    res_card.set_description(&common::fill(t("Ingesteld: {summary}", "Active: {summary}"), &[("summary", &summary)]));
+                    res_dd.set_selected(Some(&format!("{w}x{h}")));
+                    let scale_val = pm["scale"].as_f64().unwrap_or(1.0);
+                    scale_dd.set_selected(Some(&format!("{scale_val}")));
+                } else {
+                    res_card.set_description(t("Standaard (volgt automatische schermdetectie)", "Default (follows automatic display detection)"));
+                }
+            });
+        })
+    };
+    load_state();
+    {
+        let load = load_state.clone();
+        p.on("machine.changed", move |data| {
+            if data["what"] == "loginScreen" {
+                load();
+            }
+        });
+    }
+
+    let run_mon = {
+        let (p, load) = (p.clone(), load_state.clone());
+        Rc::new(move |payload: Value, ok_msg: &'static str| {
+            let fut = p.run("machine.login.screen.setDisplay", payload);
+            let (p2, load) = (p.clone(), load.clone());
+            p.spawn(async move {
+                if let Some(r) = fut.await
+                    && r["dryRun"] != true
+                {
+                    p2.toast(Toast::new(ok_msg).severity(c::Severity::Success).timeout(3000));
+                    load();
+                }
+            });
+        })
+    };
+
+    {
+        let (run_mon, gp, res_dd, scale_dd) = (run_mon.clone(), gp.clone(), res_dd.clone(), scale_dd.clone());
+        apply_btn.connect_clicked(move |_| {
+            let sel = res_dd.selected().unwrap_or_default();
+            let Some((w, h)) = sel.split_once('x').and_then(|(a, b)| Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))) else {
+                return;
+            };
+            let scale = scale_dd.selected().and_then(|s| s.parse::<f64>().ok()).unwrap_or(1.0);
+            let st = gp.st();
+            let cfg = config_of(&st);
+            let Some(m) = cfg
+                .iter()
+                .find(|l| l.primary)
+                .and_then(|l| l.monitors.first())
+                .and_then(|mc| st.monitor(&mc.connector))
+                .or_else(|| st.monitors.first())
+            else {
+                return;
+            };
+            let mode = mode_like(m, w, h, 60.0, false);
+            let refresh = mode.map(|md| md.hz).unwrap_or(60.0);
+            run_mon(
+                json!({
+                    "connector": m.connector,
+                    "vendor": m.vendor,
+                    "product": m.product,
+                    "serial": m.serial,
+                    "width": w,
+                    "height": h,
+                    "refresh": refresh,
+                    "scale": scale,
+                }),
+                t("Resolutie van aanmeldscherm bijgewerkt", "Sign-in screen resolution updated"),
+            );
+        });
+    }
+    {
+        let run_mon = run_mon.clone();
+        copy_btn.connect_clicked(move |_| {
+            run_mon(
+                json!({ "fromUser": true }),
+                t("Beeldschermindeling naar aanmeldscherm gekopieerd", "Display layout copied to sign-in screen"),
+            );
+        });
+    }
+    {
+        let run_mon = run_mon.clone();
+        reset_btn.connect_clicked(move |_| {
+            run_mon(
+                json!({ "reset": true }),
+                t("Standaardresolutie van aanmeldscherm hersteld", "Sign-in screen resolution reset to default"),
+            );
+        });
+    }
+
+    group.widget().clone().upcast()
 }
 
 /// display.changed (a monitor plugged in or out, a layout applied anywhere, ApplyMonitorsConfigAllowed): read the

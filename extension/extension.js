@@ -472,7 +472,28 @@ export default class Win11Taskbar extends Extension {
         if (nativePanelApp) nativePanelApp.open_new_window(-1);
 
         if (Main.overview.visible || this._panelPending) this._bar.hide();
+        this._suppressStartupOverview();
         this._syncTopPanel();
+    }
+
+    _suppressStartupOverview() {
+        const lm = Main.layoutManager;
+        if (!lm || lm._winpointStartupOverviewHandled) return;
+        lm._winpointStartupOverviewHandled = true;
+        lm._startInOverview = false;
+        const dismiss = () => {
+            if (!this._destroyed && Main.overview.visible) {
+                Main.overview.hide();
+                if (Main.panel?.style === 'transition-duration: 0ms;') Main.panel.style = null;
+            }
+        };
+        if (lm._startingUp) {
+            this._connect(lm, 'startup-complete', dismiss);
+            this._connect(Main.overview, 'showing', () => {
+                if (lm._startingUp) dismiss();
+            });
+        }
+        dismiss();
     }
 
     _endPanelPending() {

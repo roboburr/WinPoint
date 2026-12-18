@@ -58,6 +58,24 @@ machine.nothingToInstall	De pakketten van deze taal zijn niet gevonden. Controle
 # the install transaction ended without success and without a reason (cancelled, or PackageKit went away)
 #@ new
 machine.installStopped	De installatie van de taal is gestopt.	The language installation stopped.
+# pkexec is missing when changing sign-in screen settings
+#@ new
+machine.login.noAdmin	Beheerderstoegang (pkexec) is niet beschikbaar.	Administrator approval (pkexec) isn’t available.
+# the user dismissed the pkexec authentication prompt
+#@ new
+machine.login.adminCancelled	Beheerderstoestemming is geannuleerd.	Administrator permission was cancelled.
+# pkexec denied authorization for updating the sign-in screen
+#@ new
+machine.login.adminDenied	Beheerderstoestemming is geweigerd.	Administrator permission was denied.
+# selected picture file does not exist or cannot be decoded
+#@ new
+machine.login.badImage	Deze afbeelding kan niet worden gebruikt voor het aanmeldingsscherm.	This picture can’t be used for the sign-in screen.
+# user has not saved a ~/.config/monitors.xml layout yet
+#@ new
+machine.login.noUserMonitors	Sla eerst een beeldschermindeling op via Beeldscherm.	Save a display layout in Display first.
+# installing login screen files via pkexec failed
+#@ new
+machine.login.applyFailed	Kon het aanmeldingsscherm niet bijwerken: {detail}	Couldn’t update the sign-in screen: {detail}
 
 # --- Chinese script labels (integration H22)
 # Chinese script in the language picker, paired with country; Windows wording.

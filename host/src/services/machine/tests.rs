@@ -1057,6 +1057,7 @@ fn every_machine_method_is_known_and_unknown_ones_are_not_answered() {
             "machine.languages",
             "machine.locales",
             "machine.login.get",
+            "machine.login.screen.get",
             "machine.time.get",
             "machine.time.zones",
         ];
