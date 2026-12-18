@@ -60,6 +60,7 @@ type Waiter = Box<dyn FnOnce(Option<Rc<Value>>)>;
 
 struct Channel {
     def: &'static Def,
+    args: Value,
     subs: Vec<(u64, Sub)>,
     err_subs: Vec<(u64, ErrSub)>,
     timer: Option<glib::SourceId>,
@@ -116,6 +117,8 @@ pub struct History {
     pub nets: BTreeMap<String, NetHistory>,
     /// By GPU index.
     pub gpus: BTreeMap<usize, GpuHistory>,
+    /// By battery name (performance.batteries[].name): capacity %.
+    pub bats: BTreeMap<String, VecDeque<f64>>,
     /// Samples recorded so far.
     pub count: u64,
 }
@@ -176,6 +179,13 @@ impl History {
             push(&mut hg.usage, f(&g["usage"]));
             let total = f(&g["memTotal"]);
             push(&mut hg.mem, if total > 0.0 { f(&g["memUsed"]) / total * 100.0 } else { 0.0 });
+        }
+        for b in p["batteries"].as_array().into_iter().flatten() {
+            let name = kit::table::value_text(&b["name"]);
+            if !name.is_empty() {
+                let hb = self.bats.entry(name).or_default();
+                push(hb, f(&b["capacity"]));
+            }
         }
         self.count += 1;
     }
@@ -252,6 +262,7 @@ impl Store {
             .iter()
             .map(|def| Channel {
                 def,
+                args: json!({}),
                 subs: Vec::new(),
                 err_subs: Vec::new(),
                 timer: None,
@@ -377,7 +388,7 @@ impl Store {
     /// Poll a channel now; `then` runs when this poll (or the one already running) is done.
     fn poll(&self, i: usize, then: Option<Waiter>) {
         let lang = kit::lang();
-        let (method, name, seq) = {
+        let (method, name, seq, args) = {
             let mut chs = self.inner.channels.borrow_mut();
             let c = &mut chs[i];
             if c.inflight && c.inflight_lang == lang {
@@ -392,10 +403,10 @@ impl Store {
             if let Some(t) = then {
                 c.waiters.push((c.seq, t));
             }
-            (c.def.method, c.def.name, c.seq)
+            (c.def.method, c.def.name, c.seq, c.args.clone())
         };
         let weak = Rc::downgrade(&self.inner);
-        hostcall::call_with(method, json!({}), Opts { source: Some(name), ..Default::default() }, move |r| {
+        hostcall::call_with(method, args, Opts { source: Some(name), ..Default::default() }, move |r| {
             let Some(inner) = weak.upgrade() else { return };
             let me = Store { inner };
             let current = me.inner.channels.borrow()[i].seq == seq;
@@ -561,6 +572,13 @@ impl Store {
         };
         for f in subs {
             f(&data);
+        }
+    }
+
+    /// Set call arguments for a channel (e.g. `services` includeSystem).
+    pub fn set_args(&self, name: &str, args: Value) {
+        if let Some(i) = self.index(name) {
+            self.inner.channels.borrow_mut()[i].args = args;
         }
     }
 

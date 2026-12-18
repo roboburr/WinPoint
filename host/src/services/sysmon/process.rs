@@ -6,7 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     fs,
     path::Path,
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
 #[derive(Clone, Debug)]
 pub(super) struct Proc {
@@ -438,10 +438,150 @@ struct PssEntry {
     swap: u64,
 }
 
+#[derive(Clone, Default)]
+struct AsyncProcCache<T: Clone + Default + Send + 'static> {
+    inner: Arc<Mutex<AsyncInner<T>>>,
+}
+#[derive(Default)]
+struct AsyncInner<T> {
+    data: T,
+    time: f64,
+    busy: bool,
+}
+impl<T: Clone + Default + Send + 'static> AsyncProcCache<T> {
+    fn get_or_refresh(&self, max_age: f64, fetch: impl FnOnce() -> T + Send + 'static) -> T {
+        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let t = now();
+        if t - g.time >= max_age && !g.busy {
+            g.busy = true;
+            let inner = self.inner.clone();
+            std::thread::spawn(move || {
+                let data = fetch();
+                let mut g = inner.lock().unwrap_or_else(|e| e.into_inner());
+                g.data = data;
+                g.time = now();
+                g.busy = false;
+            });
+        }
+        g.data.clone()
+    }
+}
+
+pub(super) fn parse_nvidia_pmon(data: &str) -> HashMap<u32, (f64, u64)> {
+    let mut out: HashMap<u32, (f64, u64)> = HashMap::new();
+    for line in data.lines() {
+        let t = line.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        let cols: Vec<&str> = t.split_whitespace().collect();
+        if cols.len() < 10 {
+            continue;
+        }
+        let Ok(pid) = cols[1].parse::<u32>() else {
+            continue;
+        };
+        let pct = [cols[3], cols[5], cols[6]]
+            .into_iter()
+            .filter_map(|s| s.parse::<f64>().ok())
+            .fold(0.0_f64, f64::max)
+            .clamp(0.0, 100.0);
+        let fb_mb = cols[9].parse::<u64>().unwrap_or(0);
+        let entry = out.entry(pid).or_insert((0.0, 0));
+        entry.0 = entry.0.max(pct);
+        entry.1 = entry.1.saturating_add(fb_mb.saturating_mul(1_048_576));
+    }
+    out
+}
+
+fn drm_fdinfo_stats(paths: &[String]) -> (u64, u64) {
+    let mut engine_ns = 0u64;
+    let mut vram = 0u64;
+    for path in paths {
+        let Some(raw) = read_bytes(path, 4096) else {
+            continue;
+        };
+        for line in String::from_utf8_lossy(&raw).lines() {
+            let Some((k, rest)) = line.split_once(':') else {
+                continue;
+            };
+            let key = k.trim();
+            let mut parts = rest.split_whitespace();
+            let Some(val) = parts.next().and_then(|v| v.parse::<u64>().ok()) else {
+                continue;
+            };
+            let unit = parts.next().unwrap_or("");
+            if key.starts_with("drm-engine-") && unit == "ns" {
+                engine_ns = engine_ns.saturating_add(val);
+            } else if matches!(
+                key,
+                "drm-memory-vram" | "drm-resident-local0" | "drm-resident-vram0"
+            ) {
+                let bytes = match unit {
+                    "MiB" => val.saturating_mul(1_048_576),
+                    "KiB" => val.saturating_mul(1024),
+                    _ => val,
+                };
+                vram = vram.saturating_add(bytes);
+            }
+        }
+    }
+    (engine_ns, vram)
+}
+
+fn is_loopback_endpoint(ep: &str) -> bool {
+    ep.starts_with("127.") || ep.starts_with("[::1]:") || ep.starts_with("::1:")
+}
+
+pub(super) fn parse_ss_net(data: &str) -> HashMap<u32, (u64, u64)> {
+    let mut out: HashMap<u32, (u64, u64)> = HashMap::new();
+    for line in data.lines() {
+        let Some(u_pos) = line.find("users:(") else {
+            continue;
+        };
+        let header: Vec<&str> = line[..u_pos].split_whitespace().collect();
+        if header.len() >= 5 && is_loopback_endpoint(header[3]) && is_loopback_endpoint(header[4]) {
+            continue;
+        }
+        let Some(pid_pos) = line[u_pos..].find("pid=") else {
+            continue;
+        };
+        let pid_str: String = line[u_pos + pid_pos + 4..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        let Ok(pid) = pid_str.parse::<u32>() else {
+            continue;
+        };
+        let parse_metric = |label: &str| -> u64 {
+            line.find(label)
+                .and_then(|i| {
+                    let s: String = line[i + label.len()..]
+                        .chars()
+                        .take_while(|c| c.is_ascii_digit())
+                        .collect();
+                    s.parse::<u64>().ok()
+                })
+                .unwrap_or(0)
+        };
+        let tx = parse_metric("bytes_sent:");
+        let rx = parse_metric("bytes_received:");
+        let e = out.entry(pid).or_insert((0, 0));
+        e.0 = e.0.saturating_add(rx);
+        e.1 = e.1.saturating_add(tx);
+    }
+    out
+}
+
 #[derive(Default)]
 pub(super) struct ProcessState {
     pub statics: HashMap<(u32, u64), Static>,
     pss_cache: HashMap<(u32, u64), PssEntry>,
+    drm_fds: HashMap<(u32, u64), (f64, Vec<String>)>,
+    drm_prev: HashMap<(u32, u64), (f64, u64)>,
+    nv_proc: AsyncProcCache<HashMap<u32, (f64, u64)>>,
+    net_proc: AsyncProcCache<HashMap<u32, (u64, u64)>>,
+    net_proc_prev: HashMap<(u32, u64), (f64, u64, u64)>,
     samples: VecDeque<(f64, BTreeMap<u32, (u64, u64)>)>,
     io_prev: HashMap<(u32, u64), (f64, u64, u64)>,
     disk_prev: Option<(f64, BTreeMap<String, [u64; 5]>)>,
@@ -638,6 +778,85 @@ impl ProcessState {
         }
         self.statics.retain(|k, _| live.contains(k));
         self.pss_cache.retain(|k, _| live.contains(k));
+        self.drm_fds.retain(|k, _| live.contains(k));
+        self.drm_prev.retain(|k, _| live.contains(k));
+        self.net_proc_prev.retain(|k, _| live.contains(k));
+
+        let nv_map = if command_exists("nvidia-smi") {
+            self.nv_proc.get_or_refresh(1.5, || {
+                let r = run("nvidia-smi", &["pmon", "-c", "1", "-s", "um"], 2.0);
+                if r.ok { parse_nvidia_pmon(&r.out) } else { HashMap::new() }
+            })
+        } else {
+            HashMap::new()
+        };
+        let ss_map = if command_exists("ss") {
+            self.net_proc.get_or_refresh(1.0, || {
+                let r = run("ss", &["-tinpOH"], 1.5);
+                if r.ok { parse_ss_net(&r.out) } else { HashMap::new() }
+            })
+        } else {
+            HashMap::new()
+        };
+        let mut gpu_rate = HashMap::<u32, (f64, u64)>::new();
+        let mut net_rate = HashMap::<u32, (f64, f64)>::new();
+        for (pid, p) in &procs {
+            if p.uid != uid || *pid == 2 || p.ppid == 2 {
+                continue;
+            }
+            let key = (*pid, p.start);
+            // DRM fdinfo (AMD / Intel)
+            let refresh_fd = self
+                .drm_fds
+                .get(&key)
+                .is_none_or(|(t, _)| time - *t >= 4.0);
+            if refresh_fd {
+                let mut fds = vec![];
+                for fd in names(format!("/proc/{pid}/fd")) {
+                    if let Ok(target) = fs::read_link(format!("/proc/{pid}/fd/{fd}")) {
+                        let s = target.to_string_lossy();
+                        if s.starts_with("/dev/dri/renderD") || s.starts_with("/dev/dri/card") {
+                            fds.push(format!("/proc/{pid}/fdinfo/{fd}"));
+                        }
+                    }
+                }
+                self.drm_fds.insert(key, (time, fds));
+            }
+            let mut drm_pct = 0.0_f64;
+            let mut drm_mem = 0_u64;
+            if let Some((_, fds)) = self.drm_fds.get(&key)
+                && !fds.is_empty()
+            {
+                let (ns, vram) = drm_fdinfo_stats(fds);
+                drm_mem = vram;
+                if let Some((pt, pns)) = self.drm_prev.get(&key)
+                    && time > *pt
+                    && ns >= *pns
+                {
+                    drm_pct = ((ns - *pns) as f64 / ((time - *pt) * 1e9) * 100.0).clamp(0.0, 100.0);
+                }
+                self.drm_prev.insert(key, (time, ns));
+            }
+            let (nv_pct, nv_mem) = nv_map.get(pid).copied().unwrap_or((0.0, 0));
+            let g_pct = drm_pct.max(nv_pct);
+            let g_mem = nv_mem.max(drm_mem);
+            if g_pct > 0.0 || g_mem > 0 {
+                gpu_rate.insert(*pid, (g_pct, g_mem));
+            }
+            if let Some(&(rx, tx)) = ss_map.get(pid) {
+                if let Some(&(pt, prx, ptx)) = self.net_proc_prev.get(&key)
+                    && time > pt
+                {
+                    let dt = time - pt;
+                    let rx_bps = if rx >= prx { (rx - prx) as f64 / dt } else { 0.0 };
+                    let tx_bps = if tx >= ptx { (tx - ptx) as f64 / dt } else { 0.0 };
+                    if rx_bps > 0.0 || tx_bps > 0.0 {
+                        net_rate.insert(*pid, (rx_bps, tx_bps));
+                    }
+                }
+                self.net_proc_prev.insert(key, (time, rx, tx));
+            }
+        }
         let mut io_rate = HashMap::new();
         let mut new_io = HashMap::new();
         for (pid, p) in &procs {
@@ -851,6 +1070,8 @@ impl ProcessState {
             let st = &self.statics[&key];
             let c = round(cpu.get(&key).copied().unwrap_or(0.), 2);
             let (rd, wr) = io_rate.get(pid).copied().unwrap_or((0., 0.));
+            let (gpu_pct, gpu_mem) = gpu_rate.get(pid).copied().unwrap_or((0., 0));
+            let (net_rx, net_tx) = net_rate.get(pid).copied().unwrap_or((0., 0.));
             let kernel = *pid == 2 || p.ppid == 2;
             let (group, gkey, name, icon, desk) = if (*pid == mypid || host_children.contains(pid)) && !app_of.contains_key(pid) {
                 (
@@ -980,6 +1201,10 @@ impl ProcessState {
             g.cpu += c;
             g.memory += p.memory;
             g.disk += rd + wr;
+            g.gpu = (g.gpu + gpu_pct).min(100.);
+            g.gpu_mem += gpu_mem;
+            g.net_rx += net_rx;
+            g.net_tx += net_tx;
             g.threads += p.threads;
             g.states.insert(p.state.clone());
             g.eff &= eff;
@@ -994,7 +1219,7 @@ impl ProcessState {
                 }
             }
             if include {
-                details.push(json!({"pid":pid,"ppid":p.ppid,"name":p.comm,"displayName":display,"cmd":st.cmd,"user":st.user,"state":state_name(&p.state),"cpu":c,"memory":p.memory,"memoryPrivate":p.private,"memoryRss":p.rss,"swap":p.swap,"diskRead":round(rd,0)as u64,"diskWrite":round(wr,0)as u64,"threads":p.threads,"started":((boot()+p.start as f64/clk())*1000.)as i64,"group":group,"groupKey":gkey,"canKill":can_kill,"efficiency":eff,"nice":p.nice,"exe":st.exe,"critical":self.critical.contains(pid)}));
+                details.push(json!({"pid":pid,"ppid":p.ppid,"name":p.comm,"displayName":display,"cmd":st.cmd,"user":st.user,"state":state_name(&p.state),"cpu":c,"memory":p.memory,"memoryPrivate":p.private,"memoryRss":p.rss,"swap":p.swap,"diskRead":round(rd,0)as u64,"diskWrite":round(wr,0)as u64,"gpu":round(gpu_pct,1),"gpuMemory":gpu_mem,"netRx":round(net_rx,0)as u64,"netTx":round(net_tx,0)as u64,"threads":p.threads,"started":((boot()+p.start as f64/clk())*1000.)as i64,"group":group,"groupKey":gkey,"canKill":can_kill,"efficiency":eff,"nice":p.nice,"exe":st.exe,"critical":self.critical.contains(pid)}));
             }
             self.last_names.insert(key, (display, gkey));
         }
@@ -1015,8 +1240,10 @@ impl ProcessState {
         let proc_memory: u64 = procs.values().map(|p| p.memory).sum();
         let mut totals = self.totals(time);
         let system_memory = totals["memoryUsed"].as_u64().unwrap_or(0).saturating_sub(proc_memory);
+        let proc_gpu_mem: u64 = gpu_rate.values().map(|(_, m)| *m).sum();
         totals["processMemory"] = json!(proc_memory);
         totals["systemMemory"] = json!(system_memory);
+        totals["gpuMemory"] = json!(proc_gpu_mem);
         totals["processes"] = json!(procs.len());
         totals["threads"] = json!(threads);
         if system_memory > 0 {
@@ -1236,6 +1463,10 @@ struct Group {
     cpu: f64,
     memory: u64,
     disk: f64,
+    gpu: f64,
+    gpu_mem: u64,
+    net_rx: f64,
+    net_tx: f64,
     threads: u64,
     states: BTreeSet<String>,
     eff: bool,
@@ -1262,6 +1493,10 @@ impl Group {
             cpu: 0.,
             memory: 0,
             disk: 0.,
+            gpu: 0.,
+            gpu_mem: 0,
+            net_rx: 0.,
+            net_tx: 0.,
             threads: 0,
             states: BTreeSet::new(),
             eff: true,
@@ -1271,7 +1506,7 @@ impl Group {
     }
     fn value(mut self) -> Value {
         self.pids.sort_unstable();
-        json!({"key":self.key,"name":self.name,"icon":self.icon,"desktopId":self.desk,"pids":self.pids,"cpu":round(self.cpu.min(100.),2),"memory":self.memory,"diskRate":round(self.disk,0)as u64,"windows":self.windows,"status":if !self.states.is_empty()&&self.states.iter().all(|s|s=="T"||s=="t"){"suspended"}else if self.eff{"efficiency"}else{"running"},"threads":self.threads,"user":self.user,"canKill":self.kill,"efficiency":self.eff})
+        json!({"key":self.key,"name":self.name,"icon":self.icon,"desktopId":self.desk,"pids":self.pids,"cpu":round(self.cpu.min(100.),2),"memory":self.memory,"diskRate":round(self.disk,0)as u64,"gpu":round(self.gpu.min(100.),1),"gpuMemory":self.gpu_mem,"netRx":round(self.net_rx,0)as u64,"netTx":round(self.net_tx,0)as u64,"netRate":round(self.net_rx+self.net_tx,0)as u64,"windows":self.windows,"status":if !self.states.is_empty()&&self.states.iter().all(|s|s=="T"||s=="t"){"suspended"}else if self.eff{"efficiency"}else{"running"},"threads":self.threads,"user":self.user,"canKill":self.kill,"efficiency":self.eff})
     }
 }
 pub(super) fn exe_label(st: &Static, comm: &str) -> String {
@@ -2234,5 +2469,25 @@ SwapPss:              64 kB
         assert_eq!(list_sum, proc_mem.saturating_add(sys_mem));
         ctx.events.shutdown();
         let _ = fs::remove_dir_all(root);
+    }
+    #[test]
+    fn nvidia_pmon_and_ss_net_parsers_extract_per_process_metrics() {
+        let pmon = "\
+# gpu         pid   type     sm    mem    enc    dec    jpg    ofa     fb   ccpm    command
+# Idx           #    C/G      %      %      %      %      %      %     MB     MB    name
+    0    1234     G      12      5      -      3      -      -    221      0    firefox
+    0    5678     C      -       -      -      -      -      -     85      0    python3
+";
+        let nv = parse_nvidia_pmon(pmon);
+        assert_eq!(nv.get(&1234), Some(&(12.0, 221 * 1_048_576)));
+        assert_eq!(nv.get(&5678), Some(&(0.0, 85 * 1_048_576)));
+
+        let ss_out = "\
+ESTAB 0 0 127.0.0.1:41563 127.0.0.1:35748 users:((\"win11-panel\",pid=100,fd=26)) bytes_sent:5000 bytes_received:9000
+ESTAB 0 0 192.168.1.2:44394 172.217.119.4:443 users:((\"firefox\",pid=200,fd=53)) bytes_sent:4000 bytes_received:12000
+";
+        let net = parse_ss_net(ss_out);
+        assert!(net.get(&100).is_none());
+        assert_eq!(net.get(&200), Some(&(12000, 4000)));
     }
 }

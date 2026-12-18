@@ -8,8 +8,9 @@ use crate::app::App;
 use crate::hostcall::{self, Opts, State};
 use crate::table::TmTable;
 use crate::util::{self, Icon, TmGlyph, fill, plural};
-use kit::controls::{Dialog, DialogResult, MenuItem, Toast, TopAction};
+use kit::controls::{Dialog, DialogResult, MenuItem, Pivot, Toast, TopAction, Variant};
 use kit::prelude::*;
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
@@ -80,6 +81,9 @@ pub fn tr(key: &str) -> &'static str {
         "pMem" => ("Geheugen", "Memory"),
         "pMemDetail" => ("{pss} (priv\u{e9} {priv} \u{b7} totaal RSS {rss})", "{pss} (private {priv} \u{b7} total RSS {rss})"),
         "pDisk" => ("Schijf", "Disk"),
+        "pNet" => ("Netwerk", "Network"),
+        "pGpu" => ("Videokaart (GPU)", "Graphics (GPU)"),
+        "pNice" => ("Prioriteit (nice)", "Priority (nice)"),
         "pThreads" => ("Threads", "Threads"),
         "pCmd" => ("Opdrachtregel", "Command line"),
         "pLoc" => ("Locatie", "Location"),
@@ -129,6 +133,43 @@ pub fn tr(key: &str) -> &'static str {
         "shellFailed" => ("Win11 Shell kon niet opnieuw worden gestart", "Win11 Shell couldn\u{2019}t be restarted"),
         "shellDryRun" => ("Testmodus: Win11 Shell is niet echt opnieuw gestart", "Test mode: Win11 Shell wasn\u{2019}t actually restarted"),
         "shellTip" => ("De taakbalk en het bureaublad starten opnieuw.", "The taskbar and the desktop will restart."),
+        "endTree" => ("Procesboom beëindigen", "End process tree"),
+        "endTreeTitle" => ("Procesboom van \u{2018}{name}\u{2019} beëindigen?", "End process tree for \u{2018}{name}\u{2019}?"),
+        "endTreeBody" => (
+            "{name} en alle onderliggende processen worden meteen gesloten. Werk dat je nog niet hebt opgeslagen, kan verloren gaan.",
+            "{name} and all child processes will close right away. Any work you haven\u{2019}t saved might be lost.",
+        ),
+        "pause" => ("Pauzeren", "Suspend"),
+        "resume" => ("Hervatten", "Resume"),
+        "pausedOk" => ("{name} is gepauzeerd", "{name} is suspended"),
+        "resumedOk" => ("{name} is hervat", "{name} is resumed"),
+        "pauseFailed" => ("Status van {name} kon niet worden gewijzigd", "Couldn\u{2019}t change status of {name}"),
+        "priority" => ("Prioriteit instellen", "Set priority"),
+        "prioHigh" => ("Hoog (-5)", "High (-5)"),
+        "prioAbove" => ("Boven normaal (-2)", "Above normal (-2)"),
+        "prioNormal" => ("Normaal (0)", "Normal (0)"),
+        "prioBelow" => ("Onder normaal (5)", "Below normal (5)"),
+        "prioLow" => ("Laag (15)", "Low (15)"),
+        "prioOk" => ("Prioriteit van {name} aangepast", "Priority updated for {name}"),
+        "prioFailed" => ("Prioriteit kon niet worden aangepast", "Priority couldn\u{2019}t be changed"),
+        "affinity" => ("Processoraffiniteit\u{2026}", "Set affinity\u{2026}"),
+        "affinityTitle" => ("Processoraffiniteit van {name}", "Processor affinity for {name}"),
+        "affinityBody" => ("Kies op welke logische processors {name} mag draaien.", "Choose which logical processors {name} is allowed to run on."),
+        "selectAll" => ("Alles", "All"),
+        "selectNone" => ("Geen", "None"),
+        "apply" => ("Toepassen", "Apply"),
+        "affinityOk" => ("Affiniteit van {name} aangepast", "Affinity updated for {name}"),
+        "affinityFailed" => ("Affiniteit kon niet worden aangepast", "Affinity couldn\u{2019}t be changed"),
+        "affinityPickOne" => ("Kies minstens \u{e9}\u{e9}n processor.", "Choose at least one processor."),
+        "tabOverview" => ("Overzicht", "Overview"),
+        "tabSockets" => ("Netwerk", "Network"),
+        "tabFiles" => ("Open bestanden", "Open files"),
+        "tabThreads" => ("Threads", "Threads"),
+        "tabEnv" => ("Omgeving", "Environment"),
+        "inspectLoading" => ("Gegevens ophalen\u{2026}", "Loading details\u{2026}"),
+        "inspectNone" => ("Niets gevonden.", "Nothing found."),
+        "inspectUnavailable" => ("Alleen beschikbaar voor \u{e9}\u{e9}n geselecteerd proces.", "Only available for a single selected process."),
+        "refresh" => ("Vernieuwen", "Refresh"),
         _ => ("", ""),
     };
     kit::t(nl, en)
@@ -152,6 +193,11 @@ pub struct ProcRow {
     pub cpu: f64,
     pub memory: f64,
     pub disk: f64,
+    pub gpu: f64,
+    pub gpu_mem: f64,
+    pub net_rx: f64,
+    pub net_tx: f64,
+    pub nice: i64,
     pub threads: f64,
     /// running, notResponding, suspended or efficiency.
     pub status: &'static str,
@@ -778,6 +824,199 @@ fn set_efficiency_with(app: &Rc<App>, row: &ProcRow, enable: bool, always_ask: b
     run(tg);
 }
 
+/// End the selected process(es) and all descendant processes.
+pub fn end_tree(app: &Rc<App>, row: &ProcRow) {
+    let tg = target_of(row);
+    if tg.pids.is_empty() || !tg.can_kill {
+        if !tg.can_kill {
+            app.toast_info(tr("systemProc"), "");
+        }
+        return;
+    }
+    let body = dlg_body(icon_for(&tg.icon, 32), &[&fill(tr("endTreeBody"), &[("name", &tg.name)])], None, None);
+    let a = app.clone();
+    Dialog::new(&fill(tr("endTreeTitle"), &[("name", &tg.name)]))
+        .body(&body)
+        .primary(tr("endTree"))
+        .close_label(tr("cancel"))
+        .danger()
+        .default_button(DialogResult::Close)
+        .width(460)
+        .show(&app.parent(), move |r| {
+            if r != DialogResult::Primary {
+                return;
+            }
+            let a2 = a.clone();
+            let name = tg.name.clone();
+            let pids = tg.pids.clone();
+            hostcall::call("sysmon.endTree", json!({ "pids": pids, "force": false }), move |res| {
+                match res {
+                    Ok(v) => {
+                        let results: Vec<Value> = v["results"].as_array().cloned().unwrap_or_default();
+                        let failed: Vec<&Value> = results.iter().filter(|x| x["ok"] != true).collect();
+                        if !failed.is_empty() && failed.len() == results.len() {
+                            a2.toast_error(&fill(tr("endFailed"), &[("name", &name)]), failed[0]["error"].as_str().unwrap_or(""));
+                        } else {
+                            a2.toast_success(&fill(tr("ended"), &[("name", &name)]), 3000);
+                        }
+                    }
+                    Err(e) => a2.toast_error(&fill(tr("endFailed"), &[("name", &name)]), &e.message),
+                }
+                after(200, move || a2.store.refresh("processes"));
+            });
+        });
+}
+
+/// Suspend (SIGSTOP) or resume (SIGCONT) the selected process(es).
+pub fn set_paused(app: &Rc<App>, row: &ProcRow, paused: bool) {
+    let tg = target_of(row);
+    if tg.pids.is_empty() || !tg.can_kill {
+        return;
+    }
+    let a = app.clone();
+    let name = tg.name.clone();
+    hostcall::call("sysmon.setPaused", json!({ "pids": tg.pids, "paused": paused }), move |r| {
+        match r {
+            Ok(v) => {
+                let results: Vec<Value> = v["results"].as_array().cloned().unwrap_or_default();
+                let failed: Vec<&Value> = results.iter().filter(|x| x["ok"] != true).collect();
+                if !failed.is_empty() && failed.len() == results.len() {
+                    a.toast_error(&fill(tr("pauseFailed"), &[("name", &name)]), failed[0]["error"].as_str().unwrap_or(""));
+                } else {
+                    a.toast_success(&fill(tr(if paused { "pausedOk" } else { "resumedOk" }), &[("name", &name)]), 2500);
+                }
+            }
+            Err(e) => a.toast_error(&fill(tr("pauseFailed"), &[("name", &name)]), &e.message),
+        }
+        a.store.refresh("processes");
+    });
+}
+
+/// Set nice priority for the selected process(es).
+pub fn set_priority(app: &Rc<App>, row: &ProcRow, nice: i32) {
+    let tg = target_of(row);
+    if tg.pids.is_empty() || !tg.can_kill {
+        return;
+    }
+    let a = app.clone();
+    let name = tg.name.clone();
+    hostcall::call("sysmon.setPriority", json!({ "pids": tg.pids, "nice": nice }), move |r| {
+        match r {
+            Ok(v) => {
+                let results: Vec<Value> = v["results"].as_array().cloned().unwrap_or_default();
+                let failed: Vec<&Value> = results.iter().filter(|x| x["ok"] != true).collect();
+                if !failed.is_empty() && failed.len() == results.len() {
+                    a.toast_error(tr("prioFailed"), failed[0]["error"].as_str().unwrap_or(""));
+                } else {
+                    a.toast_success(&fill(tr("prioOk"), &[("name", &name)]), 2500);
+                }
+            }
+            Err(e) => a.toast_error(tr("prioFailed"), &e.message),
+        }
+        a.store.refresh("processes");
+    });
+}
+
+/// Open CPU affinity picker dialog for the selected process(es).
+pub fn show_affinity(app: &Rc<App>, row: &ProcRow) {
+    let tg = target_of(row);
+    let Some(pid) = tg.pids.first().copied() else { return };
+    if !tg.can_kill {
+        app.toast_info(tr("systemProc"), "");
+        return;
+    }
+    let a = app.clone();
+    let name = tg.name.clone();
+    let pids = tg.pids.clone();
+    hostcall::call("sysmon.inspect", json!({ "pid": pid }), move |r| {
+        let info = match r {
+            Ok(v) => v,
+            Err(e) => {
+                a.toast_error(tr("affinityFailed"), &e.message);
+                return;
+            }
+        };
+        let ncpu = info["cpuCount"].as_u64().unwrap_or(1).max(1) as usize;
+        let active: HashSet<usize> = info["affinity"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_u64().map(|x| x as usize))
+            .collect();
+        let grid = gtk::Grid::new();
+        grid.add_css_class("taskmgr-affinity-grid");
+        grid.set_column_spacing(16);
+        grid.set_row_spacing(8);
+        let cols = if ncpu <= 4 { 2 } else { 4 };
+        let mut checks: Vec<(usize, gtk::CheckButton)> = Vec::with_capacity(ncpu);
+        for cpu in 0..ncpu {
+            let cb = kit::controls::checkbox(&format!("CPU {cpu}"));
+            cb.set_active(active.is_empty() || active.contains(&cpu));
+            grid.attach(&cb, (cpu % cols) as i32, (cpu / cols) as i32, 1, 1);
+            checks.push((cpu, cb));
+        }
+        let tools = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let all_btn = kit::controls::button(tr("selectAll"), Variant::Subtle);
+        let none_btn = kit::controls::button(tr("selectNone"), Variant::Subtle);
+        tools.append(&all_btn);
+        tools.append(&none_btn);
+        let c1 = checks.clone();
+        all_btn.connect_clicked(move |_| {
+            for (_, cb) in &c1 {
+                cb.set_active(true);
+            }
+        });
+        let c2 = checks.clone();
+        none_btn.connect_clicked(move |_| {
+            for (_, cb) in &c2 {
+                cb.set_active(false);
+            }
+        });
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 10);
+        body.append(&util::wrap_label(&fill(tr("affinityBody"), &[("name", &name)]), "taskmgr-props-value"));
+        body.append(&tools);
+        let scroll = gtk::ScrolledWindow::new();
+        scroll.set_hscrollbar_policy(gtk::PolicyType::Never);
+        scroll.set_propagate_natural_height(true);
+        scroll.set_max_content_height(260);
+        scroll.set_child(Some(&grid));
+        body.append(&scroll);
+        let a2 = a.clone();
+        let name2 = name.clone();
+        Dialog::new(&fill(tr("affinityTitle"), &[("name", &name)]))
+            .body(&body)
+            .primary(tr("apply"))
+            .close_label(tr("cancel"))
+            .width(460)
+            .show(&a.parent(), move |res| {
+                if res != DialogResult::Primary {
+                    return;
+                }
+                let chosen: Vec<usize> = checks.iter().filter(|(_, cb)| cb.is_active()).map(|(c, _)| *c).collect();
+                if chosen.is_empty() {
+                    a2.toast_error(tr("affinityFailed"), tr("affinityPickOne"));
+                    return;
+                }
+                let a3 = a2.clone();
+                let name3 = name2.clone();
+                hostcall::call("sysmon.setAffinity", json!({ "pids": pids, "cpus": chosen }), move |r| {
+                    match r {
+                        Ok(v) => {
+                            let results: Vec<Value> = v["results"].as_array().cloned().unwrap_or_default();
+                            let failed: Vec<&Value> = results.iter().filter(|x| x["ok"] != true).collect();
+                            if !failed.is_empty() && failed.len() == results.len() {
+                                a3.toast_error(tr("affinityFailed"), failed[0]["error"].as_str().unwrap_or(""));
+                            } else {
+                                a3.toast_success(&fill(tr("affinityOk"), &[("name", &name3)]), 2500);
+                            }
+                        }
+                        Err(e) => a3.toast_error(tr("affinityFailed"), &e.message),
+                    }
+                });
+            });
+    });
+}
+
 // ------------------------------------------------------------------------------------------------- the rest
 
 fn exe_of(tg: &Target) -> String {
@@ -888,6 +1127,30 @@ pub fn show_properties(app: &Rc<App>, row: &ProcRow) {
     };
     kv(tr("pMem"), val(&mem_text));
     kv(tr("pDisk"), val(&util::disk_mbs(disk)));
+    let (net_rx, net_tx, gpu, gpu_mem) = if tg.procs.is_empty() {
+        (row.net_rx, row.net_tx, row.gpu, row.gpu_mem)
+    } else {
+        (
+            tg.procs.iter().map(|x| util::num(&x["netRx"])).sum(),
+            tg.procs.iter().map(|x| util::num(&x["netTx"])).sum(),
+            tg.procs.iter().map(|x| util::num(&x["gpu"])).sum(),
+            tg.procs.iter().map(|x| util::num(&x["gpuMemory"])).sum(),
+        )
+    };
+    if net_rx > 0.0 || net_tx > 0.0 {
+        kv(tr("pNet"), val(&format!("\u{2193} {} \u{b7} \u{2191} {}", util::net_bps(net_rx), util::net_bps(net_tx))));
+    }
+    if gpu > 0.0 || gpu_mem > 0.0 {
+        let gtxt = if gpu_mem > 0.0 {
+            format!("{} ({})", util::cpu_pct(gpu), util::mem_mb(gpu_mem))
+        } else {
+            util::cpu_pct(gpu)
+        };
+        kv(tr("pGpu"), val(&gtxt));
+    }
+    if !many && p["nice"].is_number() {
+        kv(tr("pNice"), val(&util::text(&p["nice"])));
+    }
     let threads: f64 = tg.procs.iter().map(|x| util::num(&x["threads"])).sum();
     if threads > 0.0 {
         kv(tr("pThreads"), val(&kit::format::number(threads, 0)));
@@ -933,7 +1196,172 @@ pub fn show_properties(app: &Rc<App>, row: &ProcRow) {
     cmdwrap.append(&copy);
     kv(tr("pCmd"), cmdwrap.upcast());
 
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    let overview_scroll = gtk::ScrolledWindow::new();
+    overview_scroll.set_hscrollbar_policy(gtk::PolicyType::Never);
+    overview_scroll.set_propagate_natural_height(true);
+    overview_scroll.set_max_content_height(360);
+    overview_scroll.set_child(Some(&grid));
+
+    let tabs = Pivot::new(
+        &[
+            ("overview", tr("tabOverview"), ""),
+            ("sockets", tr("tabSockets"), ""),
+            ("files", tr("tabFiles"), ""),
+            ("threads", tr("tabThreads"), ""),
+            ("env", tr("tabEnv"), ""),
+        ],
+        Some("overview"),
+    );
+    tabs.widget().add_css_class("taskmgr-props-tabs");
+
+    let make_list_box = || -> (gtk::ScrolledWindow, gtk::Box) {
+        let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let sc = gtk::ScrolledWindow::new();
+        sc.add_css_class("taskmgr-inspect-box");
+        sc.set_hscrollbar_policy(gtk::PolicyType::Never);
+        sc.set_min_content_height(300);
+        sc.set_max_content_height(360);
+        sc.set_child(Some(&list));
+        (sc, list)
+    };
+    let (sock_sc, sock_list) = make_list_box();
+    let (file_sc, file_list) = make_list_box();
+    let (thr_sc, thr_list) = make_list_box();
+    let (env_sc, env_list) = make_list_box();
+
+    let stack = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    stack.append(&overview_scroll);
+    stack.append(&sock_sc);
+    stack.append(&file_sc);
+    stack.append(&thr_sc);
+    stack.append(&env_sc);
+    for w in [&sock_sc, &file_sc, &thr_sc, &env_sc] {
+        w.set_visible(false);
+    }
+
+    let add_inspect_row = |parent: &gtk::Box, title: &str, sub: &str| {
+        let row_b = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        row_b.add_css_class("taskmgr-inspect-row");
+        let t = gtk::Label::new(Some(title));
+        t.add_css_class("taskmgr-inspect-key");
+        t.add_css_class("w11-mono");
+        t.set_xalign(0.0);
+        t.set_selectable(true);
+        t.set_wrap(true);
+        t.set_wrap_mode(gtk::pango::WrapMode::Char);
+        row_b.append(&t);
+        if !sub.is_empty() {
+            let s = gtk::Label::new(Some(sub));
+            s.add_css_class("taskmgr-inspect-meta");
+            s.set_xalign(0.0);
+            s.set_selectable(true);
+            s.set_wrap(true);
+            s.set_wrap_mode(gtk::pango::WrapMode::Char);
+            row_b.append(&s);
+        }
+        parent.append(&row_b);
+    };
+
+    let single_pid = if many { None } else { pid_of(&p) };
+    let loaded = Rc::new(RefCell::new(false));
+    let fill_note = |parent: &gtk::Box, text: &str| {
+        kit::controls::clear(parent);
+        let l = util::wrap_label(text, "taskmgr-inspect-meta");
+        l.set_margin_top(12);
+        l.set_margin_start(12);
+        l.set_margin_end(12);
+        parent.append(&l);
+    };
+    if let Some(spid) = single_pid {
+        for list in [&sock_list, &file_list, &thr_list, &env_list] {
+            fill_note(list, tr("inspectLoading"));
+        }
+        let (sl, fl, tl, el) = (sock_list.downgrade(), file_list.downgrade(), thr_list.downgrade(), env_list.downgrade());
+        let lflag = loaded.clone();
+        hostcall::call("sysmon.inspect", json!({ "pid": spid }), move |r| {
+            *lflag.borrow_mut() = true;
+            match r {
+                Ok(d) => {
+                    if let Some(sl) = sl.upgrade() {
+                        kit::controls::clear(&sl);
+                        let arr = d["sockets"].as_array().cloned().unwrap_or_default();
+                        if arr.is_empty() {
+                            fill_note(&sl, tr("inspectNone"));
+                        } else {
+                            for s in arr {
+                                add_inspect_row(&sl, &format!("{}  {} -> {}", util::text(&s["proto"]), util::text(&s["local"]), util::text(&s["remote"])), &util::text(&s["state"]));
+                            }
+                        }
+                    }
+                    if let Some(fl) = fl.upgrade() {
+                        kit::controls::clear(&fl);
+                        let arr = d["files"].as_array().cloned().unwrap_or_default();
+                        if arr.is_empty() {
+                            fill_note(&fl, tr("inspectNone"));
+                        } else {
+                            for f in arr {
+                                add_inspect_row(&fl, &util::text(&f["target"]), &format!("FD {}", util::text(&f["fd"])));
+                            }
+                        }
+                    }
+                    if let Some(tl) = tl.upgrade() {
+                        kit::controls::clear(&tl);
+                        let arr = d["threads"].as_array().cloned().unwrap_or_default();
+                        if arr.is_empty() {
+                            fill_note(&tl, tr("inspectNone"));
+                        } else {
+                            for t in arr {
+                                add_inspect_row(&tl, &format!("TID {} · {}", util::text(&t["tid"]), util::text(&t["name"])), &format!("{} · nice {}", util::text(&t["state"]), util::text(&t["nice"])));
+                            }
+                        }
+                    }
+                    if let Some(el) = el.upgrade() {
+                        kit::controls::clear(&el);
+                        let arr = d["environ"].as_array().cloned().unwrap_or_default();
+                        if arr.is_empty() {
+                            fill_note(&el, tr("inspectNone"));
+                        } else {
+                            for e in arr {
+                                add_inspect_row(&el, &util::text(&e["key"]), &util::text(&e["value"]));
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    for w in [sl, fl, tl, el] {
+                        if let Some(l) = w.upgrade() {
+                            fill_note(&l, &e.message);
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        for list in [&sock_list, &file_list, &thr_list, &env_list] {
+            fill_note(list, tr("inspectUnavailable"));
+        }
+    }
+
+    let (ov, ss, fs, ts, es) = (overview_scroll.downgrade(), sock_sc.downgrade(), file_sc.downgrade(), thr_sc.downgrade(), env_sc.downgrade());
+    tabs.connect_selected(move |id| {
+        if let Some(w) = ov.upgrade() {
+            w.set_visible(id == "overview");
+        }
+        if let Some(w) = ss.upgrade() {
+            w.set_visible(id == "sockets");
+        }
+        if let Some(w) = fs.upgrade() {
+            w.set_visible(id == "files");
+        }
+        if let Some(w) = ts.upgrade() {
+            w.set_visible(id == "threads");
+        }
+        if let Some(w) = es.upgrade() {
+            w.set_visible(id == "env");
+        }
+    });
+
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
     content.add_css_class("taskmgr-props");
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 16);
     head.append(&icon_for(&tg.icon, 40));
@@ -943,8 +1371,9 @@ pub fn show_properties(app: &Rc<App>, row: &ProcRow) {
     names.append(&util::label(&if many { count.clone() } else { format!("PID {pid_text}") }, "w11-caption w11-text-2"));
     head.append(&names);
     content.append(&head);
-    content.append(&grid);
-    Dialog::new(&fill(tr("propsTitle"), &[("name", &tg.name)])).body(&content).close_label(tr("close")).width(560).show(&app.parent(), |_| {});
+    content.append(tabs.widget());
+    content.append(&stack);
+    Dialog::new(&fill(tr("propsTitle"), &[("name", &tg.name)])).body(&content).close_label(tr("close")).width(640).show(&app.parent(), |_| {});
 }
 
 /// The context menu of selected rows (Processen passes its table for Expand / Collapse).
@@ -975,6 +1404,10 @@ pub fn process_menu(app: &Rc<App>, row: &Rc<ProcRow>, table: Option<&TmTable>) -
         end = end.description(tr("systemProc"));
     }
     items.push(end);
+    if tg.can_kill && !tg.pids.is_empty() {
+        let (a, r) = (app.clone(), row.clone());
+        items.push(MenuItem::new(tr("endTree"), move || end_tree(&a, &r)).glyph("process").name("taskmgr-menu-end-tree"));
+    }
     if rt.kind != "shell" {
         let (a, r) = (app.clone(), row.clone());
         let mut it = MenuItem::new(tr("restart"), move || restart_task(&a, &r)).glyph("restart").enabled(rt.ok).name("taskmgr-menu-restart");
@@ -983,6 +1416,33 @@ pub fn process_menu(app: &Rc<App>, row: &Rc<ProcRow>, table: Option<&TmTable>) -
         }
         items.push(it);
     }
+    let is_paused = norm_status(row.status) == "suspended";
+    let (a, r) = (app.clone(), row.clone());
+    items.push(
+        MenuItem::new(tr(if is_paused { "resume" } else { "pause" }), move || set_paused(&a, &r, !is_paused))
+            .glyph(if is_paused { "play" } else { "pause" })
+            .enabled(tg.can_kill && !tg.pids.is_empty())
+            .name("taskmgr-menu-pause"),
+    );
+    let cur_nice = tg.procs.first().and_then(|p| p["nice"].as_i64()).unwrap_or(row.nice);
+    let prio_items: Vec<MenuItem> = [
+        ("prioHigh", -5),
+        ("prioAbove", -2),
+        ("prioNormal", 0),
+        ("prioBelow", 5),
+        ("prioLow", 15),
+    ]
+    .into_iter()
+    .map(|(k, val)| {
+        let (a, r) = (app.clone(), row.clone());
+        MenuItem::new(tr(k), move || set_priority(&a, &r, val))
+            .radio(cur_nice == val as i64)
+            .enabled(tg.can_kill && !tg.pids.is_empty())
+    })
+    .collect();
+    items.push(MenuItem::submenu(tr("priority"), prio_items).glyph("speed").enabled(tg.can_kill && !tg.pids.is_empty()).name("taskmgr-menu-priority"));
+    let (a, r) = (app.clone(), row.clone());
+    items.push(MenuItem::new(tr("affinity"), move || show_affinity(&a, &r)).glyph("cpu").enabled(tg.can_kill && !tg.pids.is_empty()).name("taskmgr-menu-affinity"));
     let (a, r, on) = (app.clone(), row.clone(), tg.efficiency);
     let mut eff = MenuItem::new(tr("efficiency"), move || set_efficiency(&a, &r, !on)).enabled(can_eff).name("taskmgr-menu-efficiency");
     eff = if on { eff.checked(true) } else { eff.glyph("process") };

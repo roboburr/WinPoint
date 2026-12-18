@@ -117,6 +117,17 @@ pub fn disk_mbs(n: f64) -> String {
     format!("{} MB/s", number_min(mb, 1, 1))
 }
 
+/// Network rate in bits/s, Task Manager style ("0 bps", "120,0 Kbps", "4,2 Mbps").
+pub fn net_bps(n: f64) -> String {
+    if !n.is_finite() {
+        return DASH.into();
+    }
+    if n < 1.0 {
+        return "0 bps".into();
+    }
+    kit::format::bitrate(n)
+}
+
 #[allow(dead_code)] // page API for Prestaties / Samenvatting / Opslag (pages/mod.rs)
 /// How full a drive is (0..100): the host's df-style `percent` (used / (used + free)), as Verkenner, Instellingen
 /// and the health check show it.

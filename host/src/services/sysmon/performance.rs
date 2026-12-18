@@ -547,13 +547,139 @@ fn cpu_static() -> Value {
     }
     json!({"model":if model.is_empty(){"Processor".into()}else{model},"cores":if cores.is_empty(){threads}else{cores.len()},"threads":threads,"maxMHz":int(read("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq")).filter(|v|*v!=0).map(|v|round(v as f64/1000.,0)as i64),"baseMHz":int(read("/sys/devices/system/cpu/cpu0/cpufreq/base_frequency")).filter(|v|*v!=0).map(|v|round(v as f64/1000.,0)as i64)})
 }
+pub(super) fn zram_stats() -> Option<Value> {
+    let mut orig = 0u64;
+    let mut compr = 0u64;
+    let mut used = 0u64;
+    for name in names("/sys/block") {
+        if !name.starts_with("zram") {
+            continue;
+        }
+        let line = read(format!("/sys/block/{name}/mm_stat"));
+        let cols: Vec<u64> = line
+            .split_whitespace()
+            .filter_map(|s| s.parse::<u64>().ok())
+            .collect();
+        if cols.len() >= 3 && cols[0] > 0 {
+            orig = orig.saturating_add(cols[0]);
+            compr = compr.saturating_add(cols[1]);
+            used = used.saturating_add(cols[2]);
+        }
+    }
+    (orig > 0).then(|| json!({"orig": orig, "compr": compr, "used": used}))
+}
+
+pub(super) fn batteries() -> Vec<Value> {
+    let mut ns = names("/sys/class/power_supply");
+    ns.sort();
+    let mut out = vec![];
+    for n in ns {
+        let base = PathBuf::from("/sys/class/power_supply").join(&n);
+        if read(base.join("type")) != "Battery" {
+            continue;
+        }
+        if read(base.join("scope")) == "Device" {
+            continue;
+        }
+        let status = read(base.join("status"));
+        let cap = int(read(base.join("capacity")));
+        let mut power_uw = int(read(base.join("power_now"))).filter(|v| *v > 0);
+        let volt_uv = int(read(base.join("voltage_now"))).filter(|v| *v > 0);
+        let cur_ua = int(read(base.join("current_now"))).filter(|v| *v > 0);
+        if power_uw.is_none()
+            && let (Some(v), Some(c)) = (volt_uv, cur_ua)
+        {
+            power_uw = Some((v as i128 * c as i128 / 1_000_000) as i64);
+        }
+        let mut e_now = int(read(base.join("energy_now")));
+        let mut e_full = int(read(base.join("energy_full")));
+        let mut e_design = int(read(base.join("energy_full_design")));
+        if e_full.is_none()
+            && let Some(v) = volt_uv
+        {
+            let to_uwh = |uah: Option<i64>| uah.map(|q| (q as i128 * v as i128 / 1_000_000) as i64);
+            e_now = to_uwh(int(read(base.join("charge_now"))));
+            e_full = to_uwh(int(read(base.join("charge_full"))));
+            e_design = to_uwh(int(read(base.join("charge_full_design"))));
+        }
+        let power_w = power_uw.map(|p| round(p as f64 / 1e6, 2));
+        let energy_wh = e_now.map(|e| round(e as f64 / 1e6, 2));
+        let full_wh = e_full.map(|e| round(e as f64 / 1e6, 2));
+        let design_wh = e_design.map(|e| round(e as f64 / 1e6, 2));
+        let health_pct = match (e_full, e_design) {
+            (Some(f), Some(d)) if d > 0 => Some(round(f as f64 / d as f64 * 100., 1)),
+            _ => None,
+        };
+        let time_min = match (status.as_str(), e_now, e_full, power_uw) {
+            ("Discharging", Some(now_e), _, Some(pw)) if pw > 0 => {
+                Some(((now_e as f64 / pw as f64) * 60.).round() as i64)
+            }
+            ("Charging", Some(now_e), Some(full_e), Some(pw)) if pw > 0 && full_e > now_e => {
+                Some((((full_e - now_e) as f64 / pw as f64) * 60.).round() as i64)
+            }
+            _ => None,
+        };
+        let model = read(base.join("model_name"));
+        out.push(json!({
+            "name": n,
+            "model": if model.is_empty() { Value::Null } else { json!(model) },
+            "status": status,
+            "capacity": cap,
+            "powerW": power_w,
+            "energyWh": energy_wh,
+            "fullWh": full_wh,
+            "designWh": design_wh,
+            "healthPct": health_pct,
+            "timeMinutes": time_min,
+        }));
+    }
+    out
+}
+
+fn hwmon_cpu_power() -> Option<f64> {
+    for h in names("/sys/class/hwmon") {
+        if !h.starts_with("hwmon") {
+            continue;
+        }
+        let base = PathBuf::from("/sys/class/hwmon").join(h);
+        let name = read(base.join("name"));
+        if !matches!(name.as_str(), "k10temp" | "zenpower" | "coretemp" | "amd_energy") {
+            continue;
+        }
+        for f in ["power1_average", "power1_input"] {
+            if let Some(uw) = int(read(base.join(f))).filter(|v| *v > 0) {
+                return Some(round(uw as f64 / 1e6, 1));
+            }
+        }
+    }
+    None
+}
+
+fn disk_temperature(name: &str) -> Option<f64> {
+    for rel in [
+        format!("/sys/block/{name}/device/hwmon"),
+        format!("/sys/block/{name}/device/device/hwmon"),
+    ] {
+        let mut hs = names(&rel);
+        hs.sort();
+        for h in hs {
+            if let Some(t) = int(read(format!("{rel}/{h}/temp1_input"))) {
+                return Some(round(t as f64 / 1000., 1));
+            }
+        }
+    }
+    None
+}
+
 pub(super) struct Performance {
     cpu_prev: Vec<(u64, u64)>,
     disk_prev: (f64, BTreeMap<String, [u64; 5]>),
     net_prev: (f64, BTreeMap<String, [u64; 2]>),
+    rapl_prev: Option<(f64, u64)>,
     cpuinfo: Option<Value>,
     primary: (f64, Value),
     ips: (f64, BTreeMap<String, Value>),
+    smart_cache: Arc<Mutex<(f64, bool, HashMap<String, Value>)>>,
 }
 impl Performance {
     pub fn new() -> Self {
@@ -561,10 +687,55 @@ impl Performance {
             cpu_prev: cpu_times(),
             disk_prev: (now(), diskstats()),
             net_prev: (now(), netdev()),
+            rapl_prev: None,
             cpuinfo: None,
             primary: (0., Value::Null),
             ips: (0., BTreeMap::new()),
+            smart_cache: Arc::new(Mutex::new((0., false, HashMap::new()))),
         }
+    }
+    fn cpu_power(&mut self, time: f64) -> Option<f64> {
+        let uj = read("/sys/class/powercap/intel-rapl:0/energy_uj")
+            .parse::<u64>()
+            .ok();
+        if let Some(uj) = uj {
+            let prev = self.rapl_prev.replace((time, uj));
+            if let Some((pt, puj)) = prev
+                && time > pt
+                && uj >= puj
+            {
+                return Some(round((uj - puj) as f64 / ((time - pt) * 1e6), 1));
+            }
+        }
+        hwmon_cpu_power()
+    }
+    fn smart_map(&self, ctx: &Arc<ServiceContext>, time: f64) -> HashMap<String, Value> {
+        let mut g = self.smart_cache.lock().unwrap_or_else(|e| e.into_inner());
+        if time - g.0 >= 60. && !g.1 {
+            g.1 = true;
+            let cache = self.smart_cache.clone();
+            let ctx = ctx.clone();
+            std::thread::spawn(move || {
+                let mut map = HashMap::new();
+                if let Ok(v) = ctx.call("disks.list", &json!({})) {
+                    for d in v["disks"].as_array().into_iter().flatten() {
+                        if let Some(dev) = d["device"].as_str() {
+                            let short = dev.rsplit('/').next().unwrap_or(dev).to_owned();
+                            if d["smart"].is_object() {
+                                map.insert(short, d["smart"].clone());
+                            }
+                        }
+                    }
+                }
+                let mut g = cache.lock().unwrap_or_else(|e| e.into_inner());
+                g.0 = now();
+                g.1 = false;
+                if !map.is_empty() {
+                    g.2 = map;
+                }
+            });
+        }
+        g.2.clone()
     }
     pub fn get(&mut self, ctx: &Arc<ServiceContext>, gpu: &Arc<Gpu>) -> Value {
         let time = now();
@@ -630,8 +801,12 @@ impl Performance {
         let m = |key: &str| mem.get(key).copied().unwrap_or(0);
         let total = m("MemTotal");
         let avail = m("MemAvailable");
-        let cpu = json!({"model":st["model"],"usage":usage.first().copied().unwrap_or(0.),"perCore":usage.get(1..).unwrap_or(&[]),"freqMHz":if freqs.is_empty(){None}else{Some(round(freqs.iter().sum::<f64>()/freqs.len()as f64,0)as i64)},"cores":st["cores"],"threads":st["threads"],"uptime":uptime as i64,"processes":nprocs,"threadsTotal":total_threads,"temperature":cpu_temperature(),"maxMHz":st["maxMHz"],"baseMHz":st["baseMHz"],"load":if load.len()>=3{Some(load[..3].iter().filter_map(|s|num(s)).collect::<Vec<_>>())}else{None}});
-        let memory = json!({"total":total,"used":total.saturating_sub(avail),"available":avail,"cached":m("Cached").saturating_add(m("SReclaimable")).saturating_sub(m("Shmem")),"buffers":m("Buffers"),"swapTotal":m("SwapTotal"),"swapUsed":m("SwapTotal").saturating_sub(m("SwapFree")),"committed":m("Committed_AS"),"commitLimit":m("CommitLimit"),"shared":m("Shmem"),"kernel":m("Slab").saturating_add(m("KernelStack")).saturating_add(m("PageTables"))});
+        let cpu_power = self.cpu_power(time);
+        let cpu = json!({"model":st["model"],"usage":usage.first().copied().unwrap_or(0.),"perCore":usage.get(1..).unwrap_or(&[]),"freqMHz":if freqs.is_empty(){None}else{Some(round(freqs.iter().sum::<f64>()/freqs.len()as f64,0)as i64)},"cores":st["cores"],"threads":st["threads"],"uptime":uptime as i64,"processes":nprocs,"threadsTotal":total_threads,"temperature":cpu_temperature(),"powerW":cpu_power,"maxMHz":st["maxMHz"],"baseMHz":st["baseMHz"],"load":if load.len()>=3{Some(load[..3].iter().filter_map(|s|num(s)).collect::<Vec<_>>())}else{None}});
+        let zram = zram_stats();
+        let zswap = (m("Zswapped") > 0).then(|| json!({"pool": m("Zswap"), "stored": m("Zswapped")}));
+        let memory = json!({"total":total,"used":total.saturating_sub(avail),"available":avail,"cached":m("Cached").saturating_add(m("SReclaimable")).saturating_sub(m("Shmem")),"buffers":m("Buffers"),"swapTotal":m("SwapTotal"),"swapUsed":m("SwapTotal").saturating_sub(m("SwapFree")),"committed":m("Committed_AS"),"commitLimit":m("CommitLimit"),"shared":m("Shmem"),"kernel":m("Slab").saturating_add(m("KernelStack")).saturating_add(m("PageTables")),"zram":zram,"zswap":zswap});
+        let smart_by_dev = self.smart_map(ctx, time);
         let mm = mount_map();
         let mut disks = vec![];
         let dt = time - dprev.0;
@@ -651,7 +826,9 @@ impl Performance {
                     });
                 }
             }
-            disks.push(json!({"name":tr(&lang,"disk_n",&[("n",index.to_string())]),"device":name,"index":index,"model":info["model"],"kind":info["kind"],"readBps":round(rd,0)as u64,"writeBps":round(wr,0)as u64,"activePct":round(active,1),"responseMs":response,"capacity":int(read(format!("/sys/block/{name}/size"))).unwrap_or(0).max(0)as u64*512,"mounts":disk_mounts(name,&mm),"removable":info["removable"]}));
+            let smart = smart_by_dev.get(name).cloned();
+            let temp = disk_temperature(name).or_else(|| smart.as_ref().and_then(|s| s["temperatureC"].as_f64().or_else(|| s["temperature"].as_f64())));
+            disks.push(json!({"name":tr(&lang,"disk_n",&[("n",index.to_string())]),"device":name,"index":index,"model":info["model"],"kind":info["kind"],"readBps":round(rd,0)as u64,"writeBps":round(wr,0)as u64,"activePct":round(active,1),"responseMs":response,"capacity":int(read(format!("/sys/block/{name}/size"))).unwrap_or(0).max(0)as u64*512,"mounts":disk_mounts(name,&mm),"removable":info["removable"],"temperature":temp,"smart":smart}));
         }
         if time - self.ips.0 >= 10. {
             self.ips = (time, ip_addrs());
@@ -701,7 +878,7 @@ impl Performance {
             }
             network.push(item);
         }
-        json!({"timestamp":(wall()*1000.)as i64,"cpu":cpu,"memory":memory,"disks":disks,"network":network,"gpus":gpu.stats()})
+        json!({"timestamp":(wall()*1000.)as i64,"cpu":cpu,"memory":memory,"disks":disks,"network":network,"gpus":gpu.stats(),"batteries":batteries()})
     }
 }
 #[cfg(test)]

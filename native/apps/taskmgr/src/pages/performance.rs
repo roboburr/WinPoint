@@ -106,6 +106,21 @@ fn tr(key: &str) -> &'static str {
         "decode" => ("Video decoderen", "Video decode"),
         "disconnected" => ("Niet verbonden", "Not connected"),
         "device" => ("Apparaat", "Device"),
+        "zram" => ("zRAM", "zRAM"),
+        "zramVal" => ("{used} ({orig} gecomprimeerd \u{b7} {ratio}\u{d7})", "{used} ({orig} compressed \u{b7} {ratio}\u{d7})"),
+        "smart" => ("Schijfstatus", "Drive health"),
+        "smartOk" => ("Goed", "Healthy"),
+        "smartWarn" => ("Waarschuwing", "Warning"),
+        "battery" => ("Batterij", "Battery"),
+        "batCharge" => ("Laadniveau", "Charge level"),
+        "batHealth" => ("Accugezondheid", "Battery health"),
+        "batCap" => ("Capaciteit", "Capacity"),
+        "batTime" => ("Resterende tijd", "Time remaining"),
+        "batCharging" => ("Opladen", "Charging"),
+        "batDischarging" => ("Ontladen", "Discharging"),
+        "batFull" => ("Vol", "Full"),
+        "batIdle" => ("Netstroom", "Plugged in"),
+        "batMins" => ("{h} u {m} min", "{h} h {m} min"),
         _ => ("", ""),
     };
     kit::t(nl, en)
@@ -207,6 +222,10 @@ fn device_list(p: &Value) -> Vec<Dev> {
     }
     for (i, _) in p["gpus"].as_array().into_iter().flatten().enumerate() {
         list.push(Dev { id: format!("gpu:{i}"), kind: "gpu", index: i, name: String::new(), iface: String::new() });
+    }
+    for (i, b) in p["batteries"].as_array().into_iter().flatten().enumerate() {
+        let name = util::text(&b["name"]);
+        list.push(Dev { id: format!("bat:{name}"), kind: "battery", index: i, name, iface: String::new() });
     }
     list
 }
@@ -627,6 +646,20 @@ impl Perf {
                 }
                 None => Default::default(),
             },
+            "battery" => match p["batteries"].as_array().and_then(|a| a.iter().find(|x| util::text(&x["name"]) == dev.name)) {
+                Some(b) => {
+                    let cap = b["capacity"].as_f64().map(|v| format!("{}%", v.round() as i64)).unwrap_or_else(|| DASH.into());
+                    let pw = b["powerW"].as_f64().map(|w| format!(" · {} W", number_min(w, 1, 1))).unwrap_or_default();
+                    let st = match b["status"].as_str().unwrap_or("") {
+                        "Charging" => tr("batCharging"),
+                        "Discharging" => tr("batDischarging"),
+                        "Full" => tr("batFull"),
+                        _ => tr("batIdle"),
+                    };
+                    (tr("battery").into(), format!("{cap}{pw}"), st.into())
+                }
+                None => (tr("battery").into(), String::new(), String::new()),
+            },
             _ => Default::default(),
         }
     }
@@ -728,6 +761,7 @@ impl Perf {
                     None => vec![&EMPTY, &EMPTY],
                 }),
                 "gpu" => self.feed(&t.chart, &t.fed, true, |h| vec![h.gpus.get(&dev.index).map(|g| &g.usage).unwrap_or(&EMPTY)]),
+                "battery" => self.feed(&t.chart, &t.fed, true, |h| vec![h.bats.get(&dev.name).unwrap_or(&EMPTY)]),
                 _ => {}
             }
         }
@@ -849,6 +883,7 @@ impl Perf {
             "disk" => self.disk_detail(&dev, color),
             "network" => self.net_detail(&dev, color),
             "gpu" => self.gpu_detail(&dev, color),
+            "battery" => self.battery_detail(&dev, color),
             _ => self.cpu_detail(&perf, color),
         });
         self.panel.append(&detail.root);
@@ -897,12 +932,13 @@ impl Perf {
         let k_cores = Kv::new(tr("cores"), &group);
         let k_log = Kv::new(tr("logical"), &group);
         let k_temp = Kv::new(tr("temp"), &group);
+        let k_power = Kv::new(tr("power"), &group);
         let root = self.detail_root();
         root.append(&head.root);
         root.append(&graph_area);
-        root.append(&self.stats_block(&[vec![&s_use, &s_speed], vec![&s_proc, &s_thr], vec![&s_up]], &[&k_base, &k_max, &k_cores, &k_log, &k_temp]));
+        root.append(&self.stats_block(&[vec![&s_use, &s_speed], vec![&s_proc, &s_thr], vec![&s_up]], &[&k_base, &k_max, &k_cores, &k_log, &k_temp, &k_power]));
         let (h, su, ssp, sp, st, sup) = (head.clone(), s_use.clone(), s_speed.clone(), s_proc.clone(), s_thr.clone(), s_up.clone());
-        let (kb, km, kc, kl, kt) = (k_base.clone(), k_max.clone(), k_cores.clone(), k_log.clone(), k_temp.clone());
+        let (kb, km, kc, kl, kt, kp) = (k_base.clone(), k_max.clone(), k_cores.clone(), k_log.clone(), k_temp.clone(), k_power.clone());
         let update = Box::new(move |page: &Perf, p: &Value| {
             let c = &p["cpu"];
             h.set_right(&util::text(&c["model"]));
@@ -921,6 +957,11 @@ impl Perf {
             kc.set(&c["cores"].as_f64().map(|v| number(v, 0)).unwrap_or_else(|| DASH.into()));
             kl.set(&c["threads"].as_f64().map(|v| number(v, 0)).unwrap_or_else(|| DASH.into()));
             kt.set(&temp(&c["temperature"]).unwrap_or_else(|| tr("notAvailable").into()));
+            let pw = c["powerW"].as_f64().filter(|v| v.is_finite());
+            kp.show(pw.is_some());
+            if let Some(w) = pw {
+                kp.set(&format!("{} W", number_min(w, 1, 1)));
+            }
             let base = util::num(&c["baseMHz"]);
             kb.show(base > 0.0);
             if base > 0.0 {
@@ -932,7 +973,7 @@ impl Perf {
                 km.set(&util::ghz(max));
             }
         });
-        Detail { root, head, stats: vec![s_use, s_speed, s_proc, s_thr, s_up], kvs: vec![k_base, k_max, k_cores, k_log, k_temp], update }
+        Detail { root, head, stats: vec![s_use, s_speed, s_proc, s_thr, s_up], kvs: vec![k_base, k_max, k_cores, k_log, k_temp, k_power], update }
     }
 
     fn mem_detail(&self, color: &str) -> Detail {
@@ -1006,12 +1047,13 @@ impl Perf {
         let k_buf = Kv::new(tr("buffers"), &group);
         let k_kernel = Kv::new(tr("kernelMem"), &group);
         let k_shared = Kv::new(tr("sharedMem"), &group);
+        let k_zram = Kv::new(tr("zram"), &group);
         let root = self.detail_root();
         root.append(&head.root);
         root.append(&g.root);
         root.append(&comp);
-        root.append(&self.stats_block(&[vec![&s_use, &s_avail], vec![&s_commit, &s_cache, &s_swap]], &[&k_total, &k_buf, &k_kernel, &k_shared]));
-        let (h, gg, su, sa, sc, ss, scm, kt, kb, kk, ks) = (
+        root.append(&self.stats_block(&[vec![&s_use, &s_avail], vec![&s_commit, &s_cache, &s_swap]], &[&k_total, &k_buf, &k_kernel, &k_shared, &k_zram]));
+        let (h, gg, su, sa, sc, ss, scm, kt, kb, kk, ks, kz) = (
             head.clone(),
             g.clone(),
             s_use.clone(),
@@ -1023,6 +1065,7 @@ impl Perf {
             k_buf.clone(),
             k_kernel.clone(),
             k_shared.clone(),
+            k_zram.clone(),
         );
         let update = Box::new(move |page: &Perf, p: &Value| {
             let m = &p["memory"];
@@ -1059,13 +1102,21 @@ impl Perf {
             if sh > 0.0 {
                 ks.set(&bytes(sh));
             }
+            let zorig = util::num(&m["zram"]["orig"]);
+            let zused = util::num(&m["zram"]["used"]);
+            let zcompr = util::num(&m["zram"]["compr"]);
+            kz.show(zorig > 0.0);
+            if zorig > 0.0 {
+                let ratio = if zcompr > 0.0 { zorig / zcompr } else { 1.0 };
+                kz.set(&fill(tr("zramVal"), &[("used", &b1(zused)), ("orig", &b1(zorig)), ("ratio", &number_min(ratio, 1, 1))]));
+            }
             let (committed, limit) = (util::num(&m["committed"]), util::num(&m["commitLimit"]));
             scm.show(committed > 0.0 && limit > 0.0);
             if committed > 0.0 && limit > 0.0 {
                 scm.set(&format!("{}/{}", b1(committed), b1(limit)));
             }
         });
-        Detail { root, head, stats: vec![s_use, s_avail, s_commit, s_cache, s_swap], kvs: vec![k_total, k_buf, k_kernel, k_shared], update }
+        Detail { root, head, stats: vec![s_use, s_avail, s_commit, s_cache, s_swap], kvs: vec![k_total, k_buf, k_kernel, k_shared, k_zram], update }
     }
 
     fn disk_detail(&self, dev: &Dev, color: &str) -> Detail {
@@ -1083,16 +1134,18 @@ impl Perf {
         let k_sys = Kv::new(tr("systemDisk"), &group);
         let k_mnt = Kv::new(tr("mounts"), &group);
         let k_dev = Kv::new(tr("device"), &group);
+        let k_temp = Kv::new(tr("temp"), &group);
+        let k_smart = Kv::new(tr("smart"), &group);
         let root = self.detail_root();
         root.append(&head.root);
         root.append(&g1.root);
         root.append(&g2.root);
         root.append(&legend);
-        root.append(&self.stats_block(&[vec![&s_act, &s_resp], vec![&s_read, &s_write]], &[&k_cap, &k_type, &k_sys, &k_mnt, &k_dev]));
+        root.append(&self.stats_block(&[vec![&s_act, &s_resp], vec![&s_read, &s_write]], &[&k_cap, &k_type, &k_sys, &k_mnt, &k_dev, &k_temp, &k_smart]));
         let dev = dev.clone();
         let (h, c1, c2) = (head.clone(), g1.clone(), g2.clone());
         let (sa, sr, srd, sw) = (s_act.clone(), s_resp.clone(), s_read.clone(), s_write.clone());
-        let (kc, kty, ks, km, kd) = (k_cap.clone(), k_type.clone(), k_sys.clone(), k_mnt.clone(), k_dev.clone());
+        let (kc, kty, ks, km, kd, kt, ksm) = (k_cap.clone(), k_type.clone(), k_sys.clone(), k_mnt.clone(), k_dev.clone(), k_temp.clone(), k_smart.clone());
         let c2_max = Cell::new(0.0);
         let update = Box::new(move |page: &Perf, p: &Value| {
             let Some(d) = p["disks"].as_array().and_then(|a| a.iter().find(|x| util::text(&x["name"]) == dev.name)) else { return };
@@ -1132,8 +1185,82 @@ impl Perf {
             if !device.is_empty() {
                 kd.set(&format!("/dev/{device}"));
             }
+            let dt = temp(&d["temperature"]);
+            kt.show(dt.is_some());
+            if let Some(t) = dt {
+                kt.set(&t);
+            }
+            let sm = &d["smart"];
+            ksm.show(sm.is_object());
+            if sm.is_object() {
+                let failing = sm["failing"] == true || sm["healthy"] == false || sm["status"] == "failing";
+                ksm.set(tr(if failing { "smartWarn" } else { "smartOk" }));
+            }
         });
-        Detail { root, head, stats: vec![s_act, s_resp, s_read, s_write], kvs: vec![k_cap, k_type, k_sys, k_mnt, k_dev], update }
+        Detail { root, head, stats: vec![s_act, s_resp, s_read, s_write], kvs: vec![k_cap, k_type, k_sys, k_mnt, k_dev, k_temp, k_smart], update }
+    }
+
+    fn battery_detail(&self, dev: &Dev, color: &str) -> Detail {
+        let head = Head::new(tr("battery"), "");
+        let g = self.graph(tr("batCharge"), "100%", color, true, 100.0, 0);
+        let s_cap = Stat::new(tr("batCharge"), true);
+        let s_pow = Stat::new(tr("power"), true);
+        let s_rem = Stat::new(tr("batTime"), false);
+        let group = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
+        let k_status = Kv::new(tr("type"), &group);
+        let k_health = Kv::new(tr("batHealth"), &group);
+        let k_cap = Kv::new(tr("batCap"), &group);
+        let root = self.detail_root();
+        root.append(&head.root);
+        root.append(&g.root);
+        root.append(&self.stats_block(&[vec![&s_cap, &s_pow], vec![&s_rem]], &[&k_status, &k_health, &k_cap]));
+        let bname = dev.name.clone();
+        let (h, gg, sc, sp, sr, kst, kh, kca) = (
+            head.clone(),
+            g.clone(),
+            s_cap.clone(),
+            s_pow.clone(),
+            s_rem.clone(),
+            k_status.clone(),
+            k_health.clone(),
+            k_cap.clone(),
+        );
+        let update = Box::new(move |page: &Perf, p: &Value| {
+            let Some(b) = p["batteries"].as_array().and_then(|a| a.iter().find(|x| util::text(&x["name"]) == bname)) else { return };
+            h.set_right(&util::text(&b["model"]));
+            let n = bname.clone();
+            page.feed(&gg.chart, &gg.fed, false, |hist| vec![hist.bats.get(&n).unwrap_or(&EMPTY)]);
+            sc.set(&b["capacity"].as_f64().map(|v| format!("{}%", v.round() as i64)).unwrap_or_else(|| DASH.into()));
+            let pw = b["powerW"].as_f64().filter(|v| v.is_finite());
+            sp.show(pw.is_some());
+            if let Some(w) = pw {
+                sp.set(&format!("{} W", number_min(w, 1, 1)));
+            }
+            let mins = b["timeMinutes"].as_i64().filter(|m| *m > 0);
+            sr.show(mins.is_some());
+            if let Some(m) = mins {
+                sr.set(&fill(tr("batMins"), &[("h", &(m / 60).to_string()), ("m", &(m % 60).to_string())]));
+            }
+            let st = match b["status"].as_str().unwrap_or("") {
+                "Charging" => tr("batCharging"),
+                "Discharging" => tr("batDischarging"),
+                "Full" => tr("batFull"),
+                _ => tr("batIdle"),
+            };
+            kst.set(st);
+            let hp = b["healthPct"].as_f64().filter(|v| v.is_finite());
+            kh.show(hp.is_some());
+            if let Some(v) = hp {
+                kh.set(&format!("{}%", number_min(v, 0, 1)));
+            }
+            if let (Some(full), Some(design)) = (b["fullWh"].as_f64(), b["designWh"].as_f64()) {
+                kca.show(true);
+                kca.set(&format!("{} / {} Wh", number_min(full, 1, 1), number_min(design, 1, 1)));
+            } else {
+                kca.show(false);
+            }
+        });
+        Detail { root, head, stats: vec![s_cap, s_pow, s_rem], kvs: vec![k_status, k_health, k_cap], update }
     }
 
     fn net_detail(&self, dev: &Dev, color: &str) -> Detail {

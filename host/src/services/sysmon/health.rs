@@ -285,6 +285,38 @@ pub(super) fn health(ctx: &Arc<ServiceContext>, pm: &mut ProcessState, gpu: &Arc
     } else {
         items.extend(temp_items);
     }
+    if let Ok(dl) = ctx.call("disks.list", &json!({})) {
+        for d in dl["disks"].as_array().into_iter().flatten() {
+            let sm = &d["smart"];
+            let failing = sm["failing"] == true || sm["healthy"] == false || sm["status"] == "failing";
+            if failing {
+                let name = d["model"].as_str().filter(|s| !s.is_empty()).or_else(|| d["device"].as_str()).unwrap_or("Disk");
+                items.push(item(
+                    &format!("smart:{}", d["device"].as_str().unwrap_or("disk")),
+                    "critical",
+                    t("h_smart_crit_t", &[]),
+                    t("h_smart_crit_m", &[("name", name.into())]),
+                    perf_action.clone(),
+                ));
+            }
+        }
+    }
+    for b in performance::batteries() {
+        if b["status"] == "Discharging"
+            && let Some(cap) = b["capacity"].as_i64()
+            && cap <= 15
+        {
+            let name = b["model"].as_str().filter(|s| !s.is_empty()).or_else(|| b["name"].as_str()).unwrap_or("BAT");
+            let mins = b["timeMinutes"].as_i64().unwrap_or(0);
+            items.push(item(
+                &format!("battery:{}", b["name"].as_str().unwrap_or("bat")),
+                if cap <= 7 { "critical" } else { "warning" },
+                t("h_bat_warn_t", &[]),
+                t("h_bat_warn_m", &[("name", name.into()), ("pct", cap.to_string()), ("mins", mins.to_string())]),
+                perf_action.clone(),
+            ));
+        }
+    }
     let failed = list_units(Some("failed"))
         .into_iter()
         .filter(|u| {

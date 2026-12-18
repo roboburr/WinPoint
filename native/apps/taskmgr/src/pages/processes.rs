@@ -33,6 +33,9 @@ fn tr(key: &str) -> &'static str {
         "cpu" => ("CPU", "CPU"),
         "memory" => ("Geheugen", "Memory"),
         "disk" => ("Schijf", "Disk"),
+        "net" => ("Netwerk", "Network"),
+        "gpu" => ("GPU", "GPU"),
+        "gpuMem" => ("GPU-geheugen", "GPU memory"),
         "pid" => ("PID", "PID"),
         "procName" => ("Procesnaam", "Process name"),
         "cmd" => ("Opdrachtregel", "Command line"),
@@ -48,6 +51,15 @@ fn tr(key: &str) -> &'static str {
         "cpuTip" => ("Hoeveel rekenkracht van de processor dit gebruikt", "How much processor power this uses"),
         "memTip" => ("Hoeveel werkgeheugen dit gebruikt", "How much memory this uses"),
         "diskTip" => ("Hoeveel dit van en naar de schijf leest en schrijft", "How much this reads from and writes to disk"),
+        "netTip" => ("Hoeveel dit via het netwerk verzendt en ontvangt", "How much network bandwidth this uses"),
+        "gpuTip" => ("Hoeveel rekenkracht van de videokaart dit gebruikt", "How much GPU power this uses"),
+        "chipAll" => ("Alles", "All"),
+        "chipApps" => ("Apps", "Apps"),
+        "chipHot" => ("Hoog verbruik", "High usage"),
+        "chipHung" => ("Reageert niet", "Not responding"),
+        "chipEff" => ("Efficiëntiemodus", "Efficiency mode"),
+        "chipIo" => ("Netwerk & GPU", "Network & GPU"),
+        "noFilterMatch" => ("Geen processen voldoen aan dit filter.", "No processes match this filter."),
         "newTaskTip" => ("Een app zoeken en starten", "Find and start an app"),
         "restart" => ("Opnieuw starten", "Restart"),
         "restartShell" => ("Win11 Shell opnieuw starten", "Restart Win11 Shell"),
@@ -146,6 +158,11 @@ fn proc_row(p: &Value, parent: Option<&Rc<ProcRow>>) -> ProcRow {
         cpu: util::num(&p["cpu"]),
         memory: util::num(&p["memory"]),
         disk: util::num(&p["diskRead"]) + util::num(&p["diskWrite"]),
+        gpu: util::num(&p["gpu"]),
+        gpu_mem: util::num(&p["gpuMemory"]),
+        net_rx: util::num(&p["netRx"]),
+        net_tx: util::num(&p["netTx"]),
+        nice: p["nice"].as_i64().unwrap_or(0),
         threads: util::num(&p["threads"]),
         status,
         can_kill: p["canKill"] != false,
@@ -174,6 +191,11 @@ fn group_row(kind: &'static str, g: &Value, by_pid: &HashMap<i64, Value>) -> Pro
         cpu: util::num(&g["cpu"]),
         memory: util::num(&g["memory"]),
         disk: util::num(&g["diskRate"]),
+        gpu: util::num(&g["gpu"]),
+        gpu_mem: util::num(&g["gpuMemory"]),
+        net_rx: util::num(&g["netRx"]),
+        net_tx: util::num(&g["netTx"]),
+        nice: procs.first().and_then(|p| p["nice"].as_i64()).unwrap_or(0),
         status: norm_status(g["status"].as_str().unwrap_or("")),
         windows: g["windows"].as_array().map(|a| a.iter().map(util::text).collect()).unwrap_or_default(),
         can_kill: if procs.is_empty() { g["canKill"] != false } else { procs.iter().all(|p| p["canKill"] != false) },
@@ -254,6 +276,9 @@ fn row_value(r: &ProcRow, mem_total: f64) -> Value {
         "cpu": r.cpu,
         "memory": r.memory,
         "disk": r.disk,
+        "net": r.net_rx + r.net_tx,
+        "gpu": r.gpu,
+        "gpuMem": r.gpu_mem,
         "cmd": r.cmd,
         "windows": r.windows.join("\n"),
         "canKill": r.can_kill,
@@ -261,6 +286,8 @@ fn row_value(r: &ProcRow, mem_total: f64) -> Value {
         "heatCpu": r.cpu / 35.0,
         "heatMem": r.memory / (mem_total.max(1.0) * 0.1),
         "heatDisk": r.disk / (25.0 * 1_048_576.0),
+        "heatNet": (r.net_rx + r.net_tx) / 1_250_000.0,
+        "heatGpu": r.gpu / 35.0,
     })
 }
 
@@ -282,6 +309,8 @@ struct Processes {
     data: RefCell<Option<Rc<Value>>>,
     perf: RefCell<Option<Rc<Value>>>,
     query: RefCell<String>,
+    filter_chip: RefCell<String>,
+    chip_btns: RefCell<Vec<(String, gtk::Button)>>,
     subs: RefCell<Vec<Subscription>>,
     health_sub: RefCell<Option<HealthSub>>,
     rows: RefCell<HashMap<String, Rc<ProcRow>>>,
@@ -366,6 +395,26 @@ fn build(app: &Rc<App>, weak: Weak<Processes>) -> Processes {
             .header_tip(tr("diskTip"))
             .num("disk")
             .heat(|v| util::num(&v["heatDisk"])),
+        Col::text("net", tr("net"), |v| util::net_bps(util::num(&v["net"])))
+            .width(96)
+            .right()
+            .default_desc()
+            .header_tip(tr("netTip"))
+            .num("net")
+            .heat(|v| util::num(&v["heatNet"])),
+        Col::text("gpu", tr("gpu"), |v| util::cpu_pct(util::num(&v["gpu"])))
+            .width(72)
+            .right()
+            .default_desc()
+            .header_tip(tr("gpuTip"))
+            .num("gpu")
+            .heat(|v| util::num(&v["heatGpu"])),
+        Col::text("gpuMem", tr("gpuMem"), |v| util::mem_mb(util::num(&v["gpuMem"])))
+            .width(102)
+            .right()
+            .hidden()
+            .default_desc()
+            .num("gpuMem"),
         Col::text("cmd", tr("cmd"), |v| util::text(&v["cmd"])).width(320).hidden().class("taskmgr-mono"),
     ];
     let table = TmTable::new(
@@ -414,9 +463,39 @@ fn build(app: &Rc<App>, weak: Weak<Processes>) -> Processes {
     });
     view_btn.widget().add_css_class("taskmgr-cmd");
     view_btn.widget().set_widget_name("taskmgr-view");
+    let chips_bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    chips_bar.add_css_class("taskmgr-chips");
+    let mut chip_btns = Vec::new();
+    for (id, label_key) in [
+        ("all", "chipAll"),
+        ("apps", "chipApps"),
+        ("hot", "chipHot"),
+        ("hung", "chipHung"),
+        ("eff", "chipEff"),
+        ("io", "chipIo"),
+    ] {
+        let b = gtk::Button::with_label(tr(label_key));
+        b.add_css_class("w11-button");
+        b.add_css_class("taskmgr-chip");
+        if id == "all" {
+            b.add_css_class("taskmgr-active");
+        }
+        b.set_widget_name(&format!("taskmgr-chip-{id}"));
+        let w = weak.clone();
+        let cid = id.to_owned();
+        b.connect_clicked(move |_| {
+            if let Some(p) = w.upgrade() {
+                p.set_chip(&cid);
+            }
+        });
+        chips_bar.append(&b);
+        chip_btns.push((id.to_owned(), b));
+    }
+
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("taskmgr-processes");
     root.set_vexpand(true);
+    root.append(&chips_bar);
     let tw = table.widget();
     tw.set_vexpand(true);
     root.append(&tw);
@@ -437,6 +516,8 @@ fn build(app: &Rc<App>, weak: Weak<Processes>) -> Processes {
         data: RefCell::new(None),
         perf: RefCell::new(None),
         query: RefCell::new(String::new()),
+        filter_chip: RefCell::new("all".to_owned()),
+        chip_btns: RefCell::new(chip_btns),
         subs: RefCell::new(Vec::new()),
         health_sub: RefCell::new(None),
         rows: RefCell::new(HashMap::new()),
@@ -614,26 +695,63 @@ impl Processes {
         } else {
             String::new()
         };
-        self.table.set_header_values(&[("cpu", cpu), ("memory", mem), ("disk", disk)]);
+        let net = tot["networkRx"]
+            .as_f64()
+            .zip(tot["networkTx"].as_f64())
+            .map(|(rx, tx)| util::net_bps(rx + tx))
+            .unwrap_or_default();
+        let gpu = perf
+            .as_ref()
+            .and_then(|p| p["gpus"].as_array()?.first()?.get("usage")?.as_f64())
+            .map(|u| format!("{}%", u.round() as i64))
+            .unwrap_or_default();
+        self.table.set_header_values(&[("cpu", cpu), ("memory", mem), ("disk", disk), ("net", net), ("gpu", gpu)]);
+    }
+
+    fn set_chip(&self, id: &str) {
+        *self.filter_chip.borrow_mut() = id.to_owned();
+        for (cid, b) in self.chip_btns.borrow().iter() {
+            util::set_class(b, "taskmgr-active", cid == id);
+        }
+        self.apply_filter();
     }
 
     fn apply_filter(&self) {
         let q = self.query.borrow().trim().to_lowercase();
+        let chip = self.filter_chip.borrow().clone();
         let has_data = self.data.borrow().is_some();
         let empty = if has_data {
-            fill(tr("noMatch"), &[("q", self.query.borrow().trim())])
+            if !q.is_empty() {
+                fill(tr("noMatch"), &[("q", self.query.borrow().trim())])
+            } else {
+                tr("noFilterMatch").to_owned()
+            }
         } else if crate::hostcall::health().is_ok() {
             tr("loading").to_owned()
         } else {
             tr("waiting").to_owned()
         };
         self.table.set_empty_text(&empty);
-        if q.is_empty() {
+        if q.is_empty() && chip == "all" {
             self.table.set_filter(None);
             return;
         }
-        let is_num = q.chars().all(|c| c.is_ascii_digit());
+        let is_num = !q.is_empty() && q.chars().all(|c| c.is_ascii_digit());
         self.table.set_filter(Some(Rc::new(move |v: &Value| {
+            let match_chip = match chip.as_str() {
+                "apps" => v["kind"] == "app",
+                "hot" => util::num(&v["cpu"]) >= 10.0 || util::num(&v["gpu"]) >= 10.0 || util::num(&v["disk"]) >= 5_242_880.0 || util::num(&v["net"]) >= 100_000.0,
+                "hung" => v["status"] == "notResponding",
+                "eff" => v["status"] == "efficiency",
+                "io" => util::num(&v["net"]) > 0.0 || util::num(&v["gpu"]) > 0.0 || util::num(&v["gpuMem"]) > 0.0,
+                _ => true,
+            };
+            if !match_chip {
+                return false;
+            }
+            if q.is_empty() {
+                return true;
+            }
             if is_num && v["pids"].as_array().is_some_and(|a| a.iter().any(|p| util::text(p).starts_with(&q))) {
                 return true;
             }
@@ -643,7 +761,7 @@ impl Processes {
 
     fn sort_param(&self, col: &str) {
         let id = match col {
-            "memory" | "cpu" | "disk" | "name" => col,
+            "memory" | "cpu" | "disk" | "net" | "gpu" | "name" => col,
             _ => return,
         };
         self.table.sort_by(id, id != "name");

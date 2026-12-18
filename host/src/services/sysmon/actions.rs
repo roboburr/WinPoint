@@ -21,71 +21,33 @@ use std::{
 #[derive(Default)]
 pub(super) struct ActionState {
     files: (f64, BTreeMap<String, String>),
+    sys_files: (f64, BTreeMap<String, String>),
     eff_prev: HashMap<String, String>,
 }
-pub(super) fn services(actions: &mut ActionState, pm: &ProcessState) -> Value {
-    let units = list_units(None);
-    if actions.files.1.is_empty() || now() - actions.files.0 >= 120. {
-        actions.files = (now(), unit_files())
-    }
-    let enabled = &actions.files.1;
-    let mut pid_of = HashMap::<String, u32>::new();
-    for ((pid, _), st) in &pm.statics {
-        if let Some(u) = &st.unit {
-            if u.name.ends_with(".service") {
-                pid_of
-                    .entry(u.name.clone())
-                    .and_modify(|p| *p = (*p).min(*pid))
-                    .or_insert(*pid);
-            }
-        }
-    }
-    let mut out = vec![];
-    for u in units {
-        let name = u["unit"].as_str().unwrap_or("");
-        if !name.ends_with(".service") || session_foreign_service(name) {
-            continue;
-        }
-        let template = if let Some((base, instance)) = name.rsplit_once('@') {
-            if !instance.trim_end_matches(".service").contains('.') {
-                format!("{base}@.service")
-            } else {
-                name.into()
-            }
-        } else {
-            name.into()
-        };
-        let desc = u["description"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned)
-            .unwrap_or_else(|| unescape(name.trim_end_matches(".service")));
-        let enabled = enabled
-            .get(name)
-            .filter(|s| !s.is_empty())
-            .or_else(|| enabled.get(&template))
-            .cloned();
-        out.push(json!({"name":name,"description":desc,"state":u["active"].as_str().unwrap_or(""),"sub":u["sub"].as_str().unwrap_or(""),"scope":"user","load":u["load"].as_str().unwrap_or(""),"enabled":enabled,"pid":pid_of.get(name),"critical":critical_unit(name),"displayName":unescape(name.trim_end_matches(".service"))}));
-    }
-    out.sort_by_key(|v| v["displayName"].as_str().unwrap_or("").to_lowercase());
-    json!(out)
+fn critical_system_unit(s: &str) -> bool {
+    let b = s.strip_suffix(".service").unwrap_or(s);
+    [
+        "dbus",
+        "dbus-broker",
+        "systemd-journald",
+        "systemd-logind",
+        "systemd-udevd",
+        "systemd-resolved",
+        "polkit",
+        "gdm",
+        "gdm3",
+        "sddm",
+        "lightdm",
+        "NetworkManager",
+    ]
+    .contains(&b)
+        || b.starts_with("user@")
+        || b.starts_with("getty@")
 }
-pub(super) fn service_action(
-    name: &Value,
-    action: &Value,
-    state: &mut ActionState,
-    lang: Lang,
-) -> ApiResult {
+fn validate_service_name(name: &Value, lang: Lang) -> Result<String, ApiError> {
     let mut name = name
         .as_str()
-        .ok_or_else(|| {
-            ApiError::tr(
-                "bad_args",
-                lang,
-                "sysmon.service.unknown",
-                crate::i18n::NO_PARAMS,
-            )
-        })?
+        .ok_or_else(|| ApiError::tr("bad_args", lang, "sysmon.service.unknown", i18n::NO_PARAMS))?
         .to_owned();
     if !name.ends_with(".service") {
         name.push_str(".service")
@@ -98,13 +60,98 @@ pub(super) fn service_action(
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b":_.@\\-".contains(&b))
     {
-        return Err(ApiError::tr(
-            "bad_args",
-            lang,
-            "sysmon.service.unknown",
-            crate::i18n::NO_PARAMS,
-        ));
+        return Err(ApiError::tr("bad_args", lang, "sysmon.service.unknown", i18n::NO_PARAMS));
     }
+    Ok(name)
+}
+pub(super) fn services(actions: &mut ActionState, pm: &ProcessState) -> Value {
+    services_scoped(actions, pm, false)
+}
+pub(super) fn services_scoped(
+    actions: &mut ActionState,
+    pm: &ProcessState,
+    include_system: bool,
+) -> Value {
+    let mut out = vec![];
+    let mut pid_of = HashMap::<String, u32>::new();
+    for ((pid, _), st) in &pm.statics {
+        if let Some(u) = &st.unit {
+            if u.name.ends_with(".service") {
+                pid_of
+                    .entry(u.name.clone())
+                    .and_modify(|p| *p = (*p).min(*pid))
+                    .or_insert(*pid);
+            }
+        }
+    }
+    let scopes: Vec<(&str, bool)> = if include_system {
+        vec![("user", false), ("system", true)]
+    } else {
+        vec![("user", false)]
+    };
+    for (scope, is_sys) in scopes {
+        let units = list_units_scope(is_sys, None);
+        let enabled_slot = if is_sys {
+            &mut actions.sys_files
+        } else {
+            &mut actions.files
+        };
+        if enabled_slot.1.is_empty() || now() - enabled_slot.0 >= 120. {
+            *enabled_slot = (now(), unit_files_scope(is_sys));
+        }
+        let enabled = &enabled_slot.1;
+        for u in units {
+            let name = u["unit"].as_str().unwrap_or("");
+            if !name.ends_with(".service") || (!is_sys && session_foreign_service(name)) {
+                continue;
+            }
+            let template = if let Some((base, instance)) = name.rsplit_once('@') {
+                if !instance.trim_end_matches(".service").contains('.') {
+                    format!("{base}@.service")
+                } else {
+                    name.into()
+                }
+            } else {
+                name.into()
+            };
+            let desc = u["description"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .unwrap_or_else(|| unescape(name.trim_end_matches(".service")));
+            let en = enabled
+                .get(name)
+                .filter(|s| !s.is_empty())
+                .or_else(|| enabled.get(&template))
+                .cloned();
+            let crit = if is_sys {
+                critical_system_unit(name)
+            } else {
+                critical_unit(name)
+            };
+            out.push(json!({"name":name,"description":desc,"state":u["active"].as_str().unwrap_or(""),"sub":u["sub"].as_str().unwrap_or(""),"scope":scope,"load":u["load"].as_str().unwrap_or(""),"enabled":en,"pid":pid_of.get(name),"critical":crit,"displayName":unescape(name.trim_end_matches(".service"))}));
+        }
+    }
+    out.sort_by_key(|v| v["displayName"].as_str().unwrap_or("").to_lowercase());
+    json!(out)
+}
+pub(super) fn service_action(
+    name: &Value,
+    action: &Value,
+    state: &mut ActionState,
+    lang: Lang,
+) -> ApiResult {
+    service_action_scoped(name, action, &Value::Null, state, lang)
+}
+pub(super) fn service_action_scoped(
+    name: &Value,
+    action: &Value,
+    scope: &Value,
+    state: &mut ActionState,
+    lang: Lang,
+) -> ApiResult {
+    let name = validate_service_name(name, lang)?;
+    let is_sys = scope.as_str() == Some("system");
     let action = action
         .as_str()
         .filter(|s| ["start", "stop", "restart"].contains(s))
@@ -116,7 +163,12 @@ pub(super) fn service_action(
                 crate::i18n::NO_PARAMS,
             )
         })?;
-    if action != "start" && critical_unit(&name) {
+    let is_crit = if is_sys {
+        critical_system_unit(&name)
+    } else {
+        critical_unit(&name)
+    };
+    if action != "start" && is_crit {
         return Err(ApiError::tr(
             "protected",
             lang,
@@ -124,8 +176,40 @@ pub(super) fn service_action(
             crate::i18n::NO_PARAMS,
         ));
     }
-    state.files = (0., BTreeMap::new());
-    let r = run("systemctl", &["--user", action, "--", &name], 25.);
+    let r = if is_sys {
+        state.sys_files = (0., BTreeMap::new());
+        if !command_exists("pkexec") {
+            return Err(ApiError::tr("no_admin", lang, "sysmon.service.noAdmin", i18n::NO_PARAMS));
+        }
+        let sysctl = which("systemctl", None)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "/usr/bin/systemctl".into());
+        let env = std::env::vars()
+            .filter(|(k, _)| {
+                [
+                    "DISPLAY",
+                    "WAYLAND_DISPLAY",
+                    "XAUTHORITY",
+                    "PATH",
+                    "DBUS_SESSION_BUS_ADDRESS",
+                    "XDG_RUNTIME_DIR",
+                    "LANG",
+                ]
+                .contains(&k.as_str())
+            })
+            .collect::<BTreeMap<_, _>>();
+        let r = run_env("pkexec", &[&sysctl, action, "--", &name], 60., Some(&env));
+        if r.rc == 126 {
+            return Err(ApiError::tr("cancelled", lang, "sysmon.service.adminCancelled", i18n::NO_PARAMS));
+        }
+        if r.rc == 127 {
+            return Err(ApiError::tr("denied", lang, "sysmon.service.adminDenied", i18n::NO_PARAMS));
+        }
+        r
+    } else {
+        state.files = (0., BTreeMap::new());
+        run("systemctl", &["--user", action, "--", &name], 25.)
+    };
     if !r.ok {
         return Err(match action {
             "start" => ApiError::tr(
@@ -149,6 +233,27 @@ pub(super) fn service_action(
         });
     }
     Ok(json!({"ok":true}))
+}
+pub(super) fn service_logs(
+    name: &Value,
+    scope: &Value,
+    lines: &Value,
+    lang: Lang,
+) -> ApiResult {
+    let name = validate_service_name(name, lang)?;
+    let is_sys = scope.as_str() == Some("system");
+    let n = valint(lines).unwrap_or(120).clamp(10, 500).to_string();
+    let mut args = vec![];
+    if !is_sys {
+        args.push("--user");
+    }
+    args.extend(["-u", &name, "-n", &n, "--no-pager", "-o", "short-iso"]);
+    let r = run("journalctl", &args, 6.);
+    if !r.ok && r.out.trim().is_empty() {
+        return Err(ApiError::tr("failed", lang, "sysmon.service.logsFailed", i18n::NO_PARAMS));
+    }
+    let out_lines: Vec<String> = r.out.lines().map(str::to_owned).collect();
+    Ok(json!({"name": name, "scope": if is_sys { "system" } else { "user" }, "lines": out_lines, "text": r.out}))
 }
 pub(super) fn pid_list(v: &Value, lang: Lang) -> Result<Vec<u32>, ApiError> {
     let raw = if v.is_i64() || v.is_u64() || v.is_string() || v.is_boolean() {
@@ -997,6 +1102,347 @@ pub(super) fn restart(
         json!({"ok":true,"pid":pid,"how":"exec","newPid":new_pid,"name":name,"cwdChanged":plan.cwd_changed}),
     )
 }
+pub(super) fn set_priority(pids: &[u32], nice: i32, pm: &ProcessState, lang: Lang) -> Value {
+    let nice = nice.clamp(-20, 19);
+    let mut rows = vec![];
+    for pid in pids {
+        if let Some(e) = check_own(*pid, pm) {
+            rows.push(json!({"pid":pid,"ok":false,"error":e.message(lang)}));
+            continue;
+        }
+        let mut tasks = names(format!("/proc/{pid}/task"))
+            .into_iter()
+            .filter_map(|s| s.parse::<u32>().ok())
+            .collect::<Vec<_>>();
+        if tasks.is_empty() {
+            tasks.push(*pid);
+        }
+        let mut error = None;
+        for tid in tasks {
+            let r = unsafe { libc::setpriority(libc::PRIO_PROCESS, tid, nice) };
+            if r != 0 {
+                let err = std::io::Error::last_os_error();
+                error = Some(match err.raw_os_error() {
+                    Some(libc::EACCES | libc::EPERM) => i18n::tr(lang, "sysmon.priority.denied"),
+                    _ => err.to_string(),
+                });
+                break;
+            }
+        }
+        rows.push(json!({"pid":pid,"ok":error.is_none(),"error":error,"nice":nice}));
+    }
+    json!({"results":rows,"nice":nice})
+}
+pub(super) fn set_affinity(
+    pids: &[u32],
+    cpus: &[usize],
+    pm: &ProcessState,
+    lang: Lang,
+) -> ApiResult {
+    let total = ncpu();
+    let valid: Vec<usize> = cpus
+        .iter()
+        .copied()
+        .filter(|c| *c < total && *c < libc::CPU_SETSIZE as usize)
+        .collect();
+    if valid.is_empty() {
+        return Err(ApiError::tr("bad_args", lang, "sysmon.affinity.badCpus", i18n::NO_PARAMS));
+    }
+    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    unsafe {
+        libc::CPU_ZERO(&mut set);
+        for c in &valid {
+            libc::CPU_SET(*c, &mut set);
+        }
+    }
+    let mut rows = vec![];
+    for pid in pids {
+        if let Some(e) = check_own(*pid, pm) {
+            rows.push(json!({"pid":pid,"ok":false,"error":e.message(lang)}));
+            continue;
+        }
+        let mut tasks = names(format!("/proc/{pid}/task"))
+            .into_iter()
+            .filter_map(|s| s.parse::<u32>().ok())
+            .collect::<Vec<_>>();
+        if tasks.is_empty() {
+            tasks.push(*pid);
+        }
+        let mut error = None;
+        for tid in tasks {
+            let r = unsafe {
+                libc::sched_setaffinity(tid as libc::pid_t, std::mem::size_of::<libc::cpu_set_t>(), &set)
+            };
+            if r != 0 {
+                let err = std::io::Error::last_os_error();
+                error = Some(match err.raw_os_error() {
+                    Some(libc::EPERM | libc::EACCES) => i18n::tr(lang, "sysmon.endTask.denied"),
+                    _ => i18n::tr(lang, "sysmon.affinity.failed"),
+                });
+                break;
+            }
+        }
+        rows.push(json!({"pid":pid,"ok":error.is_none(),"error":error}));
+    }
+    Ok(json!({"results":rows,"cpus":valid}))
+}
+pub(super) fn set_paused(pids: &[u32], paused: bool, pm: &ProcessState, lang: Lang) -> Value {
+    let sig = if paused { libc::SIGSTOP } else { libc::SIGCONT };
+    let mut rows = vec![];
+    for pid in pids {
+        if let Some(e) = check_own(*pid, pm) {
+            rows.push(json!({"pid":pid,"ok":false,"error":e.message(lang)}));
+            continue;
+        }
+        let r = unsafe { libc::kill(*pid as i32, sig) };
+        let error = if r == 0 {
+            None
+        } else {
+            let e = std::io::Error::last_os_error();
+            match e.raw_os_error() {
+                Some(libc::ESRCH) => None,
+                Some(libc::EPERM) => Some(i18n::tr(lang, "sysmon.endTask.denied")),
+                _ => Some(e.to_string()),
+            }
+        };
+        rows.push(json!({"pid":pid,"ok":error.is_none(),"error":error,"paused":paused}));
+    }
+    json!({"results":rows})
+}
+pub(super) fn end_tree(pids: &[u32], force: bool, pm: &ProcessState, lang: Lang) -> Value {
+    let mut children_by_ppid: HashMap<u32, Vec<u32>> = HashMap::new();
+    for n in names("/proc") {
+        let Ok(pid) = n.parse::<u32>() else { continue };
+        if let Some((_, f)) = stat_of(pid)
+            && let Some(ppid) = f.get(1).and_then(|s| s.parse::<u32>().ok())
+        {
+            children_by_ppid.entry(ppid).or_default().push(pid);
+        }
+    }
+    let mut order = vec![];
+    let mut seen = HashSet::new();
+    fn visit(
+        pid: u32,
+        children: &HashMap<u32, Vec<u32>>,
+        seen: &mut HashSet<u32>,
+        order: &mut Vec<u32>,
+    ) {
+        if !seen.insert(pid) {
+            return;
+        }
+        if let Some(kids) = children.get(&pid) {
+            for k in kids {
+                visit(*k, children, seen, order);
+            }
+        }
+        order.push(pid);
+    }
+    for &p in pids {
+        visit(p, &children_by_ppid, &mut seen, &mut order);
+    }
+    end_task(&order, force, pm, lang)
+}
+fn parse_proc_net_addr(hex_ip_port: &str, ipv6: bool) -> String {
+    let Some((ip_hex, port_hex)) = hex_ip_port.split_once(':') else {
+        return hex_ip_port.to_owned();
+    };
+    let port = u16::from_str_radix(port_hex, 16).unwrap_or(0);
+    if !ipv6 && ip_hex.len() == 8 {
+        if let Ok(v) = u32::from_str_radix(ip_hex, 16) {
+            let b = v.to_ne_bytes();
+            return format!("{}.{}.{}.{}:{}", b[0], b[1], b[2], b[3], port);
+        }
+    } else if ipv6 && ip_hex.len() == 32 {
+        let mut bytes = [0u8; 16];
+        let mut ok = true;
+        for w in 0..4 {
+            let chunk = &ip_hex[w * 8..(w + 1) * 8];
+            if let Ok(v) = u32::from_str_radix(chunk, 16) {
+                let b = v.to_ne_bytes();
+                bytes[w * 4..(w + 1) * 4].copy_from_slice(&b);
+            } else {
+                ok = false;
+                break;
+            }
+        }
+        if ok {
+            let addr = std::net::Ipv6Addr::from(bytes);
+            return format!("[{addr}]:{port}");
+        }
+    }
+    format!("{ip_hex}:{port}")
+}
+fn tcp_state_name(hex: &str) -> &str {
+    match hex {
+        "01" => "ESTABLISHED",
+        "02" => "SYN_SENT",
+        "03" => "SYN_RECV",
+        "04" => "FIN_WAIT1",
+        "05" => "FIN_WAIT2",
+        "06" => "TIME_WAIT",
+        "07" => "CLOSE",
+        "08" => "CLOSE_WAIT",
+        "09" => "LAST_ACK",
+        "0A" => "LISTEN",
+        "0B" => "CLOSING",
+        _ => hex,
+    }
+}
+pub(super) fn inspect_process(pid: u32, lang: Lang) -> ApiResult {
+    if !Path::new(&format!("/proc/{pid}")).exists() {
+        return Err(ApiError::tr("not_found", lang, "sysmon.process.gone", i18n::NO_PARAMS));
+    }
+    let total_cpus = ncpu();
+    let mut affinity = vec![];
+    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    let r = unsafe {
+        libc::sched_getaffinity(pid as libc::pid_t, std::mem::size_of::<libc::cpu_set_t>(), &mut set)
+    };
+    if r == 0 {
+        for c in 0..total_cpus.min(libc::CPU_SETSIZE as usize) {
+            if unsafe { libc::CPU_ISSET(c, &set) } {
+                affinity.push(c);
+            }
+        }
+    }
+    let (_, st_fields) = stat_of(pid).unwrap_or_default();
+    let nice = st_fields.get(16).and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+    // Memory breakdown from smaps_rollup (with statm fallback)
+    let mut mem = json!({"pss": Value::Null, "rss": Value::Null, "private": Value::Null, "shared": Value::Null, "swap": Value::Null});
+    if let Some(raw) = read_bytes(format!("/proc/{pid}/smaps_rollup"), 8192) {
+        let mut pss = None;
+        let mut rss = None;
+        let mut priv_c = 0u64;
+        let mut priv_d = 0u64;
+        let mut sh_c = 0u64;
+        let mut sh_d = 0u64;
+        let mut swap = 0u64;
+        for line in String::from_utf8_lossy(&raw).lines() {
+            let Some((k, rest)) = line.split_once(':') else { continue };
+            let Some(kb) = rest.split_whitespace().next().and_then(|s| s.parse::<u64>().ok()) else { continue };
+            let b = kb * 1024;
+            match k {
+                "Pss" => pss = Some(b),
+                "Rss" => rss = Some(b),
+                "Private_Clean" => priv_c = b,
+                "Private_Dirty" => priv_d = b,
+                "Shared_Clean" => sh_c = b,
+                "Shared_Dirty" => sh_d = b,
+                "SwapPss" => swap = b,
+                _ => {}
+            }
+        }
+        if let Some(p) = pss {
+            mem = json!({"pss": p, "rss": rss, "private": priv_c + priv_d, "shared": sh_c + sh_d, "swap": swap});
+        }
+    } else {
+        let sm: Vec<i64> = read(format!("/proc/{pid}/statm"))
+            .split_whitespace()
+            .filter_map(|s| s.parse().ok())
+            .collect();
+        if sm.len() > 2 {
+            let pg = page();
+            let rss = (sm[1] * pg).max(0) as u64;
+            let sh = (sm[2] * pg).max(0) as u64;
+            mem = json!({"pss": Value::Null, "rss": rss, "private": rss.saturating_sub(sh), "shared": sh, "swap": 0});
+        }
+    }
+    // Open FDs + Socket inodes
+    let mut files = vec![];
+    let mut sock_inodes = HashSet::<String>::new();
+    let mut fd_names = names(format!("/proc/{pid}/fd"));
+    fd_names.sort_by_key(|s| s.parse::<u64>().unwrap_or(u64::MAX));
+    for fd in fd_names {
+        if let Ok(target) = fs::read_link(format!("/proc/{pid}/fd/{fd}")) {
+            let s = target.to_string_lossy().into_owned();
+            if let Some(ino) = s.strip_prefix("socket:[").and_then(|x| x.strip_suffix(']')) {
+                sock_inodes.insert(ino.to_owned());
+            } else if files.len() < 400 {
+                files.push(json!({"fd": fd, "target": s}));
+            }
+        }
+    }
+    let mut sockets = vec![];
+    if !sock_inodes.is_empty() {
+        for (proto, file, ipv6) in [
+            ("TCP", "/proc/net/tcp", false),
+            ("TCP6", "/proc/net/tcp6", true),
+            ("UDP", "/proc/net/udp", false),
+            ("UDP6", "/proc/net/udp6", true),
+        ] {
+            for line in read(file).lines().skip(1) {
+                let cols: Vec<&str> = line.split_whitespace().collect();
+                if cols.len() < 10 {
+                    continue;
+                }
+                if sock_inodes.contains(cols[9]) {
+                    let st = if proto.starts_with("TCP") {
+                        tcp_state_name(cols[3])
+                    } else if cols[3] == "07" {
+                        "LISTEN"
+                    } else {
+                        "OPEN"
+                    };
+                    sockets.push(json!({
+                        "proto": proto,
+                        "local": parse_proc_net_addr(cols[1], ipv6),
+                        "remote": parse_proc_net_addr(cols[2], ipv6),
+                        "state": st,
+                        "inode": cols[9],
+                    }));
+                }
+            }
+        }
+    }
+    // Threads
+    let mut threads = vec![];
+    let mut tids = names(format!("/proc/{pid}/task"));
+    tids.sort_by_key(|s| s.parse::<u32>().unwrap_or(u32::MAX));
+    for t in tids.into_iter().take(300) {
+        let Ok(tid) = t.parse::<u32>() else { continue };
+        let raw = read_bytes(format!("/proc/{pid}/task/{tid}/stat"), 1024);
+        if let Some(data) = raw {
+            let lp = data.iter().position(|b| *b == b'(');
+            let rp = data.iter().rposition(|b| *b == b')');
+            if let (Some(l), Some(r)) = (lp, rp)
+                && r > l
+            {
+                let name = String::from_utf8_lossy(&data[l + 1..r]).into_owned();
+                let rest_str = String::from_utf8_lossy(data.get(r + 2..).unwrap_or(&[]));
+                let rest: Vec<&str> = rest_str.split_whitespace().collect();
+                let st = rest.first().copied().unwrap_or("S");
+                let tnice = rest.get(16).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
+                threads.push(json!({"tid": tid, "name": name, "state": state_name(st), "nice": tnice}));
+            }
+        }
+    }
+    // Environment
+    let mut env = vec![];
+    if let Some(bytes) = read_bytes(format!("/proc/{pid}/environ"), 256 * 1024) {
+        for part in bytes.split(|b| *b == 0) {
+            if part.is_empty() {
+                continue;
+            }
+            let s = String::from_utf8_lossy(part);
+            if let Some((k, v)) = s.split_once('=') {
+                env.push(json!({"key": k, "value": v}));
+            }
+        }
+        env.sort_by(|a, b| a["key"].as_str().unwrap_or("").cmp(b["key"].as_str().unwrap_or("")));
+        env.truncate(300);
+    }
+    Ok(json!({
+        "pid": pid,
+        "cpuCount": total_cpus,
+        "affinity": affinity,
+        "nice": nice,
+        "memory": mem,
+        "sockets": sockets,
+        "files": files,
+        "threads": threads,
+        "environ": env,
+    }))
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1098,5 +1544,17 @@ mod tests {
         assert_eq!(plan.pids, vec![app.root()]);
         ctx.events.shutdown();
         let _ = fs::remove_dir_all(root);
+    }
+    #[test]
+    fn inspect_process_reads_self_and_affinity_rejects_empty_cpus() {
+        let info = inspect_process(std::process::id(), Lang::En).unwrap();
+        assert!(info["cpuCount"].as_u64().unwrap() >= 1);
+        assert!(!info["affinity"].as_array().unwrap().is_empty());
+        assert!(!info["threads"].as_array().unwrap().is_empty());
+        assert!(info["memory"]["pss"].as_u64().is_some());
+
+        let pm = ProcessState::default();
+        let err = set_affinity(&[std::process::id()], &[], &pm, Lang::Nl).unwrap_err();
+        assert_eq!(err.key.as_deref(), Some("sysmon.affinity.badCpus"));
     }
 }

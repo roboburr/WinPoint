@@ -6,7 +6,7 @@ use crate::hostcall;
 use crate::store::Subscription;
 use crate::table::{Col, Opts, SortVal, TRow, TmTable, cell_row_id};
 use crate::util::{self, Icon, TmGlyph, fill};
-use kit::controls::{Dialog, DialogResult, MenuItem};
+use kit::controls::{Dialog, DialogResult, MenuItem, ToggleSwitch, Variant};
 use kit::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -58,6 +58,20 @@ fn tr(key: &str) -> &'static str {
         "none" => ("Geen services gevonden.", "No services found."),
         "counts" => ("{a} actief \u{b7} {i} gestopt", "{a} running \u{b7} {i} stopped"),
         "countsFailed" => ("{a} actief \u{b7} {i} gestopt \u{b7} {f} mislukt", "{a} running \u{b7} {i} stopped \u{b7} {f} failed"),
+        "showSystem" => ("Systeemservices", "System services"),
+        "scopeUser" => ("Gebruiker", "User"),
+        "scopeSystem" => ("Systeem", "System"),
+        "scope" => ("Bereik", "Scope"),
+        "logs" => ("Logboek", "Logs"),
+        "logsTitle" => ("Logboek van {name}", "Log for {name}"),
+        "logsEmpty" => ("Geen logregels gevonden voor deze service.", "No log entries found for this service."),
+        "copy" => ("Kopi\u{eb}ren", "Copy"),
+        "copied" => ("Gekopieerd", "Copied"),
+        "close" => ("Sluiten", "Close"),
+        "chipAll" => ("Alles", "All"),
+        "chipActive" => ("Actief", "Running"),
+        "chipFailed" => ("Mislukt", "Failed"),
+        "chipSystem" => ("Systeem", "System"),
         _ => ("", ""),
     };
     kit::t(nl, en)
@@ -92,12 +106,16 @@ struct Services {
     table: TmTable,
     items: RefCell<Vec<Value>>,
     query: RefCell<String>,
+    filter_chip: RefCell<String>,
+    chip_btns: RefCell<Vec<(String, gtk::Button)>>,
+    include_system: std::cell::Cell<bool>,
     busy: RefCell<HashSet<String>>,
     subs: RefCell<Vec<Subscription>>,
     counts: gtk::Label,
     start_btn: gtk::Button,
     stop_btn: gtk::Button,
     restart_btn: gtk::Button,
+    logs_btn: gtk::Button,
     commands: Vec<gtk::Widget>,
 }
 
@@ -151,16 +169,39 @@ fn status_bind(w: &gtk::Widget, v: &Value) {
     }
 }
 
+fn scope_setup() -> gtk::Widget {
+    let l = gtk::Label::new(None);
+    l.add_css_class("taskmgr-scope-pill");
+    l.set_halign(gtk::Align::Start);
+    l.set_valign(gtk::Align::Center);
+    l.upcast()
+}
+
+fn scope_bind(w: &gtk::Widget, v: &Value) {
+    let Some(l) = w.downcast_ref::<gtk::Label>() else { return };
+    if v["__group"] == true {
+        l.set_visible(false);
+        return;
+    }
+    l.set_visible(true);
+    let sys = v["scope"] == "system";
+    util::set_class(l, "taskmgr-is-system", sys);
+    l.set_label(tr(if sys { "scopeSystem" } else { "scopeUser" }));
+}
+
 fn build(app: &Rc<App>, me: Weak<Services>) -> Services {
     let w_actions = me.clone();
-    let mut name = Col::name("name", tr("name"), 16).width(260).required().tip(|v| {
+    let mut name = Col::name("name", tr("name"), 16).width(240).required().tip(|v| {
         let unit = util::text(&v["unit"]);
         if v["critical"] == true { format!("{unit} \u{b7} {}", tr("protectedTip")) } else { unit }
     });
     name.value = Rc::new(|v| SortVal::Text(util::text(&v["name"]).to_lowercase()));
     let cols = vec![
         name,
-        Col::text("description", tr("description"), |v| util::text(&v["description"])).width(300).flex(),
+        Col::text("description", tr("description"), |v| util::text(&v["description"])).width(280).flex(),
+        Col::custom("scope", tr("scope"), scope_setup, scope_bind)
+            .width(96)
+            .value(|v| SortVal::Text(util::text(&v["scope"]))),
         Col::custom("status", tr("status"), status_setup, status_bind)
             .width(150)
             .value(|v| SortVal::Num(STATE_ORDER.iter().position(|s| *s == v["state"].as_str().unwrap_or("unknown")).unwrap_or(5) as f64)),
@@ -220,15 +261,65 @@ fn build(app: &Rc<App>, me: Weak<Services>) -> Services {
     table.view().set_widget_name("taskmgr-services");
     table.set_empty_text(tr("loading"));
 
+    let include_sys = util::load_bool("services.includeSystem", false);
+    if include_sys {
+        app.store.set_args("services", json!({ "includeSystem": true }));
+    }
+    let sys_toggle = ToggleSwitch::new(include_sys);
+    sys_toggle.widget().set_widget_name("taskmgr-services-system");
+    let sys_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    sys_box.set_valign(gtk::Align::Center);
+    let sys_lbl = util::label(tr("showSystem"), "taskmgr-intro-meta");
+    sys_box.append(&sys_lbl);
+    sys_box.append(sys_toggle.widget());
+    let right_meta = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    right_meta.set_valign(gtk::Align::Center);
     let counts = util::label("", "taskmgr-intro-meta");
-    let intro = intro_card("services", tr("intro"), tr("introText"), Some(&counts));
+    right_meta.append(&counts);
+    right_meta.append(&sys_box);
+
+    let intro = intro_card("services", tr("intro"), tr("introText"), None);
+    intro.append(&right_meta);
     let pad = gtk::Box::new(gtk::Orientation::Vertical, 0);
     pad.add_css_class("taskmgr-page-pad");
     pad.append(&intro);
+
+    let chips_bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    chips_bar.add_css_class("taskmgr-chips");
+    let mut chip_btns = Vec::new();
+    for (id, label_key) in [("all", "chipAll"), ("active", "chipActive"), ("failed", "chipFailed"), ("system", "chipSystem")] {
+        let b = gtk::Button::with_label(tr(label_key));
+        b.add_css_class("w11-button");
+        b.add_css_class("taskmgr-chip");
+        if id == "all" {
+            b.add_css_class("taskmgr-active");
+        }
+        let w = me.clone();
+        let cid = id.to_owned();
+        b.connect_clicked(move |_| {
+            if let Some(p) = w.upgrade() {
+                p.set_chip(&cid);
+            }
+        });
+        chips_bar.append(&b);
+        chip_btns.push((id.to_owned(), b));
+    }
+
+    let w = me.clone();
+    sys_toggle.connect_toggled(move |on| {
+        if let Some(p) = w.upgrade() {
+            p.include_system.set(on);
+            util::save("services.includeSystem", json!(on));
+            p.app.store.set_args("services", json!({ "includeSystem": on }));
+            p.app.store.refresh("services");
+        }
+    });
+
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("taskmgr-services");
     root.set_vexpand(true);
     root.append(&pad);
+    root.append(&chips_bar);
     let tw = table.widget();
     tw.set_vexpand(true);
     root.append(&tw);
@@ -239,7 +330,9 @@ fn build(app: &Rc<App>, me: Weak<Services>) -> Services {
     stop_btn.set_widget_name("taskmgr-stop");
     let restart_btn = util::cmd_button(Icon::Glyph("restart"), tr("restart"));
     restart_btn.set_widget_name("taskmgr-restart");
-    for b in [&start_btn, &stop_btn, &restart_btn] {
+    let logs_btn = util::cmd_button(Icon::Glyph("list"), tr("logs"));
+    logs_btn.set_widget_name("taskmgr-logs");
+    for b in [&start_btn, &stop_btn, &restart_btn, &logs_btn] {
         b.set_sensitive(false);
     }
     let refresh_btn = util::cmd_button(Icon::Glyph("refresh"), tr("refresh"));
@@ -250,7 +343,14 @@ fn build(app: &Rc<App>, me: Weak<Services>) -> Services {
             a.store.refresh("services");
         }
     });
-    let commands = vec![start_btn.clone().upcast(), stop_btn.clone().upcast(), restart_btn.clone().upcast(), util::cmd_sep(), refresh_btn.upcast()];
+    let commands = vec![
+        start_btn.clone().upcast(),
+        stop_btn.clone().upcast(),
+        restart_btn.clone().upcast(),
+        logs_btn.clone().upcast(),
+        util::cmd_sep(),
+        refresh_btn.upcast(),
+    ];
     Services {
         me,
         app: app.clone(),
@@ -258,12 +358,16 @@ fn build(app: &Rc<App>, me: Weak<Services>) -> Services {
         table,
         items: RefCell::new(Vec::new()),
         query: RefCell::new(String::new()),
+        filter_chip: RefCell::new("all".to_owned()),
+        chip_btns: RefCell::new(chip_btns),
+        include_system: std::cell::Cell::new(include_sys),
         busy: RefCell::new(HashSet::new()),
         subs: RefCell::new(Vec::new()),
         counts,
         start_btn,
         stop_btn,
         restart_btn,
+        logs_btn,
         commands,
     }
 }
@@ -328,8 +432,19 @@ impl Services {
             items.push(stop);
             let (p3, s3) = (p.clone(), s.clone());
             items.push(MenuItem::new(tr("restart"), move || p3.act(&s3, "restart")).glyph("restart").enabled(st == "active" && !critical).name("taskmgr-menu-restart"));
+            items.push(MenuItem::separator());
+            let (p4, s4) = (p.clone(), s.clone());
+            items.push(MenuItem::new(tr("logs"), move || p4.show_logs(&s4)).glyph("list").name("taskmgr-menu-logs"));
             util::fix_menu_glyphs(&p.table.view(), vec![("taskmgr-menu-stop", TmGlyph::Stop)]);
             Some((Vec::new(), items))
+        });
+        let w = self.me.clone();
+        self.table.connect_activate(move |key| {
+            if let Some(p) = w.upgrade()
+                && let Some(s) = p.item(key)
+            {
+                p.show_logs(&s);
+            }
         });
         for (btn, action) in [(&self.start_btn, "start"), (&self.stop_btn, "stop"), (&self.restart_btn, "restart")] {
             let w = self.me.clone();
@@ -341,6 +456,73 @@ impl Services {
                 }
             });
         }
+        let w = self.me.clone();
+        self.logs_btn.connect_clicked(move |_| {
+            let Some(p) = w.upgrade() else { return };
+            if let Some(s) = p.table.selection().first().and_then(|k| p.item(k)) {
+                p.show_logs(&s);
+            }
+        });
+    }
+
+    fn show_logs(&self, s: &Value) {
+        let name = shown(s);
+        let unit = util::text(&s["name"]);
+        let scope = if s["scope"] == "system" { "system" } else { "user" };
+        let log_lbl = gtk::Label::new(Some(tr("loading")));
+        log_lbl.add_css_class("taskmgr-log-text");
+        log_lbl.add_css_class("w11-mono");
+        log_lbl.set_xalign(0.0);
+        log_lbl.set_yalign(0.0);
+        log_lbl.set_selectable(true);
+        log_lbl.set_wrap(true);
+        log_lbl.set_wrap_mode(gtk::pango::WrapMode::Char);
+
+        let scroll = gtk::ScrolledWindow::new();
+        scroll.add_css_class("taskmgr-log-box");
+        scroll.set_min_content_height(340);
+        scroll.set_max_content_height(460);
+        scroll.set_child(Some(&log_lbl));
+
+        let tools = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let copy_btn = kit::controls::button_with_glyph("copy", tr("copy"), Variant::Subtle);
+        let ref_btn = kit::controls::button_with_glyph("refresh", tr("refresh"), Variant::Subtle);
+        tools.append(&copy_btn);
+        tools.append(&ref_btn);
+
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 10);
+        body.append(&tools);
+        body.append(&scroll);
+
+        let fetch = {
+            let lw = log_lbl.downgrade();
+            let u = unit.clone();
+            let sc = scope.to_owned();
+            Rc::new(move || {
+                let lw = lw.clone();
+                hostcall::call("sysmon.serviceLogs", json!({ "name": u, "scope": sc, "lines": 150 }), move |r| {
+                    let Some(l) = lw.upgrade() else { return };
+                    match r {
+                        Ok(v) => {
+                            let txt = v["text"].as_str().unwrap_or("").trim();
+                            l.set_label(if txt.is_empty() { tr("logsEmpty") } else { txt });
+                        }
+                        Err(e) => l.set_label(&e.message),
+                    }
+                });
+            })
+        };
+        fetch();
+        let f2 = fetch.clone();
+        ref_btn.connect_clicked(move |_| f2());
+        let lw = log_lbl.downgrade();
+        copy_btn.connect_clicked(move |b| {
+            if let Some(l) = lw.upgrade() {
+                b.clipboard().set_text(&l.label());
+                b.set_label(tr("copied"));
+            }
+        });
+        Dialog::new(&fill(tr("logsTitle"), &[("name", &name)])).body(&body).close_label(tr("close")).width(680).show(&self.app.parent(), |_| {});
     }
 
     fn item(&self, key: &str) -> Option<Value> {
@@ -375,6 +557,7 @@ impl Services {
         }
         let me = self.clone();
         let unit = util::text(&s["name"]);
+        let scope = if s["scope"] == "system" { "system" } else { "user" };
         d.show(&self.app.parent(), move |r| {
             if r != DialogResult::Primary {
                 return;
@@ -382,7 +565,7 @@ impl Services {
             me.busy.borrow_mut().insert(unit.clone());
             me.render();
             let m = me.clone();
-            hostcall::call("sysmon.serviceAction", json!({ "name": unit, "action": action }), move |r| {
+            hostcall::call("sysmon.serviceAction", json!({ "name": unit, "action": action, "scope": scope }), move |r| {
                 match r {
                     Ok(_) => m.app.toast_success(&fill(tr(&format!("done_{action}")), &[("name", &name)]), 3000),
                     Err(e) => m.app.toast_error(tr("failedAction"), &e.message),
@@ -401,14 +584,42 @@ impl Services {
         self.start_btn.set_sensitive(s.is_some() && !matches!(st, Some("active") | Some("activating")));
         self.stop_btn.set_sensitive(s.is_some() && !matches!(st, Some("inactive") | Some("failed")) && !critical);
         self.restart_btn.set_sensitive(s.is_some() && st == Some("active") && !critical);
+        self.logs_btn.set_sensitive(s.is_some());
+    }
+
+    fn set_chip(&self, id: &str) {
+        *self.filter_chip.borrow_mut() = id.to_owned();
+        for (cid, b) in self.chip_btns.borrow().iter() {
+            util::set_class(b, "taskmgr-active", cid == id);
+        }
+        if id == "system" && !self.include_system.get() {
+            self.include_system.set(true);
+            util::save("services.includeSystem", json!(true));
+            self.app.store.set_args("services", json!({ "includeSystem": true }));
+            self.app.store.refresh("services");
+        }
+        self.render();
     }
 
     fn render(&self) {
         let q = self.query.borrow().trim().to_lowercase();
-        if q.is_empty() {
+        let chip = self.filter_chip.borrow().clone();
+        if q.is_empty() && chip == "all" {
             self.table.set_filter(None);
         } else {
             self.table.set_filter(Some(Rc::new(move |v: &Value| {
+                let match_chip = match chip.as_str() {
+                    "active" => v["state"] == "active",
+                    "failed" => v["state"] == "failed",
+                    "system" => v["scope"] == "system",
+                    _ => true,
+                };
+                if !match_chip {
+                    return false;
+                }
+                if q.is_empty() {
+                    return true;
+                }
                 util::text(&v["unit"]).to_lowercase().contains(&q)
                     || util::text(&v["name"]).to_lowercase().contains(&q)
                     || util::text(&v["description"]).to_lowercase().contains(&q)
@@ -426,6 +637,7 @@ impl Services {
                     json!({
                         "name": shown(s),
                         "unit": unit,
+                        "scope": if s["scope"] == "system" { "system" } else { "user" },
                         "icon": "",
                         "glyph": "services",
                         "description": util::text(&s["description"]),

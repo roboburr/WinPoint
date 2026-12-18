@@ -22,6 +22,10 @@ fn tr(key: &str) -> &'static str {
         "user" => ("Gebruiker", "User name"),
         "cpu" => ("CPU", "CPU"),
         "memory" => ("Geheugen", "Memory"),
+        "net" => ("Netwerk", "Network"),
+        "gpu" => ("GPU", "GPU"),
+        "gpuMem" => ("GPU-geheugen", "GPU memory"),
+        "nice" => ("Prioriteit", "Priority"),
         "threads" => ("Threads", "Threads"),
         "cmd" => ("Opdrachtregel", "Command line"),
         "desc" => ("Omschrijving", "Description"),
@@ -37,6 +41,12 @@ fn tr(key: &str) -> &'static str {
         "selectFirst" => ("Selecteer eerst een proces", "Select a process first"),
         "restart" => ("Opnieuw starten", "Restart"),
         "restartShell" => ("Win11 Shell opnieuw starten", "Restart Win11 Shell"),
+        "chipAll" => ("Alles", "All"),
+        "chipHot" => ("Hoog verbruik", "High usage"),
+        "chipHung" => ("Reageert niet", "Not responding"),
+        "chipEff" => ("Efficiëntiemodus", "Efficiency mode"),
+        "chipIo" => ("Netwerk & GPU", "Network & GPU"),
+        "noFilterMatch" => ("Geen processen voldoen aan dit filter.", "No processes match this filter."),
         _ => ("", ""),
     };
     kit::t(nl, en)
@@ -71,6 +81,8 @@ struct Details {
     table: TmTable,
     data: RefCell<Option<Rc<Value>>>,
     query: RefCell<String>,
+    filter_chip: RefCell<String>,
+    chip_btns: RefCell<Vec<(String, gtk::Button)>>,
     rows: RefCell<HashMap<String, Rc<ProcRow>>>,
     subs: RefCell<Vec<Subscription>>,
     health_sub: RefCell<Option<HealthSub>>,
@@ -102,6 +114,10 @@ fn build(app: &Rc<App>, me: Weak<Details>) -> Details {
         Col::text("user", tr("user"), |v| util::text(&v["user"])).width(120),
         Col::text("cpu", tr("cpu"), |v| util::cpu_pct(util::num(&v["cpu"]))).width(76).right().default_desc().num("cpu"),
         Col::text("memory", tr("memory"), |v| util::mem_mb(util::num(&v["memory"]))).width(110).right().default_desc().num("memory"),
+        Col::text("net", tr("net"), |v| util::net_bps(util::num(&v["net"]))).width(92).right().default_desc().num("net"),
+        Col::text("gpu", tr("gpu"), |v| util::cpu_pct(util::num(&v["gpu"]))).width(68).right().default_desc().num("gpu"),
+        Col::text("gpuMem", tr("gpuMem"), |v| util::mem_mb(util::num(&v["gpuMem"]))).width(102).right().hidden().default_desc().num("gpuMem"),
+        Col::text("nice", tr("nice"), |v| util::text(&v["nice"])).width(76).right().hidden().num("nice"),
         Col::text("threads", tr("threads"), |v| kit::format::number(util::num(&v["threads"]), 0)).width(80).right().default_desc().num("threads"),
         Col::text("desc", tr("desc"), |v| util::text(&v["displayName"])).width(200).hidden(),
         Col::text("cmd", tr("cmd"), |v| util::text(&v["cmd"])).width(360).flex().class("taskmgr-mono").tip(|v| util::text(&v["cmd"])),
@@ -144,9 +160,30 @@ fn build(app: &Rc<App>, me: Weak<Details>) -> Details {
     let prop_btn = util::cmd_button(Icon::Glyph("properties"), tr("properties"));
     prop_btn.set_widget_name("taskmgr-properties");
     prop_btn.set_sensitive(false);
+    let chips_bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    chips_bar.add_css_class("taskmgr-chips");
+    let mut chip_btns = Vec::new();
+    for (id, label_key) in [("all", "chipAll"), ("hot", "chipHot"), ("hung", "chipHung"), ("eff", "chipEff"), ("io", "chipIo")] {
+        let b = gtk::Button::with_label(tr(label_key));
+        b.add_css_class("w11-button");
+        b.add_css_class("taskmgr-chip");
+        if id == "all" {
+            b.add_css_class("taskmgr-active");
+        }
+        let w = me.clone();
+        let cid = id.to_owned();
+        b.connect_clicked(move |_| {
+            if let Some(p) = w.upgrade() {
+                p.set_chip(&cid);
+            }
+        });
+        chips_bar.append(&b);
+        chip_btns.push((id.to_owned(), b));
+    }
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.add_css_class("taskmgr-details");
     root.set_vexpand(true);
+    root.append(&chips_bar);
     let tw = table.widget();
     tw.set_vexpand(true);
     root.append(&tw);
@@ -165,6 +202,8 @@ fn build(app: &Rc<App>, me: Weak<Details>) -> Details {
         table,
         data: RefCell::new(None),
         query: RefCell::new(String::new()),
+        filter_chip: RefCell::new("all".to_owned()),
+        chip_btns: RefCell::new(chip_btns),
         rows: RefCell::new(HashMap::new()),
         subs: RefCell::new(Vec::new()),
         health_sub: RefCell::new(None),
@@ -357,6 +396,12 @@ impl Details {
                 procs: Rc::new(vec![p.clone()]),
                 cpu: util::num(&p["cpu"]),
                 memory: util::num(&p["memory"]),
+                disk: util::num(&p["diskRead"]) + util::num(&p["diskWrite"]),
+                gpu: util::num(&p["gpu"]),
+                gpu_mem: util::num(&p["gpuMemory"]),
+                net_rx: util::num(&p["netRx"]),
+                net_tx: util::num(&p["netTx"]),
+                nice: p["nice"].as_i64().unwrap_or(0),
                 threads: util::num(&p["threads"]),
                 user: util::text(&p["user"]),
                 cmd: util::text(&p["cmd"]),
@@ -365,7 +410,15 @@ impl Details {
                 efficiency: p["efficiency"] == true,
                 app_row: app_of.get(&pid).cloned(),
                 state_text: state_label(p, is_hung).to_owned(),
-                status: if is_hung { "notResponding" } else if p["efficiency"] == true { "efficiency" } else { "running" },
+                status: if is_hung {
+                    "notResponding"
+                } else if p["state"] == "stopped" {
+                    "suspended"
+                } else if p["efficiency"] == true {
+                    "efficiency"
+                } else {
+                    "running"
+                },
                 ..Default::default()
             });
             let v = json!({
@@ -378,9 +431,14 @@ impl Details {
                 "user": row.user,
                 "cpu": row.cpu,
                 "memory": row.memory,
+                "net": row.net_rx + row.net_tx,
+                "gpu": row.gpu,
+                "gpuMem": row.gpu_mem,
+                "nice": row.nice,
                 "threads": row.threads,
                 "cmd": row.cmd,
                 "hung": is_hung,
+                "efficiency": row.efficiency,
                 "canKill": row.can_kill,
             });
             map.insert(row.key.clone(), row.clone());
@@ -391,23 +449,45 @@ impl Details {
         self.update_commands();
     }
 
+    fn set_chip(&self, id: &str) {
+        *self.filter_chip.borrow_mut() = id.to_owned();
+        for (cid, b) in self.chip_btns.borrow().iter() {
+            util::set_class(b, "taskmgr-active", cid == id);
+        }
+        self.apply_filter();
+    }
+
     fn apply_filter(&self) {
         let raw = self.query.borrow().trim().to_owned();
         let q = raw.to_lowercase();
+        let chip = self.filter_chip.borrow().clone();
         let empty = if self.data.borrow().is_some() {
-            fill(tr("noMatch"), &[("q", &raw)])
+            if !q.is_empty() { fill(tr("noMatch"), &[("q", &raw)]) } else { tr("noFilterMatch").to_owned() }
         } else if crate::hostcall::health().is_ok() {
             tr("loading").to_owned()
         } else {
             tr("waitingHost").to_owned()
         };
         self.table.set_empty_text(&empty);
-        if q.is_empty() {
+        if q.is_empty() && chip == "all" {
             self.table.set_filter(None);
             return;
         }
-        let is_num = q.chars().all(|c| c.is_ascii_digit());
+        let is_num = !q.is_empty() && q.chars().all(|c| c.is_ascii_digit());
         self.table.set_filter(Some(Rc::new(move |v: &Value| {
+            let match_chip = match chip.as_str() {
+                "hot" => util::num(&v["cpu"]) >= 10.0 || util::num(&v["gpu"]) >= 10.0 || util::num(&v["net"]) >= 100_000.0,
+                "hung" => v["hung"] == true,
+                "eff" => v["efficiency"] == true,
+                "io" => util::num(&v["net"]) > 0.0 || util::num(&v["gpu"]) > 0.0 || util::num(&v["gpuMem"]) > 0.0,
+                _ => true,
+            };
+            if !match_chip {
+                return false;
+            }
+            if q.is_empty() {
+                return true;
+            }
             (is_num && util::text(&v["pid"]).starts_with(&q))
                 || util::text(&v["name"]).to_lowercase().contains(&q)
                 || util::text(&v["displayName"]).to_lowercase().contains(&q)

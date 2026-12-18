@@ -30,6 +30,20 @@ sysmon.service.stopFailed	Stoppen lukte niet.	The service couldn’t be stopped.
 # service_action(): ApiError "failed": systemctl --user restart failed
 #@ host/src/services/sysmon/actions.rs 54 a8f70d1823c5e4a2 plain
 sysmon.service.restartFailed	Opnieuw starten lukte niet.	The service couldn’t be restarted.
+#@ new
+sysmon.service.noAdmin	Beheerdersrechten zijn hier niet beschikbaar (pkexec ontbreekt).	Administrator privileges aren’t available here (pkexec is missing).
+#@ new
+sysmon.service.adminCancelled	Wachtwoordvenster geannuleerd.	Authentication prompt was cancelled.
+#@ new
+sysmon.service.adminDenied	Hiervoor heb je beheerdersrechten nodig.	Administrator privileges are required for this.
+#@ new
+sysmon.service.logsFailed	Logboek kon niet worden opgehaald.	The log couldn’t be loaded.
+#@ new
+sysmon.priority.denied	Hogere prioriteit vereist beheerdersrechten.	Raising priority requires administrator privileges.
+#@ new
+sysmon.affinity.badCpus	Geen geldige processorkernen gekozen.	No valid processor cores were selected.
+#@ new
+sysmon.affinity.failed	Processoraffiniteit aanpassen lukte niet.	Processor affinity couldn’t be changed.
 # pid_list(): ApiError "bad_args": endTask / setEfficiency / restartPlan without pids
 #@ host/src/services/sysmon/actions.rs 57 e2b6fcce0f108e5b plain
 sysmon.process.none	Geen processen opgegeven.	No processes were specified.

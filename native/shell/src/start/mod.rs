@@ -45,7 +45,8 @@ enum View {
 
 #[cfg(test)]
 mod query_tests {
-    use super::{View, pinned_tile_height, query_view};
+    use super::{View, pinned_tile_height, query_view, top_search_mode};
+    use serde_json::json;
 
     #[test]
     fn pinned_rows_fit_two_scaled_label_lines_without_changing_the_six_columns() {
@@ -77,6 +78,25 @@ mod query_tests {
         for current in [View::Home, View::All, View::Rec] {
             assert_eq!(query_view(false, "", current), current);
         }
+    }
+
+    #[test]
+    fn start_hides_its_own_search_bar_when_the_taskbar_shows_one() {
+        for mode in [json!(null), json!("box"), json!("iconLabel"), json!("label")] {
+            assert!(!top_search_mode(&mode), "mode {mode} should hide Start's search bar");
+        }
+        for mode in [json!(false), json!("hidden"), json!("icon")] {
+            assert!(top_search_mode(&mode), "mode {mode} should keep Start's search bar");
+        }
+    }
+}
+
+/// Show the Start window's own search bar only when the taskbar does not render one (icon-only or hidden).
+fn top_search_mode(setting: &Value) -> bool {
+    match setting {
+        Value::Bool(false) => true,
+        Value::String(s) => matches!(s.as_str(), "hidden" | "icon"),
+        _ => false,
     }
 }
 
@@ -183,6 +203,7 @@ pub fn install(shell: &Rc<Shell>) {
     start.load_apps();
     start.load_user();
     start.configure_backdrop();
+    start.sync_top_search();
     start.render_footer();
 
     shell.on("apps.changed", |_, _| {
@@ -221,8 +242,11 @@ pub fn toggle() {
     }
 }
 
-/// The taskbar's search box: open Start in its search view, with this text typed.
+/// The taskbar's search box or Win+S: focus the taskbar search pill if active, else open Start's own search box.
 pub fn open_search(query: &str) {
+    if get().is_some_and(|s| !s.top.is_visible()) && crate::panel::taskbar::focus_search_with(query) {
+        return;
+    }
     match get() {
         Some(s) => s.show(Some(query)),
         None => toggle(),
@@ -246,6 +270,7 @@ fn show_taskbar_query(query: &str, activate: bool) {
             s.shell.flyouts().close();
         }
         if entering || activate {
+            crate::panel::taskbar::set_search_expanded(true);
             let _ = s.shell.gnome.call("panel.keyboard", &json!({"exclusive": true, "search": true}));
         }
         s.show_query(Some(query), true);
@@ -948,6 +973,7 @@ impl Start {
 
     fn show_query(self: &Rc<Self>, query: Option<&str>, preserve_taskbar: bool) {
         let opening = !self.open.get();
+        self.sync_top_search();
         // An explicit search activation also invalidates an older focus-loss close check.
         self.focus_generation.set(self.focus_generation.get() + 1);
         self.focus_hide_at.set(None);
@@ -973,7 +999,10 @@ impl Start {
             if !self.shell_motion.get() {
                 play(&self.panel, "w11-rise");
             }
-            for w in [self.top.upcast_ref::<gtk::Widget>(), self.stack.upcast_ref(), self.footer.upcast_ref()] {
+            if self.top.is_visible() {
+                play(&self.top, "w11-fadeup");
+            }
+            for w in [self.stack.upcast_ref::<gtk::Widget>(), self.footer.upcast_ref()] {
                 play(w, "w11-fadeup");
             }
         }
@@ -984,18 +1013,30 @@ impl Start {
             // GtkEditable::changed is not emitted if the empty query did not change.
             self.on_query();
         }
-        self.pending_search_focus.set(!preserve_taskbar);
+        self.pending_search_focus.set(!preserve_taskbar && self.top.is_visible());
         if preserve_taskbar {
             // Mapping the result surface must not request the keyboard on every keystroke.
             self.window.set_visible(true);
         } else {
-            self.text.grab_focus();
-            self.text.set_position(-1);
+            if self.top.is_visible() {
+                self.text.grab_focus();
+                self.text.set_position(-1);
+            }
             self.window.present();
             self.focus_search_when_ready();
         }
         if opening {
             self.glass_after_paint();
+        }
+    }
+
+    fn sync_top_search(&self) {
+        let show = top_search_mode(&self.shell.setting("taskbar.search"));
+        self.top.set_visible(show);
+        if show {
+            self.panel.remove_css_class("is-no-top-search");
+        } else {
+            self.panel.add_css_class("is-no-top-search");
         }
     }
 
@@ -1006,6 +1047,7 @@ impl Start {
             && self.open.get()
             && self.window.is_mapped()
             && self.window.is_active()
+            && self.top.is_visible()
             && self.text.grab_focus()
         {
             self.pending_search_focus.set(false);
@@ -1192,8 +1234,9 @@ impl Start {
             self.relabel();
             self.load_apps();
         }
-        if touches(&["theme", "accessibility"]) {
+        if touches(&["theme", "accessibility", "taskbar.search"]) {
             self.apply_surface();
+            self.sync_top_search();
         }
         // a blocking call to the extension: only for what it is told
         if touches(&["theme.transparency", "accessibility.highContrast", "taskbar.autoHide"]) {
@@ -1513,15 +1556,22 @@ impl Start {
             && !c.is_control()
             && c != ' '
         {
-            self.text.grab_focus();
             let mut s = self.text.text().to_string();
             s.push(c);
+            if !self.top.is_visible() && crate::panel::taskbar::focus_search_with(&s) {
+                return Stop;
+            }
+            self.text.grab_focus();
             self.text.set_text(&s);
             self.text.set_position(-1);
             return Stop;
         }
         if key == gdk::Key::BackSpace && self.view.get() == View::Search {
-            self.text.grab_focus();
+            if !self.top.is_visible() {
+                let _ = crate::panel::taskbar::focus_search_with(&self.text.text());
+            } else {
+                self.text.grab_focus();
+            }
         }
         Proceed
     }

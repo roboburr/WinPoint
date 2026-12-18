@@ -114,15 +114,25 @@ pub(super) fn executable(p: &Path) -> bool {
 }
 pub(super) struct Run {
     pub ok: bool,
+    pub rc: i32,
     pub out: String,
     pub err: String,
 }
-pub(super) fn run(program: &str, args: &[&str], timeout: f64) -> Run {
+pub(super) fn run_env(
+    program: &str,
+    args: &[&str],
+    timeout: f64,
+    env: Option<&BTreeMap<String, String>>,
+) -> Run {
     let mut c = Command::new(program);
     c.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if let Some(vars) = env {
+        c.env_clear();
+        c.envs(vars);
+    }
     unsafe {
         c.pre_exec(|| {
             if libc::setsid() < 0 {
@@ -136,6 +146,7 @@ pub(super) fn run(program: &str, args: &[&str], timeout: f64) -> Run {
         Err(e) => {
             return Run {
                 ok: false,
+                rc: -1,
                 out: String::new(),
                 err: e.to_string(),
             };
@@ -158,9 +169,9 @@ pub(super) fn run(program: &str, args: &[&str], timeout: f64) -> Run {
         v
     });
     let start = Instant::now();
-    let ok = loop {
+    let (ok, rc) = loop {
         match p.try_wait() {
-            Ok(Some(s)) => break s.success(),
+            Ok(Some(s)) => break (s.success(), s.code().unwrap_or(-1)),
             Ok(None) if start.elapsed() < Duration::from_secs_f64(timeout) => {
                 std::thread::sleep(Duration::from_millis(10))
             }
@@ -169,15 +180,19 @@ pub(super) fn run(program: &str, args: &[&str], timeout: f64) -> Run {
                     libc::kill(-(p.id() as i32), libc::SIGKILL);
                 }
                 let _ = p.wait();
-                break false;
+                break (false, -1);
             }
         }
     };
     Run {
         ok,
+        rc,
         out: String::from_utf8_lossy(&o.join().unwrap_or_default()).into_owned(),
         err: String::from_utf8_lossy(&e.join().unwrap_or_default()).into_owned(),
     }
+}
+pub(super) fn run(program: &str, args: &[&str], timeout: f64) -> Run {
+    run_env(program, args, timeout, None)
 }
 fn texts() -> &'static Value {
     static TEXT: OnceLock<Value> = OnceLock::new();
@@ -570,8 +585,12 @@ pub(super) fn config_home() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(".config"))
 }
-pub(super) fn list_units(state: Option<&str>) -> Vec<Value> {
-    let mut args = vec!["--user", "list-units", "--type=service"];
+pub(super) fn list_units_scope(system: bool, state: Option<&str>) -> Vec<Value> {
+    let mut args = vec![];
+    if !system {
+        args.push("--user");
+    }
+    args.extend(["list-units", "--type=service"]);
     let state_arg;
     if let Some(s) = state {
         state_arg = format!("--state={s}");
@@ -595,18 +614,16 @@ pub(super) fn list_units(state: Option<&str>) -> Vec<Value> {
     }
     r.out.lines().filter_map(|l|{let mut f=l.split_whitespace();let unit=f.next()?;let load=f.next()?;let active=f.next()?;let sub=f.next()?;let description=f.collect::<Vec<_>>().join(" ");Some(json!({"unit":unit,"load":load,"active":active,"sub":sub,"description":description}))}).collect()
 }
-pub(super) fn unit_files() -> BTreeMap<String, String> {
-    let r = run(
-        "systemctl",
-        &[
-            "--user",
-            "list-unit-files",
-            "--type=service",
-            "--no-pager",
-            "--output=json",
-        ],
-        6.,
-    );
+pub(super) fn list_units(state: Option<&str>) -> Vec<Value> {
+    list_units_scope(false, state)
+}
+pub(super) fn unit_files_scope(system: bool) -> BTreeMap<String, String> {
+    let mut args = vec![];
+    if !system {
+        args.push("--user");
+    }
+    args.extend(["list-unit-files", "--type=service", "--no-pager", "--output=json"]);
+    let r = run("systemctl", &args, 6.);
     if !r.ok {
         return BTreeMap::new();
     }
@@ -620,6 +637,9 @@ pub(super) fn unit_files() -> BTreeMap<String, String> {
             ))
         })
         .collect()
+}
+pub(super) fn unit_files() -> BTreeMap<String, String> {
+    unit_files_scope(false)
 }
 pub(super) fn state_name(s: &str) -> &str {
     match s {

@@ -96,18 +96,26 @@ impl Sysmon {
                 common::truth(&args["enabled"]),
                 self.ctx.lang(),
             ),
-            "sysmon.services" => Ok(actions::services(
+            "sysmon.services" => Ok(actions::services_scoped(
                 &mut self.actions.lock().unwrap_or_else(|e| e.into_inner()),
                 &self.process.lock().unwrap_or_else(|e| e.into_inner()),
+                common::truth(&args["includeSystem"]) || args["scope"] == "all" || args["scope"] == "system",
             )),
             "sysmon.serviceAction" if self.ctx.dry_run => Ok(json!({"ok":true,"dryRun":true})),
-            "sysmon.serviceAction" => actions::service_action(
+            "sysmon.serviceAction" => actions::service_action_scoped(
                 &args["name"],
                 &args["action"],
+                &args["scope"],
                 &mut self.actions.lock().unwrap_or_else(|e| e.into_inner()),
                 self.ctx.lang(),
             ),
-            "sysmon.endTask" | "sysmon.setEfficiency" if self.ctx.dry_run => {
+            "sysmon.serviceLogs" => actions::service_logs(
+                &args["name"],
+                &args["scope"],
+                &args["lines"],
+                self.ctx.lang(),
+            ),
+            "sysmon.endTask" | "sysmon.endTree" | "sysmon.setEfficiency" | "sysmon.setPriority" | "sysmon.setPaused" if self.ctx.dry_run => {
                 let rows = args["pids"]
                     .as_array()
                     .into_iter()
@@ -118,6 +126,7 @@ impl Sysmon {
                     .collect::<Vec<_>>();
                 Ok(json!({"ok":true,"dryRun":true,"results":rows}))
             }
+            "sysmon.setAffinity" if self.ctx.dry_run => Ok(json!({"ok":true,"dryRun":true,"results":[]})),
             "sysmon.endTask" => actions::pid_list(&args["pids"], self.ctx.lang()).map(|pids| {
                 actions::end_task(
                     &pids,
@@ -125,6 +134,51 @@ impl Sysmon {
                     &self.process.lock().unwrap_or_else(|e| e.into_inner()),
                     self.ctx.lang(),
                 )
+            }),
+            "sysmon.endTree" => actions::pid_list(&args["pids"], self.ctx.lang()).map(|pids| {
+                actions::end_tree(
+                    &pids,
+                    common::truth(&args["force"]),
+                    &self.process.lock().unwrap_or_else(|e| e.into_inner()),
+                    self.ctx.lang(),
+                )
+            }),
+            "sysmon.setPriority" => actions::pid_list(&args["pids"], self.ctx.lang()).map(|pids| {
+                let nice = common::valint(&args["nice"]).unwrap_or(0) as i32;
+                actions::set_priority(
+                    &pids,
+                    nice,
+                    &self.process.lock().unwrap_or_else(|e| e.into_inner()),
+                    self.ctx.lang(),
+                )
+            }),
+            "sysmon.setAffinity" => actions::pid_list(&args["pids"], self.ctx.lang()).and_then(|pids| {
+                let cpus: Vec<usize> = args["cpus"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| common::valint(v).and_then(|n| usize::try_from(n).ok()))
+                    .collect();
+                actions::set_affinity(
+                    &pids,
+                    &cpus,
+                    &self.process.lock().unwrap_or_else(|e| e.into_inner()),
+                    self.ctx.lang(),
+                )
+            }),
+            "sysmon.setPaused" => actions::pid_list(&args["pids"], self.ctx.lang()).map(|pids| {
+                actions::set_paused(
+                    &pids,
+                    common::truth(&args["paused"]),
+                    &self.process.lock().unwrap_or_else(|e| e.into_inner()),
+                    self.ctx.lang(),
+                )
+            }),
+            "sysmon.inspect" => actions::pid_list(&args["pid"], self.ctx.lang()).and_then(|pids| {
+                if pids.len() != 1 {
+                    return Err(ApiError::tr("bad_args", self.ctx.lang(), "sysmon.process.single", crate::i18n::NO_PARAMS));
+                }
+                actions::inspect_process(pids[0], self.ctx.lang())
             }),
             "sysmon.setEfficiency" => {
                 actions::pid_list(&args["pids"], self.ctx.lang()).map(|pids| {

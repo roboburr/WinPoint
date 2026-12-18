@@ -29,6 +29,7 @@ struct Bar {
     start_btn: gtk::Button,
     search_slot: gtk::Box,
     search_mode: RefCell<String>,
+    search_box: RefCell<Option<gtk::Widget>>,
     search_text: RefCell<Option<gtk::Text>>,
     search_sync: Cell<bool>,
     taskview_btn: gtk::Button,
@@ -176,6 +177,7 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
         start_btn,
         search_slot,
         search_mode: RefCell::new(String::new()),
+        search_box: RefCell::new(None),
         search_text: RefCell::new(None),
         search_sync: Cell::new(false),
         taskview_btn,
@@ -322,6 +324,7 @@ pub(crate) fn mirror_search_query(query: &str) {
 /// Closing search must not leave GtkWindow's remembered focus on the editable: merely reactivating the dock
 /// for an unrelated button would otherwise emit focus-enter and open Search before that button is clicked.
 pub(crate) fn finish_search_input() {
+    set_search_expanded(false);
     mirror_search_query("");
     with(|bar| {
         let text = bar.search_text.borrow().clone();
@@ -333,6 +336,41 @@ pub(crate) fn finish_search_input() {
             gtk::prelude::GtkWindowExt::set_focus(&window, None::<&gtk::Widget>);
         }
     });
+}
+
+/// Animate the compact taskbar search pill wider while search is active and collapse it cleanly on dismiss.
+pub(crate) fn set_search_expanded(expanded: bool) {
+    with(|bar| {
+        let Some(widget) = bar.search_box.borrow().clone() else { return };
+        let changed = widget.has_css_class("is-expanded") != expanded;
+        util::set_class(&widget, "is-expanded", expanded);
+        util::set_class(&widget, "is-active", expanded);
+        if changed {
+            glib::timeout_add_local_once(std::time::Duration::from_millis(240), || {
+                apps::queue_layout();
+            });
+        }
+    });
+}
+
+/// Focus the taskbar search input (if enabled in box/iconLabel mode) with an initial query.
+pub(crate) fn focus_search_with(query: &str) -> bool {
+    with(|bar| {
+        let Some(text) = bar.search_text.borrow().clone() else { return false };
+        if text.text() != query {
+            bar.search_sync.set(true);
+            text.set_text(query);
+            text.set_position(-1);
+            bar.search_sync.set(false);
+        } else {
+            text.set_position(-1);
+        }
+        set_search_expanded(true);
+        text.grab_focus();
+        crate::start::activate_taskbar_search(query);
+        true
+    })
+    .unwrap_or(false)
 }
 
 /// The tray's icons changed: the app buttons may have more or less room. At once (the layout measures the tray),
@@ -437,6 +475,7 @@ impl Bar {
         *self.search_mode.borrow_mut() = mode.clone();
         // Rebuilding/removing an editable must not strand its keyboard role or a stale query.
         crate::start::dismiss_taskbar_search(true);
+        *self.search_box.borrow_mut() = None;
         *self.search_text.borrow_mut() = None;
         while let Some(c) = self.search_slot.first_child() {
             self.search_slot.remove(&c);
@@ -447,15 +486,20 @@ impl Bar {
         }
         self.search_slot.set_visible(true);
         let label = self.shell.t("Zoeken", "Search");
-        if mode == "box" {
-            let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        if mode == "box" || mode == "iconLabel" || mode == "label" {
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             row.add_css_class("w11-tb-searchbox");
             row.add_css_class("w11-tb-hit");
+            if mode != "box" {
+                row.add_css_class("is-compact");
+            }
             row.set_widget_name("tb-search");
-            // Only GtkText expands inside the fixed pill; do not propagate that request to the centred group.
+            // Only GtkText expands inside the pill; width transitions cleanly via CSS min-width.
             row.set_hexpand(false);
             row.set_valign(gtk::Align::Center);
-            row.append(&crate::icons::glyph("search", 16));
+            let icon = crate::icons::glyph("search", 16);
+            icon.add_css_class("w11-tb-searchbox-icon");
+            row.append(&icon);
             let text = gtk::Text::new();
             text.set_widget_name("tb-search-input");
             text.add_css_class("w11-tb-searchbox-input");
@@ -472,6 +516,7 @@ impl Bar {
             clear.set_child(Some(&crate::icons::glyph("close", 12)));
             clear.set_visible(false);
             row.append(&clear);
+            *self.search_box.borrow_mut() = Some(row.clone().upcast());
             *self.search_text.borrow_mut() = Some(text.clone());
             // GtkText can claim its own pointer sequence before an ancestor's bubble gesture sees it.
             // Observe the press in capture without consuming it: caret placement/selection stay native.
@@ -483,6 +528,7 @@ impl Bar {
                     || event.event_type() == gdk::EventType::ButtonPress
                         && event.downcast_ref::<gdk::ButtonEvent>().is_some_and(|event| event.button() == gdk::BUTTON_PRIMARY);
                 if activates && let Some(text) = editable.upgrade() {
+                    set_search_expanded(true);
                     crate::start::activate_taskbar_search(text.text().as_str());
                 }
                 glib::Propagation::Proceed
@@ -493,6 +539,7 @@ impl Bar {
                 with(|bar| {
                     if let Some(text) = bar.search_text.borrow().clone() {
                         before_flyout();
+                        set_search_expanded(true);
                         crate::start::activate_taskbar_search(text.text().as_str());
                     }
                 });
@@ -529,6 +576,7 @@ impl Bar {
                     return;
                 }
                 gesture.set_state(gtk::EventSequenceState::Claimed);
+                set_search_expanded(true);
                 editable.grab_focus();
                 crate::start::activate_taskbar_search(editable.text().as_str());
             });
@@ -547,33 +595,16 @@ impl Bar {
         button.set_widget_name("tb-search");
         button.add_css_class("w11-tb-hit");
         button.set_tooltip_text(Some(&label));
-        if mode == "icon" {
-            button.add_css_class("w11-tb-btn");
-            button.add_css_class("w11-tb-searchicon");
-            let g = crate::icons::glyph("search", 20);
-            g.add_css_class("w11-tb-ico");
-            button.set_child(Some(&g));
-        } else {
-            button.add_css_class("w11-tb-searchbox");
-            if mode == "label" || mode == "iconLabel" {
-                button.add_css_class("is-compact");
-            }
-            let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-            row.set_valign(gtk::Align::Center);
-            let g = crate::icons::glyph("search", 16);
-            g.add_css_class("w11-tb-searchbox-icon");
-            row.append(&g);
-            let l = gtk::Label::new(Some(&label));
-            l.add_css_class("w11-tb-searchbox-label");
-            l.set_xalign(0.0);
-            l.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            row.append(&l);
-            button.set_child(Some(&row));
-        }
+        button.add_css_class("w11-tb-btn");
+        button.add_css_class("w11-tb-searchicon");
+        let g = crate::icons::glyph("search", 20);
+        g.add_css_class("w11-tb-ico");
+        button.set_child(Some(&g));
         button.connect_clicked(|_| {
             before_flyout();
             crate::start::open_search("");
         });
+        *self.search_box.borrow_mut() = Some(button.clone().upcast());
         self.search_slot.append(&button);
     }
 }

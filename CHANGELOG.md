@@ -5,6 +5,21 @@ section here.
 
 ## Unreleased
 
+## 0.9.21
+
+2026-12-18
+
+- **Expanded Task Manager telemetry, process inspection, and controls.** Added per-process GPU usage, GPU memory,
+  and network bandwidth columns (`nvidia-smi pmon`, DRM `fdinfo`, `ss -tinpOH`); end process tree, suspend/resume,
+  nice priority, and CPU affinity controls (`sysmon.endTree`, `sysmon.setPaused`, `sysmon.setPriority`,
+  `sysmon.setAffinity`); a 5-tab process Properties inspector (`sysmon.inspect`: Overview, Network, Open files,
+  Threads, Environment); system-wide `systemd` services (`pkexec systemctl`) with a `journalctl` log viewer
+  (`sysmon.serviceLogs`); battery, CPU power, zRAM/zswap, disk temperature, and S.M.A.R.T. telemetry in Performance
+  and Health; and quick filter chips across Processes, Details, and Services.
+- **Single animated taskbar search bar.** Removed the duplicate search input inside the Start menu when the taskbar
+  search box is active (routing type-to-search and shortcuts directly to the taskbar), and made the taskbar search
+  pill start compact and animate smoothly wider when clicked or focused.
+
 ## 0.9.20
 
 2026-12-18
