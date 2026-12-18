@@ -14,9 +14,9 @@ window.w11-panel-window, window.w11-panel-window > overlay, .w11-dismiss { backg
 /* ---- Palette: dark (the shell's default) ---------------------------------- */
 window.w11 {
   /* geometry (tokens.css) */
-  --radius-control: 4px;
-  --radius-card: 8px;
-  --radius-overlay: 8px;
+  --radius-control: 2px;
+  --radius-card: 2px;
+  --radius-overlay: 2px;
   --radius-small: 2px;
   --radius-pill: 999px;
 

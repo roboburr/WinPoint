@@ -253,7 +253,7 @@ export class NativePanelBridge {
                 .map(([window, entry]) => ({window, monitor: entry.monitor})),
             available: () => this._enabled && !this._hidden() && !this._highContrast,
             onChanged: data => this._emit('nativeBackdrop.changed', data), language: this._language});
-        this._frostedBridge.configure({enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 36});
+        this._frostedBridge.configure({enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 16});
         this._cloneBridge = new NativeCloneBridge({
             panel: () => this._panel,
             strips: () => [...this._strips].filter(([, entry]) => !entry.inhibited)

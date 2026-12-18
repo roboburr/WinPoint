@@ -357,7 +357,7 @@ fn dynamic_css(look: &Look) -> String {
     };
     css.push_str(&format!(
         "tooltip, tooltip.background {{\n  background-color: {tip_bg};\n  background-image: none;\n  color: {tip_fg};\n  \
-         border: 1px solid {tip_stroke};\n  border-radius: 4px;\n  padding: 5px 8px 7px;\n  box-shadow: 0 4px 8px {tip_shadow};\n  \
+         border: 1px solid {tip_stroke};\n  border-radius: 2px;\n  padding: 5px 8px 7px;\n  box-shadow: 0 4px 8px {tip_shadow};\n  \
          text-shadow: none;\n  font-family: \"Segoe UI Variable Text\", \"Segoe UI Variable\", \"Segoe UI\", \"Selawik\", \"Ubuntu Sans\", \"Noto Sans\", sans-serif;\n  \
          font-size: {}px;\n}}\ntooltip > box {{ border-spacing: 6px; }}\ntooltip label {{ color: {tip_fg}; }}\n",
         round2(12.0 * ts)

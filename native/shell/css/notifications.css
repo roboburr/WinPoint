@@ -73,7 +73,7 @@ window.w11-panel-window > overlay > .w11-flyout.w11-flyout-notifications {
 .fo-nc-wrap .nc-surface, .fo-toasts .nc-surface {
   background-color: var(--nc-surface);
   border: 1px solid var(--nc-surface-stroke);
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: inset 0 1px 0 var(--nc-top), 0 8px 16px var(--nc-shadow);
 }
 
@@ -81,7 +81,7 @@ window.w11-panel-window > overlay > .w11-flyout.w11-flyout-notifications {
 .fo-nc-wrap button, .fo-toasts button {
   background: none;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 2px;
   box-shadow: none;
   text-shadow: none;
   min-height: 0;
@@ -120,7 +120,7 @@ window.w11-panel-window > overlay > .w11-flyout.w11-flyout-notifications {
 .fo-nc-note {
   margin: 0 12px 8px;
   padding: 8px 12px;
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--nc-subtle-2);
   color: var(--nc-text-2);
 }
@@ -134,7 +134,7 @@ window.w11-panel-window > overlay > .w11-flyout.w11-flyout-notifications {
 
 .fo-notif {
   border: 1px solid var(--nc-card-stroke);
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: var(--nc-card);
   transition: background-color 83ms linear;
 }
@@ -156,12 +156,12 @@ window.w11-panel-window > overlay > .w11-flyout.w11-flyout-notifications {
   padding: 0 10px 0 16px;
   border: none;
   border-bottom: 1px solid var(--nc-divider);
-  border-radius: 8px 8px 0 0;
+  border-radius: 2px 2px 0 0;
   background: none;
 }
-.fo-nc-wrap .fo-cal.is-collapsed .fo-cal-header { border-bottom-color: transparent; border-radius: 8px; }
+.fo-nc-wrap .fo-cal.is-collapsed .fo-cal-header { border-bottom-color: transparent; border-radius: 2px; }
 .fo-nc-wrap .fo-cal-header:focus-visible { outline: 2px solid var(--nc-focus); outline-offset: -2px; }
-.fo-cal-chev { border-radius: 4px; color: var(--nc-text-1); transition: background-color 83ms linear; }
+.fo-cal-chev { border-radius: 2px; color: var(--nc-text-1); transition: background-color 83ms linear; }
 .fo-cal-header:hover .fo-cal-chev { background-color: var(--nc-subtle-2); }
 .fo-cal-header:active .fo-cal-chev { background-color: var(--nc-subtle-3); }
 .fo-cal-body { padding: 6px 12px 12px; }

@@ -22,7 +22,7 @@ Run (from G; a build of this tree and the tree's UI and extension):
 
   A. The taskbar: one blur entry for the 48 px strip; the extension holds the native pid as Panel and lists its
      taskbar with blur in capabilities().
-  B. Settings focused: one window blur (the rim inset 3 px, not 8); the window wears the kit's glass (w11-glass). That
+  B. Settings focused: one window blur (the rim inset 1 px, not 2); the window wears the kit's glass (w11-glass). That
      its Mica is 90 % over the blur is the kit's unit test (native/kit/src/theme.rs, tokens.css and frame.css).
   C. Start open: a Start blur, Settings' blur gone (it lost the focus), so one window blur in all; the extension
      holds Panel and Start under the native pid and lists a Start with blur.
@@ -43,7 +43,7 @@ import os
 BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
 STATUS_JS = f"JSON.stringify({BRIDGE}._frostedBridge.status())"
 CONFIGURE_JS = (f"JSON.stringify({BRIDGE}._frostedBridge.configure({{enabled: true, blur: true, windowBlur: %s, "
-                "shadows: true, radius: 36}))")
+                "shadows: true, radius: 16}))")
 PAINT_JS = "(()=>{global.stage.queue_redraw();return true;})()"
 # Settings moved 12 times by 15 px, 40 ms apart; after each step: does it have its blur, does the blur sit under the
 # drawn window (its actor, which can be a frame behind its frame), and how many entries were created meanwhile
@@ -195,7 +195,7 @@ def run(h):
     blurred = [e for e in win if e['effect']]
     h.check('B: the focused Settings window has one blur', len(blurred) == 1, entries=win)
     rim = blurred and (blurred[0]['blurRect']['x'], blurred[0]['blurRect']['y'])
-    h.check('B: the unblurred rim is 3 px (corner on the 8 px arc)', rim == (3, 3), rim=rim)
+    h.check('B: the unblurred rim is 1 px (corner on the 2 px arc)', rim == (1, 1), rim=rim)
     try:
         classes = h.until(lambda: (lambda c: c if 'w11-glass' in c else None)(window_classes(h, 'settings')),
                           'Settings window glass', 6, 0.1)

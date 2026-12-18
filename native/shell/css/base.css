@@ -14,9 +14,9 @@ window.w11-panel-window, window.w11-panel-window > overlay, .w11-dismiss { backg
 /* ---- Palette: dark (the shell's default) ---------------------------------- */
 window.w11 {
   /* geometry (tokens.css) */
-  --radius-control: 4px;
-  --radius-card: 8px;
-  --radius-overlay: 8px;
+  --radius-control: 2px;
+  --radius-card: 2px;
+  --radius-overlay: 2px;
   --radius-small: 2px;
   --radius-pill: 999px;
 
@@ -100,7 +100,7 @@ window.w11 {
   --stroke-control-strong-disabled: rgba(255, 255, 255, 0.1581);
   --stroke-on-accent: rgba(255, 255, 255, 0.08);
   --stroke-on-accent-bottom: rgba(0, 0, 0, 0.14);
-  --stroke-card: rgba(0, 0, 0, 0.1);
+  --stroke-card: rgba(255, 255, 255, 0.08);
   --stroke-card-solid: #1c1c1c;
   --stroke-divider: rgba(255, 255, 255, 0.0837);
   --stroke-surface: rgba(117, 117, 117, 0.4);
@@ -116,9 +116,9 @@ window.w11 {
   --bg-solid-3: #282828;
   --bg-solid-4: #2c2c2c;
   --bg-mica-solid: #202020;
-  --bg-card: rgba(255, 255, 255, 0.0512);
-  --bg-card-2: rgba(255, 255, 255, 0.0326);
-  --bg-card-3: rgba(255, 255, 255, 0.0209);
+  --bg-card: rgba(255, 255, 255, 0.04);
+  --bg-card-2: rgba(255, 255, 255, 0.03);
+  --bg-card-3: rgba(255, 255, 255, 0.02);
   --bg-card-solid: #2b2b2b;
   --bg-layer-alt: rgba(255, 255, 255, 0.0538);
   --bg-smoke: rgba(0, 0, 0, 0.3);
@@ -126,13 +126,13 @@ window.w11 {
   --bg-tooltip-solid: #2c2c2c;
   --bg-avatar: #4a4a4a;
   --scrollbar-thumb: rgba(255, 255, 255, 0.5442);
-  --sb-trough: rgba(22, 28, 42, 0.36);
-  --sb-trough-rim: rgba(202, 220, 247, 0.14);
-  --sb-thumb-bg: rgba(176, 198, 232, 0.34);
-  --sb-thumb-hover: rgba(204, 222, 248, 0.5);
-  --sb-thumb-active: rgba(226, 239, 255, 0.68);
-  --sb-thumb-rim: rgba(224, 238, 255, 0.34);
-  --sb-thumb-hi: rgba(244, 250, 255, 0.42);
+  --sb-trough: rgba(255, 255, 255, 0.03);
+  --sb-trough-rim: rgba(255, 255, 255, 0.08);
+  --sb-thumb-bg: rgba(255, 255, 255, 0.24);
+  --sb-thumb-hover: rgba(255, 255, 255, 0.36);
+  --sb-thumb-active: rgba(255, 255, 255, 0.5);
+  --sb-thumb-rim: rgba(255, 255, 255, 0.16);
+  --sb-thumb-hi: rgba(255, 255, 255, 0.22);
   --selection-bg: #4cc2ff;
   --selection-text: #000000;
   --selection-subtle: rgba(76, 194, 255, 0.22);
@@ -169,18 +169,18 @@ window.w11 {
 
   /* glass: the material of Start, the taskbar and Quick Settings over the extension's blur (start.css,
      taskbar.css, quick.css): a tint, a glint at the top, a bloom below, a lit rim */
-  --frosted-tint: rgba(22, 27, 40, 0.68);
-  --frosted-glint: rgba(232, 242, 255, 0.18);
-  --frosted-bloom: rgba(126, 166, 232, 0.15);
-  --frosted-rim: rgba(210, 226, 250, 0.26);
-  --frosted-highlight: rgba(242, 249, 255, 0.3);
-  --frosted-inner-edge: rgba(144, 182, 238, 0.16);
-  --frosted-shadow: rgba(0, 0, 0, 0.26);
+  --frosted-tint: rgba(24, 24, 26, 0.89);
+  --frosted-glint: rgba(255, 255, 255, 0.08);
+  --frosted-bloom: rgba(255, 255, 255, 0.04);
+  --frosted-rim: rgba(255, 255, 255, 0.12);
+  --frosted-highlight: rgba(255, 255, 255, 0.14);
+  --frosted-inner-edge: rgba(255, 255, 255, 0.06);
+  --frosted-shadow: rgba(0, 0, 0, 0.35);
 
-  /* taskbar (shell.css --sh-tb-*): solid, its 70 % over the extension's blur (.w11-glass), buttons */
+  /* taskbar (shell.css --sh-tb-*): neutral Acrylic dock */
   --tb-solid: #1c1c1c;
-  --tb-tint: rgba(28, 28, 28, 0.7);
-  --tb-glass: rgba(28, 28, 28, 0.7);
+  --tb-tint: rgba(20, 20, 22, 0.88);
+  --tb-glass: rgba(20, 20, 22, 0.88);
   --tb-stroke: rgba(255, 255, 255, 0.075);
   --tb-hover: rgba(255, 255, 255, 0.075);
   --tb-hover-stroke: rgba(255, 255, 255, 0.055);
@@ -283,7 +283,7 @@ window.w11.w11-light {
   --bg-solid-3: #f9f9f9;
   --bg-solid-4: #ffffff;
   --bg-mica-solid: #f3f3f3;
-  --bg-card: rgba(255, 255, 255, 0.7);
+  --bg-card: rgba(255, 255, 255, 0.72);
   --bg-card-2: rgba(246, 246, 246, 0.5);
   --bg-card-3: rgba(249, 249, 249, 0.3);
   --bg-card-solid: #fbfbfb;
@@ -292,13 +292,13 @@ window.w11.w11-light {
   --bg-tooltip-solid: #f9f9f9;
   --bg-avatar: #d9d9d9;
   --scrollbar-thumb: rgba(0, 0, 0, 0.4458);
-  --sb-trough: rgba(226, 234, 246, 0.58);
-  --sb-trough-rim: rgba(87, 109, 145, 0.18);
-  --sb-thumb-bg: rgba(108, 130, 166, 0.42);
-  --sb-thumb-hover: rgba(90, 114, 152, 0.58);
-  --sb-thumb-active: rgba(70, 94, 134, 0.76);
+  --sb-trough: rgba(0, 0, 0, 0.03);
+  --sb-trough-rim: rgba(0, 0, 0, 0.08);
+  --sb-thumb-bg: rgba(0, 0, 0, 0.24);
+  --sb-thumb-hover: rgba(0, 0, 0, 0.36);
+  --sb-thumb-active: rgba(0, 0, 0, 0.5);
   --sb-thumb-rim: rgba(255, 255, 255, 0.72);
-  --sb-thumb-hi: rgba(255, 255, 255, 0.88);
+  --sb-thumb-hi: rgba(255, 255, 255, 0.85);
   --selection-bg: #0067c0;
   --selection-text: #ffffff;
   --selection-subtle: rgba(0, 103, 192, 0.18);
@@ -329,17 +329,17 @@ window.w11.w11-light {
   --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.1876), 0 2px 21px rgba(0, 0, 0, 0.1474);
   --shadow-start: 0 32px 64px rgba(0, 0, 0, 0.16), 0 2px 21px rgba(0, 0, 0, 0.12);
 
-  --frosted-tint: rgba(242, 246, 253, 0.76);
-  --frosted-glint: rgba(255, 255, 255, 0.58);
-  --frosted-bloom: rgba(150, 182, 230, 0.2);
-  --frosted-rim: rgba(87, 109, 145, 0.32);
-  --frosted-highlight: rgba(255, 255, 255, 0.88);
-  --frosted-inner-edge: rgba(255, 255, 255, 0.5);
+  --frosted-tint: rgba(247, 247, 249, 0.91);
+  --frosted-glint: rgba(255, 255, 255, 0.55);
+  --frosted-bloom: rgba(255, 255, 255, 0.18);
+  --frosted-rim: rgba(15, 18, 24, 0.11);
+  --frosted-highlight: rgba(255, 255, 255, 0.85);
+  --frosted-inner-edge: rgba(255, 255, 255, 0.45);
   --frosted-shadow: rgba(0, 0, 0, 0.14);
 
   --tb-solid: #eeeeee;
-  --tb-tint: rgba(238, 238, 238, 0.7);
-  --tb-glass: rgba(238, 238, 238, 0.7);
+  --tb-tint: rgba(245, 245, 247, 0.90);
+  --tb-glass: rgba(245, 245, 247, 0.90);
   --tb-stroke: rgba(0, 0, 0, 0.075);
   --tb-hover: rgba(255, 255, 255, 0.6);
   --tb-hover-stroke: rgba(0, 0, 0, 0.045);
@@ -452,7 +452,7 @@ window.w11-transparent:not(.w11-high-contrast) .w11-flyout-glass .w11-glass-card
   padding: 0 4px 0 12px;
   border-top: 1px solid var(--stroke-divider);
   background-color: var(--qs-footer);
-  border-radius: 0 0 7px 7px;
+  border-radius: 0 0 1px 1px;
 }
 
 /* ---- Card --------------------------------------------------------------------- */
@@ -949,14 +949,14 @@ window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar trough {
   background-color: var(--sb-trough);
   background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 55%);
   border: 1px solid var(--sb-trough-rim);
-  border-radius: 999px;
+  border-radius: 2px;
   padding: 2px;
 }
 window.w11 scrollbar slider {
   min-width: 10px;
   min-height: 10px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 2px;
   background-color: var(--scrollbar-thumb);
 }
 window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar slider {

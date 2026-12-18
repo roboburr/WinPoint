@@ -5,6 +5,22 @@ section here.
 
 ## Unreleased
 
+## 0.9.25
+
+2026-12-18
+
+- **Smooth Acrylic blur over crisp white text.** Kept `Shell.BlurEffect` at `radius: 16` (`2x` downscale so thin text
+  lines never blink or jump during a window drag) and added a 9-tap smoothing filter ring (`±5.5` and `±12.5 px`)
+  plus subtle Acrylic grain (`0.085`) directly in `REFRACTION_GLSL` (`extension/frostedBridge.js`, `panelBridge.js`).
+  Sign out and back in after updating so the updated GNOME Shell extension loads.
+- **Minimal 2 px geometry and neutral ~90% Acrylic glass.** Tightened `--radius-*`, windows, Start menu, Quick
+  Settings, notifications, menus, search bar, cards, tooltips, and scrollbars to `2 px` minimal corners across
+  `win11-kit`, `win11-shell`, `win11-calendar`, and the compositor backdrop (`1 px` unblurred rim), and tuned dark/light
+  glass to calm neutral charcoal (`0.89`) and ice-white (`0.91`) with crisp `1 px` hairline rims and top highlights.
+- **Full-height sidebar accent and dock taskbar indicators.** Updated navigation items (`w11-nav-item`) to a full-height
+  `3 px` left accent strip on a subtle fill and updated taskbar running/active bars (`w11-tb-ind`) to `2 px` crisp
+  bottom indicators spanning the active app button (`taskbar.css`).
+
 ## 0.9.24
 
 2026-12-18

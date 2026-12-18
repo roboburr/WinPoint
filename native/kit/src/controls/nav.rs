@@ -277,7 +277,7 @@ impl NavView {
         let pill = gtk::Box::new(gtk::Orientation::Vertical, 0);
         pill.add_css_class("w11-pill");
         pill.set_halign(gtk::Align::Start);
-        pill.set_valign(gtk::Align::Center);
+        pill.set_valign(gtk::Align::Fill);
         pill.set_visible(false);
         ov.add_overlay(&pill);
         button.set_child(Some(&ov));

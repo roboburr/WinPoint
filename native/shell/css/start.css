@@ -70,7 +70,7 @@ window.w11-start-window.w11-light {
   margin: 0;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 2px;
   background: none;
   background-color: transparent;
   box-shadow: none;
@@ -90,7 +90,7 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-start {
   background-color: var(--st-solid);
   border: 1px solid var(--st-stroke);
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: inset 0 1px 0 var(--st-top);
   color: var(--text-1);
   font-size: var(--fs-body);
@@ -107,8 +107,8 @@ window.w11-start-window.w11-light {
   box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
 }
 .w11-start-window.w11-transparent:not(.w11-high-contrast) .w11-start.w11-glass.w11-accent-surface:not(.w11-hc) {
-  --frosted-tint: color-mix(in srgb, var(--accent) 18%, rgba(20, 25, 38, 0.68));
-  --frosted-bloom: color-mix(in srgb, var(--accent) 18%, transparent);
+  --frosted-tint: color-mix(in srgb, var(--accent) 16%, rgba(24, 24, 26, 0.89));
+  --frosted-bloom: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .w11-start-window .w11-start.w11-hc,
 .w11-start-window.w11-high-contrast .w11-start { background-color: var(--st-solid); }
@@ -119,7 +119,7 @@ window.w11-start-window.w11-light {
   min-height: 34px;
   padding: 0 6px 0 16px;
   border: 1px solid var(--st-sbox-stroke);
-  border-radius: 18px;
+  border-radius: 2px;
   background-color: var(--st-sbox);
   transition: background-color 83ms linear;
 }
@@ -138,7 +138,7 @@ window.w11-start-window.w11-light {
 }
 .w11-start-window text.w11-sbox-input > placeholder { color: var(--text-2); opacity: 1; }
 .w11-start-window text.w11-sbox-input selection { background-color: var(--accent); color: #ffffff; }
-.w11-start-window .w11-sbox-clear { min-width: 26px; min-height: 26px; border-radius: 13px; border: none; color: var(--text-2); }
+.w11-start-window .w11-sbox-clear { min-width: 26px; min-height: 26px; border-radius: 2px; border: none; color: var(--text-2); }
 .w11-start-window .w11-sbox-clear:hover { background-color: var(--st-fill-subtle); color: var(--text-1); }
 
 /* ---- heads and pill buttons ------------------------------------------------ */
@@ -152,7 +152,7 @@ window.w11-start-window.w11-light {
   padding: 0 8px 0 10px;
   border: 1px solid var(--st-control-stroke);
   border-bottom-color: var(--st-control-bottom);
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--st-fill);
   font-size: var(--fs-caption);
 }
@@ -243,7 +243,7 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-sr-list { padding: 0 4px 8px 0; }
 .w11-start-window .w11-sr-head { padding: 10px 12px 6px; font-size: var(--fs-body); font-weight: 600; }
 .w11-start-window .w11-sr-head.is-first { padding-top: 4px; }
-.w11-start-window .w11-sr-row { min-height: 40px; padding: 4px 12px 4px 0; border-radius: 4px; }
+.w11-start-window .w11-sr-row { min-height: 40px; padding: 4px 12px 4px 0; border-radius: 2px; }
 .w11-start-window .w11-sr-row:hover { background-color: var(--st-row-hover); }
 .w11-start-window .w11-sr-row.is-selected { background-color: var(--st-row-sel); }
 .w11-start-window .w11-sr-ind { border-radius: 2px; background-color: transparent; }
@@ -264,7 +264,7 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-glyph-tile.is-web { background-image: linear-gradient(135deg, #4cc2ff, #0067c0); color: #ffffff; }
 .w11-start-window .w11-detail {
   border: 1px solid var(--st-card-stroke);
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: var(--st-card);
 }
 .w11-start-window .w11-detail-hero { padding: 32px 24px 20px; border-bottom: 1px solid var(--st-divider); }
@@ -283,7 +283,7 @@ window.w11-start-window.w11-light {
   min-width: 200px;
   padding: 4px;
   border: 1px solid var(--st-menu-stroke);
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: var(--st-menu);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.26);
   color: var(--text-1);

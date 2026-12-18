@@ -34,7 +34,7 @@ window.cal-window, window.cal-window.background {
 .cal-root {
   background-color: var(--bg-mica-solid);
   border: 1px solid var(--stroke-window);
-  border-radius: 8px;
+  border-radius: 2px;
   color: var(--text-1);
 }
 window.cal-square .cal-root { border-radius: 0; border-width: 0; }

@@ -17,7 +17,7 @@ import json
 BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 PANEL = 'io.github.win11shell.Panel'
 CONFIGURE_JS = (f"JSON.stringify({BRIDGE}.configure({{enabled: true, blur: true, windowBlur: true, "
-                "shadows: true, radius: 36}))")
+                "shadows: true, radius: 16}))")
 PANEL_BUFFER_JS = ("(()=>{const w=global.get_window_actors().map(a=>a.meta_window)"
                    f".find(w=>w.get_wm_class()==='{PANEL}');const r=w.get_buffer_rect();"
                    "return [r.x,r.y,r.width,r.height];})()")

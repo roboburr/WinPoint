@@ -71,7 +71,7 @@ def summary(all_frames):
 def configure(h, blur):
     bridge = f'{PANEL_BRIDGE}._frostedBridge'
     return h.eval(f"JSON.stringify({bridge}.configure({{enabled: true, blur: {str(blur).lower()}, windowBlur: true, "
-                  "shadows: true, radius: 36}))")
+                  "shadows: true, radius: 16}))")
 
 
 def run(h):

@@ -60,7 +60,7 @@ button.w11-cap:hover { background-color: var(--fill-subtle-2); }
 button.w11-cap:active { background-color: var(--fill-subtle-3); color: var(--text-2); }
 button.w11-cap.w11-cap-close:hover { background-color: var(--close-hover); color: #ffffff; }
 button.w11-cap.w11-cap-close:active { background-color: var(--close-pressed); color: rgba(255, 255, 255, 0.7); }
-window.w11:not(.w11-square) button.w11-cap.w11-cap-close { border-top-right-radius: 7px; }
+window.w11:not(.w11-square) button.w11-cap.w11-cap-close { border-top-right-radius: 1px; }
 
 /* Inactive window: dim title, icon and caption glyphs (like Windows). */
 window.w11-app-window:backdrop .w11-apptitle { color: var(--text-3); }

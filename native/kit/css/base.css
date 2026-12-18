@@ -43,6 +43,7 @@ image.w11-glyph, image.w11-app-icon, image.w11-file-icon { -gtk-icon-shadow: non
   background-image: none;
   border: 1px solid var(--stroke-card);
   border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight);
 }
 .w11-divider, separator.w11-divider {
   min-height: 1px;
@@ -60,14 +61,14 @@ window.w11:not(.w11-hc) scrollbar trough {
   background-color: var(--sb-trough);
   background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 55%);
   border: 1px solid var(--sb-trough-rim);
-  border-radius: 999px;
+  border-radius: 2px;
   padding: 2px;
 }
 window.w11 scrollbar slider {
   min-width: 10px;
   min-height: 10px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 2px;
   background-color: var(--scrollbar-thumb);
 }
 window.w11:not(.w11-hc) scrollbar slider {

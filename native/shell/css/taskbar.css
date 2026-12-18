@@ -104,21 +104,21 @@ window.w11-transparent.w11-accent-surfaces:not(.w11-high-contrast) .w11-taskbar.
   transition: transform 90ms cubic-bezier(0.7, 0, 1, 0.5);
 }
 
-/* running / focused app */
-.w11-taskbar button.w11-tb-app.is-focused { background-color: var(--tb-active); border-color: var(--tb-active-stroke); }
+/* running / focused app (dock-style bottom bar: subtle centered line for open, full-width accent for active) */
+.w11-taskbar button.w11-tb-app.is-focused { background-color: var(--accent-subtle); border-color: var(--tb-active-stroke); }
 .w11-taskbar button.w11-tb-app.is-focused:hover { background-color: var(--tb-hover); }
 .w11-tb-ind {
-  min-width: 6px;
-  min-height: 3px;
-  margin-bottom: 1px;
-  border-radius: 1.5px;
+  min-width: 10px;
+  min-height: 2px;
+  margin-bottom: 0;
+  border-radius: 0;
   background-color: var(--tb-ind);
   opacity: 0;
   transition: min-width 167ms cubic-bezier(0, 0, 0, 1), background-color 167ms linear, opacity 167ms linear;
 }
 .w11-tb-app.is-running .w11-tb-ind { opacity: 1; }
-.w11-tb-app.is-running:hover:not(.is-focused) .w11-tb-ind { min-width: 8px; }
-.w11-tb-app.is-focused .w11-tb-ind { min-width: 16px; background-color: var(--accent); }
+.w11-tb-app.is-running:hover:not(.is-focused) .w11-tb-ind { min-width: 14px; }
+.w11-tb-app.is-focused .w11-tb-ind { min-width: 36px; background-color: var(--accent); }
 .w11-taskbar button.w11-tb-app.is-dragging { background-color: var(--tb-hover); border-color: var(--tb-hover-stroke); }
 .w11-tb-app.is-dragging .w11-tb-ico { transform: scale(1.08); }
 
@@ -142,14 +142,14 @@ window.w11-transparent.w11-accent-surfaces:not(.w11-high-contrast) .w11-taskbar.
 .is-entering { animation: w11-tb-enter 250ms cubic-bezier(0, 0, 0, 1); }
 .is-pulse { animation: w11-tb-pulse 400ms cubic-bezier(0.3, 0.6, 0.4, 1); }
 
-/* search pill (Win11 24H2, compact collapsed width expanding smoothly on focus/click) */
+/* search box (compact collapsed width expanding smoothly on focus/click, 2 px minimal corners) */
 .w11-taskbar .w11-tb-searchbox {
   min-width: 112px;
   min-height: 30px;
   margin: 0 4px;
   padding: 0 12px;
   border: 1px solid var(--tb-search-stroke);
-  border-radius: 16px;
+  border-radius: 2px;
   background-color: var(--tb-search-bg);
   font-size: 14px;
   transition: min-width 220ms cubic-bezier(0.1, 0.9, 0.2, 1),
@@ -201,7 +201,7 @@ window.w11-transparent.w11-accent-surfaces:not(.w11-high-contrast) .w11-taskbar.
   min-width: 18px;
   min-height: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: 2px;
   background-color: var(--accent);
   color: var(--tb-badge-text);
   font-size: 11px;

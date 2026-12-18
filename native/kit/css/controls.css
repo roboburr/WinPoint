@@ -321,11 +321,11 @@ button.w11-list-item:active { background-color: var(--fill-subtle-3); color: var
 .w11-item-desc { color: var(--text-2); font-size: var(--fs-caption); }
 .w11-popup-empty { padding: 10px 15px; color: var(--text-2); }
 
-/* the 3 x 16 accent pill of a selected list or navigation item */
+/* full-height left accent bar on selected navigation items, 16 px bar on pivot tabs */
 .w11-pill {
   min-width: 3px;
   min-height: 16px;
-  border-radius: 2px;
+  border-radius: 0;
   background-color: var(--accent);
 }
 .w11-pill.w11-pill-h { min-width: 16px; min-height: 3px; }
@@ -566,7 +566,7 @@ window.w11-square .w11-smoke { border-radius: 0; }
   color: var(--text-1);
   animation: w11-dialog-in 220ms cubic-bezier(0, 0, 0, 1);
 }
-.w11-dialog-body { padding: 24px; background-color: var(--bg-dialog-top); border-radius: 7px 7px 0 0; }
+.w11-dialog-body { padding: 24px; background-color: var(--bg-dialog-top); border-radius: 1px 1px 0 0; }
 .w11-dialog-title {
   margin: 0 0 12px 0;
   font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "Selawik", "Inter Display", "Inter", "Noto Sans", "Ubuntu Sans", sans-serif;
@@ -578,7 +578,7 @@ window.w11-square .w11-smoke { border-radius: 0; }
 .w11-dialog-footer {
   padding: 24px;
   border-top: 1px solid var(--stroke-card);
-  border-radius: 0 0 7px 7px;
+  border-radius: 0 0 1px 1px;
   background-color: var(--bg-dialog-bottom);
 }
 window.w11.w11-transparent:not(.w11-hc) .w11-dialog {
@@ -621,8 +621,8 @@ button.w11-nav-item {
 }
 button.w11-nav-item:hover { background-color: var(--fill-subtle-2); }
 button.w11-nav-item:active { background-color: var(--fill-subtle-3); color: var(--text-2); }
-button.w11-nav-item.w11-selected { background-color: var(--fill-subtle-2); }
-button.w11-nav-item.w11-selected:hover { background-color: var(--fill-subtle-3); }
+button.w11-nav-item.w11-selected { background-color: var(--accent-subtle); font-weight: 600; }
+button.w11-nav-item.w11-selected:hover { background-color: var(--accent-subtle); }
 button.w11-nav-item:disabled { color: var(--text-disabled); background-color: transparent; }
 button.w11-nav-item:focus-visible { outline: 2px solid var(--focus-outer); outline-offset: -2px; }
 .w11-nav-item-body { margin-right: 10px; }
@@ -792,7 +792,7 @@ button.w11-toast-close { min-width: 26px; min-height: 26px; }
   min-width: 8px;
   min-height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: var(--accent);
   color: var(--accent-text);
   font-size: 11px;
