@@ -88,7 +88,6 @@ uniform vec4 win11_edges;
 uniform vec2 win11_bevel;
 uniform vec2 win11_strength;
 uniform vec2 win11_corner;
-uniform vec2 win11_origin;
 varying vec2 win11_pos;
 `;
 const MODERN_VERTEX_DECLARATIONS = `
@@ -98,33 +97,72 @@ const REFRACTION_VERTEX_GLSL = `
     win11_pos = cogl_position_in.xy;
 `;
 const MODERN_VERTEX_GLSL = `
-    win11_pos = (cogl_modelview_matrix * vec4(cogl_position_in.xy, 0.0, 1.0)).xy;
+    win11_pos = cogl_position_in.xy;
 `;
-// Modern Clutter.ShaderEffect (GNOME 50/51): recover stage-space coordinates via cogl_modelview_matrix
-// minus live actor origin so downscaled BlurEffect FBOs keep exact 1:1 logical actor px coordinates
-// without cogl_sampler0 or any offset at any blur radius or display scale.
-const MODERN_REFRACTION_GLSL = `
+// Modern Clutter.ShaderEffect (GNOME 50/51): ClutterOffscreenEffect draws its quad in actor-local
+// logical coordinates (0..win11_size), so cogl_position_in.xy stays aligned even inside
+// downscaled, padded, or viewport-clipped BlurEffect FBOs. Doing liquid bevel bending, 9-tap
+// smoothing, luminosity/grain, and SDF rounded-corner clipping inside TEXTURE_LOOKUP avoids
+// duplicate GLSL declarations and keeps Clutter.ShaderEffect's static FRAGMENT snippet clean.
+const MODERN_LOOKUP_GLSL = `
     vec2 size = max(win11_size, vec2(1.0));
-    vec2 px = win11_pos - win11_origin;
-    float a = cogl_color_out.a;
-    vec3 rgb = (a > 0.001) ? (cogl_color_out.rgb / a) : vec3(0.0);
+    vec2 px = win11_pos;
+    vec2 uv = cogl_tex_coord.st;
+    vec2 dpxX = dFdx(px);
+    vec2 dpxY = dFdy(px);
+    vec2 duvX = dFdx(uv);
+    vec2 duvY = dFdy(uv);
+    float det = dpxX.x * dpxY.y - dpxX.y * dpxY.x;
+    vec4 sum;
     vec4 toEdge = vec4(px, size - px);
     vec4 bevel = win11_edges * (1.0 - smoothstep(vec4(0.0), max(win11_bevel.xyxy, vec4(1.0)), toEdge));
+    if (abs(det) > 0.0001) {
+        vec2 uvPerPxX = ( duvX * dpxY.y - duvY * dpxX.y) / det;
+        vec2 uvPerPxY = (-duvX * dpxY.x + duvY * dpxX.x) / det;
+        vec2 uvCorner0 = uv - px.x * uvPerPxX - px.y * uvPerPxY;
+        vec2 uvCorner1 = uvCorner0 + size.x * uvPerPxX + size.y * uvPerPxY;
+        vec2 halfTexel = 0.5 * (abs(uvPerPxX) + abs(uvPerPxY));
+        vec2 lo = max(min(uvCorner0, uvCorner1) + halfTexel, vec2(0.0005));
+        vec2 hi = min(max(uvCorner0, uvCorner1) - halfTexel, vec2(0.9995));
+        vec2 mid = clamp(uv, vec2(0.0005), vec2(0.9995));
+        vec2 uvMin = min(lo, mid);
+        vec2 uvMax = max(hi, mid);
+        vec2 shift = vec2(bevel.x * bevel.x - bevel.z * bevel.z, bevel.y * bevel.y - bevel.w * bevel.w) * win11_strength;
+        vec2 baseUv = clamp(uv + shift.x * uvPerPxX + shift.y * uvPerPxY, uvMin, uvMax);
+        vec2 o1 = 5.5 * uvPerPxX + 5.5 * uvPerPxY;
+        vec2 o2 = 5.5 * uvPerPxX - 5.5 * uvPerPxY;
+        vec2 ox = 12.5 * uvPerPxX;
+        vec2 oy = 12.5 * uvPerPxY;
+        sum = texture2D(cogl_sampler, baseUv) * 0.24;
+        sum += texture2D(cogl_sampler, clamp(baseUv - o1, uvMin, uvMax)) * 0.11;
+        sum += texture2D(cogl_sampler, clamp(baseUv + o2, uvMin, uvMax)) * 0.11;
+        sum += texture2D(cogl_sampler, clamp(baseUv - o2, uvMin, uvMax)) * 0.11;
+        sum += texture2D(cogl_sampler, clamp(baseUv + o1, uvMin, uvMax)) * 0.11;
+        sum += texture2D(cogl_sampler, clamp(baseUv - ox, uvMin, uvMax)) * 0.08;
+        sum += texture2D(cogl_sampler, clamp(baseUv + ox, uvMin, uvMax)) * 0.08;
+        sum += texture2D(cogl_sampler, clamp(baseUv - oy, uvMin, uvMax)) * 0.08;
+        sum += texture2D(cogl_sampler, clamp(baseUv + oy, uvMin, uvMax)) * 0.08;
+    } else {
+        sum = texture2D(cogl_sampler, uv);
+    }
+    float a = sum.a;
+    vec3 rgb = (a > 0.001) ? (sum.rgb / a) : vec3(0.0);
     float rim = max(max(bevel.x, bevel.y), max(bevel.z, bevel.w));
     float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
-    rgb = clamp(mix(vec3(luma), rgb, 1.28) + rim * 0.035, 0.0, 1.0);
+    rgb = clamp(mix(vec3(luma), rgb, 1.28) + rim * 0.025, 0.0, 1.0);
     vec3 p3 = fract(vec3(floor(px * max(win11_corner.y, 1.0)).xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
     rgb = clamp(rgb + grain * 0.038, 0.0, 1.0);
-    cogl_color_out.rgb = rgb * a;
+    vec4 outTexel = vec4(rgb * a, a);
     if (win11_corner.x > 0.0) {
         vec2 halfSize = size * 0.5;
         vec2 q = abs(px - halfSize) - halfSize + vec2(win11_corner.x);
         float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - win11_corner.x;
         float mask = 1.0 - smoothstep(-0.75, 0.75, dist);
-        cogl_color_out *= mask;
+        outTexel *= mask;
     }
+    cogl_texel = outTexel;
 `;
 const REFRACTION_GLSL = `
     vec2 uv = cogl_tex_coord0_in.st;
@@ -163,47 +201,37 @@ const REFRACTION_GLSL = `
     }
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
-// Hook VERTEX (cogl_position_in.xy -> win11_pos) alongside vfunc_get_static_snippet (FRAGMENT)
-// so Clutter.ShaderEffect's C uniform uploader runs cleanly and edge bevels, grain, and
-// rounded-corner SDF clipping stay in exact logical actor coordinates inside BlurEffect textures.
+// Hook VERTEX (cogl_position_in.xy -> win11_pos) and layer 0 TEXTURE_LOOKUP alongside
+// vfunc_get_static_snippet (FRAGMENT) so Clutter.ShaderEffect's C uniform uploader runs cleanly,
+// liquid bevel refraction + 9-tap smoothing sample cogl_sampler inside BlurEffect textures,
+// and rounded-corner SDF clipping stays in exact logical actor coordinates.
 const MODERN_VERTEX_SNIPPET = modernRefraction
     ? Cogl.Snippet.new(Cogl.SnippetHook.VERTEX, MODERN_VERTEX_DECLARATIONS, MODERN_VERTEX_GLSL)
     : null;
+const MODERN_LOOKUP_SNIPPET = (() => {
+    if (!modernRefraction) return null;
+    const snippet = Cogl.Snippet.new(Cogl.SnippetHook.TEXTURE_LOOKUP, REFRACTION_DECLARATIONS, null);
+    snippet.set_replace(MODERN_LOOKUP_GLSL);
+    return snippet;
+})();
 const MODERN_FRAGMENT_SNIPPET = modernRefraction
-    ? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, REFRACTION_DECLARATIONS, MODERN_REFRACTION_GLSL)
+    ? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, null, '')
     : null;
 const ModernRefraction = modernRefraction
     ? GObject.registerClass(class Win11EdgeRefractionModern extends Clutter.ShaderEffect {
         _init() {
             super._init();
-            this._hooked = false;
-            this._ox = NaN;
-            this._oy = NaN;
+            this._pipeline = null;
         }
         vfunc_get_static_snippet() {
             return MODERN_FRAGMENT_SNIPPET;
         }
         vfunc_paint_target(paintNode, paintContext) {
-            if (!this._hooked) {
-                const pipeline = this.get_pipeline();
-                if (pipeline) {
-                    this._hooked = true;
-                    pipeline.add_snippet(MODERN_VERTEX_SNIPPET);
-                }
-            }
-            const actor = this.get_actor();
-            if (actor) {
-                let [ox, oy] = actor.get_transformed_position();
-                const layout = paintContext?.get_view?.()?.get_layout?.();
-                if (layout) {
-                    ox -= layout.x;
-                    oy -= layout.y;
-                }
-                if (ox !== this._ox || oy !== this._oy) {
-                    this._ox = ox;
-                    this._oy = oy;
-                    this.set_uniform_float('win11_origin', 2, [ox, oy]);
-                }
+            const pipeline = this.get_pipeline();
+            if (pipeline && this._pipeline !== pipeline) {
+                this._pipeline = pipeline;
+                pipeline.add_layer_snippet(0, MODERN_LOOKUP_SNIPPET);
+                pipeline.add_snippet(MODERN_VERTEX_SNIPPET);
             }
             super.vfunc_paint_target(paintNode, paintContext);
         }

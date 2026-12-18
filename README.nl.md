@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.31-linux-x86_64.tar.gz && ./winpoint-0.9.31/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.32-linux-x86_64.tar.gz && ./winpoint-0.9.32/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,18 +82,17 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.31](https://github.com/roboburr/WinPoint/releases/tag/v0.9.31)**. Alle
-vensters, Start, de taakbalk, flyouts en popups krijgen dubbele Acrylic-blursterkte (`radius: 32`) met een vloeiende
-blur-animatie van `340 ms` bij het selecteren en deselecteren van vensters (`Clutter.Timeline` gesynchroniseerd met GTK
-CSS-overgangen). Verder zijn de vierkante hoekjes bij Verkenner-dropdowns (`Sorteren`, `Beeld`) en contextmenu’s
-opgelost (`ModernRefraction` met `cogl_modelview_matrix`-coördinaten op GNOME 50/51) en verschijnt er bij schermopname
-of schermdelen een rode pill met timer en stopknop in de taakbalk-tray waarmee je de opname direct kunt stoppen. Omdat
-ook de GNOME Shell-extensie is aangepast, meld je je na het installeren even af en opnieuw aan. Zie de
-[changelog](CHANGELOG.md#0931) voor de details.
+De nieuwste uitgave is **[WinPoint 0.9.32](https://github.com/roboburr/WinPoint/releases/tag/v0.9.32)**. Deze release
+herstelt het echte Acrylic liquid blur-effect op GNOME 50/51 (`extension/frostedBridge.js` `ModernRefraction` via
+`TEXTURE_LOOKUP` en `cogl_position_in.xy` zonder dubbele GLSL-declaraties), inclusief randbreking, 9-taps smoothing,
+verzadiging, korrel, `32 px` compositie-blur en haarscherpe `8 px` afgeronde hoeken op Instellingen, Start, taakbalk
+en Verkenner-dropdowns, bovenop de `340 ms` focus-blur-animatie en de tray-opname-indicator uit 0.9.31. Omdat de
+GNOME Shell-extensie is aangepast, meld je je na het installeren even af en opnieuw aan. Zie de
+[changelog](CHANGELOG.md#0932) voor de details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.31 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.32 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

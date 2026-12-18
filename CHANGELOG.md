@@ -5,6 +5,23 @@ section here.
 
 ## Unreleased
 
+## 0.9.32
+
+2026-12-18
+
+- **Restore Acrylic liquid edge refraction, 9-tap smoothing, and rounded backdrop blur on GNOME 50/51.** Fixed two
+  compositor shader bugs in `extension/frostedBridge.js` (`ModernRefraction` on `Clutter.ShaderEffect`):
+  - Replaced `cogl_modelview_matrix * cogl_position_in` minus `win11_origin` (which produced eye/view coordinates rather
+    than actor-local pixels and caused the `win11_corner` SDF mask to discard app and Start backdrops while applying
+    taskbar bevel bending across the entire bar) with actor-local `cogl_position_in.xy`.
+  - Moved liquid inward bevel light bending (`win11_bevel`, `win11_strength`), 9-tap Acrylic smoothing (`cogl_sampler`,
+    screen-to-UV Jacobian derivatives via `dFdx`/`dFdy`), saturation enrichment (`1.28`), fine grain (`0.038`), and
+    `8 px` / `2 px` SDF rounded-corner clipping into layer 0 `Cogl.SnippetHook.TEXTURE_LOOKUP` (`MODERN_LOOKUP_SNIPPET`,
+    tracking pipeline switches via `this._pipeline !== pipeline` and keeping `MODERN_FRAGMENT_SNIPPET` empty so
+    declarations never collide or go missing on NVIDIA/Mutter 51).
+  Verified on headless GNOME 51 with zero shader errors across Settings, Start, taskbar, and Explorer View popovers.
+  Because the GNOME Shell extension changed, sign out and back in after installing to load it.
+
 ## 0.9.31
 
 2026-12-18
