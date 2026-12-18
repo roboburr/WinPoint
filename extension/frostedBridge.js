@@ -571,8 +571,10 @@ export class NativeFrostedBridge {
      *  hardware the old shadow stayed and the rectangle showed as a box around it (Robin, 13-11: "schaduw
      *  blijft hangen", "boxed effect rondom de schaduw"). Blur my Shell's "hack level" does the same. */
     damage(window) {
-        if (this._entries.has(window))
+        if (this._entries.has(window)) {
             global.stage.queue_redraw();
+            this._queueSceneSync();
+        }
     }
 
     /** Where the window is drawn: its visible frame when its size matches the actor (±2 px), the frame
@@ -724,7 +726,8 @@ export class NativeFrostedBridge {
             const follow = () => {
                 for (const layer of entry.layers.values()) layer.queue_relayout();
             };
-            item.actor.connectObject('notify::x', follow, 'notify::y', follow, outer);
+            item.actor.connectObject('notify::x', follow, 'notify::y', follow,
+                'notify::translation-x', follow, 'notify::translation-y', follow, outer);
         }
         outer.connect('destroy', () => {
             entry.flyoutTimeline?.stop();
@@ -858,10 +861,12 @@ export class NativeFrostedBridge {
      * inhibit culling; a covered client still supplies its complete pixels. Sibling glass and this client's
      * own pixels are never captured, so hover/dropdown redraws cannot feed back into their own blur. */
     _scene(entry, item, parent) {
-        const desktop = this._windows().find(w => windowIdentity(w) === 'io.github.win11shell.Desktop' &&
-            w.get_monitor() === item.window.get_monitor() && w.get_compositor_private()?.mapped);
+        const desktops = this._windows().filter(w => windowIdentity(w) === 'io.github.win11shell.Desktop' &&
+            w.get_compositor_private()?.mapped &&
+            w.get_compositor_private().width > 0 && w.get_compositor_private().height > 0);
+        const desktop = desktops.find(w => w.get_monitor() === item.window.get_monitor()) ?? desktops[0];
         const base = desktop?.get_compositor_private();
-        if (!base || base.width <= 0 || base.height <= 0) return false;
+        if (!base) return false;
         const rect = entry.blurRect;
         const x0 = item.rect.x + rect.x, y0 = item.rect.y + rect.y;
         const children = parent.get_children();
@@ -873,11 +878,24 @@ export class NativeFrostedBridge {
         // normal non-above windows beneath Start on its opening frames so Frame 1 never flashes bare wallpaper.
         const startUnstacked = item.kind === 'start' && (target < baseIdx || startPhase === 'waiting' || startPhase === 'rising');
         const scan = startUnstacked ? children : children.slice(0, target);
+        const desktopBand = item.kind === 'taskbar' || item.kind === 'strip';
+        const desktopActors = new Set([base]);
         const sources = [base];
+        if (!desktopBand) {
+            for (const other of desktops) {
+                const actor = other.get_compositor_private();
+                if (!actor || actor === base) continue;
+                const [x, y] = actor.get_transformed_position();
+                const [width, height] = actor.get_transformed_size();
+                if (x + width <= x0 || y + height <= y0 || x >= x0 + rect.w || y >= y0 + rect.h) continue;
+                desktopActors.add(actor);
+                sources.push(actor);
+            }
+        }
         for (let i = 0; i < scan.length; i++) {
             const actor = scan[i];
             const w = actor.meta_window;
-            if (!w || actor === base || w === item.window || !actor.mapped || !actor.visible ||
+            if (!w || desktopActors.has(actor) || w === item.window || !actor.mapped || !actor.visible ||
                 !actor.opacity || w.minimized || !w.showing_on_its_workspace()) continue;
             const id = windowIdentity(w);
             if (id === 'io.github.win11shell.Desktop') continue;
@@ -907,7 +925,7 @@ export class NativeFrostedBridge {
             const place = entry.places.get(source);
             const [x, y] = source.get_transformed_position();
             let [width, height] = source.get_transformed_size();
-            if (source === base) {
+            if (source === base && desktopBand) {
                 // Desktop actors stop at the workarea. Extend their edge under the taskbar.
                 const zoom = Math.max(1, rect.w / width, rect.h / height);
                 width *= zoom; height *= zoom;

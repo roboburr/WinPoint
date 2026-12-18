@@ -87,6 +87,19 @@ SETTLED_JS = (f"(()=>{{const f={BRIDGE}._frostedBridge;"
               "const e=f.status().entries.find(x=>x.kind==='window');"
               "return {frame:[r.x,r.y],actor:[Math.round(ax),Math.round(ay)],blur:e?[e.rect.x,e.rect.y]:null,"
               "drawn:Math.abs(ax-r.x)<=2&&Math.abs(ay-r.y)<=2,ok:Boolean(e&&e.effect&&e.rect.x===r.x&&e.rect.y===r.y)};})()")
+OFFSCREEN_JS = (
+    f"(async()=>{{const GLib=(await import('gi://GLib')).default;const f={BRIDGE}._frostedBridge;"
+    "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{r();return GLib.SOURCE_REMOVE;}));"
+    "const w=global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_wm_class()==='io.github.win11shell.Settings');"
+    "if(!w)return {error:'no Settings window'};const r0=w.get_frame_rect();"
+    "const desk=global.get_window_actors().map(a=>a.meta_window).find(x=>(x.get_wm_class()||x.get_gtk_application_id())==='io.github.win11shell.Desktop');"
+    "const [dx,dy]=desk.get_compositor_private().get_transformed_position();const results=[];"
+    "for(const [name,x,y] of [['left',-400,100],['right',950,100],['bottom',220,520]]){"
+    "w.move_frame(true,x,y);await wait(250);global.stage.queue_redraw();await wait(120);"
+    "const e=f._entries.get(w);const l=e&&desk?e.layers.get(desk.get_compositor_private()):null;"
+    "const [lx,ly]=l?l.get_transformed_position():[null,null];const p=e&&desk?e.places.get(desk.get_compositor_private()):null;"
+    "results.push({name,aligned:lx!==null&&Math.abs(lx-dx)<=1&&Math.abs(ly-dy)<=1,span:p?p.span:null,layer:[lx,ly],desk:[dx,dy]});}"
+    "w.move_frame(true,r0.x,r0.y);await wait(200);return results;})()")
 HOSTS_JS = (f"(()=>{{const f={BRIDGE}._frostedBridge;return Object.fromEntries([...f._hosts].map(([p,ids])=>"
             "[String(p),[...ids]]));})()")
 CAPS_JS = f"JSON.stringify({BRIDGE}._frostedBridge.capabilities())"
@@ -262,6 +275,13 @@ def run(h):
             caps=buttons, real=real)
     h.check('G: the three caption buttons are inside the window', buttons['visible'] == 3, caps=buttons)
     h.screenshot('g-after-real-drag')
+
+    # H. Off-screen drag: the desktop backdrop stays aligned to the stage when a window crosses any monitor edge.
+    off = h.eval(OFFSCREEN_JS)
+    h.record('H.offscreen', off)
+    h.check('H: desktop glass stays aligned when dragged past left, right and bottom edges',
+            isinstance(off, list) and len(off) == 3 and all(x['aligned'] and x['span'] is None for x in off),
+            offscreen=off)
 
     # E. Memory.
     memory = {'withoutWindowBlurMiB': without, 'settingsFocusedMiB': with_window, 'startOpenMiB': with_start}
