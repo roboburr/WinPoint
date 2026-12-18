@@ -142,6 +142,7 @@ impl FlyoutHost {
         let dismiss = gtk::Box::new(gtk::Orientation::Vertical, 0);
         dismiss.set_hexpand(true);
         dismiss.set_vexpand(true);
+        dismiss.set_margin_bottom(crate::panel::BAR);
         dismiss.set_visible(false);
         dismiss.add_css_class("w11-dismiss");
         overlay.add_overlay(&dismiss);
