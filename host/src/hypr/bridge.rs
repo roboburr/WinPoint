@@ -43,27 +43,29 @@ struct Monitor {
     w: i64,
     h: i64,
     scale: f64,
+    transform: i64,
 }
 
 impl Monitor {
     fn logical_w(&self) -> i64 {
         let s = if self.scale > 0.05 { self.scale } else { 1.0 };
-        ((self.w as f64) / s).round().max(1.0) as i64
+        let raw = if self.transform % 2 == 1 { self.h } else { self.w };
+        ((raw as f64) / s).round().max(1.0) as i64
     }
 
     fn logical_h(&self) -> i64 {
         let s = if self.scale > 0.05 { self.scale } else { 1.0 };
-        ((self.h as f64) / s).round().max(1.0) as i64
+        let raw = if self.transform % 2 == 1 { self.w } else { self.h };
+        ((raw as f64) / s).round().max(1.0) as i64
     }
 
+    // Hyprland j/monitors reports x and y in logical layout coordinates already.
     fn logical_x(&self) -> i64 {
-        let s = if self.scale > 0.05 { self.scale } else { 1.0 };
-        ((self.x as f64) / s).round() as i64
+        self.x
     }
 
     fn logical_y(&self) -> i64 {
-        let s = if self.scale > 0.05 { self.scale } else { 1.0 };
-        ((self.y as f64) / s).round() as i64
+        self.y
     }
 }
 
@@ -138,6 +140,7 @@ fn parse_monitors(raw: &[Value]) -> Vec<Monitor> {
             let w = obj.get("width").and_then(Value::as_i64).unwrap_or(1920);
             let h = obj.get("height").and_then(Value::as_i64).unwrap_or(1080);
             let scale = obj.get("scale").and_then(Value::as_f64).unwrap_or(1.0);
+            let transform = obj.get("transform").and_then(Value::as_i64).unwrap_or(0);
             let focused = obj.get("focused").and_then(Value::as_bool).unwrap_or(false);
             Some(Monitor {
                 index,
@@ -148,19 +151,19 @@ fn parse_monitors(raw: &[Value]) -> Vec<Monitor> {
                 w,
                 h,
                 scale,
+                transform,
             })
         })
         .collect();
     if !monitors.is_empty() {
-        // Choose monitor at (0,0) or index 0 as stable primary if none marked focused, or keep consistent primary.
-        if let Some(first_zero) = monitors.iter().position(|m| m.x == 0 && m.y == 0) {
-            for (i, m) in monitors.iter_mut().enumerate() {
-                m.primary = i == first_zero;
-            }
-        } else {
-            for (i, m) in monitors.iter_mut().enumerate() {
-                m.primary = i == 0;
-            }
+        // Choose monitor at (0,0) as stable primary, else leftmost/topmost.
+        let primary_pos = monitors
+            .iter()
+            .position(|m| m.x == 0 && m.y == 0)
+            .or_else(|| monitors.iter().enumerate().min_by_key(|(_, m)| (m.x, m.y)).map(|(i, _)| i))
+            .unwrap_or(0);
+        for (i, m) in monitors.iter_mut().enumerate() {
+            m.primary = i == primary_pos;
         }
     }
     monitors
@@ -313,6 +316,7 @@ fn geometry_for_panel(monitors: &[Monitor]) -> Value {
         "barHeight": BAR_HEIGHT,
         "logicalBarHeight": BAR_HEIGHT,
         "monitor": primary.index,
+        "name": primary.name,
         "logical": {
             "x": primary.logical_x(),
             "y": primary.logical_y(),
@@ -333,6 +337,7 @@ fn monitors_json(monitors: &[Monitor], panel_present: bool) -> Value {
         .map(|m| {
             json!({
                 "index": m.index,
+                "name": m.name,
                 "primary": m.primary,
                 "x": m.x,
                 "y": m.y,
@@ -365,26 +370,27 @@ fn desktop_geometry_json(monitors: &[Monitor]) -> Value {
         .map(|m| {
             json!({
                 "index": m.index,
+                "name": m.name,
                 "primary": m.primary,
-                "x": m.x,
-                "y": m.y,
-                "w": m.w,
-                "h": m.h,
+                "x": m.logical_x(),
+                "y": m.logical_y(),
+                "w": m.logical_w(),
+                "h": m.logical_h(),
             })
         })
         .collect();
     let mons: Vec<Value> = monitors
         .iter()
-        .map(|m| json!({"index": m.index, "x": m.x, "y": m.y, "w": m.w, "h": m.h}))
+        .map(|m| json!({"index": m.index, "name": m.name, "x": m.logical_x(), "y": m.logical_y(), "w": m.logical_w(), "h": m.logical_h()}))
         .collect();
     json!({
         "available": true,
-        "x": primary.x,
-        "y": primary.y,
-        "w": primary.w,
-        "h": primary.h,
-        "width": primary.w,
-        "height": primary.h,
+        "x": primary.logical_x(),
+        "y": primary.logical_y(),
+        "w": primary.logical_w(),
+        "h": primary.logical_h(),
+        "width": primary.logical_w(),
+        "height": primary.logical_h(),
         "logical": {
             "x": primary.logical_x(),
             "y": primary.logical_y(),
@@ -392,6 +398,7 @@ fn desktop_geometry_json(monitors: &[Monitor]) -> Value {
             "h": primary.logical_h(),
         },
         "monitor": primary.index,
+        "name": primary.name,
         "monitors": mons,
         "areas": areas,
     })
@@ -467,11 +474,14 @@ fn activate_start(bus: &gio::DBusConnection) {
     );
 }
 
-fn backdrop_windows(pids: &HashSet<u64>) -> Vec<Value> {
-    let mut out = Vec::with_capacity(pids.len() * 4);
+fn backdrop_windows(pids: &HashSet<u64>, monitors: &[Monitor]) -> Vec<Value> {
+    let mut out = Vec::with_capacity(pids.len() * (4 + monitors.len()));
     for &pid in pids {
         for kind in ["taskbar", "start", "flyout", "window"] {
             out.push(json!({"pid": pid, "kind": kind, "blur": true}));
+        }
+        for m in monitors.iter().filter(|m| !m.primary) {
+            out.push(json!({"pid": pid, "kind": "taskbar-secondary", "monitor": m.index, "blur": true}));
         }
     }
     out
@@ -595,6 +605,19 @@ fn snap_window(addr: &str, edge: &str, monitors: &[Monitor], client: Option<&Val
     Ok(())
 }
 
+fn find_client<'a>(clients: &'a [Value], id: &str) -> Option<&'a Value> {
+    clients.iter().find(|c| {
+        c["address"]
+            .as_str()
+            .is_some_and(|addr| addr.eq_ignore_ascii_case(id))
+    })
+}
+
+fn is_special_minimized(client: &Value) -> bool {
+    let ws_name = client["workspace"]["name"].as_str().unwrap_or("");
+    ws_name.starts_with("special:minimized") || ws_name.starts_with("special:desktop")
+}
+
 impl Bridge {
     fn emit(&self, name: &str, data: &Value) {
         let _ = self.bus.emit_signal(
@@ -617,6 +640,9 @@ impl Bridge {
             let focus_changed = st.last_focused != active_addr;
             if focus_changed {
                 st.last_focused = active_addr.clone();
+                if active_addr.is_some() {
+                    st.start_open = false;
+                }
             }
             let panel_geo = geometry_for_panel(&monitors);
             let mons_json = monitors_json(&monitors, true);
@@ -725,7 +751,7 @@ impl Bridge {
                     if pid > 0 {
                         st.backdrop_pids.insert(pid);
                     }
-                    backdrop_windows(&st.backdrop_pids)
+                    backdrop_windows(&st.backdrop_pids, &query_monitors())
                 };
                 ok(json!({
                     "available": true,
@@ -736,11 +762,14 @@ impl Bridge {
                 }))
             }
             "nativeBackdrop.start" => {
-                let open = args["open"] == true;
+                let open = match args.get("open").and_then(Value::as_bool) {
+                    Some(b) => b,
+                    None => args["phase"].as_str() == Some("open"),
+                };
                 let windows = {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     st.start_open = open;
-                    backdrop_windows(&st.backdrop_pids)
+                    backdrop_windows(&st.backdrop_pids, &query_monitors())
                 };
                 self.emit("nativeBackdrop.changed", &json!({"available": true, "enabled": true, "blur": true, "windows": windows}));
                 ok(json!({"ok": true}))
@@ -760,19 +789,41 @@ impl Bridge {
                 let Some(id) = args["id"].as_str() else {
                     return err("bad_args", "Venster-id ontbreekt.");
                 };
-                let target_ws = {
-                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                    st.minimized_from.remove(id)
+                let clients = ipc::json("j/clients")
+                    .and_then(|v| v.as_array().cloned())
+                    .unwrap_or_default();
+                let client = find_client(&clients, id);
+                let addr = client
+                    .and_then(|c| c["address"].as_str())
+                    .unwrap_or(id)
+                    .to_owned();
+                let is_special = client.is_some_and(is_special_minimized);
+                let stored_ws = {
+                    let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    st.minimized_from
+                        .iter()
+                        .find(|(k, _)| k.eq_ignore_ascii_case(&addr))
+                        .map(|(_, v)| *v)
+                        .filter(|ws| *ws > 0)
                 };
                 let active_ws = active_workspace_index() + 1;
-                let ws_dest = target_ws.unwrap_or(active_ws);
-                if target_ws.is_some() {
-                    let _ = ipc::dispatch(&format!("movetoworkspacesilent {ws_dest},address:{id}"));
+                let ws_dest = stored_ws.unwrap_or(active_ws);
+                if is_special || stored_ws.is_some() {
+                    let moved = ipc::dispatch(&format!("movetoworkspace {ws_dest},address:{addr}"));
+                    if moved.is_err() {
+                        let _ = ipc::dispatch(&format!("movetoworkspacesilent {ws_dest},address:{addr}"));
+                        let _ = ipc::dispatch(&format!("workspace {ws_dest}"));
+                    }
+                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    st.minimized_from.retain(|k, _| !k.eq_ignore_ascii_case(&addr));
+                    st.show_desktop_hidden.retain(|(k, _)| !k.eq_ignore_ascii_case(&addr));
                 }
-                if let Err(e) = ipc::dispatch(&format!("focuswindow address:{id}")) {
+                if let Err(e) = ipc::dispatch(&format!("focuswindow address:{addr}")) {
+                    self.sync_and_emit();
                     return err("not_found", &e);
                 }
                 let _ = ipc::dispatch("bringactivetotop");
+                self.sync_and_emit();
                 ok(json!({"ok": true}))
             }
             "windows.minimize" => {
@@ -782,19 +833,24 @@ impl Bridge {
                 let clients = ipc::json("j/clients")
                     .and_then(|v| v.as_array().cloned())
                     .unwrap_or_default();
-                let current_ws = clients
-                    .iter()
-                    .find(|c| c["address"].as_str() == Some(id))
+                let client = find_client(&clients, id);
+                let addr = client
+                    .and_then(|c| c["address"].as_str())
+                    .unwrap_or(id)
+                    .to_owned();
+                let current_ws = client
                     .and_then(|c| c["workspace"]["id"].as_i64())
                     .filter(|ws| *ws > 0)
                     .unwrap_or_else(|| active_workspace_index() + 1);
-                {
-                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                    st.minimized_from.insert(id.to_owned(), current_ws);
-                }
-                if let Err(e) = ipc::dispatch(&format!("movetoworkspacesilent special:minimized,address:{id}")) {
+                if let Err(e) = ipc::dispatch(&format!("movetoworkspacesilent special:minimized,address:{addr}")) {
                     return err("error", &e);
                 }
+                {
+                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    st.minimized_from.retain(|k, _| !k.eq_ignore_ascii_case(&addr));
+                    st.minimized_from.insert(addr, current_ws);
+                }
+                self.sync_and_emit();
                 ok(json!({"ok": true}))
             }
             "windows.close" => {
@@ -894,6 +950,7 @@ impl Bridge {
                         let _ = ipc::batch(&cmds);
                     }
                 }
+                self.sync_and_emit();
                 ok(json!({"ok": true}))
             }
             "workspaces.list" => {
@@ -1094,11 +1151,11 @@ pub(crate) fn run() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    #[test]
+            #[test]
     fn parses_hypr_monitors_with_scale_and_primary() {
         let raw = vec![
             json!({"id": 0, "name": "DP-1", "x": 0, "y": 0, "width": 3840, "height": 2160, "scale": 2.0, "focused": true}),
-            json!({"id": 1, "name": "HDMI-A-1", "x": 3840, "y": 0, "width": 1920, "height": 1080, "scale": 1.0, "focused": false}),
+            json!({"id": 1, "name": "HDMI-A-1", "x": 1920, "y": 0, "width": 1920, "height": 1080, "scale": 2.0, "focused": false, "transform": 1}),
             json!({"id": 2, "name": "eDP-1", "x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1.0, "disabled": true}),
         ];
         let mons = parse_monitors(&raw);
@@ -1107,7 +1164,19 @@ mod tests {
         assert_eq!(mons[0].logical_w(), 1920);
         assert_eq!(mons[0].logical_h(), 1080);
         assert!(!mons[1].primary);
-        assert_eq!(mons[1].logical_x(), 3840);
+        // x is already logical in Hyprland j/monitors (must not be divided by scale).
+        assert_eq!(mons[1].logical_x(), 1920);
+        // transform=1 (90 deg) swaps logical width and height.
+        assert_eq!(mons[1].logical_w(), 540);
+        assert_eq!(mons[1].logical_h(), 960);
+        let pj = geometry_for_panel(&mons);
+        assert_eq!(pj["name"], "DP-1");
+        let mj = monitors_json(&mons, true);
+        assert_eq!(mj["monitors"][1]["name"], "HDMI-A-1");
+        assert_eq!(mj["monitors"][1]["logical"]["x"], 1920);
+        let dj = desktop_geometry_json(&mons);
+        assert_eq!(dj["areas"][1]["name"], "HDMI-A-1");
+        assert_eq!(dj["areas"][1]["w"], 540);
     }
 
     #[test]

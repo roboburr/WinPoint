@@ -603,7 +603,8 @@ impl Start {
         window.set_widget_name("start-window");
         window.add_css_class("w11-start-window");
         crate::wayland::set_app_id(&window, crate::START_ID);
-        crate::wayland::init_layer(&window, crate::wayland::LayerRole::Start, None, "win11-start");
+        let start_mon = crate::panel::primary_monitor(shell);
+        crate::wayland::init_layer(&window, crate::wayland::LayerRole::Start, start_mon.as_ref(), "win11-start");
 
         let root = gtk::Overlay::new();
         window.set_child(Some(&root));

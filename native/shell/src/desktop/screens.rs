@@ -61,7 +61,7 @@ pub fn sync(desk: &Rc<Desk>, geo: &serde_json::Value) {
                 }
             }
             None => {
-                let screen = create(desk, area.index, size, span);
+                let screen = create(desk, area.index, area.name.as_deref(), (area.x, area.y), size, span);
                 SCREENS.with(|s| s.borrow_mut().push(screen));
             }
         }
@@ -106,13 +106,13 @@ pub fn clear() {
     }
 }
 
-fn create(desk: &Rc<Desk>, index: i64, size: (i32, i32), span: Option<super::wallpaper::Span>) -> Screen {
+fn create(desk: &Rc<Desk>, index: i64, name: Option<&str>, pos: (i32, i32), size: (i32, i32), span: Option<super::wallpaper::Span>) -> Screen {
     let shell = &desk.shell;
     let window = gtk::Window::builder().decorated(false).title(shell.t("Bureaublad", "Desktop")).build();
     window.set_widget_name(&format!("desktop-window-m{index}"));
     window.add_css_class("w11-desktop");
     crate::wayland::set_app_id(&window, &format!("{APP_ID_PREFIX}{index}"));
-    let mon = gtk::gdk::Display::default().and_then(|d| d.monitors().item(index as u32).and_downcast::<gtk::gdk::Monitor>());
+    let mon = crate::wayland::resolve_monitor(name, pos.0, pos.1);
     crate::wayland::init_layer(&window, crate::wayland::LayerRole::Desktop, mon.as_ref(), "win11-desktop");
     window.set_default_size(size.0, size.1);
     let cell = Rc::new(Cell::new(size));

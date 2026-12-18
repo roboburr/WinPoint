@@ -20,6 +20,20 @@ pub const BAR: i32 = 48;
 thread_local! {
     /// The taskbar window, for `show_again`.
     static WINDOW: RefCell<glib::WeakRef<gtk::ApplicationWindow>> = RefCell::new(glib::WeakRef::new());
+    /// Connector name of the monitor holding the primary panel (prevents duplicate strips under Hyprland).
+    static PRIMARY_CONNECTOR: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub fn primary_connector() -> Option<String> {
+    PRIMARY_CONNECTOR.with(|c| c.borrow().clone())
+}
+
+pub(crate) fn primary_monitor(shell: &Shell) -> Option<gtk::gdk::Monitor> {
+    let geo = shell.gnome.call("panel.geometry", &json!({})).unwrap_or(Value::Null);
+    let name = geo["name"].as_str();
+    let x = geo["logical"]["x"].as_i64().or(geo["x"].as_i64()).unwrap_or(0) as i32;
+    let y = geo["logical"]["y"].as_i64().or(geo["y"].as_i64()).unwrap_or(0) as i32;
+    crate::wayland::resolve_monitor(name, x, y)
 }
 
 pub fn install(shell: &Rc<Shell>) {
@@ -33,7 +47,8 @@ pub fn install(shell: &Rc<Shell>) {
         .build();
     window.add_css_class("w11-panel-window");
     crate::wayland::set_app_id(&window, crate::PANEL_ID);
-    let primary_mon = crate::wayland::monitor_at(0, 0);
+    let primary_mon = primary_monitor(shell);
+    PRIMARY_CONNECTOR.with(|c| *c.borrow_mut() = crate::wayland::monitor_connector(primary_mon.as_ref()));
     crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelPrimary, primary_mon.as_ref(), "win11-panel");
     // The extension closes this window when it is disabled (the lock screen does that; a full-monitor transparent
     // client must not outlive it) and asks for the taskbar again when it comes back (open_new_window, an activate
@@ -100,7 +115,16 @@ pub fn install(shell: &Rc<Shell>) {
     let weak = window.downgrade();
     shell.on("panel.geometry", move |_, _| {
         if let Some(w) = weak.upgrade() {
-            let (width, height) = monitor_size(&crate::core::shell());
+            let shell = crate::core::shell();
+            let mon = primary_monitor(&shell);
+            if let Some(ref m) = mon {
+                let conn = crate::wayland::monitor_connector(Some(m));
+                if conn != primary_connector() {
+                    PRIMARY_CONNECTOR.with(|c| *c.borrow_mut() = conn);
+                    crate::wayland::bind_monitor(&w, m);
+                }
+            }
+            let (width, height) = monitor_size(&shell);
             if size.get() != (width, height) {
                 size.set((width, height));
                 w.set_default_size(width, height);

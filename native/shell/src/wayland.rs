@@ -147,6 +147,20 @@ pub fn is_layer_window(window: &impl IsA<gtk::Window>) -> bool {
     unsafe { (fns.is_layer_window)(w) != 0 }
 }
 
+/// Find the `gdk::Monitor` matching an output connector name (e.g. `"DP-1"`, `"HDMI-A-1"`).
+pub fn monitor_by_name(name: &str) -> Option<gtk::gdk::Monitor> {
+    let display = gtk::gdk::Display::default()?;
+    let list = display.monitors();
+    for i in 0..list.n_items() {
+        let Some(obj) = list.item(i) else { continue };
+        let Ok(mon) = obj.downcast::<gtk::gdk::Monitor>() else { continue };
+        if mon.connector().as_deref() == Some(name) {
+            return Some(mon);
+        }
+    }
+    None
+}
+
 /// Find the `gdk::Monitor` whose geometry sits closest to `(x, y)` (for strips & secondary desktops).
 pub fn monitor_at(x: i32, y: i32) -> Option<gtk::gdk::Monitor> {
     let display = gtk::gdk::Display::default()?;
@@ -162,6 +176,17 @@ pub fn monitor_at(x: i32, y: i32) -> Option<gtk::gdk::Monitor> {
         }
     }
     best.map(|(_, mon)| mon)
+}
+
+/// Resolve a monitor by Wayland connector name first, falling back to closest logical `(x, y)`.
+pub fn resolve_monitor(name: Option<&str>, x: i32, y: i32) -> Option<gtk::gdk::Monitor> {
+    name.filter(|n| !n.is_empty())
+        .and_then(monitor_by_name)
+        .or_else(|| monitor_at(x, y))
+}
+
+pub fn monitor_connector(mon: Option<&gtk::gdk::Monitor>) -> Option<String> {
+    mon.and_then(|m| m.connector().map(|s| s.to_string()))
 }
 
 /// Initialize `window` as a `wlr-layer-shell` surface under Hyprland when `libgtk4-layer-shell.so.0` is present.

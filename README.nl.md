@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.33-linux-x86_64.tar.gz && ./winpoint-0.9.33/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.34-linux-x86_64.tar.gz && ./winpoint-0.9.34/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,19 +82,21 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.33](https://github.com/roboburr/WinPoint/releases/tag/v0.9.33)**. Deze release
-voegt native **Hyprland- en Omarchy-ondersteuning** toe naast GNOME 50/51: een ingebouwde `win11-panel --hypr-bridge`
-D-Bus-bridge via Hyprland IPC en `.socket2.sock`, runtime `gtk4-layer-shell` via `dlopen` (zonder harde afhankelijkheid
-op Ubuntu/GNOME), Hyprland 0.50+ blur-, layer- en windowrules plus sneltoetsen in `host/data/hyprland/`, en
-`--hyprland` / `--omarchy` (met Arch `pacman`-hints en auto-detectie zonder GNOME Shell) in `scripts/install.py`,
-`scripts/uninstall.py` en `scripts/build.sh`. Start of wissel via `~/.local/bin/winpoint-hyprland` (`--on`, `--off`,
-`--toggle`, `--status`) of voeg `source = ~/.config/winpoint/omarchy.conf` toe aan `~/.config/hypr/hyprland.conf`.
-Bouwt voort op het herstelde Acrylic liquid blur-effect uit 0.9.32 op GNOME 50/51. Zie de [changelog](CHANGELOG.md#0933)
-voor de details.
+De nieuwste uitgave is **[WinPoint 0.9.34](https://github.com/roboburr/WinPoint/releases/tag/v0.9.34)**. Deze release
+verhelpt dubbele gestapelde taakbalken, HiDPI monitor-coördinaten/rotatie en ontbrekende blur op de secundaire
+taakbalk bij meerdere schermen op Hyprland en Omarchy: schermen worden gekoppeld op Wayland connector-naam
+(`panel.geometry`, `panel.monitors`, `desktop.geometry`), `strips.rs` voorkomt een tweede strip op het hoofdscherm,
+Hyprland's al logische `x`/`y`-coördinaten blijven ongeschaald, `transform`-rotatie wordt meegenomen,
+`taskbar-secondary` krijgt `blur: true`, en `winpoint.conf` bevat nu `win11-panel-strip` en fallback `windowrule`s.
+Verhelpt daarnaast het wegvallen van kliks in Start (`nativeBackdrop.start` leest nu `phase: "open"` en Start koppelt aan
+het hoofdscherm) en het herstellen van geminimaliseerde vensters vanaf `special:minimized` / `special:desktop`
+(`movetoworkspace`, hoofdletter-onafhankelijk adres en directe `sync_and_emit()`). Bouwt voort op de
+Hyprland/Omarchy-ondersteuning, live toggle en schone live-uninstall uit 0.9.33. Zie de
+[changelog](CHANGELOG.md#0934) voor de details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.33 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.34 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

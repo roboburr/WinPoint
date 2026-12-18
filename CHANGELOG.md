@@ -5,6 +5,33 @@ section here.
 
 ## Unreleased
 
+## 0.9.34
+
+2026-12-18
+
+- **Fix duplicate stacked taskbars and monitor placement on multi-monitor Hyprland / Omarchy setups.**
+  - Fixed `host/src/hypr/bridge.rs` so `logical_x()` and `logical_y()` no longer divide Hyprland's already-logical
+    `j/monitors` `x`/`y` coordinates by `scale`, accounted for 90°/270° `transform` rotation in logical `w`/`h`,
+    switched `desktop.geometry` `areas` to logical dimensions, included each monitor's Wayland connector `name` in
+    `panel.geometry`, `panel.monitors`, and `desktop.geometry`, and added `taskbar-secondary` blur entries to
+    `backdrop_windows`.
+  - Added connector-first monitor resolution (`wayland::monitor_by_name`, `resolve_monitor`, `monitor_connector`) in
+    `native/shell/src/wayland.rs` and wired it into `panel/mod.rs`, `panel/strips.rs`, `desktop/grid.rs`,
+    `desktop/screens.rs`, and `desktop/mod.rs` instead of hardcoded `monitor_at(0, 0)` or `display.monitors().item(id)`.
+    Added a hard guard in `panel/strips.rs` preventing a secondary strip from ever attaching to the primary panel's
+    monitor connector.
+  - Added missing `layerrule` for `win11-panel-strip` and fallback `windowrule` patterns for
+    `SecondaryTaskbar.Monitor*` and `SecondaryDesktop.Monitor*` in `host/data/hyprland/winpoint.conf`.
+  - Fixed Start menu focus/click loss on Hyprland: `nativeBackdrop.start` now reads `phase == "open"` (matching
+    `Start::glass_phase` instead of expecting an absent `open` boolean), clears `start_open` when another window takes
+    focus, and binds Start to the primary monitor connector instead of `None`.
+  - Fixed restoring minimized windows on Hyprland (`windows.focus` / `windows.restore` / `windows.minimize` /
+    `windows.showDesktop`): always checks `j/clients` for `special:minimized` or `special:desktop` (case-insensitive
+    address match), restores via `movetoworkspace` (with `movetoworkspacesilent` + `workspace` fallback), clears
+    `minimized_from` / `show_desktop_hidden` after moving, and emits `sync_and_emit()` immediately.
+  Verified with `Hyprland 0.56.2 --verify-config` (`config ok`), `host` `hypr` tests (7 passed, 0 failed), and
+  `native` `win11-shell` tests (53 passed, 0 failed).
+
 ## 0.9.33
 
 2026-12-18

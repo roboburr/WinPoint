@@ -209,7 +209,12 @@ impl Desk {
         window.set_widget_name("desktop-window");
         window.add_css_class("w11-desktop");
         crate::wayland::set_app_id(&window, crate::DESKTOP_ID);
-        let mon = crate::wayland::monitor_at(0, 0);
+        let geo = shell.gnome.call("desktop.geometry", &json!({})).unwrap_or(Value::Null);
+        let mon = crate::wayland::resolve_monitor(
+            geo["name"].as_str(),
+            geo["logical"]["x"].as_i64().or(geo["x"].as_i64()).unwrap_or(0) as i32,
+            geo["logical"]["y"].as_i64().or(geo["y"].as_i64()).unwrap_or(0) as i32,
+        );
         crate::wayland::init_layer(&window, crate::wayland::LayerRole::Desktop, mon.as_ref(), "win11-desktop");
         let (w, h) = super::geometry(shell);
         window.set_default_size(w, h);

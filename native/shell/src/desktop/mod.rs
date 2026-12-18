@@ -260,11 +260,14 @@ fn cancel_retry() {
     }
 }
 
-/// One monitor of desktop.geometry's `areas`: its index, whether it is the primary, its logical size.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// One monitor of desktop.geometry's `areas`: its index, optional connector name, position, primary flag, logical size.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Area {
     pub index: i64,
+    pub name: Option<String>,
     pub primary: bool,
+    pub x: i32,
+    pub y: i32,
     pub w: i32,
     pub h: i32,
 }
@@ -280,7 +283,10 @@ pub fn others(geo: &Value) -> Vec<Area> {
                 .filter_map(|a| {
                     let (w, h) = (a["w"].as_i64()? as i32, a["h"].as_i64()? as i32);
                     let index = a["index"].as_i64()?;
-                    (w > 0 && h > 0).then_some(Area { index, primary: a["primary"] == true, w, h })
+                    let name = a["name"].as_str().map(str::to_owned);
+                    let x = a["x"].as_i64().unwrap_or(0) as i32;
+                    let y = a["y"].as_i64().unwrap_or(0) as i32;
+                    (w > 0 && h > 0).then_some(Area { index, name, primary: a["primary"] == true, x, y, w, h })
                 })
                 .collect()
         })
@@ -395,13 +401,13 @@ mod tests {
         let two = json!({"available": true, "x": 0, "y": 0, "w": 1440, "h": 900, "monitor": 0, "areas": [
             {"index": 0, "primary": true, "x": 0, "y": 0, "w": 1440, "h": 900},
             {"index": 1, "primary": false, "x": 1440, "y": 0, "w": 1280, "h": 960}]});
-        assert_eq!(others(&two), vec![Area { index: 1, primary: false, w: 1280, h: 960 }]);
+        assert_eq!(others(&two), vec![Area { index: 1, name: None, primary: false, x: 1440, y: 0, w: 1280, h: 960 }]);
         // the primary on the right, a third monitor; a monitor without a size is left out
         let three = json!({"areas": [
             {"index": 0, "primary": false, "x": 0, "y": 0, "w": 1280, "h": 1024},
             {"index": 1, "primary": true, "x": 1280, "y": 0, "w": 1440, "h": 900},
             {"index": 2, "primary": false, "x": 2720, "y": 0, "w": 0, "h": 900}]});
-        assert_eq!(others(&three), vec![Area { index: 0, primary: false, w: 1280, h: 1024 }]);
+        assert_eq!(others(&three), vec![Area { index: 0, name: None, primary: false, x: 0, y: 0, w: 1280, h: 1024 }]);
         // no primary known yet: none
         assert!(others(&json!({"areas": [{"index": 0, "w": 10, "h": 10}, {"index": 1, "w": 10, "h": 10}]})).is_empty());
     }
