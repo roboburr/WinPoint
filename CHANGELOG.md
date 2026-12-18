@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 0.9.20
+
+2026-12-18
+
+- **Hide Hyprland-only user services in Task Manager outside Hyprland sessions.** Skip Hyprland compositor daemons
+  (`hypridle.service`, `hyprpolkitagent.service`, `hyprpaper.service`, `hyprsunset.service`, `hyprland-*.service`,
+  and `xdg-desktop-portal-hyprland.service`) in `sysmon.services` and `sysmon.health` when the active session is
+  not Hyprland, preventing irrelevant failed-service warnings on systems where those packages remain installed.
+
 ## 0.9.19
 
 2026-12-18
