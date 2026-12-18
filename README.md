@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.26-linux-x86_64.tar.gz && ./winpoint-0.9.26/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.27-linux-x86_64.tar.gz && ./winpoint-0.9.27/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,16 +82,17 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.26](https://github.com/roboburr/WinPoint/releases/tag/v0.9.26)**. It adds
-taskbar file-drag spring-loading (hovering dragged files ~`350 ms` over a taskbar button raises, unminimizes,
-opens a multi-window preview, or launches the app so you can drop straight into it) and fixes tiny Explorer
-Details video thumbnails (`240 x 135` logical sizing at the top of the pane). Earlier 0.9.25 smooth Acrylic
-blur (`2 px` minimal geometry) and 0.9.24 non-overlay rust-glass scrollbars are included. Sign out and back in
-after updating from an earlier release to reload any updated shell components. See the [changelog](CHANGELOG.md#0926) for details.
+The latest release is **[WinPoint 0.9.27](https://github.com/roboburr/WinPoint/releases/tag/v0.9.27)**. It lightens
+Acrylic glass (`--frosted-tint` `0.56` dark / `0.64` light, `--tb-tint` `0.54` / `0.62`, and `1.28` backdrop
+vibrancy in `extension/frostedBridge.js`) so less dark grey covers the screen and more background color shows
+through, and restores the rounded taskbar search pill (`16 px`) and rounded Start menu (`8 px` frame and `4 px`
+controls with matching `8 px` blur backdrop corners). Earlier 0.9.26 taskbar file-drag spring-loading and full-size
+Explorer video thumbnails are included. Because the GNOME Shell extension changed, sign out and back in after
+installing to load it. See the [changelog](CHANGELOG.md#0927) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.26 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.27 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 

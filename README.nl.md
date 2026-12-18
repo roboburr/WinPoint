@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.26-linux-x86_64.tar.gz && ./winpoint-0.9.26/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.27-linux-x86_64.tar.gz && ./winpoint-0.9.27/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,16 +82,16 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.26](https://github.com/roboburr/WinPoint/releases/tag/v0.9.26)**. Bestanden naar een
-app in de taakbalk slepen en even vasthouden (~`350 ms`) opent nu de app, herstelt een geminimaliseerd venster of
-toont het vensteroverzicht zodat je het bestand direct in het venster kunt droppen. Daarnaast zijn video-thumbnails
-in het Details-paneel van Verkenner weer op volle grootte (`240 x 135`) bovenaan uitgelijnd. Eerdere 0.9.25
-vloeiende Acrylic blur (`2 px` hoeken) en 0.9.24 Rust-Glass scrollbars zijn inbegrepen. Meld je na het updaten
-vanaf een oudere versie eenmalig af en weer aan als onderdelen zijn bijgewerkt. Zie de [changelog](CHANGELOG.md#0926) voor de details.
+De nieuwste uitgave is **[WinPoint 0.9.27](https://github.com/roboburr/WinPoint/releases/tag/v0.9.27)**. Het glas is
+minder donkergrijs (`--frosted-tint` naar `0.56` donker / `0.64` licht, `--tb-tint` naar `0.54` / `0.62` en `1.28`
+kleurverzadiging op de blur in `extension/frostedBridge.js`) zodat er meer kleur van de achtergrond doorheen komt,
+en de afgeronde zoekpil in de taakbalk (`16 px`) en het afgeronde startmenu (`8 px` / `4 px`) staan weer terug. Eerdere
+0.9.26 drag-and-drop spring-loading en Explorer video-thumbnails op volle grootte zijn inbegrepen. Omdat de GNOME
+Shell-extensie is bijgewerkt, meld je na installeren eenmalig af en weer aan om die te laden. Zie de [changelog](CHANGELOG.md#0927) voor de details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.26 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.27 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

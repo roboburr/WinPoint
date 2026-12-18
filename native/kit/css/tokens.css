@@ -117,12 +117,12 @@ window.w11 {
   --bg-mica-alt-solid: #1a1a1a;
   --bg-mica-glass: rgba(32, 32, 32, 0.9);
   /* the shell's glass (win11-shell base.css --frosted-*), over the extension's blur: window.w11-glass, frame.css */
-  --frosted-tint: rgba(24, 24, 26, 0.89);
-  --frosted-glint: rgba(255, 255, 255, 0.08);
-  --frosted-bloom: rgba(255, 255, 255, 0.04);
-  --frosted-rim: rgba(255, 255, 255, 0.12);
-  --frosted-highlight: rgba(255, 255, 255, 0.14);
-  --frosted-inner-edge: rgba(255, 255, 255, 0.06);
+  --frosted-tint: rgba(30, 32, 38, 0.56);
+  --frosted-glint: rgba(255, 255, 255, 0.14);
+  --frosted-bloom: rgba(255, 255, 255, 0.06);
+  --frosted-rim: rgba(255, 255, 255, 0.16);
+  --frosted-highlight: rgba(255, 255, 255, 0.22);
+  --frosted-inner-edge: rgba(255, 255, 255, 0.09);
   --bg-card: rgba(255, 255, 255, 0.04);
   --bg-card-2: rgba(255, 255, 255, 0.0326);
   --bg-card-3: rgba(255, 255, 255, 0.0209);
@@ -262,10 +262,10 @@ window.w11.w11-light {
   --bg-mica-solid: #f3f3f3;
   --bg-mica-alt-solid: #e8e8e8;
   --bg-mica-glass: rgba(243, 243, 243, 0.9);
-  --frosted-tint: rgba(247, 247, 249, 0.91);
+  --frosted-tint: rgba(246, 247, 250, 0.64);
   --frosted-glint: rgba(255, 255, 255, 0.55);
   --frosted-bloom: rgba(255, 255, 255, 0.18);
-  --frosted-rim: rgba(15, 18, 24, 0.11);
+  --frosted-rim: rgba(15, 18, 24, 0.13);
   --frosted-highlight: rgba(255, 255, 255, 0.85);
   --frosted-inner-edge: rgba(255, 255, 255, 0.45);
   --bg-card: rgba(255, 255, 255, 0.72);

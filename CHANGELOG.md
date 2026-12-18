@@ -5,6 +5,22 @@ section here.
 
 ## Unreleased
 
+## 0.9.27
+
+2026-12-18
+
+- **Lighter Acrylic glass with more background color.** Reduced `--frosted-tint` opacity from `0.89` (dark) / `0.91`
+  (light) to `0.56` / `0.64`, `--tb-tint` / `--tb-glass` to `0.54` / `0.62`, and `.w11-tv-strip` to `0.54` / `0.66`,
+  and boosted blurred backdrop vibrancy (`1.15 -> 1.28` in `extension/frostedBridge.js`) so windows, taskbar, Start,
+  Quick Settings, and Notifications look lighter and let much more wallpaper and window color show through.
+- **Rounded taskbar search pill and Start menu.** Restored the pill corners (`16 px`) on the taskbar search bar
+  (`.w11-tb-searchbox` in `native/shell/css/taskbar.css`) and restored the rounded Start menu geometry (`8 px` on
+  `.w11-start`, `.w11-detail`, `.w11-smenu`, `4 px` on Start buttons/pills/rows, and `18 px` / `13 px` on the Start
+  search box in `native/shell/css/start.css`).
+- **Matching Start menu blur backdrop corners.** Updated `extension/frostedBridge.js` so `item.kind === 'start'`
+  uses `8 px` outer rounding and a matching `3 px` corner inset while regular windows and popups keep `2 px`. Sign out
+  and back in after updating so the updated GNOME Shell extension loads.
+
 ## 0.9.26
 
 2026-12-18

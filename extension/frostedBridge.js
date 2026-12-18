@@ -109,11 +109,11 @@ const REFRACTION_GLSL = `
     sum += texture2D(cogl_sampler0, clamp(baseUv + vec2( 0.0 ,  d2.y), uvMin, uvMax)) * 0.08;
     vec3 smoothRgb = (sum.a > 0.001) ? (sum.rgb / sum.a) : (cogl_color_out.rgb / max(cogl_color_out.a, 0.001));
     float luma = dot(smoothRgb, vec3(0.2126, 0.7152, 0.0722));
-    smoothRgb = clamp(mix(vec3(luma), smoothRgb, 1.15), 0.0, 1.0);
+    smoothRgb = clamp(mix(vec3(luma), smoothRgb, 1.28), 0.0, 1.0);
     vec3 p3 = fract(vec3(floor(px).xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
-    smoothRgb = clamp(smoothRgb + grain * 0.085, 0.0, 1.0);
+    smoothRgb = clamp(smoothRgb + grain * 0.075, 0.0, 1.0);
     cogl_color_out.rgb = smoothRgb * cogl_color_out.a;
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
@@ -1028,14 +1028,15 @@ export class NativeFrostedBridge {
             const squareFlyout = item.kind === 'flyout' && item.name === 'taskview';
             const popup = item.kind === 'popup';
             const shadowOn = this._options.shadows && (popup || (item.kind === 'window' && !item.window.is_maximized()));
-            if (entry.focused !== focused || entry.shadowOption !== shadowOn || entry.square !== squareFlyout) {
+            const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout ? 0 : item.kind === 'start' ? 8 : 2;
+            if (entry.focused !== focused || entry.shadowOption !== shadowOn || entry.square !== squareFlyout || entry.radius !== radius) {
                 const shadow = shadowOn
                     ? (focused ? '0 8px 26px 0 rgba(0,0,0,0.34)' : '0 4px 14px 0 rgba(0,0,0,0.20)') : 'none';
-                const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout ? 0 : 2;
                 entry.outer.set_style(`background-color: rgba(28,28,28,0.01); border-radius: ${radius}px; box-shadow: ${shadow};`);
                 entry.focused = focused;
                 entry.shadowOption = shadowOn;
                 entry.square = squareFlyout;
+                entry.radius = radius;
             }
             let blurOn = this._options.blur && ((item.kind !== 'window' && !popup) ||
                 (this._options.windowBlur && (popup || (focused && !(windowIdentity(item.window)).endsWith('.Search')))));
@@ -1123,13 +1124,13 @@ export class NativeFrostedBridge {
     /** Position and size an entry's backdrop for item.rect (stage coordinates) inside its window's parent. */
     _place(entry, item, parent) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        // Keep the rectangular native backdrop inside the 2 px rounded corners (--radius-overlay): a corner
-        // of the rectangle inset by r(1 - 1/sqrt 2) lies on the arc, so the unblurred rim is 1 px.
-        // A maximized window has square corners. The page continues to paint its chrome.
+        // Keep the rectangular native backdrop inside rounded corners (8 px for Start, 2 px elsewhere):
+        // inset r(1 - 1/sqrt 2) lies on the arc so blur stays inside the border; maximized windows stay square.
         const squareFlyout = item.kind === 'flyout' && item.name === 'taskview';
         const rounded = item.kind === 'start' || item.kind === 'popup' || (item.kind === 'flyout' && !squareFlyout) ||
             (item.kind === 'window' && !item.window.is_maximized());
-        const inset = rounded ? Math.min(Math.ceil(2 * scale * (1 - Math.SQRT1_2)), item.rect.w / 4, item.rect.h / 4) : 0;
+        const cornerRadius = item.kind === 'start' ? 8 : 2;
+        const inset = rounded ? Math.min(Math.ceil(cornerRadius * scale * (1 - Math.SQRT1_2)), item.rect.w / 4, item.rect.h / 4) : 0;
         const blurRect = { x: inset, y: inset, w: item.rect.w - inset * 2, h: item.rect.h - inset * 2 };
         const canBind = (item.kind === 'window' || item.kind === 'popup') &&
             this._fits(item.actor, { x: item.rect.x, y: item.rect.y, width: item.rect.w, height: item.rect.h });

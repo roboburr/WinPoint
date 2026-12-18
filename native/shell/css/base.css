@@ -169,18 +169,18 @@ window.w11 {
 
   /* glass: the material of Start, the taskbar and Quick Settings over the extension's blur (start.css,
      taskbar.css, quick.css): a tint, a glint at the top, a bloom below, a lit rim */
-  --frosted-tint: rgba(24, 24, 26, 0.89);
-  --frosted-glint: rgba(255, 255, 255, 0.08);
-  --frosted-bloom: rgba(255, 255, 255, 0.04);
-  --frosted-rim: rgba(255, 255, 255, 0.12);
-  --frosted-highlight: rgba(255, 255, 255, 0.14);
-  --frosted-inner-edge: rgba(255, 255, 255, 0.06);
+  --frosted-tint: rgba(30, 32, 38, 0.56);
+  --frosted-glint: rgba(255, 255, 255, 0.14);
+  --frosted-bloom: rgba(255, 255, 255, 0.06);
+  --frosted-rim: rgba(255, 255, 255, 0.16);
+  --frosted-highlight: rgba(255, 255, 255, 0.22);
+  --frosted-inner-edge: rgba(255, 255, 255, 0.09);
   --frosted-shadow: rgba(0, 0, 0, 0.35);
 
-  /* taskbar (shell.css --sh-tb-*): neutral Acrylic dock */
+  /* taskbar (shell.css --sh-tb-*): airy Acrylic dock */
   --tb-solid: #1c1c1c;
-  --tb-tint: rgba(20, 20, 22, 0.88);
-  --tb-glass: rgba(20, 20, 22, 0.88);
+  --tb-tint: rgba(30, 32, 38, 0.54);
+  --tb-glass: rgba(30, 32, 38, 0.54);
   --tb-stroke: rgba(255, 255, 255, 0.075);
   --tb-hover: rgba(255, 255, 255, 0.075);
   --tb-hover-stroke: rgba(255, 255, 255, 0.055);
@@ -329,17 +329,17 @@ window.w11.w11-light {
   --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.1876), 0 2px 21px rgba(0, 0, 0, 0.1474);
   --shadow-start: 0 32px 64px rgba(0, 0, 0, 0.16), 0 2px 21px rgba(0, 0, 0, 0.12);
 
-  --frosted-tint: rgba(247, 247, 249, 0.91);
+  --frosted-tint: rgba(246, 247, 250, 0.64);
   --frosted-glint: rgba(255, 255, 255, 0.55);
   --frosted-bloom: rgba(255, 255, 255, 0.18);
-  --frosted-rim: rgba(15, 18, 24, 0.11);
+  --frosted-rim: rgba(15, 18, 24, 0.13);
   --frosted-highlight: rgba(255, 255, 255, 0.85);
   --frosted-inner-edge: rgba(255, 255, 255, 0.45);
   --frosted-shadow: rgba(0, 0, 0, 0.14);
 
   --tb-solid: #eeeeee;
-  --tb-tint: rgba(245, 245, 247, 0.90);
-  --tb-glass: rgba(245, 245, 247, 0.90);
+  --tb-tint: rgba(245, 246, 249, 0.62);
+  --tb-glass: rgba(245, 246, 249, 0.62);
   --tb-stroke: rgba(0, 0, 0, 0.075);
   --tb-hover: rgba(255, 255, 255, 0.6);
   --tb-hover-stroke: rgba(0, 0, 0, 0.045);

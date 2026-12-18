@@ -282,13 +282,13 @@ button.w11-tv-close:active { background-color: var(--mn-close-press); color: rgb
   padding: 10px 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 2px;
-  background-color: rgba(24, 24, 26, 0.86);
+  background-color: rgba(30, 32, 38, 0.54);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.28);
   animation: w11-tv-strip-in 220ms cubic-bezier(0, 0, 0, 1);
 }
 window.w11-light .w11-tv-strip {
   border-color: rgba(15, 18, 24, 0.14);
-  background-color: rgba(247, 247, 249, 0.88);
+  background-color: rgba(246, 247, 250, 0.66);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .w11-tv-desk, button.w11-tv-desk-new {
