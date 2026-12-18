@@ -239,6 +239,7 @@ impl DetailsPane {
     fn render_details(&self, x: &Explorer, my: u64) {
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
         content.add_css_class("xp-details-content");
+        content.add_css_class("xp-details-fade");
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_hscrollbar_policy(gtk::PolicyType::Never);
         scroller.set_propagate_natural_width(false);

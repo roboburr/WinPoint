@@ -4,7 +4,7 @@
 //! `extension/frostedBridge.js`. In-app `gtk::Popover`s sit inside an `AppWindow` whose own UI
 //! (file lists, sidebars, cards) sits underneath them, so we capture the underlying window
 //! layer right before `popup()` and render a cached Gaussian-blurred slice behind
-//! `--frosted-tint`, `--frosted-glint`, `--frosted-bloom`, and `--frosted-rim`.
+//! `--frosted-tint`, `--frosted-glint`, and `--frosted-bloom`.
 
 use std::cell::RefCell;
 
@@ -19,7 +19,7 @@ use crate::frame::AppWindow;
 
 const BLUR_RADIUS: f32 = 36.0;
 const BLUR_PAD: f32 = 44.0;
-const CORNER_RADIUS: f32 = 7.0;
+const CORNER_RADIUS: f32 = 8.0;
 const POS_DRIFT_PX: f32 = 8.0;
 
 #[derive(Clone)]
@@ -287,7 +287,7 @@ mod tests {
         assert!(css.contains(".w11-frosted-popover > contents"));
         assert!(css.contains(".w11-frosted-backdrop"));
         assert!(css.contains(".w11-frosted-sheen"));
-        assert!(css.contains("--frosted-rim"));
+        assert!(css.contains("border: none"));
         assert!(css.contains("--frosted-tint"));
         assert!(css.contains("--frosted-glint"));
         assert!(css.contains("--frosted-bloom"));

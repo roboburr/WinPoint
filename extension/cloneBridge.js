@@ -10,7 +10,8 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const isPopupType = wt => wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU;
+const isPopupType = wt => wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU ||
+    wt === Meta.WindowType.MENU;
 
 function rootWindow(window) {
     let cur = window;
@@ -23,7 +24,7 @@ function rootWindow(window) {
 }
 
 export class NativeCloneBridge {
-    constructor({panel, strips, windows, available, userWindows}) {
+    constructor({ panel, strips, windows, available, userWindows }) {
         this._panel = panel;
         this._strips = strips;
         this._windows = windows;
@@ -38,40 +39,40 @@ export class NativeCloneBridge {
     /** windows.clones {surface: 'taskview'|'taskbar', monitor?, size?: {w, h}, slots: [{id, x, y, w, h}]} */
     setSlots(args) {
         if (!this._enabled)
-            return {supported: true, cloned: []};
+            return { supported: true, cloned: [] };
         const surface = args?.surface === 'taskbar' ? 'taskbar' : args?.surface === 'taskview' ? 'taskview' : null;
         if (!surface)
-            return {supported: false, cloned: []};
+            return { supported: false, cloned: [] };
         const raw = Array.isArray(args.slots) ? args.slots : [];
         if (raw.length === 0) {
             this.clear(surface);
-            return {supported: true, cloned: []};
+            return { supported: true, cloned: [] };
         }
         const slots = [];
         for (const s of raw.slice(0, 64)) {
             if (!s || s.id === undefined) continue;
             const x = Number(s.x), y = Number(s.y), w = Number(s.w), h = Number(s.h);
             if ([x, y, w, h].every(Number.isFinite) && w >= 16 && h >= 12)
-                slots.push({id: String(s.id), x, y, w, h});
+                slots.push({ id: String(s.id), x, y, w, h });
         }
         if (slots.length === 0) {
             this.clear(surface);
-            return {supported: true, cloned: []};
+            return { supported: true, cloned: [] };
         }
         const sizeW = Number(args.size?.w) || 0;
         const sizeH = Number(args.size?.h) || 0;
         let state = this._surfaces.get(surface);
         if (!state) {
-            state = {container: null, target: null, targetSignals: [], entries: [], request: null};
+            state = { container: null, target: null, targetSignals: [], entries: [], request: null };
             this._surfaces.set(surface, state);
         }
         state.request = {
             monitor: args.monitor,
-            size: sizeW > 0 && sizeH > 0 ? {w: sizeW, h: sizeH} : null,
+            size: sizeW > 0 && sizeH > 0 ? { w: sizeW, h: sizeH } : null,
             slots,
         };
         const cloned = this._syncSurface(surface, state);
-        return {supported: true, cloned};
+        return { supported: true, cloned };
     }
 
     clear(surface) {
@@ -97,7 +98,7 @@ export class NativeCloneBridge {
     _unwatchTarget(state) {
         if (state.target && state.targetSignals.length) {
             for (const id of state.targetSignals) {
-                try { state.target.disconnect(id); } catch {}
+                try { state.target.disconnect(id); } catch { }
             }
         }
         state.target = null;
@@ -180,8 +181,8 @@ export class NativeCloneBridge {
         const rec = this._sourceSignals.get(srcWindow);
         if (!rec) return;
         this._sourceSignals.delete(srcWindow);
-        for (const id of rec.wIds) try { rec.window.disconnect(id); } catch {}
-        for (const id of rec.aIds) try { rec.actor.disconnect(id); } catch {}
+        for (const id of rec.wIds) try { rec.window.disconnect(id); } catch { }
+        for (const id of rec.aIds) try { rec.actor.disconnect(id); } catch { }
     }
 
     _pruneSourceSignals() {
@@ -205,7 +206,7 @@ export class NativeCloneBridge {
             if (buf.width <= 0 || buf.height <= 0 || aw <= 0 || ah <= 0) return null;
             const lw = reqSize?.w || buf.width;
             const lh = reqSize?.h || buf.height;
-            return {x: ax, y: ay, sx: aw / lw, sy: ah / lh};
+            return { x: ax, y: ay, sx: aw / lw, sy: ah / lh };
         }
         const fw = frame.width > 0 ? frame.width : buf.width;
         const fh = frame.height > 0 ? frame.height : buf.height;
@@ -313,7 +314,7 @@ export class NativeCloneBridge {
             );
             clip.add_child(clone);
             state.container.add_child(clip);
-            state.entries.push({id: slot.id, win, actor: srcActor, clip, clone});
+            state.entries.push({ id: slot.id, win, actor: srcActor, clip, clone });
             cloned.push(slot.id);
         }
         this._pruneSourceSignals();

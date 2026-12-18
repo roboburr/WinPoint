@@ -49,6 +49,27 @@ fn with<R>(f: impl FnOnce(&Rc<Bar>) -> R) -> Option<R> {
     b.map(|b| f(&b))
 }
 
+fn hit_bar_control(w: &gtk::Widget, x: f64, y: f64) -> bool {
+    let Some(hit) = w.pick(x, y, gtk::PickFlags::DEFAULT) else { return false };
+    let mut n = Some(hit);
+    while let Some(c) = n {
+        if c.has_css_class("w11-tb-hit") {
+            return true;
+        }
+        n = c.parent();
+    }
+    false
+}
+
+fn dismiss_on_empty_click() {
+    crate::start::dismiss();
+    before_flyout();
+    let host = crate::core::shell().flyouts.borrow().clone();
+    if let Some(host) = host.filter(|h| h.current().is_some()) {
+        host.close();
+    }
+}
+
 pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     let root = gtk::Overlay::new();
     root.add_css_class("w11-taskbar");
@@ -189,22 +210,33 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     });
     BAR.with(|x| *x.borrow_mut() = Some(bar.clone()));
 
-    // right click on empty space: the taskbar's own menu
+    // left or middle click on empty space: dismiss Start, Search and any open flyout
+    let empty_press = gtk::GestureClick::new();
+    empty_press.set_button(0);
+    empty_press.connect_pressed(|g, _, x, y| {
+        if g.current_button() == gdk::BUTTON_SECONDARY {
+            return;
+        }
+        let Some(w) = g.widget() else { return };
+        if hit_bar_control(&w, x, y) {
+            return;
+        }
+        g.set_state(gtk::EventSequenceState::Claimed);
+        dismiss_on_empty_click();
+    });
+    root.add_controller(empty_press);
+
+    // right click on empty space: close Start/Search and open the taskbar's own menu
     let right = gtk::GestureClick::new();
     right.set_button(gdk::BUTTON_SECONDARY);
     right.connect_pressed(|g, _, x, y| {
         let Some(w) = g.widget() else { return };
-        if let Some(hit) = w.pick(x, y, gtk::PickFlags::DEFAULT) {
-            let mut n = Some(hit);
-            while let Some(c) = n {
-                if c.has_css_class("w11-tb-hit") {
-                    return; // a button's own menu
-                }
-                n = c.parent();
-            }
+        if hit_bar_control(&w, x, y) {
+            return; // a button's own menu
         }
         g.set_state(gtk::EventSequenceState::Claimed);
         let (wx, _) = util::window_point(&w, x, y);
+        crate::start::dismiss();
         before_flyout();
         crate::flyouts::menus::taskbar_menu(&crate::core::shell(), wx);
     });
@@ -254,7 +286,10 @@ pub fn build_secondary(shell: &Rc<Shell>, monitor: i64) -> gtk::Widget {
     let press = gtk::GestureClick::new();
     press.set_button(0);
     press.set_propagation_phase(gtk::PropagationPhase::Capture);
-    press.connect_pressed(|_, _, _, _| {
+    press.connect_pressed(|g, _, x, y| {
+        if g.widget().is_some_and(|w| !hit_bar_control(&w, x, y)) {
+            crate::start::dismiss();
+        }
         let host = crate::core::shell().flyouts.borrow().clone();
         if let Some(host) = host.filter(|h| h.current().is_some()) {
             host.close();
@@ -266,16 +301,11 @@ pub fn build_secondary(shell: &Rc<Shell>, monitor: i64) -> gtk::Widget {
     let weak = Rc::downgrade(&apps);
     right.connect_pressed(move |g, _, x, y| {
         let Some(w) = g.widget() else { return };
-        if let Some(hit) = w.pick(x, y, gtk::PickFlags::DEFAULT) {
-            let mut n = Some(hit);
-            while let Some(c) = n {
-                if c.has_css_class("w11-tb-hit") {
-                    return; // a button's own menu
-                }
-                n = c.parent();
-            }
+        if hit_bar_control(&w, x, y) {
+            return; // a button's own menu
         }
         g.set_state(gtk::EventSequenceState::Claimed);
+        crate::start::dismiss();
         apps::flyout_opened();
         let menu = crate::flyouts::menus::taskbar_menu_popover(&crate::core::shell(), &w, x.round() as i32);
         // no window list over it while it is open (the main taskbar's menu is a flyout, which does the same)

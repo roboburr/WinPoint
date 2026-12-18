@@ -291,7 +291,7 @@ window.w11-transparent:not(.w11-high-contrast) popover.w11-tb-menu > contents {
   background-image:
     linear-gradient(155deg, var(--frosted-glint), transparent 52%),
     linear-gradient(0deg, var(--frosted-bloom), transparent 44%);
-  border-color: var(--frosted-rim);
+  border: none;
   box-shadow:
     inset 0 1px 0 var(--frosted-highlight),
     inset 0 0 0 1px var(--frosted-inner-edge);

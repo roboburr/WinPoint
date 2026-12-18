@@ -59,10 +59,13 @@ fn section(x: &Explorer, id: &str, title: &str, count: Option<usize>, body: &imp
     sec.add_css_class("xp-sec");
     let head = gtk::Button::new();
     head.add_css_class("xp-sec-head");
+    if collapsed {
+        head.add_css_class("is-collapsed");
+    }
     head.set_halign(gtk::Align::Start);
     head.set_widget_name(&format!("explorer-sec-{id}"));
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let chev = kit::icons::glyph(if collapsed { "chevron-right" } else { "chevron-down" }, 12);
+    let chev = kit::icons::glyph("chevron-down", 12);
     chev.add_css_class("xp-sec-chev");
     row.append(&chev);
     row.append(&kit::controls::label(title, "xp-sec-title", false));
@@ -74,18 +77,28 @@ fn section(x: &Explorer, id: &str, title: &str, count: Option<usize>, body: &imp
     let body_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body_box.add_css_class("xp-sec-body");
     body_box.append(body.as_ref());
-    body_box.set_visible(!collapsed);
+    let revealer = gtk::Revealer::new();
+    revealer.set_transition_type(gtk::RevealerTransitionType::SlideDown);
+    revealer.set_transition_duration(140);
+    revealer.set_reveal_child(!collapsed);
+    revealer.set_child(Some(&body_box));
     let w = x.weak();
-    let bb = body_box.downgrade();
+    let rev = revealer.downgrade();
+    let h = head.downgrade();
     head.connect_clicked(move |_| {
-        let (Some(x), Some(b)) = (w.upgrade(), bb.upgrade()) else { return };
-        let now = b.is_visible();
-        b.set_visible(!now);
-        kit::icons::set_glyph(&chev, if now { "chevron-right" } else { "chevron-down" });
-        x.set_collapsed(&key, now);
+        let (Some(x), Some(r), Some(btn)) = (w.upgrade(), rev.upgrade(), h.upgrade()) else { return };
+        let collapse = r.reveals_child();
+        r.set_transition_duration(if btn.root().is_some_and(|w| w.has_css_class("w11-reduce-motion")) { 0 } else { 140 });
+        r.set_reveal_child(!collapse);
+        if collapse {
+            btn.add_css_class("is-collapsed");
+        } else {
+            btn.remove_css_class("is-collapsed");
+        }
+        x.set_collapsed(&key, collapse);
     });
     sec.append(&head);
-    sec.append(&body_box);
+    sec.append(&revealer);
     (sec, count_l)
 }
 

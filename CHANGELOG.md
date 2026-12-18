@@ -5,6 +5,37 @@ section here.
 
 ## Unreleased
 
+## 0.9.30
+
+2026-12-18
+
+- **Remove 1 px transparent border around windows and frosted popovers.** Eliminated the 1 px unblurred perimeter in
+  `extension/frostedBridge.js` (`_place`: `inset = 0` everywhere with rounded corner clipping via `win11_radius` in
+  `REFRACTION_GLSL`) so compositor blur sits flush against every window, Start, flyout, and popover edge. Removed the
+  1 px border margin on in-app frosted popovers (`native/kit/css/controls.css`, `native/kit/src/controls/frosted.rs`
+  `CORNER_RADIUS = 8.0`), application frames (`native/kit/css/frame.css`, `native/calendar/css/calendar.css`), and
+  frosted shell surfaces (`native/shell/css/base.css`, `menus.css`, `start.css`, `taskbar.css`, `desktop.css`) so
+  frosted glass and content fill edge-to-edge without a 1 px see-through rim or focus-switch size shift.
+- **Fix missing backdrop blur on taskbar context menus and popups.** Placed `popup` backdrops explicitly from
+  `item.rect` in `extension/frostedBridge.js` instead of binding them with `Clutter.BindConstraint` (which left
+  `win11-frosted-popup` unallocated at `(0, 0)` while `w11-tb-menu` rendered unblurred in the bottom-right corner),
+  matched `8 px` rounded popup corners with `win11_radius`, and recognized `Meta.WindowType.MENU` popups across
+  `frostedBridge.js`, `panelBridge.js`, and `cloneBridge.js`.
+- **Dismiss Start, Search, and flyouts when clicking empty taskbar space.** Added an empty-space click handler on the
+  main and secondary taskbars (`native/shell/src/panel/taskbar.rs`: `hit_bar_control`, `dismiss_on_empty_click`) so
+  left, middle, or right clicks outside `.w11-tb-hit` taskbar controls immediately dismiss open Start menus, Search /
+  taskbar search (collapsing the search pill and clearing input focus), and open flyouts instead of leaving them open
+  on screen.
+- **Smooth window focus blur transitions and Explorer / kit UI animations.** Added a `180 ms` cubic-bezier fade between
+  opaque inactive Mica and blurred translucent active glass (`native/kit/css/frame.css`,
+  `native/calendar/css/calendar.css`), paired with a `210 ms` focus-loss blur hold (`FOCUS_BLUR_HOLD_MS`) and `110 ms`
+  popup entrance fade in `extension/frostedBridge.js` so switching focus smoothly animates blur and translucency
+  without snapping to unblurred backgrounds. Animated File Explorer folder transitions (`xp-enter`), new tabs
+  (`xp-tab-enter`), sliding Start/This PC collapsible sections (`gtk::Revealer`), details/preview pane entrances
+  (`xp-pane-enter`, `xp-details-fade`), photo gallery hover/tap feedback, and snappy hover/press/toast micro-animations
+  across `win11-kit` (`controls.css`, `frame.css`), all disabled under `w11-reduce-motion`. Because the GNOME Shell
+  extension changed, sign out and back in after installing to load it.
+
 ## 0.9.29
 
 2026-12-18

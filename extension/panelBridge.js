@@ -12,15 +12,15 @@ import St from 'gi://St';
 
 try {
     Gio._promisify(Shell.Screenshot, 'composite_to_stream', 'composite_to_stream_finish');
-} catch {}
+} catch { }
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {NativeDesktopBridge, DESKTOP_APP_ID, secondaryDesktop} from './desktopBridge.js';
-import {NativeNotificationsBridge} from './notificationsBridge.js';
-import {NativeFrostedBridge} from './frostedBridge.js';
-import {NativeCloneBridge} from './cloneBridge.js';
-import {LaunchBridge} from './launchBridge.js';
-import {DisplayBridge} from './displayBridge.js';
-import {InputBridge} from './inputBridge.js';
+import { NativeDesktopBridge, DESKTOP_APP_ID, secondaryDesktop } from './desktopBridge.js';
+import { NativeNotificationsBridge } from './notificationsBridge.js';
+import { NativeFrostedBridge } from './frostedBridge.js';
+import { NativeCloneBridge } from './cloneBridge.js';
+import { LaunchBridge } from './launchBridge.js';
+import { DisplayBridge } from './displayBridge.js';
+import { InputBridge } from './inputBridge.js';
 
 export const BRIDGE_NAME = 'io.github.win11shell.GnomeBridge';
 export const BRIDGE_PATH = '/io/github/win11shell/GnomeBridge';
@@ -59,7 +59,7 @@ const INTERFACE = `<node><interface name="${BRIDGE_NAME}">
 </interface></node>`;
 
 function rectJSON(rect) {
-    return {x: rect.x, y: rect.y, w: rect.width, h: rect.height};
+    return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
 }
 
 function failure(code, message) {
@@ -73,37 +73,37 @@ function failure(code, message) {
 // (ge1c-review M1: 3b898e6's developer English is gone); the nl rows are listed in tests/i18n/BASELINE-CHANGES.ext.
 // Codes never change; nothing matches on these texts (contracts C2).
 const TEXT = {
-    sessionStart: {nl: 'Start is alleen beschikbaar in de ontgrendelde gebruikerssessie.', en: 'Start is only available in the unlocked user session.'},
-    startMissing: {nl: 'Win11 Start is niet geïnstalleerd.', en: 'Win11 Start isn’t installed.'},
-    sessionApps: {nl: 'Apps kunnen alleen worden geopend in de ontgrendelde gebruikerssessie.', en: 'Apps can only be opened in the unlocked user session.'},
-    appMissing: {nl: 'De gevraagde app is niet geïnstalleerd.', en: 'The requested app isn’t installed.'},
-    panelMissing: {nl: 'De taakbalk is niet beschikbaar.', en: 'The taskbar isn’t available.'},
-    keyboardMode: {nl: 'Er is een toetsenbordmodus nodig.', en: 'A keyboard mode is required.'},
-    powerAction: {nl: 'Onbekende energieactie.', en: 'Unknown power action.'},
-    sessionWindows: {nl: 'Vensterbeheer is alleen beschikbaar in de ontgrendelde gebruikerssessie.', en: 'Window control is only available in the unlocked user session.'},
-    windowGone: {nl: 'Het gevraagde app-venster bestaat niet meer.', en: 'The requested app window no longer exists.'},
-    argsObject: {nl: 'Argumenten moeten een JSON-object zijn.', en: 'Arguments must be a JSON object.'},
-    offline: {nl: 'De GNOME-integratie staat uit.', en: 'The GNOME integration is turned off.'},
-    explorerGone: {nl: 'Het oorspronkelijke Verkenner-venster is niet meer beschikbaar.', en: 'The original File Explorer window is no longer available.'},
-    cantMinimize: {nl: 'Dit venster kan niet worden geminimaliseerd.', en: 'This window can’t be minimised.'},
-    cantClose: {nl: 'Dit venster kan niet worden gesloten.', en: 'This window can’t be closed.'},
-    cantMaximize: {nl: 'Dit venster kan niet worden gemaximaliseerd.', en: 'This window can’t be maximised.'},
-    unknownMethod: {nl: 'Niet-ondersteunde GNOME-functie: {method}', en: 'Unsupported GNOME function: {method}'},
-    badSnap: {nl: 'Onbekende uitlijnpositie voor het venster.', en: 'Unknown snap position for the window.'},
-    cantResize: {nl: 'Het formaat van dit venster kan niet worden gewijzigd.', en: 'This window can’t be resized.'},
-    sessionUnavailable: {nl: 'De gebruikerssessie is vergrendeld of niet beschikbaar.', en: 'The user session is locked or unavailable.'},
-    badRects: {nl: 'Pictogramrechthoeken moeten een lijst zijn.', en: 'Icon rectangles must be a list.'},
-    badWorkspace: {nl: 'Onbekend virtueel bureaublad.', en: 'Unknown virtual desktop.'},
-    lastWorkspace: {nl: 'Het enige bureaublad kan niet worden gesloten.', en: 'The only desktop can’t be closed.'},
+    sessionStart: { nl: 'Start is alleen beschikbaar in de ontgrendelde gebruikerssessie.', en: 'Start is only available in the unlocked user session.' },
+    startMissing: { nl: 'Win11 Start is niet geïnstalleerd.', en: 'Win11 Start isn’t installed.' },
+    sessionApps: { nl: 'Apps kunnen alleen worden geopend in de ontgrendelde gebruikerssessie.', en: 'Apps can only be opened in the unlocked user session.' },
+    appMissing: { nl: 'De gevraagde app is niet geïnstalleerd.', en: 'The requested app isn’t installed.' },
+    panelMissing: { nl: 'De taakbalk is niet beschikbaar.', en: 'The taskbar isn’t available.' },
+    keyboardMode: { nl: 'Er is een toetsenbordmodus nodig.', en: 'A keyboard mode is required.' },
+    powerAction: { nl: 'Onbekende energieactie.', en: 'Unknown power action.' },
+    sessionWindows: { nl: 'Vensterbeheer is alleen beschikbaar in de ontgrendelde gebruikerssessie.', en: 'Window control is only available in the unlocked user session.' },
+    windowGone: { nl: 'Het gevraagde app-venster bestaat niet meer.', en: 'The requested app window no longer exists.' },
+    argsObject: { nl: 'Argumenten moeten een JSON-object zijn.', en: 'Arguments must be a JSON object.' },
+    offline: { nl: 'De GNOME-integratie staat uit.', en: 'The GNOME integration is turned off.' },
+    explorerGone: { nl: 'Het oorspronkelijke Verkenner-venster is niet meer beschikbaar.', en: 'The original File Explorer window is no longer available.' },
+    cantMinimize: { nl: 'Dit venster kan niet worden geminimaliseerd.', en: 'This window can’t be minimised.' },
+    cantClose: { nl: 'Dit venster kan niet worden gesloten.', en: 'This window can’t be closed.' },
+    cantMaximize: { nl: 'Dit venster kan niet worden gemaximaliseerd.', en: 'This window can’t be maximised.' },
+    unknownMethod: { nl: 'Niet-ondersteunde GNOME-functie: {method}', en: 'Unsupported GNOME function: {method}' },
+    badSnap: { nl: 'Onbekende uitlijnpositie voor het venster.', en: 'Unknown snap position for the window.' },
+    cantResize: { nl: 'Het formaat van dit venster kan niet worden gewijzigd.', en: 'This window can’t be resized.' },
+    sessionUnavailable: { nl: 'De gebruikerssessie is vergrendeld of niet beschikbaar.', en: 'The user session is locked or unavailable.' },
+    badRects: { nl: 'Pictogramrechthoeken moeten een lijst zijn.', en: 'Icon rectangles must be a list.' },
+    badWorkspace: { nl: 'Onbekend virtueel bureaublad.', en: 'Unknown virtual desktop.' },
+    lastWorkspace: { nl: 'Het enige bureaublad kan niet worden gesloten.', en: 'The only desktop can’t be closed.' },
     // Names for a launch context when an own .desktop file is missing: host/src/desktop-entries.json (C6),
     // "Alles" in both languages (D-G5).
-    appExplorer: {nl: 'Win11 Verkenner', en: 'Win11 File Explorer'},
-    appSettings: {nl: 'Win11 Instellingen', en: 'Win11 Settings'},
-    appTaskManager: {nl: 'Win11 Taakbeheer', en: 'Win11 Task Manager'},
-    appAlles: {nl: 'Alles', en: 'Alles'},
-    appDisks: {nl: 'Win11 Schijfbeheer', en: 'Win11 Disk Management'},
-    appDefaultApps: {nl: 'Win11 Standaardapps', en: 'Win11 Default apps'},
-    appInstaller: {nl: 'Win11 App-installatie', en: 'Win11 App Installer'},
+    appExplorer: { nl: 'Win11 Verkenner', en: 'Win11 File Explorer' },
+    appSettings: { nl: 'Win11 Instellingen', en: 'Win11 Settings' },
+    appTaskManager: { nl: 'Win11 Taakbeheer', en: 'Win11 Task Manager' },
+    appAlles: { nl: 'Alles', en: 'Alles' },
+    appDisks: { nl: 'Win11 Schijfbeheer', en: 'Win11 Disk Management' },
+    appDefaultApps: { nl: 'Win11 Standaardapps', en: 'Win11 Default apps' },
+    appInstaller: { nl: 'Win11 App-installatie', en: 'Win11 App Installer' },
 };
 
 /** A text of TEXT in `language` (nl when it has none), with {name} placeholders filled from `params`. */
@@ -148,8 +148,8 @@ function iconName(app) {
 }
 
 export class NativePanelBridge {
-    constructor({onPanelChanged = () => {}, getStartAlignment = () => 'center', frostedEnabled = true, frostedWindowBlur = true,
-        language = () => 'nl', autoHide = false} = {}) {
+    constructor({ onPanelChanged = () => { }, getStartAlignment = () => 'center', frostedEnabled = true, frostedWindowBlur = true,
+        language = () => 'nl', autoHide = false } = {}) {
         this._onPanelChanged = onPanelChanged;
         this._language = language;
         this._getStartAlignment = getStartAlignment;
@@ -240,24 +240,26 @@ export class NativePanelBridge {
         this._highContrast = false;
         const a11ySchema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.desktop.a11y.interface', true);
         if (a11ySchema?.has_key('high-contrast')) {
-            this._a11y = new Gio.Settings({settings_schema: a11ySchema});
+            this._a11y = new Gio.Settings({ settings_schema: a11ySchema });
             this._highContrast = this._a11y.get_boolean('high-contrast');
             this._connect(this._a11y, 'changed::high-contrast', () => {
                 this._highContrast = this._a11y.get_boolean('high-contrast');
                 this._frostedBridge?.sync();
             });
         }
-        this._frostedBridge = new NativeFrostedBridge({panel: () => this._panel,
+        this._frostedBridge = new NativeFrostedBridge({
+            panel: () => this._panel,
             geometry: () => this._geometry(), startReady: window => this._actorSignals.get(window)?.ready === true, windows: () => [...this._windows.keys()], registeredOnly: true,
             strips: () => [...this._strips].filter(([, entry]) => !entry.inhibited)
-                .map(([window, entry]) => ({window, monitor: entry.monitor})),
+                .map(([window, entry]) => ({ window, monitor: entry.monitor })),
             available: () => this._enabled && !this._hidden() && !this._highContrast,
-            onChanged: data => this._emit('nativeBackdrop.changed', data), language: this._language});
-        this._frostedBridge.configure({enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 16});
+            onChanged: data => this._emit('nativeBackdrop.changed', data), language: this._language
+        });
+        this._frostedBridge.configure({ enabled: this._frostedEnabled, blur: true, windowBlur: this._frostedWindowBlur, shadows: true, radius: 16 });
         this._cloneBridge = new NativeCloneBridge({
             panel: () => this._panel,
             strips: () => [...this._strips].filter(([, entry]) => !entry.inhibited)
-                .map(([window, entry]) => ({window, monitor: entry.monitor})),
+                .map(([window, entry]) => ({ window, monitor: entry.monitor })),
             windows: () => [...this._windows.keys()],
             available: () => this._enabled && this._isUserSession() && !this._inOverview,
             userWindows: () => this._userWindows(),
@@ -280,9 +282,11 @@ export class NativePanelBridge {
                 this._dndEscaped = false;
             });
             this._connect(dnd, 'dnd-leave', () => {
-                this._dndEnded = {pid: this._dndSourcePid,
+                this._dndEnded = {
+                    pid: this._dndSourcePid,
                     time: GLib.get_monotonic_time(), pointer: [...global.get_pointer()],
-                    cancelled: this._dragFilter ? this._dndEscaped : null};
+                    cancelled: this._dragFilter ? this._dndEscaped : null
+                };
                 this._dndSourcePid = null;
             });
         }
@@ -327,12 +331,12 @@ export class NativePanelBridge {
             this._emitWorkspaces();
         });
         try {
-            this._mutterPrefs = new Gio.Settings({schema_id: 'org.gnome.mutter'});
+            this._mutterPrefs = new Gio.Settings({ schema_id: 'org.gnome.mutter' });
         } catch {
             this._mutterPrefs = null;
         }
         try {
-            this._wmPrefs = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
+            this._wmPrefs = new Gio.Settings({ schema_id: 'org.gnome.desktop.wm.preferences' });
             this._connect(this._wmPrefs, 'changed::workspace-names', () => {
                 this._queueWindows();
                 this._emitWorkspaces();
@@ -450,7 +454,7 @@ export class NativePanelBridge {
             if (!holds.size) this._popoverHolds.delete(window);
         }
         this._syncVisibility();
-        return {held: args.open};
+        return { held: args.open };
     }
 
     _connect(object, signal, callback) {
@@ -561,10 +565,12 @@ export class NativePanelBridge {
             if (this._panelPresent && this._strutHidden() && !this._hidden()) {
                 const top = monitor.y + monitor.height - this._geometry().barHeight;
                 if (work.y + work.height > top && top > work.y)
-                    work = new Mtk.Rectangle({x: work.x, y: work.y, width: work.width, height: top - work.y});
+                    work = new Mtk.Rectangle({ x: work.x, y: work.y, width: work.width, height: top - work.y });
             }
-            const monitorRect = new Mtk.Rectangle({x: monitor.x, y: monitor.y,
-                width: monitor.width, height: monitor.height});
+            const monitorRect = new Mtk.Rectangle({
+                x: monitor.x, y: monitor.y,
+                width: monitor.width, height: monitor.height
+            });
             let protocolWork;
             let protocolMonitor;
             let toStage;
@@ -576,12 +582,16 @@ export class NativePanelBridge {
                 toStage = rect => window.protocol_to_stage_rect(rect);
             } catch {
                 const scale = global.display.get_monitor_scale(monitor.index) || 1;
-                const logical = rect => ({x: rect.x / scale, y: rect.y / scale,
-                    width: rect.width / scale, height: rect.height / scale});
+                const logical = rect => ({
+                    x: rect.x / scale, y: rect.y / scale,
+                    width: rect.width / scale, height: rect.height / scale
+                });
                 protocolWork = logical(work);
                 protocolMonitor = logical(monitorRect);
-                toStage = rect => new Mtk.Rectangle({x: Math.round(rect.x * scale), y: Math.round(rect.y * scale),
-                    width: Math.round(rect.width * scale), height: Math.round(rect.height * scale)});
+                toStage = rect => new Mtk.Rectangle({
+                    x: Math.round(rect.x * scale), y: Math.round(rect.y * scale),
+                    width: Math.round(rect.width * scale), height: Math.round(rect.height * scale)
+                });
             }
             const width = Math.max(1, Math.min(642, Math.floor(protocolWork.width - 24)));
             const height = Math.max(1, Math.min(726, Math.floor(protocolWork.height - 24)));
@@ -615,7 +625,7 @@ export class NativePanelBridge {
             // win11-shell owns Start's name and its window (normally unmapped, so absent from _windows):
             // activate that GApplication directly.
             this._activateStart();
-            return {opened: starts.length === 0, resident: true};
+            return { opened: starts.length === 0, resident: true };
         }
         // No Start without win11-shell. Bring the taskbar (whose host execs win11-shell) back if it is gone,
         // as the task view does; Start opens with the next press.
@@ -625,7 +635,7 @@ export class NativePanelBridge {
     }
 
     _openTaskView() {
-        if (!this._isUserSession()) return {opened: false};
+        if (!this._isUserSession()) return { opened: false };
         // The task view is drawn in the panel window: over a fullscreen app, show that window first. Esc then
         // gives the keyboard back to the app (_setPanelKeyboard), so the taskbar hides again.
         if (this._fullscreenMonitor())
@@ -634,7 +644,7 @@ export class NativePanelBridge {
         if (!this._panelPresent) {
             this._pendingTaskView = true;
             Shell.AppSystem.get_default().lookup_app(`${PANEL_APP_ID}.desktop`)?.open_new_window(-1);
-            return {opened: true, pending: true};
+            return { opened: true, pending: true };
         }
         Gio.DBus.session.call(PANEL_APP_ID, '/io/github/win11shell/Panel', 'org.gtk.Actions', 'Activate',
             new GLib.Variant('(sava{sv})', ['panel-taskview', [], {}]), null,
@@ -642,7 +652,7 @@ export class NativePanelBridge {
                 try { connection.call_finish(reply); }
                 catch (error) { if (this._enabled) console.warn(`Win11 task view: ${error.message}`); }
             });
-        return {opened: true};
+        return { opened: true };
     }
 
     /**
@@ -667,7 +677,7 @@ export class NativePanelBridge {
                 try { connection.call_finish(reply); }
                 catch (error) { if (this._enabled) console.warn(`Win11 power: ${error.message}`); }
             });
-        return {opened: true};
+        return { opened: true };
     }
 
     _residentStart() {
@@ -746,9 +756,11 @@ export class NativePanelBridge {
                     aliases.add(alias);
             }
             const ttl = guarded ? LAUNCH_GRANT_MS : LAUNCH_UNGUARDED_MS;
-            const grant = {id, token, aliases, userTime: validUserTime ? userTime : null, guarded,
+            const grant = {
+                id, token, aliases, userTime: validUserTime ? userTime : null, guarded,
                 until: GLib.get_monotonic_time() + ttl * 1000,
-                existing: new Set(this._windows.keys()), requested: new Set()};
+                existing: new Set(this._windows.keys()), requested: new Set()
+            };
             this._launchGrants.set(id, grant);
             // A launch acknowledges this app's old readiness, without focusing it.
             // Mutter otherwise suppresses a repeated present() attention signal
@@ -763,7 +775,7 @@ export class NativePanelBridge {
                 return GLib.SOURCE_REMOVE;
             });
         }
-        return {token};
+        return { token };
     }
 
     _clearLaunchGrant() {
@@ -775,7 +787,7 @@ export class NativePanelBridge {
 
     _launchInput(type) {
         if ([Clutter.EventType.KEY_PRESS, Clutter.EventType.BUTTON_PRESS,
-            Clutter.EventType.TOUCH_BEGIN, Clutter.EventType.SCROLL].includes(type))
+        Clutter.EventType.TOUCH_BEGIN, Clutter.EventType.SCROLL].includes(type))
             this._clearLaunchGrant();
     }
 
@@ -821,7 +833,7 @@ export class NativePanelBridge {
         if (this._launchActors.get(window)?.actor === actor) return;
         this._unwatchLaunchActor(window);
         if (!actor) return;
-        const watched = {actor, everMapped: Boolean(actor.mapped), signals: []};
+        const watched = { actor, everMapped: Boolean(actor.mapped), signals: [] };
         watched.signals = [actor.connect('notify::mapped', () => {
             if (actor.mapped) watched.everMapped = true;
             this._queueLaunchFocus();
@@ -935,11 +947,11 @@ export class NativePanelBridge {
         const search = args.search === true;
         // Each owner releases only its own role; an old flyout-close callback cannot release a newer search.
         if (!args.exclusive && search !== this._panelSearch)
-            return {keyboard: this._panelExclusive ? 'exclusive' : 'on-demand', search: this._panelSearch};
+            return { keyboard: this._panelExclusive ? 'exclusive' : 'on-demand', search: this._panelSearch };
         if (search && !args.exclusive) {
             this._endPanelSearch(args.restore === true);
             this._syncVisibility();
-            return {keyboard: 'on-demand', search: false};
+            return { keyboard: 'on-demand', search: false };
         }
         if (this._panelSearch && !search) {
             this._endPanelSearch(false);
@@ -979,7 +991,7 @@ export class NativePanelBridge {
             }
             this._syncVisibility();
         }
-        return {keyboard: args.exclusive ? 'exclusive' : 'on-demand', search: this._panelSearch};
+        return { keyboard: args.exclusive ? 'exclusive' : 'on-demand', search: this._panelSearch };
     }
 
     _searchFocused(focus = global.display.focus_window) {
@@ -1120,7 +1132,8 @@ export class NativePanelBridge {
 
     _watchActor(window, alreadyDrawn = false) {
         const wt = window.get_window_type();
-        const isPopup = wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU;
+        const isPopup = wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU ||
+            wt === Meta.WindowType.MENU;
         let owner = window;
         if (isPopup) {
             let d = 0;
@@ -1150,7 +1163,7 @@ export class NativePanelBridge {
             this._actorSignals.delete(window);
             this._queueFrosted();
         }));
-        const watched = {actor, signals, ready: identity !== 'io.github.win11shell.Start' || alreadyDrawn};
+        const watched = { actor, signals, ready: identity !== 'io.github.win11shell.Start' || alreadyDrawn };
         if (!watched.ready) signals.push(actor.connect('first-frame', () => {
             watched.ready = true;
             this._queueFrosted();
@@ -1204,12 +1217,12 @@ export class NativePanelBridge {
         // A moving or resizing window with a shadow or blur: redraw the whole stage (frostedBridge damage).
         connect('position-changed', () => {
             this._frostedBridge?.damage(window);
-            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type()))
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.MENU].includes(window.get_window_type()))
                 this._queueFrosted();
         });
         connect('size-changed', () => {
             this._frostedBridge?.damage(window);
-            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type()))
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.MENU].includes(window.get_window_type()))
                 this._queueFrosted();
         });
         connect('shown', () => {
@@ -1222,7 +1235,7 @@ export class NativePanelBridge {
             this._considerStrip(window);
             this._considerStart(window, true);
             this._considerPicker(window);
-            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU].includes(window.get_window_type())) {
+            if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.MENU].includes(window.get_window_type())) {
                 this._queueFrosted();
                 this._cloneBridge?.queueSync();
             }
@@ -1319,7 +1332,7 @@ export class NativePanelBridge {
         this._notificationsBridge?.sync();
         try { this._onPanelChanged(present); } catch (error) { console.error(error); }
         this._syncStrut();
-        this._emit('panel.changed', {present});
+        this._emit('panel.changed', { present });
         this._emitMonitors();
         if (present && this._pendingTaskView) {
             this._pendingTaskView = false;
@@ -1384,10 +1397,12 @@ export class NativePanelBridge {
             }
             return;
         }
-        const created = {monitor, inhibited: false, strut: null, original: {
-            type: window.get_window_type(), above: window.is_above(),
-            sticky: window.is_on_all_workspaces(), skip: window.skip_taskbar,
-        }};
+        const created = {
+            monitor, inhibited: false, strut: null, original: {
+                type: window.get_window_type(), above: window.is_above(),
+                sticky: window.is_on_all_workspaces(), skip: window.skip_taskbar,
+            }
+        };
         this._strips.set(window, created);
         window.set_type(Meta.WindowType.DOCK);
         window.hide_from_window_list();
@@ -1446,7 +1461,7 @@ export class NativePanelBridge {
     /** A monitor's rectangle in the protocol units of our clients (its own taskbar's, else the panel's), else by
      *  its advertised scale. */
     _logicalMonitor(monitor) {
-        const stage = new Mtk.Rectangle({x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height});
+        const stage = new Mtk.Rectangle({ x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height });
         for (const window of [this._stripOf(monitor.index), this._panel]) {
             if (!window)
                 continue;
@@ -1457,8 +1472,10 @@ export class NativePanelBridge {
             } catch { /* Not mapped yet. */ }
         }
         const scale = global.display.get_monitor_scale(monitor.index) || 1;
-        return {x: Math.round(monitor.x / scale), y: Math.round(monitor.y / scale),
-            w: Math.round(monitor.width / scale), h: Math.round(monitor.height / scale)};
+        return {
+            x: Math.round(monitor.x / scale), y: Math.round(monitor.y / scale),
+            w: Math.round(monitor.width / scale), h: Math.round(monitor.height / scale)
+        };
     }
 
     /** panel.monitors: every monitor (stage rectangle and logical size), the primary and whether the panel is up;
@@ -1470,7 +1487,7 @@ export class NativePanelBridge {
             index: monitor.index, primary: monitor.index === primary, ...rectJSON(monitor),
             scale: global.display.get_monitor_scale(monitor.index) || 1, logical: this._logicalMonitor(monitor),
         }));
-        return {available: monitors.length > 0, primary, panel: this._panelPresent, monitors};
+        return { available: monitors.length > 0, primary, panel: this._panelPresent, monitors };
     }
 
     _emitMonitors(force = false) {
@@ -1493,7 +1510,7 @@ export class NativePanelBridge {
             return null;
         const logical = this._logicalMonitor(monitor);
         const height = Math.max(1, Math.round(HEIGHT * monitor.width / Math.max(1, logical.w)));
-        return {x: monitor.x, y: monitor.y + monitor.height - height, w: monitor.width, h: height};
+        return { x: monitor.x, y: monitor.y + monitor.height - height, w: monitor.width, h: height };
     }
 
     _positionStrip(window, entry) {
@@ -1557,13 +1574,13 @@ export class NativePanelBridge {
             return;
         }
         if (!entry.strut) {
-            const strut = new St.Widget({reactive: false, opacity: 0});
+            const strut = new St.Widget({ reactive: false, opacity: 0 });
             strut.connect('destroy', () => {
                 if (entry.strut === strut)
                     entry.strut = null;
             });
             entry.strut = strut;
-            Main.layoutManager.addChrome(strut, {affectsStruts: true, trackFullscreen: false});
+            Main.layoutManager.addChrome(strut, { affectsStruts: true, trackFullscreen: false });
         }
         entry.strut.set_position(target.x, target.y);
         entry.strut.set_size(target.w, target.h);
@@ -1581,12 +1598,14 @@ export class NativePanelBridge {
     _geometry() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
-            return {available: false, x: 0, y: 0, w: 0, h: 0, width: 0, height: 0, scale: 1, barHeight: HEIGHT};
+            return { available: false, x: 0, y: 0, w: 0, h: 0, width: 0, height: 0, scale: 1, barHeight: HEIGHT };
         const scale = global.display.get_monitor_scale(monitor.index) || 1;
         const themeScale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const stageRect = new Mtk.Rectangle({x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height});
-        const logical = {x: monitor.x, y: monitor.y,
-            w: Math.round(monitor.width / scale), h: Math.round(monitor.height / scale)};
+        const stageRect = new Mtk.Rectangle({ x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height });
+        const logical = {
+            x: monitor.x, y: monitor.y,
+            w: Math.round(monitor.width / scale), h: Math.round(monitor.height / scale)
+        };
         // Mutter 50 can convert stage rects to a specific client's protocol units.
         // This avoids guessing the client's scaling once its surface is mapped.
         if (this._panel) {
@@ -1596,9 +1615,11 @@ export class NativePanelBridge {
                     Object.assign(logical, rectJSON(protocol));
             } catch { /* Before mapping, use the monitor's advertised scale. */ }
         }
-        return {available: true, ...rectJSON(stageRect), width: monitor.width, height: monitor.height,
+        return {
+            available: true, ...rectJSON(stageRect), width: monitor.width, height: monitor.height,
             scale, themeScale, barHeight: HEIGHT * themeScale, logicalBarHeight: HEIGHT,
-            monitor: monitor.index, logical};
+            monitor: monitor.index, logical
+        };
     }
 
     _positionPanel() {
@@ -1707,9 +1728,9 @@ export class NativePanelBridge {
         if (!geometry.available)
             return;
         if (!this._strut) {
-            this._strut = new St.Widget({reactive: false, opacity: 0});
+            this._strut = new St.Widget({ reactive: false, opacity: 0 });
             this._strut.connect('destroy', () => { this._strut = null; });
-            Main.layoutManager.addChrome(this._strut, {affectsStruts: true, trackFullscreen: false});
+            Main.layoutManager.addChrome(this._strut, { affectsStruts: true, trackFullscreen: false });
         }
         this._strut.set_position(geometry.x, geometry.y + geometry.h - geometry.barHeight);
         this._strut.set_size(geometry.w, geometry.barHeight);
@@ -1718,8 +1739,8 @@ export class NativePanelBridge {
     _removeStrut() {
         if (!this._strut)
             return;
-        const strut=this._strut;
-        this._strut=null;
+        const strut = this._strut;
+        this._strut = null;
         Main.layoutManager.removeChrome(strut);
         strut.destroy();
     }
@@ -1759,14 +1780,14 @@ export class NativePanelBridge {
             workspaceName: index >= 0 ? Meta.prefs_get_workspace_name(index) : '',
             minimized: window.minimized, focused: window === global.display.focus_window,
             desktopId: ({
-                'io.github.win11shell.Explorer':'win11shell-explorer.desktop',
-                'io.github.win11shell.Settings':'win11shell-settings.desktop',
-                'io.github.win11shell.TaskManager':'win11shell-taskmgr.desktop',
-                'io.github.win11shell.Search':'win11shell-alles.desktop',
-                'io.github.win11shell.Disks':'win11shell-disks.desktop',
-                'io.github.win11shell.DefaultApps':'win11shell-defaultapps.desktop',
-                'io.github.win11shell.Installer':'win11shell-installer.desktop',
-                'io.github.win11shell.Calendar':'io.github.win11shell.Calendar.desktop',
+                'io.github.win11shell.Explorer': 'win11shell-explorer.desktop',
+                'io.github.win11shell.Settings': 'win11shell-settings.desktop',
+                'io.github.win11shell.TaskManager': 'win11shell-taskmgr.desktop',
+                'io.github.win11shell.Search': 'win11shell-alles.desktop',
+                'io.github.win11shell.Disks': 'win11shell-disks.desktop',
+                'io.github.win11shell.DefaultApps': 'win11shell-defaultapps.desktop',
+                'io.github.win11shell.Installer': 'win11shell-installer.desktop',
+                'io.github.win11shell.Calendar': 'io.github.win11shell.Calendar.desktop',
             })[appId] ?? app?.get_id() ?? null,
             icon, pid: window.get_pid(),
             fullscreen: window.is_fullscreen(), maximized: window.is_maximized(),
@@ -1806,12 +1827,12 @@ export class NativePanelBridge {
             const fingerprint = JSON.stringify([windows, activeWorkspace]);
             if (fingerprint !== this._lastWindows) {
                 this._lastWindows = fingerprint;
-                this._emit('windows.changed', {windows, activeWorkspace});
+                this._emit('windows.changed', { windows, activeWorkspace });
             }
             const focused = windows.find(window => window.focused)?.id ?? null;
             if (focused !== this._lastFocused) {
                 this._lastFocused = focused;
-                this._emit('windows.focused', {id: focused});
+                this._emit('windows.focused', { id: focused });
             }
             return GLib.SOURCE_REMOVE;
         });
@@ -1826,8 +1847,12 @@ export class NativePanelBridge {
     // with a promise (inputBridge.js input.capture waits for a key): the reply waits for it. GJS takes a synchronous
     // Call before CallAsync, so there is no Call.
     CallAsync([method, argsJSON], invocation) {
-        const envelope = error => ({ok: false, error: {code: error?.code || 'native_error',
-            message: error?.message || String(error)}});
+        const envelope = error => ({
+            ok: false, error: {
+                code: error?.code || 'native_error',
+                message: error?.message || String(error)
+            }
+        });
         const reply = value => {
             let text;
             try {
@@ -1910,23 +1935,29 @@ export class NativePanelBridge {
                 end?.pid === args.pid && end.time >= began && now - end.time < 5 * GLib.USEC_PER_SEC;
             const [x, y, modifiers] = ended ? end.pointer : global.get_pointer();
             const rect = window.get_frame_rect();
-            return {outside: x < rect.x || y < rect.y ||
-                x >= rect.x + rect.width || y >= rect.y + rect.height,
+            return {
+                outside: x < rect.x || y < rect.y ||
+                    x >= rect.x + rect.width || y >= rect.y + rect.height,
                 buttonPressed: Boolean(modifiers & Clutter.ModifierType.BUTTON1_MASK), ended,
-                cancelled: ended ? end.cancelled : null};
+                cancelled: ended ? end.cancelled : null
+            };
         }
         if (method === 'shell.info')
-            return {mode: 'gnome', compositor: 'gnome', layerShell: false, nativeWindows: true,
+            return {
+                mode: 'gnome', compositor: 'gnome', layerShell: false, nativeWindows: true,
                 nativePanel: this._panelPresent, panelAppId: PANEL_APP_ID,
                 startFocused: Boolean(global.display.focus_window && this._isStart(global.display.focus_window)),
-                panelFocused: this._panelFocused(), panelSearch: this._panelSearch};
+                panelFocused: this._panelFocused(), panelSearch: this._panelSearch
+            };
         if (method === 'windows.list')
-            return {supported: true, windows: this._userWindows().map(window => this._windowJSON(window)),
-                activeWorkspace: global.workspace_manager.get_active_workspace_index()};
+            return {
+                supported: true, windows: this._userWindows().map(window => this._windowJSON(window)),
+                activeWorkspace: global.workspace_manager.get_active_workspace_index()
+            };
         if (method === 'windows.thumbnails')
             return this._captureThumbnails(args);
         if (method === 'windows.clones')
-            return this._cloneBridge?.setSlots(args) ?? {supported: false, cloned: []};
+            return this._cloneBridge?.setSlots(args) ?? { supported: false, cloned: [] };
         if (method.startsWith('workspaces.'))
             return this._workspacesCall(method, args);
         if (method === 'windows.setIconRects')
@@ -1936,69 +1967,69 @@ export class NativePanelBridge {
         const window = this._window(args);
         const timestamp = global.get_current_time();
         switch (method) {
-        case 'windows.focus':
-        case 'windows.restore':
-            window.unminimize();
-            Main.activateWindow(window, timestamp);
-            break;
-        case 'windows.minimize':
-            if (!window.can_minimize())
-                return failure('unsupported', this._t('cantMinimize'));
-            window.minimize();
-            break;
-        case 'windows.close':
-            if (!window.can_close())
-                return failure('unsupported', this._t('cantClose'));
-            window.delete(timestamp);
-            break;
-        case 'windows.maximize':
-            if (!window.can_maximize())
-                return failure('unsupported', this._t('cantMaximize'));
-            window.maximize();
-            break;
-        case 'windows.toggleMaximize': {
-            const wanted = typeof args.want === 'boolean' ? args.want : !window.is_maximized();
-            if (wanted) {
+            case 'windows.focus':
+            case 'windows.restore':
+                window.unminimize();
+                Main.activateWindow(window, timestamp);
+                break;
+            case 'windows.minimize':
+                if (!window.can_minimize())
+                    return failure('unsupported', this._t('cantMinimize'));
+                window.minimize();
+                break;
+            case 'windows.close':
+                if (!window.can_close())
+                    return failure('unsupported', this._t('cantClose'));
+                window.delete(timestamp);
+                break;
+            case 'windows.maximize':
                 if (!window.can_maximize())
                     return failure('unsupported', this._t('cantMaximize'));
                 window.maximize();
-            } else {
-                window.unmaximize();
+                break;
+            case 'windows.toggleMaximize': {
+                const wanted = typeof args.want === 'boolean' ? args.want : !window.is_maximized();
+                if (wanted) {
+                    if (!window.can_maximize())
+                        return failure('unsupported', this._t('cantMaximize'));
+                    window.maximize();
+                } else {
+                    window.unmaximize();
+                }
+                break;
             }
-            break;
-        }
-        case 'windows.setPinned':
-            if (args.pinned !== false) {
-                window.stick();
-                window.make_above();
-            } else {
-                window.unmake_above();
-                window.unstick();
+            case 'windows.setPinned':
+                if (args.pinned !== false) {
+                    window.stick();
+                    window.make_above();
+                } else {
+                    window.unmake_above();
+                    window.unstick();
+                }
+                break;
+            case 'windows.moveToWorkspace': {
+                const wm = global.workspace_manager;
+                const target = Number(args.workspace);
+                if (!Number.isInteger(target) || target < 0 || target >= wm.get_n_workspaces())
+                    return failure('bad_args', this._t('badWorkspace'));
+                if (window.is_on_all_workspaces()) {
+                    window.unmake_above();
+                    window.unstick();
+                }
+                window.change_workspace_by_index(target, false);
+                if (args.activate === true) {
+                    const ws = wm.get_workspace_by_index(target);
+                    if (ws) window.activate_with_workspace(timestamp, ws);
+                }
+                break;
             }
-            break;
-        case 'windows.moveToWorkspace': {
-            const wm = global.workspace_manager;
-            const target = Number(args.workspace);
-            if (!Number.isInteger(target) || target < 0 || target >= wm.get_n_workspaces())
-                return failure('bad_args', this._t('badWorkspace'));
-            if (window.is_on_all_workspaces()) {
-                window.unmake_above();
-                window.unstick();
-            }
-            window.change_workspace_by_index(target, false);
-            if (args.activate === true) {
-                const ws = wm.get_workspace_by_index(target);
-                if (ws) window.activate_with_workspace(timestamp, ws);
-            }
-            break;
-        }
-        case 'windows.snap':
-            return this._snap(window, args.edge);
-        default:
-            return failure('unknown_method', this._t('unknownMethod', {method}));
+            case 'windows.snap':
+                return this._snap(window, args.edge);
+            default:
+                return failure('unknown_method', this._t('unknownMethod', { method }));
         }
         this._queueWindows();
-        return {supported: true};
+        return { supported: true };
     }
 
     _snap(window, edge) {
@@ -2028,14 +2059,14 @@ export class NativePanelBridge {
             window.move_resize_frame(true, ...rects[edge]);
         }
         this._queueWindows();
-        return {supported: true};
+        return { supported: true };
     }
 
     _showDesktop() {
         if (!this._isUserSession())
             return failure('session_unavailable', this._t('sessionUnavailable'));
         if (this._desktopRestore) {
-            const {ids, focused} = this._desktopRestore;
+            const { ids, focused } = this._desktopRestore;
             this._desktopRestore = null;
             const windows = this._userWindows();
             for (const window of windows) {
@@ -2048,13 +2079,15 @@ export class NativePanelBridge {
         } else {
             const workspace = global.workspace_manager.get_active_workspace();
             const windows = this._userWindows().filter(window => !window.minimized && window.located_on_workspace(workspace) && window.can_minimize());
-            this._desktopRestore = {ids: windows.map(window => String(window.get_id())),
-                focused: global.display.focus_window ? String(global.display.focus_window.get_id()) : null};
+            this._desktopRestore = {
+                ids: windows.map(window => String(window.get_id())),
+                focused: global.display.focus_window ? String(global.display.focus_window.get_id()) : null
+            };
             for (const window of windows)
                 window.minimize();
         }
         this._queueWindows();
-        return {supported: true, showingDesktop: Boolean(this._desktopRestore)};
+        return { supported: true, showingDesktop: Boolean(this._desktopRestore) };
     }
 
     _workspacesJSON() {
@@ -2065,9 +2098,9 @@ export class NativePanelBridge {
         const workspaces = [];
         for (let i = 0; i < count; i++) {
             const raw = Meta.prefs_get_workspace_name(i) || '';
-            workspaces.push({index: i, active: i === active, name: raw});
+            workspaces.push({ index: i, active: i === active, name: raw });
         }
-        return {supported: true, active, dynamic, workspaces};
+        return { supported: true, active, dynamic, workspaces };
     }
 
     _emitWorkspaces() {
@@ -2080,62 +2113,62 @@ export class NativePanelBridge {
         const wm = global.workspace_manager;
         const now = global.get_current_time();
         switch (method) {
-        case 'workspaces.list':
-            return this._workspacesJSON();
-        case 'workspaces.activate': {
-            const idx = Number(args.index);
-            if (!Number.isInteger(idx) || idx < 0 || idx >= wm.get_n_workspaces())
-                return failure('bad_args', this._t('badWorkspace'));
-            wm.get_workspace_by_index(idx)?.activate(now);
-            break;
-        }
-        case 'workspaces.create': {
-            if (this._mutterPrefs?.get_boolean('dynamic-workspaces'))
-                this._mutterPrefs.set_boolean('dynamic-workspaces', false);
-            const ws = wm.append_new_workspace(args.activate !== false, now);
-            if (this._wmPrefs)
-                this._wmPrefs.set_int('num-workspaces', wm.get_n_workspaces());
-            this._queueWindows();
-            this._emitWorkspaces();
-            return {...this._workspacesJSON(), createdIndex: ws?.index() ?? wm.get_n_workspaces() - 1};
-        }
-        case 'workspaces.close': {
-            const idx = Number(args.index);
-            const count = wm.get_n_workspaces();
-            if (count <= 1)
-                return failure('unsupported', this._t('lastWorkspace'));
-            if (!Number.isInteger(idx) || idx < 0 || idx >= count)
-                return failure('bad_args', this._t('badWorkspace'));
-            if (this._mutterPrefs?.get_boolean('dynamic-workspaces'))
-                this._mutterPrefs.set_boolean('dynamic-workspaces', false);
-            const ws = wm.get_workspace_by_index(idx);
-            const fallbackIdx = idx > 0 ? idx - 1 : 1;
-            for (const w of this._userWindows(true)) {
-                if (!w.is_on_all_workspaces() && w.get_workspace() === ws)
-                    w.change_workspace_by_index(fallbackIdx, false);
+            case 'workspaces.list':
+                return this._workspacesJSON();
+            case 'workspaces.activate': {
+                const idx = Number(args.index);
+                if (!Number.isInteger(idx) || idx < 0 || idx >= wm.get_n_workspaces())
+                    return failure('bad_args', this._t('badWorkspace'));
+                wm.get_workspace_by_index(idx)?.activate(now);
+                break;
             }
-            if (this._wmPrefs) {
-                const names = this._wmPrefs.get_strv('workspace-names');
-                if (idx < names.length) {
-                    names.splice(idx, 1);
-                    while (names.length && !names[names.length - 1]) names.pop();
-                    this._wmPrefs.set_strv('workspace-names', names);
+            case 'workspaces.create': {
+                if (this._mutterPrefs?.get_boolean('dynamic-workspaces'))
+                    this._mutterPrefs.set_boolean('dynamic-workspaces', false);
+                const ws = wm.append_new_workspace(args.activate !== false, now);
+                if (this._wmPrefs)
+                    this._wmPrefs.set_int('num-workspaces', wm.get_n_workspaces());
+                this._queueWindows();
+                this._emitWorkspaces();
+                return { ...this._workspacesJSON(), createdIndex: ws?.index() ?? wm.get_n_workspaces() - 1 };
+            }
+            case 'workspaces.close': {
+                const idx = Number(args.index);
+                const count = wm.get_n_workspaces();
+                if (count <= 1)
+                    return failure('unsupported', this._t('lastWorkspace'));
+                if (!Number.isInteger(idx) || idx < 0 || idx >= count)
+                    return failure('bad_args', this._t('badWorkspace'));
+                if (this._mutterPrefs?.get_boolean('dynamic-workspaces'))
+                    this._mutterPrefs.set_boolean('dynamic-workspaces', false);
+                const ws = wm.get_workspace_by_index(idx);
+                const fallbackIdx = idx > 0 ? idx - 1 : 1;
+                for (const w of this._userWindows(true)) {
+                    if (!w.is_on_all_workspaces() && w.get_workspace() === ws)
+                        w.change_workspace_by_index(fallbackIdx, false);
                 }
+                if (this._wmPrefs) {
+                    const names = this._wmPrefs.get_strv('workspace-names');
+                    if (idx < names.length) {
+                        names.splice(idx, 1);
+                        while (names.length && !names[names.length - 1]) names.pop();
+                        this._wmPrefs.set_strv('workspace-names', names);
+                    }
+                }
+                wm.remove_workspace(ws, now);
+                if (this._wmPrefs)
+                    this._wmPrefs.set_int('num-workspaces', wm.get_n_workspaces());
+                break;
             }
-            wm.remove_workspace(ws, now);
-            if (this._wmPrefs)
-                this._wmPrefs.set_int('num-workspaces', wm.get_n_workspaces());
-            break;
-        }
-        case 'workspaces.rename': {
-            const idx = Number(args.index);
-            if (!Number.isInteger(idx) || idx < 0 || idx >= wm.get_n_workspaces())
-                return failure('bad_args', this._t('badWorkspace'));
-            Meta.prefs_change_workspace_name(idx, String(args.name ?? '').trim());
-            break;
-        }
-        default:
-            return failure('unknown_method', this._t('unknownMethod', {method}));
+            case 'workspaces.rename': {
+                const idx = Number(args.index);
+                if (!Number.isInteger(idx) || idx < 0 || idx >= wm.get_n_workspaces())
+                    return failure('bad_args', this._t('badWorkspace'));
+                Meta.prefs_change_workspace_name(idx, String(args.name ?? '').trim());
+                break;
+            }
+            default:
+                return failure('unknown_method', this._t('unknownMethod', { method }));
         }
         this._queueWindows();
         this._emitWorkspaces();
@@ -2147,17 +2180,17 @@ export class NativePanelBridge {
         const wm = global.workspace_manager;
         const active = wm.get_active_workspace_index();
         const count = wm.get_n_workspaces();
-        if (action === 'new') this._workspacesCall('workspaces.create', {activate: true});
-        else if (action === 'close' && count > 1) this._workspacesCall('workspaces.close', {index: active});
-        else if (action === 'prev' && active > 0) this._workspacesCall('workspaces.activate', {index: active - 1});
-        else if (action === 'next' && active + 1 < count) this._workspacesCall('workspaces.activate', {index: active + 1});
+        if (action === 'new') this._workspacesCall('workspaces.create', { activate: true });
+        else if (action === 'close' && count > 1) this._workspacesCall('workspaces.close', { index: active });
+        else if (action === 'prev' && active > 0) this._workspacesCall('workspaces.activate', { index: active - 1 });
+        else if (action === 'next' && active + 1 < count) this._workspacesCall('workspaces.activate', { index: active + 1 });
     }
 
     _dropThumbnail(id) {
         const entry = this._tvThumbs?.get(id);
         if (!entry) return;
         this._tvThumbs.delete(id);
-        try { GLib.unlink(entry.path); } catch {}
+        try { GLib.unlink(entry.path); } catch { }
     }
 
     async _captureThumbnails(args) {
@@ -2206,11 +2239,11 @@ export class NativePanelBridge {
                                 const tmp = `${path}.tmp`;
                                 GLib.file_set_contents(tmp, bufPng);
                                 GLib.rename(tmp, path);
-                                this._tvThumbs.set(id, {path, width: tw, height: th, seq: (this._tvThumbs.get(id)?.seq ?? 0) + 1});
+                                this._tvThumbs.set(id, { path, width: tw, height: th, seq: (this._tvThumbs.get(id)?.seq ?? 0) + 1 });
                             }
                         }
                     }
-                } catch {}
+                } catch { }
             }
             const cached = this._tvThumbs.get(id);
             if (cached)
@@ -2222,7 +2255,7 @@ export class NativePanelBridge {
                     this._dropThumbnail(id);
             }
         }
-        return {supported: true, thumbnails: out};
+        return { supported: true, thumbnails: out };
     }
 
     /**
@@ -2238,24 +2271,24 @@ export class NativePanelBridge {
      */
     _setIconRects(args) {
         if (!this._isUserSession())
-            return {ok: true, count: 0, anim: false};
+            return { ok: true, count: 0, anim: false };
         if (!Array.isArray(args.rects))
             return failure('bad_args', this._t('badRects'));
         const source = Number.isInteger(args.monitor) ? args.monitor : 'main';
         if (source !== 'main' && !this._stripOf(source))
-            return {ok: true, count: 0, anim: false};
+            return { ok: true, count: 0, anim: false };
         const sent = [];
         for (const rect of args.rects.slice(0, 2048)) {
             if (!rect || ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) || rect.w <= 0 || rect.h <= 0)
                 continue;
             const ids = (Array.isArray(rect.ids) ? rect.ids : [rect.id]).map(id => String(id));
-            sent.push({ids, x: rect.x, y: rect.y, w: rect.w, h: rect.h});
+            sent.push({ ids, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
         }
-        this._iconSources.set(source, {rects: sent, hidden: Boolean(args.hidden)});
+        this._iconSources.set(source, { rects: sent, hidden: Boolean(args.hidden) });
         const windows = new Map(this._userWindows().map(window => [String(window.get_id()), window]));
-        const {rects, count} = this._stageIconRects(source, windows);
+        const { rects, count } = this._stageIconRects(source, windows);
         this._applyIconRects(source, rects, windows);
-        return {ok: true, count, anim: false};
+        return { ok: true, count, anim: false };
     }
 
     /** Taskbar `source`'s rectangles as it sent them, on the stage where that taskbar is now: the main taskbar's
@@ -2265,29 +2298,33 @@ export class NativePanelBridge {
         const rects = new Map();
         const sent = this._iconSources.get(source);
         if (!sent)
-            return {rects, count: 0};
+            return { rects, count: 0 };
         let origin, factor;
         if (source === 'main') {
             const geometry = this._geometry();
-            origin = {x: geometry.x, y: geometry.y};
+            origin = { x: geometry.x, y: geometry.y };
             factor = geometry.logical?.w > 0 ? geometry.w / geometry.logical.w : 1;
         } else {
             const strip = this._stripOf(source);
             const target = strip ? this._stripGeometry(this._strips.get(strip)) : null;
             if (!target)
-                return {rects, count: 0};
+                return { rects, count: 0 };
             let protocol = null;
             try {
-                protocol = strip.stage_to_protocol_rect(new Mtk.Rectangle({x: target.x, y: target.y,
-                    width: target.w, height: target.h}));
+                protocol = strip.stage_to_protocol_rect(new Mtk.Rectangle({
+                    x: target.x, y: target.y,
+                    width: target.w, height: target.h
+                }));
             } catch { /* Not mapped yet. */ }
-            origin = {x: target.x, y: target.y};
+            origin = { x: target.x, y: target.y };
             factor = protocol?.width > 0 ? target.w / protocol.width : 1;
         }
         let count = 0;
         for (const rect of sent.rects) {
-            const target = new Mtk.Rectangle({x: Math.round(origin.x + rect.x * factor), y: Math.round(origin.y + rect.y * factor),
-                width: Math.round(rect.w * factor), height: Math.round(rect.h * factor)});
+            const target = new Mtk.Rectangle({
+                x: Math.round(origin.x + rect.x * factor), y: Math.round(origin.y + rect.y * factor),
+                width: Math.round(rect.w * factor), height: Math.round(rect.h * factor)
+            });
             for (const id of rect.ids) {
                 if (windows.has(id)) {
                     rects.set(id, sent.hidden ? null : target);
@@ -2295,7 +2332,7 @@ export class NativePanelBridge {
                 }
             }
         }
-        return {rects, count};
+        return { rects, count };
     }
 
     /** Every taskbar's rectangles placed again where it is now (a monitor moved, the primary changed): only a taskbar
@@ -2305,7 +2342,7 @@ export class NativePanelBridge {
             return;
         const windows = new Map(this._userWindows().map(window => [String(window.get_id()), window]));
         for (const source of [...this._iconSources.keys()]) {
-            const {rects} = this._stageIconRects(source, windows);
+            const { rects } = this._stageIconRects(source, windows);
             if (!sameRects(this._iconRects.get(source), rects))
                 this._applyIconRects(source, rects, windows);
         }

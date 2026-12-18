@@ -49,7 +49,8 @@ const PANEL = 'io.github.win11shell.Panel';
 const DESKTOP_DIALOG = 'io.github.win11shell.DesktopDialog';
 // The surfaces one native shell process draws (D-G63): each may share the pid of the others.
 const SHELL_SURFACES = new Set([PANEL, START, 'io.github.win11shell.Desktop', STRIP, DESKTOP_DIALOG]);
-const isPopupType = wt => wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU;
+const isPopupType = wt => wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU ||
+    wt === Meta.WindowType.MENU;
 const rootWindow = window => {
     let cur = window, depth = 0;
     while (cur && depth++ < 6) {
@@ -66,6 +67,8 @@ const START_RISE = 12, START_RISE_MS = 220;
 const START_DROP = 12, START_DROP_MS = 167;
 // A new Start window stays invisible until its host has painted it (nativeBackdrop.start "open"), at most this long.
 const START_REVEAL_MS = 900;
+// Keep the compositor blur alive briefly after an app window loses focus while its GTK frame fades back to opaque.
+const FOCUS_BLUR_HOLD_MS = 210;
 // Flyouts whose cards may lie on glass (nativeBackdrop.flyout), how many cards one shows at most, and how long they
 // rise into place (quick.css q-slide-in: 250 ms, cubic-bezier(0, 0, 0, 1)).
 // toasts: the notifications that arrive while the centre is closed, beside any open flyout (Robin, 17-12).
@@ -83,6 +86,7 @@ uniform vec2 win11_size;
 uniform vec4 win11_edges;
 uniform vec2 win11_bevel;
 uniform vec2 win11_strength;
+uniform float win11_radius;
 `;
 const REFRACTION_GLSL = `
     vec2 uv = cogl_tex_coord0_in.st;
@@ -115,6 +119,13 @@ const REFRACTION_GLSL = `
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
     smoothRgb = clamp(smoothRgb + grain * 0.038, 0.0, 1.0);
     cogl_color_out.rgb = smoothRgb * cogl_color_out.a;
+    if (win11_radius > 0.0) {
+        vec2 halfSize = size * 0.5;
+        vec2 q = abs(px - halfSize) - halfSize + vec2(win11_radius);
+        float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - win11_radius;
+        float mask = 1.0 - smoothstep(-0.75, 0.75, dist);
+        cogl_color_out *= mask;
+    }
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
 const LegacyRefraction = !modernRefraction && typeof Shell.GLSLEffect?.prototype.add_glsl_snippet === 'function'
@@ -140,15 +151,15 @@ function setUniform(effect, name, values) {
  *  light at all four edges, as wide as 4.5 % and as strong as 2 % of the glass (Start's look since 17-12), but no
  *  wider than 34 px nor stronger than 15 px (Start's own, which a large window would otherwise far exceed); a
  *  taskbar only at its top edge, the one that is not the screen's edge, within 14 px by up to 5 px. */
-function refractionFor(kind, w, h, scale, square = false) {
+function refractionFor(kind, w, h, scale, square = false, cornerRadius = 0) {
     if (square)
-        return { win11_size: [w, h], win11_edges: [0, 0, 0, 0], win11_bevel: [1, 1], win11_strength: [0, 0] };
+        return { win11_size: [w, h], win11_edges: [0, 0, 0, 0], win11_bevel: [1, 1], win11_strength: [0, 0], win11_radius: [0] };
     if (kind === 'taskbar' || kind === 'strip')
-        return { win11_size: [w, h], win11_edges: [0, 1, 0, 0], win11_bevel: [1, 14 * scale], win11_strength: [0, 5 * scale] };
+        return { win11_size: [w, h], win11_edges: [0, 1, 0, 0], win11_bevel: [1, 14 * scale], win11_strength: [0, 5 * scale], win11_radius: [0] };
     const bevel = size => Math.min(size * 0.045, 34 * scale), strength = size => Math.min(size * 0.02, 15 * scale);
     return {
         win11_size: [w, h], win11_edges: [1, 1, 1, 1], win11_bevel: [bevel(w), bevel(h)],
-        win11_strength: [strength(w), strength(h)]
+        win11_strength: [strength(w), strength(h)], win11_radius: [cornerRadius * scale]
     };
 }
 
@@ -231,6 +242,9 @@ export class NativeFrostedBridge {
         this._startRevealed = new WeakSet();
         // pid of the panel -> the cards of its open flyout on glass: {name, size: {w, h}, rects, rise}.
         this._flyouts = new Map();
+        // Unfocused app windows holding their blur for FOCUS_BLUR_HOLD_MS while CSS fades opaque: window -> monotonic deadline (us).
+        this._blurHold = new Map();
+        this._blurHoldTimer = 0;
     }
 
     configure({ enabled = false, blur = true, windowBlur = true, shadows = true, taskbarAutoHide = false, radius = 6 } = {}) {
@@ -552,7 +566,7 @@ export class NativeFrostedBridge {
             const entry = this._entries.get(window);
             const kind = id.endsWith('.Panel') ? 'taskbar' : id === START ? 'start' : 'window';
             // Start's glass is translucent whenever it may be blurred, so it never switches while the menu opens.
-            const blur = kind === 'start' ? this._startEligible() : Boolean(entry?.effect);
+            const blur = kind === 'start' ? this._startEligible() : Boolean(entry?.effect && !this._blurHold.has(window));
             windows.push({
                 pid, kind, id, blur: Boolean(available && blur), shadow: Boolean(available && entry?.shadowOption),
                 focused: global.display.focus_window === window
@@ -644,6 +658,7 @@ export class NativeFrostedBridge {
     }
 
     _destroy(key) {
+        this._blurHold.delete(key);
         const entry = this._entries.get(key);
         if (!entry) return;
         this._entries.delete(key);
@@ -655,6 +670,28 @@ export class NativeFrostedBridge {
 
     _startEligible() {
         return this._options.blur && this._options.windowBlur && this._userTransparency && !this._userHighContrast;
+    }
+
+    _clearBlurHold() {
+        this._blurHold.clear();
+        if (this._blurHoldTimer) {
+            GLib.Source.remove(this._blurHoldTimer);
+            this._blurHoldTimer = 0;
+        }
+    }
+
+    _scheduleBlurHold() {
+        if (this._blurHoldTimer || !this._blurHold.size) return;
+        const nowUs = GLib.get_monotonic_time();
+        let nextUs = Infinity;
+        for (const deadline of this._blurHold.values()) nextUs = Math.min(nextUs, deadline);
+        const waitMs = Math.max(16, Math.ceil((nextUs - nowUs) / 1000) + 10);
+        this._blurHoldTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, waitMs, () => {
+            this._blurHoldTimer = 0;
+            this.sync();
+            if (this._blurHold.size) this._scheduleBlurHold();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _desired() {
@@ -719,6 +756,12 @@ export class NativeFrostedBridge {
             }
         }
         if ((this._options.blur && this._options.windowBlur) || this._options.shadows) {
+            const nowUs = GLib.get_monotonic_time();
+            const focusWin = global.display.focus_window;
+            const startOpen = [...this._startPhase.values()].some(phase => phase === 'open') ||
+                (focusWin ? windowIdentity(focusWin) === START : false);
+            if (!this._options.blur || !this._options.windowBlur || startOpen)
+                this._clearBlurHold();
             for (const window of this._windows()) {
                 const wt = window.get_window_type();
                 const popup = isPopupType(wt);
@@ -728,21 +771,43 @@ export class NativeFrostedBridge {
                 if (!allowedOwner || (this._registeredOnly && !this._has(window.get_pid(), id)) ||
                     window.minimized || window.is_fullscreen() ||
                     (!popup && wt !== Meta.WindowType.NORMAL && wt !== Meta.WindowType.DIALOG && wt !== Meta.WindowType.MODAL_DIALOG) ||
-                    !window.showing_on_its_workspace()) continue;
-                const focused = popup || (global.display.focus_window === window && !id.endsWith('.Search'));
-                // The existing UI intentionally makes inactive Mica opaque. Allocating
-                // another full-frame blur there is invisible and wastes compositor RAM.
-                if ((!this._options.blur || !this._options.windowBlur || !focused) &&
+                    !window.showing_on_its_workspace()) {
+                    this._blurHold.delete(window);
+                    continue;
+                }
+                const focused = popup || (focusWin === window && !id.endsWith('.Search'));
+                const existing = this._entries.get(window);
+                if (focused) {
+                    this._blurHold.delete(window);
+                } else if (!popup && !startOpen && this._options.blur && this._options.windowBlur &&
+                    existing?.effect && !id.endsWith('.Search') && !this._blurHold.has(window)) {
+                    this._blurHold.set(window, nowUs + FOCUS_BLUR_HOLD_MS * 1000);
+                    this._scheduleBlurHold();
+                }
+                const deadline = this._blurHold.get(window);
+                const held = Boolean(!popup && !focused && deadline && deadline > nowUs);
+                if (deadline && !held) this._blurHold.delete(window);
+                const wantBlur = focused || held;
+                // The existing UI intentionally makes inactive Mica opaque once its fade settles.
+                if ((!this._options.blur || !this._options.windowBlur || !wantBlur) &&
                     (!this._options.shadows || (!popup && window.is_maximized()))) continue;
                 const actor = window.get_compositor_private();
-                if (!actor?.mapped || !actor.visible) continue;
+                if (!actor?.mapped || !actor.visible) {
+                    this._blurHold.delete(window);
+                    continue;
+                }
                 // A sibling shadow must never remain at the final frame while Mutter
                 // scales, moves or fades its window. Suspend until the actor is stable.
-                if (!this._stable(actor)) continue;
+                if (!this._stable(actor)) {
+                    this._blurHold.delete(window);
+                    continue;
+                }
                 const rect = this._rect(window, actor);
                 if (popup ? (rect.w < 48 || rect.h < 24) : (rect.w <= 1 || rect.h <= 1)) continue;
-                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect });
+                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect, held });
             }
+        } else {
+            this._clearBlurHold();
         }
         return desired;
     }
@@ -1028,7 +1093,8 @@ export class NativeFrostedBridge {
             const squareFlyout = item.kind === 'flyout' && item.name === 'taskview';
             const popup = item.kind === 'popup';
             const shadowOn = this._options.shadows && (popup || (item.kind === 'window' && !item.window.is_maximized()));
-            const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout ? 0 : item.kind === 'start' ? 8 : 2;
+            const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout ||
+                (item.kind === 'window' && item.window.is_maximized()) ? 0 : (item.kind === 'start' || popup) ? 8 : 2;
             if (entry.focused !== focused || entry.shadowOption !== shadowOn || entry.square !== squareFlyout || entry.radius !== radius) {
                 const shadow = shadowOn
                     ? (focused ? '0 8px 26px 0 rgba(0,0,0,0.34)' : '0 4px 14px 0 rgba(0,0,0,0.20)') : 'none';
@@ -1039,7 +1105,7 @@ export class NativeFrostedBridge {
                 entry.radius = radius;
             }
             let blurOn = this._options.blur && ((item.kind !== 'window' && !popup) ||
-                (this._options.windowBlur && (popup || (focused && !(windowIdentity(item.window)).endsWith('.Search')))));
+                (this._options.windowBlur && (popup || ((focused || item.held) && !(windowIdentity(item.window)).endsWith('.Search')))));
             blurOn = blurOn && this._scene(entry, item, parent);
             if (!blurOn) this._disconnectScene(entry);
             if (blurOn && !entry.effect) {
@@ -1091,6 +1157,10 @@ export class NativeFrostedBridge {
                         this._syncLayers(entry);
                     });
                     tl.start();
+                } else if (item.kind === 'popup' && created) {
+                    entry.outer.opacity = 0;
+                    entry.outer.show();
+                    entry.outer.ease({ opacity: 255, duration: 110, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
                 }
             } else if (!blurOn && entry.effect) {
                 entry.backdrop.remove_effect(entry.effect);
@@ -1100,7 +1170,7 @@ export class NativeFrostedBridge {
             }
             if (entry.effect && entry.effect.radius !== this._options.radius * scale)
                 entry.effect.radius = this._options.radius * scale;
-            if (entry.refraction) this._refract(entry, item, scale, squareFlyout);
+            if (entry.refraction) this._refract(entry, item, scale, squareFlyout, radius);
             entry.outer.show();
         }
         // A flyout's rise belongs to the open that asked for it, not to glass made again later.
@@ -1111,9 +1181,9 @@ export class NativeFrostedBridge {
 
     /** The refraction's uniforms for the entry's current size (refractionFor), set when they change: an app
      *  window's glass is its backdrop, inset within the window (_place). */
-    _refract(entry, item, scale, square = false) {
+    _refract(entry, item, scale, square = false, cornerRadius = 0) {
         const size = entry.refractionOn === entry.backdrop && entry.blurRect ? entry.blurRect : item.rect;
-        const values = refractionFor(item.kind, size.w, size.h, scale, square);
+        const values = refractionFor(item.kind, size.w, size.h, scale, square, cornerRadius);
         const key = JSON.stringify(values);
         if (entry.refractionKey === key) return;
         entry.refractionKey = key;
@@ -1124,15 +1194,10 @@ export class NativeFrostedBridge {
     /** Position and size an entry's backdrop for item.rect (stage coordinates) inside its window's parent. */
     _place(entry, item, parent) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        // Keep the rectangular native backdrop inside rounded corners (8 px for Start, 2 px elsewhere):
-        // inset r(1 - 1/sqrt 2) lies on the arc so blur stays inside the border; maximized windows stay square.
-        const squareFlyout = item.kind === 'flyout' && item.name === 'taskview';
-        const rounded = item.kind === 'start' || item.kind === 'popup' || (item.kind === 'flyout' && !squareFlyout) ||
-            (item.kind === 'window' && !item.window.is_maximized());
-        const cornerRadius = item.kind === 'start' ? 8 : 2;
-        const inset = rounded ? Math.min(Math.ceil(cornerRadius * scale * (1 - Math.SQRT1_2)), item.rect.w / 4, item.rect.h / 4) : 0;
+        // Keep backdrop flush to every frame (inset 0); REFRACTION_GLSL rounds the corners via win11_radius.
+        const inset = 0;
         const blurRect = { x: inset, y: inset, w: item.rect.w - inset * 2, h: item.rect.h - inset * 2 };
-        const canBind = (item.kind === 'window' || item.kind === 'popup') &&
+        const canBind = item.kind === 'window' &&
             this._fits(item.actor, { x: item.rect.x, y: item.rect.y, width: item.rect.w, height: item.rect.h });
         if (canBind) {
             // An app window's shadow and glass are bound to its actor (Clutter.BindConstraint, as Rounded Window
@@ -1188,6 +1253,7 @@ export class NativeFrostedBridge {
 
     disable() {
         this._enabled = false;
+        this._clearBlurHold();
         for (const window of [...this._startMotion.keys()]) this._endStart(window, { sync: false });
         if (this._sceneSyncId) GLib.Source.remove(this._sceneSyncId);
         this._sceneSyncId = 0;

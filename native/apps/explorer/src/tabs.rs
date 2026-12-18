@@ -255,6 +255,7 @@ impl TabStrip {
                     Some(t) => t,
                     None => {
                         let t = self.make_tab(&x, *id);
+                        t.root.add_css_class("xp-tab-enter");
                         self.inner.tabs.borrow_mut().insert(*id, t.clone());
                         self.inner.list.append(&t.root);
                         t

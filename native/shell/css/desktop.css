@@ -151,7 +151,7 @@ window.w11-light popover.dt-menu button.image-button:hover,
 window.w11-light popover.dt-menu .inline-buttons button:hover { background-color: rgba(0, 0, 0, 0.0373); }
 
 window.w11-transparent:not(.w11-high-contrast) popover.dt-menu > contents {
-  border-color: var(--frosted-rim);
+  border: none;
   background-color: var(--frosted-tint);
   background-image:
     radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
@@ -235,14 +235,14 @@ window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__frame {
   background-image:
     radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
     radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
-  border: 1px solid var(--frosted-rim);
+  border: none;
   box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
 }
 window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__content { background-color: transparent; }
 window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__footer {
   background-color: rgba(0, 0, 0, 0.16);
   border-top-color: var(--frosted-rim);
-  border-radius: 0 0 1px 1px;
+  border-radius: 0 0 2px 2px;
 }
 window.dt-dialog.w11-light.w11-glass:not(.w11-high-contrast) .dt-dialog__footer {
   background-color: rgba(255, 255, 255, 0.28);

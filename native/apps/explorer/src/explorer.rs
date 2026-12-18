@@ -1824,7 +1824,6 @@ impl Explorer {
 
     /// Draw the active tab's content again (`keep`: keep the scroll position, a refresh).
     pub fn render_content(&self, animate_in: bool, keep: bool) {
-        let _ = animate_in;
         if let Some(t) = self.inner.loading_timer.borrow_mut().take() {
             t.remove();
         }
@@ -1869,6 +1868,9 @@ impl Explorer {
         };
         node.set_vexpand(true);
         node.set_hexpand(true);
+        if animate_in && status != Status::Loading {
+            node.add_css_class("xp-enter");
+        }
         kit::controls::clear(&self.inner.content_host);
         self.inner.content_host.append(&node);
         if matches!(loc, Loc::Home | Loc::ThisPc | Loc::Gallery) && want_focus {
@@ -2358,7 +2360,15 @@ impl Explorer {
         self.inner.splitter.set_visible(nav_on);
         self.inner.details.set_mode(if prev_on { PaneMode::Preview } else { PaneMode::Details });
         let pane = (det_on || prev_on) && self.inner.narrow.get() < 2;
-        self.inner.details.widget().set_visible(pane);
+        let det_w = self.inner.details.widget();
+        let opening_pane = pane && !det_w.is_visible();
+        det_w.set_visible(pane);
+        if opening_pane {
+            det_w.remove_css_class("xp-pane-enter");
+            det_w.add_css_class("xp-pane-enter");
+        } else if !pane {
+            det_w.remove_css_class("xp-pane-enter");
+        }
         if pane {
             self.inner.details.render();
         }

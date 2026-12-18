@@ -13,20 +13,26 @@ window.w11-app-window, window.w11-app-window.background {
 }
 .w11-frame {
   background-color: var(--bg-mica-solid);
-  border: 1px solid var(--stroke-window);
+  border: none;
   border-radius: var(--radius-window);
+  box-shadow: inset 0 0 0 1px var(--stroke-window);
   color: var(--text-1);
+  transition: background-color 180ms cubic-bezier(0.1, 0.9, 0.2, 1), box-shadow 180ms cubic-bezier(0.1, 0.9, 0.2, 1);
 }
-window.w11-square .w11-frame { border-radius: 0; border-width: 0; }
+window.w11-reduce-motion .w11-frame,
+window.w11-reduce-motion button.w11-cap { transition: none; }
+window.w11-reduce-motion button.w11-cap:active { transform: none; }
+window.w11-hc .w11-frame { border: 1px solid var(--stroke-window); box-shadow: none; }
+window.w11-square .w11-frame { border-radius: 0; border-width: 0; box-shadow: none; }
 window.w11-app-window.w11-glass .w11-frame { background-color: var(--bg-mica-glass); }
-/* The shell's glass (Start, taskbar, flyouts; Robin, 17-12: "ik wil het overal"): its tint, glint and bloom, rim and
-   lit edges over the blur; the extension bends the light at the edges. High contrast keeps the solid Mica above. */
+/* The shell's glass (Start, taskbar, flyouts; Robin, 17-12: "ik wil het overal"): its tint, glint and bloom
+   and lit edges over the blur; the extension bends the light at the edges. High contrast keeps the solid Mica above. */
 window.w11-app-window.w11-glass:not(.w11-hc) .w11-frame {
   background-color: var(--frosted-tint);
   background-image:
     radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
     radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
-  border-color: var(--frosted-rim);
+  border: none;
   box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
 }
 window.w11-app-window.w11-glass.w11-square:not(.w11-hc) .w11-frame { box-shadow: none; }
@@ -54,13 +60,14 @@ button.w11-cap {
   box-shadow: none;
   outline: 0 solid transparent;
   color: var(--text-1);
-  transition: background-color 83ms linear, color 83ms linear;
+  transition: background-color 83ms linear, color 83ms linear, transform 90ms cubic-bezier(0, 0, 0, 1);
 }
 button.w11-cap:hover { background-color: var(--fill-subtle-2); }
-button.w11-cap:active { background-color: var(--fill-subtle-3); color: var(--text-2); }
+button.w11-cap:active { background-color: var(--fill-subtle-3); color: var(--text-2); transform: scale(0.95); }
 button.w11-cap.w11-cap-close:hover { background-color: var(--close-hover); color: #ffffff; }
 button.w11-cap.w11-cap-close:active { background-color: var(--close-pressed); color: rgba(255, 255, 255, 0.7); }
-window.w11:not(.w11-square) button.w11-cap.w11-cap-close { border-top-right-radius: 1px; }
+window.w11:not(.w11-square) button.w11-cap.w11-cap-close { border-top-right-radius: var(--radius-window); }
+window.w11.w11-hc:not(.w11-square) button.w11-cap.w11-cap-close { border-top-right-radius: 1px; }
 
 /* Inactive window: dim title, icon and caption glyphs (like Windows). */
 window.w11-app-window:backdrop .w11-apptitle { color: var(--text-3); }
