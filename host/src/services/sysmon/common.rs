@@ -666,6 +666,32 @@ pub(super) fn metadata_uid(path: impl AsRef<Path>) -> Option<u32> {
     fs::metadata(path).ok().map(|m| m.uid())
 }
 
+fn is_hyprland_session(desktop: &str, has_hypr_sig: bool) -> bool {
+    has_hypr_sig || desktop.to_ascii_lowercase().contains("hyprland")
+}
+
+pub(super) fn is_foreign_service_for_session(desktop: &str, has_hypr_sig: bool, unit: &str) -> bool {
+    if is_hyprland_session(desktop, has_hypr_sig) {
+        return false;
+    }
+    matches!(
+        unit,
+        "hypridle.service"
+            | "hyprpolkitagent.service"
+            | "hyprpaper.service"
+            | "hyprsunset.service"
+            | "hyprland-session.service"
+            | "xdg-desktop-portal-hyprland.service"
+    ) || unit.starts_with("hyprland-")
+}
+
+/// True when `unit` belongs to a different compositor (e.g. Hyprland daemons while running WinPoint/GNOME).
+pub(super) fn session_foreign_service(unit: &str) -> bool {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let has_hypr_sig = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|v| !v.is_empty());
+    is_foreign_service_for_session(&desktop, has_hypr_sig, unit)
+}
+
 #[cfg(test)]
 mod rounding_tests {
     use super::*;
@@ -675,6 +701,22 @@ mod rounding_tests {
         assert_eq!(round(12.345, 2), 12.35);
         assert_eq!(round(2.5, 0), 2.);
         assert_eq!(round(3.5, 0), 4.);
+    }
+    #[test]
+    fn hyprland_services_are_hidden_outside_hyprland_sessions() {
+        for unit in [
+            "hypridle.service",
+            "hyprpolkitagent.service",
+            "hyprpaper.service",
+            "hyprsunset.service",
+            "xdg-desktop-portal-hyprland.service",
+        ] {
+            assert!(is_foreign_service_for_session("WinPoint:GNOME", false, unit));
+            assert!(is_foreign_service_for_session("ubuntu:GNOME", false, unit));
+            assert!(!is_foreign_service_for_session("Hyprland", false, unit));
+            assert!(!is_foreign_service_for_session("WinPoint:GNOME", true, unit));
+        }
+        assert!(!is_foreign_service_for_session("WinPoint:GNOME", false, "pipewire.service"));
     }
 }
 #[cfg(test)]

@@ -287,7 +287,11 @@ pub(super) fn health(ctx: &Arc<ServiceContext>, pm: &mut ProcessState, gpu: &Arc
     }
     let failed = list_units(Some("failed"))
         .into_iter()
-        .filter(|u| u["unit"].as_str().is_some_and(|s| s.ends_with(".service")))
+        .filter(|u| {
+            u["unit"]
+                .as_str()
+                .is_some_and(|s| s.ends_with(".service") && !session_foreign_service(s))
+        })
         .collect::<Vec<_>>();
     if failed.is_empty() {
         items.push(item(

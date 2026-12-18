@@ -43,7 +43,7 @@ pub(super) fn services(actions: &mut ActionState, pm: &ProcessState) -> Value {
     let mut out = vec![];
     for u in units {
         let name = u["unit"].as_str().unwrap_or("");
-        if !name.ends_with(".service") {
+        if !name.ends_with(".service") || session_foreign_service(name) {
             continue;
         }
         let template = if let Some((base, instance)) = name.rsplit_once('@') {
