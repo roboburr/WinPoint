@@ -120,6 +120,10 @@ window.w11-transparent.w11-accent-surfaces:not(.w11-high-contrast) .w11-taskbar.
 .w11-tb-app.is-running:hover:not(.is-focused) .w11-tb-ind { min-width: 14px; }
 .w11-tb-app.is-focused .w11-tb-ind { min-width: 36px; background-color: var(--accent); }
 .w11-taskbar button.w11-tb-app.is-dragging { background-color: var(--tb-hover); border-color: var(--tb-hover-stroke); }
+.w11-taskbar button.w11-tb-app.is-drop-hover {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
 .w11-tb-app.is-dragging .w11-tb-ico { transform: scale(1.08); }
 
 @keyframes w11-tb-bounce {
@@ -306,6 +310,10 @@ window.w11-transparent:not(.w11-high-contrast) popover.w11-tb-menu > contents {
   border-color: var(--stroke);
 }
 .w11-tb-pv-card.is-current { background-color: var(--tb-menu-hover); }
+.w11-tb-pv-card.is-drop-hover {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
 .w11-tb-pv-card.is-minimized .w11-tb-pv-title,
 .w11-tb-pv-card.is-minimized .w11-tb-pv-thumb { opacity: 0.72; }
 .w11-tb-pv-card.is-closing { opacity: 0.3; }

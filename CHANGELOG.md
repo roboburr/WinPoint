@@ -5,6 +5,19 @@ section here.
 
 ## Unreleased
 
+## 0.9.26
+
+2026-12-18
+
+- **Taskbar file drag spring-loading.** Hovering dragged files for ~`350 ms` over a taskbar app button (`w11-tb-app`)
+  now brings a running or minimized window straight to the foreground, opens the multi-window preview switcher (with
+  `350 ms` hover-to-focus per preview card without grabbing focus away from the active drag), or launches a pinned
+  app so you can drop the files directly inside it (`apps.rs`, `taskbar.css`).
+- **Full-size Explorer Details video thumbnails.** Requested `2x`-resolution video posters (`480-1024 px`) in the
+  Explorer Details pane and stopped dividing `fit_picture()` textures by `2.0` unconditionally or vertically expanding
+  `preview_box()`, so video posters and cached `256 px` thumbnails display at crisp `240 x 135` logical size at the
+  top of the Details pane (`details.rs`).
+
 ## 0.9.25
 
 2026-12-18

@@ -58,10 +58,10 @@ fn picture(tex: &gdk::Texture) -> gtk::Picture {
     pic
 }
 
-/// A picture of a texture (fetched at twice the logical size) fitted in `max_w` x `max_h`, never above its
-/// own logical size; `class` goes on the frame (radius, shadow).
+/// A picture of a texture fitted in `max_w` x `max_h`, never above its own pixel dimensions;
+/// `class` goes on the frame (radius, shadow).
 fn fit_picture(tex: &gdk::Texture, max_w: i32, max_h: i32, class: &str) -> gtk::ScrolledWindow {
-    let (tw, th) = ((tex.width() as f64 / 2.0).max(1.0), (tex.height() as f64 / 2.0).max(1.0));
+    let (tw, th) = ((tex.width() as f64).max(1.0), (tex.height() as f64).max(1.0));
     let k = (max_w as f64 / tw).min(max_h as f64 / th).min(1.0);
     let frame = sized(&picture(tex), (tw * k).round().max(1.0) as i32, (th * k).round().max(1.0) as i32);
     frame.set_halign(gtk::Align::Center);
@@ -262,6 +262,7 @@ impl DetailsPane {
         b.add_css_class("xp-details-preview");
         b.add_css_class(if thumb { "is-thumb" } else { "is-icon" });
         b.set_size_request(-1, 140);
+        b.set_vexpand(false);
         b
     }
 
@@ -365,7 +366,10 @@ impl DetailsPane {
         }
         if video && self.inner.root.is_visible() {
             // keep the file icon while the bounded poster worker runs; no video player starts
-            let px = (240.0 * (self.inner.root.scale_factor() as f64).clamp(1.0, 3.0)).min(1024.0).round() as i64;
+            let size = 240.min(self.content_width(x));
+            let px = (size as f64 * (self.inner.root.scale_factor() as f64).clamp(1.0, 3.0) * 2.0)
+                .clamp(480.0, 1024.0)
+                .round() as i64;
             let query = format!(
                 "/thumb?path={}&size={px}&video=1&modified={}",
                 kit::backend::encode(st(item, "path")),
@@ -377,7 +381,7 @@ impl DetailsPane {
                 if inner.seq.get() != my {
                     return;
                 }
-                let pic = fit_picture(&tex, 240, 240, "xp-details-thumb");
+                let pic = fit_picture(&tex, size, 240, "xp-details-thumb");
                 Self::centred(&pic);
                 kit::controls::clear(&pv);
                 pv.append(&pic);

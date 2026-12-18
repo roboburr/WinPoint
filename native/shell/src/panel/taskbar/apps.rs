@@ -29,6 +29,7 @@ const PITCH: i32 = 44; // 40 px button + 4 px gap
 // how long a wider tray keeps its room after it got narrower (layout)
 const TRAY_MEMORY: Duration = Duration::from_secs(30);
 const PREVIEW_DELAY: u64 = 450;
+const DROP_OPEN_DELAY: u64 = 350;
 const SHIPPED_TASKBAR: [&[&str]; 2] = [
     &["win11shell-explorer.desktop", "firefox_firefox.desktop", "snap-store_snap-store.desktop", "win11shell-settings.desktop"],
     &["org.gnome.Nautilus.desktop", "firefox_firefox.desktop", "win11shell-settings.desktop"],
@@ -1202,6 +1203,34 @@ impl Apps {
             }
         });
         button.add_controller(motion);
+        // file drag hover: spring-open / raise the app or its multi-window switcher so files can be dropped into it
+        let (k_can, w_can) = (key.to_owned(), me.clone());
+        let w_leave = me.clone();
+        let (k_fire, w_fire) = (key.to_owned(), me.clone());
+        add_drop_spring(
+            &button,
+            DROP_OPEN_DELAY,
+            move || {
+                w_can.upgrade().is_some_and(|a| {
+                    a.drag.borrow().is_none()
+                        && a.group(&k_can)
+                            .is_some_and(|g| drop_action(g.windows.len(), g.app_id.is_some()) != DropAction::None)
+                })
+            },
+            move || {
+                if let Some(a) = w_leave.upgrade()
+                    && a.preview.borrow().is_some()
+                    && !a.preview_sticky.get()
+                {
+                    a.schedule_preview_hide();
+                }
+            },
+            move || {
+                if let Some(a) = w_fire.upgrade() {
+                    a.spring_open(&k_fire);
+                }
+            },
+        );
         // drag: reorder
         let drag = gtk::GestureDrag::new();
         drag.set_button(gdk::BUTTON_PRIMARY);
@@ -1339,6 +1368,30 @@ impl Apps {
             return; // the press that closed the list (autohide) was this click
         }
         self.show_preview(key, true);
+    }
+
+    /// Spring-load target when dragging files over an app's taskbar button.
+    fn spring_open(self: &Rc<Self>, key: &str) {
+        if self.drag.borrow().is_some() {
+            return;
+        }
+        let Some(g) = self.group(key) else { return };
+        match drop_action(g.windows.len(), g.app_id.is_some()) {
+            DropAction::Launch => {
+                self.hide_preview();
+                if let Some(id) = &g.app_id {
+                    self.launch(id);
+                }
+            }
+            DropAction::FocusSingle => {
+                self.hide_preview();
+                self.focus(&g.windows[0]);
+            }
+            DropAction::ShowPreview => {
+                self.show_preview(key, false);
+            }
+            DropAction::None => {}
+        }
     }
 
     fn open_jump_list(self: &Rc<Self>, key: &str) {
@@ -1880,6 +1933,19 @@ impl Apps {
                 }
             });
             card.add_controller(click);
+            let (win_drop, w_drop) = (w.clone(), Rc::downgrade(self));
+            add_drop_spring(
+                &card,
+                DROP_OPEN_DELAY,
+                || true,
+                || {},
+                move || {
+                    if let Some(a) = w_drop.upgrade() {
+                        a.hide_preview();
+                        a.focus(&win_drop);
+                    }
+                },
+            );
             cards.append(&card);
         }
         drop(thumbs);
@@ -1916,6 +1982,20 @@ impl Apps {
             }
         });
         content.add_controller(motion);
+        let drop_motion = gtk::DropControllerMotion::new();
+        let weak = Rc::downgrade(self);
+        drop_motion.connect_enter(move |_, _, _| {
+            if let Some(a) = weak.upgrade() {
+                cancel(&a.hide_timer);
+            }
+        });
+        let weak = Rc::downgrade(self);
+        drop_motion.connect_leave(move |_| {
+            if let Some(a) = weak.upgrade() {
+                a.schedule_preview_hide();
+            }
+        });
+        content.add_controller(drop_motion);
         popover.set_child(Some(&content));
         self.schedule_preview_clones();
     }
@@ -2055,4 +2135,74 @@ mod tests {
         assert_eq!(next_cap(8, 8, 8), 8);
         assert_eq!(fits(320, 400, 92), 1);
     }
+
+    #[test]
+    fn drop_hover_opens_launches_or_shows_preview_by_window_count() {
+        assert_eq!(drop_action(0, true), DropAction::Launch);
+        assert_eq!(drop_action(0, false), DropAction::None);
+        assert_eq!(drop_action(1, true), DropAction::FocusSingle);
+        assert_eq!(drop_action(1, false), DropAction::FocusSingle);
+        assert_eq!(drop_action(2, true), DropAction::ShowPreview);
+        assert_eq!(drop_action(3, false), DropAction::ShowPreview);
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum DropAction {
+    Launch,
+    FocusSingle,
+    ShowPreview,
+    None,
+}
+
+fn drop_action(window_count: usize, has_app_id: bool) -> DropAction {
+    match window_count {
+        0 if has_app_id => DropAction::Launch,
+        0 => DropAction::None,
+        1 => DropAction::FocusSingle,
+        _ => DropAction::ShowPreview,
+    }
+}
+
+/// Attach a timed drag-hover spring-load controller with visual `.is-drop-hover` feedback.
+fn add_drop_spring(
+    widget: &impl IsA<gtk::Widget>,
+    delay_ms: u64,
+    can_enter: impl Fn() -> bool + 'static,
+    on_leave: impl Fn() + 'static,
+    on_fire: impl Fn() + 'static,
+) {
+    let timer: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
+    let motion = gtk::DropControllerMotion::new();
+    let t_enter = timer.clone();
+    let w_enter = widget.as_ref().downgrade();
+    let fire: Rc<dyn Fn()> = Rc::new(on_fire);
+    motion.connect_enter(move |_, _, _| {
+        if !can_enter() {
+            return;
+        }
+        if let Some(w) = w_enter.upgrade() {
+            w.add_css_class("is-drop-hover");
+        }
+        cancel(&t_enter);
+        let slot = t_enter.clone();
+        let w_done = w_enter.clone();
+        let fire = fire.clone();
+        *t_enter.borrow_mut() = Some(glib::timeout_add_local_once(Duration::from_millis(delay_ms), move || {
+            *slot.borrow_mut() = None;
+            if let Some(w) = w_done.upgrade() {
+                w.remove_css_class("is-drop-hover");
+            }
+            fire();
+        }));
+    });
+    let w_leave = widget.as_ref().downgrade();
+    motion.connect_leave(move |_| {
+        cancel(&timer);
+        if let Some(w) = w_leave.upgrade() {
+            w.remove_css_class("is-drop-hover");
+        }
+        on_leave();
+    });
+    widget.add_controller(motion);
 }
