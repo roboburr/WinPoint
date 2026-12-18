@@ -5,6 +5,20 @@ section here.
 
 ## Unreleased
 
+## 0.9.24
+
+2026-12-18
+
+- **Deeper Acrylic blur and Windows-style frosted grain.** Increased compositor frosted glass blur radius from `14` to
+  `38` (raising the ceiling in `frostedBridge.js` to `64`), added subtle Acrylic luminosity enrichment and fine
+  pixel-locked frosted grain in `REFRACTION_GLSL` across all blurred surfaces, and softened dark/light `--frosted-*`
+  tints with crisper rust-glass specular highlights. Sign out and back in after updating so the updated GNOME Shell
+  extension loads.
+- **Rust-glass non-overlay scrollbars with resize clearance.** Disabled GTK overlay scrolling across native apps
+  (`win11-kit`) and the native shell (`win11-shell`) so scrollbars always reserve dedicated space beside text, widened
+  and restyled the trough and pill slider in rust-glass (`tokens.css` and `base.css`), and added an `8 px` edge
+  margin clear of the `5 px` window resize strip.
+
 ## 0.9.23
 
 2026-12-18

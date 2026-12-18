@@ -126,6 +126,13 @@ window.w11 {
   --bg-tooltip-solid: #2c2c2c;
   --bg-avatar: #4a4a4a;
   --scrollbar-thumb: rgba(255, 255, 255, 0.5442);
+  --sb-trough: rgba(22, 28, 42, 0.36);
+  --sb-trough-rim: rgba(202, 220, 247, 0.14);
+  --sb-thumb-bg: rgba(176, 198, 232, 0.34);
+  --sb-thumb-hover: rgba(204, 222, 248, 0.5);
+  --sb-thumb-active: rgba(226, 239, 255, 0.68);
+  --sb-thumb-rim: rgba(224, 238, 255, 0.34);
+  --sb-thumb-hi: rgba(244, 250, 255, 0.42);
   --selection-bg: #4cc2ff;
   --selection-text: #000000;
   --selection-subtle: rgba(76, 194, 255, 0.22);
@@ -162,12 +169,12 @@ window.w11 {
 
   /* glass: the material of Start, the taskbar and Quick Settings over the extension's blur (start.css,
      taskbar.css, quick.css): a tint, a glint at the top, a bloom below, a lit rim */
-  --frosted-tint: rgba(24, 29, 42, 0.74);
-  --frosted-glint: rgba(228, 239, 255, 0.14);
-  --frosted-bloom: rgba(119, 158, 222, 0.13);
-  --frosted-rim: rgba(202, 220, 247, 0.22);
-  --frosted-highlight: rgba(237, 247, 255, 0.24);
-  --frosted-inner-edge: rgba(134, 174, 231, 0.14);
+  --frosted-tint: rgba(22, 27, 40, 0.68);
+  --frosted-glint: rgba(232, 242, 255, 0.18);
+  --frosted-bloom: rgba(126, 166, 232, 0.15);
+  --frosted-rim: rgba(210, 226, 250, 0.26);
+  --frosted-highlight: rgba(242, 249, 255, 0.3);
+  --frosted-inner-edge: rgba(144, 182, 238, 0.16);
   --frosted-shadow: rgba(0, 0, 0, 0.26);
 
   /* taskbar (shell.css --sh-tb-*): solid, its 70 % over the extension's blur (.w11-glass), buttons */
@@ -285,6 +292,13 @@ window.w11.w11-light {
   --bg-tooltip-solid: #f9f9f9;
   --bg-avatar: #d9d9d9;
   --scrollbar-thumb: rgba(0, 0, 0, 0.4458);
+  --sb-trough: rgba(226, 234, 246, 0.58);
+  --sb-trough-rim: rgba(87, 109, 145, 0.18);
+  --sb-thumb-bg: rgba(108, 130, 166, 0.42);
+  --sb-thumb-hover: rgba(90, 114, 152, 0.58);
+  --sb-thumb-active: rgba(70, 94, 134, 0.76);
+  --sb-thumb-rim: rgba(255, 255, 255, 0.72);
+  --sb-thumb-hi: rgba(255, 255, 255, 0.88);
   --selection-bg: #0067c0;
   --selection-text: #ffffff;
   --selection-subtle: rgba(0, 103, 192, 0.18);
@@ -315,12 +329,12 @@ window.w11.w11-light {
   --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.1876), 0 2px 21px rgba(0, 0, 0, 0.1474);
   --shadow-start: 0 32px 64px rgba(0, 0, 0, 0.16), 0 2px 21px rgba(0, 0, 0, 0.12);
 
-  --frosted-tint: rgba(241, 245, 252, 0.82);
-  --frosted-glint: rgba(255, 255, 255, 0.52);
-  --frosted-bloom: rgba(146, 178, 226, 0.17);
-  --frosted-rim: rgba(87, 109, 145, 0.29);
-  --frosted-highlight: rgba(255, 255, 255, 0.84);
-  --frosted-inner-edge: rgba(255, 255, 255, 0.44);
+  --frosted-tint: rgba(242, 246, 253, 0.76);
+  --frosted-glint: rgba(255, 255, 255, 0.58);
+  --frosted-bloom: rgba(150, 182, 230, 0.2);
+  --frosted-rim: rgba(87, 109, 145, 0.32);
+  --frosted-highlight: rgba(255, 255, 255, 0.88);
+  --frosted-inner-edge: rgba(255, 255, 255, 0.5);
   --frosted-shadow: rgba(0, 0, 0, 0.14);
 
   --tb-solid: #eeeeee;
@@ -927,18 +941,50 @@ entry.w11-entry, text.w11-entry, .w11-entry {
 /* ---- Avatar (Start's user button, the lock screen) ------------------------------------------------ */
 .w11-avatar { border-radius: 999px; background-color: var(--bg-avatar); color: var(--text-1); }
 
-/* ---- Scroll bars (Win11: a thin line that grows when hovered) ------------------------------------- */
+/* ---- Scroll bars (Rust-glass pill in a dedicated lane, clear of window resize edges) ---------------- */
 window.w11 scrollbar { background-color: transparent; background-image: none; border: none; box-shadow: none; }
+window.w11 scrollbar.vertical { margin: 4px 8px 4px 2px; }
+window.w11 scrollbar.horizontal { margin: 2px 4px 8px 4px; }
+window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar trough {
+  background-color: var(--sb-trough);
+  background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 55%);
+  border: 1px solid var(--sb-trough-rim);
+  border-radius: 999px;
+  padding: 2px;
+}
 window.w11 scrollbar slider {
-  min-width: 6px;
-  min-height: 6px;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background-clip: padding-box;
+  min-width: 10px;
+  min-height: 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background-color: var(--scrollbar-thumb);
 }
-window.w11 scrollbar.hovering slider, window.w11 scrollbar:hover slider { border-width: 2px; }
-window.w11 scrollbar slider:active { background-color: var(--text-2); }
+window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar slider {
+  border-color: var(--sb-thumb-rim);
+  background-color: var(--sb-thumb-bg);
+  background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 60%, var(--frosted-bloom));
+  box-shadow: inset 0 1px 0 var(--sb-thumb-hi);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+window.w11 scrollbar.vertical slider { min-height: 36px; }
+window.w11 scrollbar.horizontal slider { min-width: 36px; }
+window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar.hovering slider,
+window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar slider:hover {
+  background-color: var(--sb-thumb-hover);
+  border-color: var(--frosted-highlight);
+}
+window.w11:not(.w11-high-contrast):not(.w11-hc) scrollbar slider:active {
+  background-color: var(--sb-thumb-active);
+  border-color: var(--frosted-highlight);
+}
+window.w11.w11-high-contrast scrollbar slider,
+window.w11.w11-hc scrollbar slider {
+  min-width: 12px;
+  min-height: 12px;
+  border: 1px solid var(--stroke-divider);
+}
+window.w11.w11-high-contrast scrollbar slider:active,
+window.w11.w11-hc scrollbar slider:active { background-color: var(--text-2); }
 window.w11 scrolledwindow, window.w11 viewport { background-color: transparent; background-image: none; }
 window.w11 undershoot, window.w11 overshoot { background-color: transparent; background-image: none; box-shadow: none; }
 

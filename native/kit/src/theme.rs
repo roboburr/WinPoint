@@ -295,6 +295,11 @@ pub(crate) fn apply(look: &Look, force: bool) {
             gtk::InterfaceColorScheme::Light
         });
         settings.set_gtk_enable_animations(!look.reduce_motion);
+        // Reserve non-overlapping space for scrollbars in all WinPoint windows so thumbs stay clear of content
+        // and the window resize border.
+        if settings.is_gtk_overlay_scrolling() {
+            settings.set_gtk_overlay_scrolling(false);
+        }
         // GtkSwitch draws its I and O images only while GTK's own setting says so, and GTK takes it from the
         // settings portal alone: the kit sets it from GNOME's key (module docs), as it sets the animations
         if settings.is_gtk_show_status_shapes() != look.status_shapes {

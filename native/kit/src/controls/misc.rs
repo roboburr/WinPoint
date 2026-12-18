@@ -17,6 +17,7 @@ pub fn clear(b: &impl IsA<gtk::Box>) {
 /// A vertical scrolled window around `child` (no horizontal scrolling).
 pub fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     let sw = gtk::ScrolledWindow::new();
+    sw.set_overlay_scrolling(false);
     sw.set_hscrollbar_policy(gtk::PolicyType::Never);
     sw.set_vexpand(true);
     sw.set_hexpand(true);

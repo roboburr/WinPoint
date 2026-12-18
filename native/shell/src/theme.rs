@@ -175,6 +175,9 @@ pub fn refresh(shell: &Shell) {
         if settings.is_gtk_enable_animations() == look.reduce_motion {
             settings.set_gtk_enable_animations(!look.reduce_motion);
         }
+        if settings.is_gtk_overlay_scrolling() {
+            settings.set_gtk_overlay_scrolling(false);
+        }
         // GtkSwitch shows its I and O images only while GTK's setting says so (GTK reads it from the portal alone)
         if settings.is_gtk_show_status_shapes() != look.status_shapes {
             settings.set_gtk_show_status_shapes(look.status_shapes);

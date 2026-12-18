@@ -34,9 +34,9 @@ const windowIdentity = window => {
 };
 // i18n: pairs (tools/i18n/check_pairs.py): texts in Win11's language (contracts C1, C3).
 const TEXT = {
-    badIdentity: {nl: 'Ongeldige identiteit voor de vensterachtergrond.', en: 'Invalid identity for the window backdrop.'},
-    identityMismatch: {nl: 'De identiteit van de achtergrond past niet bij het venster.', en: 'The backdrop identity doesn’t match the window.'},
-    badGlassArea: {nl: 'Ongeldig glasvlak voor de flyout.', en: 'Invalid glass area for the flyout.'},
+    badIdentity: { nl: 'Ongeldige identiteit voor de vensterachtergrond.', en: 'Invalid identity for the window backdrop.' },
+    identityMismatch: { nl: 'De identiteit van de achtergrond past niet bij het venster.', en: 'The backdrop identity doesn’t match the window.' },
+    badGlassArea: { nl: 'Ongeldig glasvlak voor de flyout.', en: 'Invalid glass area for the flyout.' },
 };
 const OWN_APPS = new Set([
     'io.github.win11shell.Explorer', 'io.github.win11shell.Settings',
@@ -75,10 +75,9 @@ const GLASS_AREAS = 4;
 const FLYOUT_RISE_MS = 250;
 const REFRACTION = 'win11-edge-refraction';
 
-// Bend the already blurred scene inward near the glass's edges, in pixels of the glass: within win11_bevel of an
-// edge that win11_edges names (left, top, right, bottom), by up to win11_strength. Keep the original alpha so the
-// rounded cutout, inset and entrance animation still belong to the existing backdrop. Uniforms that were never set
-// are zero: no edge, no bending.
+// Bend the already blurred scene inward near the glass's edges and finish every blurred glass surface with
+// subtle Windows-style Acrylic luminosity enrichment and fine pixel grain. Uniforms that were never set are
+// zero: no edge, no bending.
 const REFRACTION_DECLARATIONS = `
 uniform vec2 win11_size;
 uniform vec4 win11_edges;
@@ -95,7 +94,16 @@ const REFRACTION_GLSL = `
     vec4 refracted = texture2D(cogl_sampler0, uv + offset);
     float weight = smoothstep(0.01, 0.9, refracted.a) * max(max(bevel.x, bevel.y), max(bevel.z, bevel.w));
     vec3 rgb = refracted.rgb * cogl_color_out.a / max(0.01, refracted.a);
-    cogl_color_out.rgb = mix(cogl_color_out.rgb, rgb, weight);
+    vec3 base = mix(cogl_color_out.rgb, rgb, weight);
+    float a = max(cogl_color_out.a, 0.001);
+    vec3 straight = base / a;
+    float luma = dot(straight, vec3(0.2126, 0.7152, 0.0722));
+    straight = clamp(mix(vec3(luma), straight, 1.12), 0.0, 1.0);
+    vec3 p3 = fract(vec3(floor(px).xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
+    straight = clamp(straight + grain * 0.055, 0.0, 1.0);
+    cogl_color_out.rgb = straight * cogl_color_out.a;
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
 const LegacyRefraction = !modernRefraction && typeof Shell.GLSLEffect?.prototype.add_glsl_snippet === 'function'
@@ -121,12 +129,16 @@ function setUniform(effect, name, values) {
  *  light at all four edges, as wide as 4.5 % and as strong as 2 % of the glass (Start's look since 17-12), but no
  *  wider than 34 px nor stronger than 15 px (Start's own, which a large window would otherwise far exceed); a
  *  taskbar only at its top edge, the one that is not the screen's edge, within 14 px by up to 5 px. */
-function refractionFor(kind, w, h, scale) {
+function refractionFor(kind, w, h, scale, square = false) {
+    if (square)
+        return { win11_size: [w, h], win11_edges: [0, 0, 0, 0], win11_bevel: [1, 1], win11_strength: [0, 0] };
     if (kind === 'taskbar' || kind === 'strip')
-        return {win11_size: [w, h], win11_edges: [0, 1, 0, 0], win11_bevel: [1, 14 * scale], win11_strength: [0, 5 * scale]};
+        return { win11_size: [w, h], win11_edges: [0, 1, 0, 0], win11_bevel: [1, 14 * scale], win11_strength: [0, 5 * scale] };
     const bevel = size => Math.min(size * 0.045, 34 * scale), strength = size => Math.min(size * 0.02, 15 * scale);
-    return {win11_size: [w, h], win11_edges: [1, 1, 1, 1], win11_bevel: [bevel(w), bevel(h)],
-        win11_strength: [strength(w), strength(h)]};
+    return {
+        win11_size: [w, h], win11_edges: [1, 1, 1, 1], win11_bevel: [bevel(w), bevel(h)],
+        win11_strength: [strength(w), strength(h)]
+    };
 }
 
 /** Keeps a layer of the scene behind glass where its window is, measured from the glass, in the very layout pass
@@ -163,13 +175,13 @@ const SceneLayer = GObject.registerClass(class Win11SceneLayer extends Clutter.C
 const live = actor => {
     const [x, y] = actor.get_transformed_position();
     const [w, h] = actor.get_transformed_size();
-    return {x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h)};
+    return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
 };
 
 export class NativeFrostedBridge {
-    constructor({panel = () => null, geometry = () => null,
+    constructor({ panel = () => null, geometry = () => null,
         windows = () => [], available = () => false, startReady = () => true, taskbarAutoHide = () => false,
-        onChanged = () => {}, registeredOnly = false, language = () => 'nl', strips = () => []} = {}) {
+        onChanged = () => { }, registeredOnly = false, language = () => 'nl', strips = () => [] } = {}) {
         this._panel = panel;
         // The shown taskbars of the other monitors: [{window, monitor}]. Their glass follows the panel's
         // registration (same pid, the panel's options); none means every path below is as it was.
@@ -191,7 +203,7 @@ export class NativeFrostedBridge {
         this._generation = String(GLib.get_monotonic_time());
         this._serial = 0;
         this._lastState = '';
-        this._options = {blur: true, windowBlur: true, shadows: true, taskbarAutoHide: false, radius: 6};
+        this._options = { blur: true, windowBlur: true, shadows: true, taskbarAutoHide: false, radius: 6 };
         this._entries = new Map();
         this._sources = new Map();
         this._sourceCaptures = 0;
@@ -210,21 +222,25 @@ export class NativeFrostedBridge {
         this._flyouts = new Map();
     }
 
-    configure({enabled = false, blur = true, windowBlur = true, shadows = true, taskbarAutoHide = false, radius = 6} = {}) {
+    configure({ enabled = false, blur = true, windowBlur = true, shadows = true, taskbarAutoHide = false, radius = 6 } = {}) {
         this._enabled = enabled === true;
-        this._options = {blur: blur === true, windowBlur: windowBlur === true, shadows: shadows === true,
+        this._options = {
+            blur: blur === true, windowBlur: windowBlur === true, shadows: shadows === true,
             taskbarAutoHide: taskbarAutoHide === true,
-            radius: Math.max(1, Math.min(32, Math.round(radius) || 6))};
+            radius: Math.max(1, Math.min(64, Math.round(radius) || 6))
+        };
         this.sync();
         return this.status();
     }
 
     register(args) {
-        const identities = {panel: 'io.github.win11shell.Panel', start: START, explorer: 'io.github.win11shell.Explorer',
+        const identities = {
+            panel: 'io.github.win11shell.Panel', start: START, explorer: 'io.github.win11shell.Explorer',
             settings: 'io.github.win11shell.Settings', taskmgr: 'io.github.win11shell.TaskManager',
             alles: 'io.github.win11shell.Search', disks: 'io.github.win11shell.Disks',
             defaultapps: 'io.github.win11shell.DefaultApps', installer: 'io.github.win11shell.Installer',
-            calendar: 'io.github.win11shell.Calendar', desktopdialog: DESKTOP_DIALOG};
+            calendar: 'io.github.win11shell.Calendar', desktopdialog: DESKTOP_DIALOG
+        };
         const identity = identities[args.kind];
         if (!identity || !Number.isSafeInteger(args.pid) || args.pid <= 0)
             throw new Error(this._t('badIdentity'));
@@ -270,11 +286,11 @@ export class NativeFrostedBridge {
         if (args.phase === 'closing' && this._startMoves.get(args.pid) === true)
             for (const window of this._startWindows(args.pid)) this._dropStart(window);
         if (args.phase === 'hidden')
-            for (const window of this._startWindows(args.pid)) this._endStart(window, {hidden: true, sync: false});
+            for (const window of this._startWindows(args.pid)) this._endStart(window, { hidden: true, sync: false });
         this.sync();
         if (args.phase === 'open')
             for (const window of this._startWindows(args.pid)) this._riseStart(window);
-        return {phase: args.phase};
+        return { phase: args.phase };
     }
 
     /** A Start window appeared (panelBridge, from its creation on): until its host reports its first picture
@@ -287,7 +303,7 @@ export class NativeFrostedBridge {
             return;
         if (actor.mapped && (this._startReady(window) || this._startPhase.get(pid) === 'open'))
             return;
-        const state = {phase: 'waiting', actor, timer: 0, mapped: 0, timeline: null};
+        const state = { phase: 'waiting', actor, timer: 0, mapped: 0, timeline: null };
         state.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, START_REVEAL_MS, () => {
             state.timer = 0;
             if (this._startMotion.get(window) === state && state.phase === 'waiting') this._endStart(window);
@@ -358,7 +374,7 @@ export class NativeFrostedBridge {
         state.phase = 'rising';
         // Keep the glass fully opaque on open so crisp background windows never bleed through the blurred glass.
         this._applyStartFrame(window, state, fromTy, 255);
-        const timeline = new Clutter.Timeline({actor, duration: START_RISE_MS});
+        const timeline = new Clutter.Timeline({ actor, duration: START_RISE_MS });
         state.timeline = timeline;
         timeline.connect('new-frame', () => {
             if (this._startMotion.get(window) !== state || state.timeline !== timeline) return;
@@ -380,7 +396,7 @@ export class NativeFrostedBridge {
         if (!actor?.mapped) return;
         let state = this._startMotion.get(window);
         if (!state) {
-            state = {phase: 'dropping', actor, timer: 0, mapped: 0, timeline: null};
+            state = { phase: 'dropping', actor, timer: 0, mapped: 0, timeline: null };
             this._startMotion.set(window, state);
         }
         if (state.timer) GLib.Source.remove(state.timer);
@@ -391,7 +407,7 @@ export class NativeFrostedBridge {
         const fromTy = actor.translation_y;
         const toTy = START_DROP * scale;
         const fromOp = actor.opacity;
-        const timeline = new Clutter.Timeline({actor, duration: START_DROP_MS});
+        const timeline = new Clutter.Timeline({ actor, duration: START_DROP_MS });
         state.timeline = timeline;
         timeline.connect('new-frame', () => {
             if (this._startMotion.get(window) !== state || state.timeline !== timeline) return;
@@ -411,7 +427,7 @@ export class NativeFrostedBridge {
 
     /** Start's own motion is over (or never came): the window is itself again. hidden: the host hid it, so it is
      *  restored once Mutter no longer shows it. */
-    _endStart(window, {hidden = false, sync = true} = {}) {
+    _endStart(window, { hidden = false, sync = true } = {}) {
         const state = this._startMotion.get(window);
         if (!state) return;
         this._startRevealed.add(window);
@@ -471,15 +487,17 @@ export class NativeFrostedBridge {
             // An open flyout is one layer: the one opened before it is gone (the host closes one first).
             if (args.name !== 'toasts')
                 for (const name of [...layers.keys()]) if (name !== 'toasts' && name !== args.name) layers.delete(name);
-            layers.set(args.name, {name: args.name, size: {w: size.w, h: size.h},
-                rects: rects.map(r => ({x: r.x, y: r.y, w: r.w, h: r.h})),
-                rise: finite(args.rise) ? Math.max(0, Math.min(64, args.rise)) : 0});
+            layers.set(args.name, {
+                name: args.name, size: { w: size.w, h: size.h },
+                rects: rects.map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
+                rise: finite(args.rise) ? Math.max(0, Math.min(64, args.rise)) : 0
+            });
         } else if (layers) {
             layers.delete(args.name);
             if (!layers.size) this._flyouts.delete(args.pid);
         }
         this.sync();
-        return {rects: rects.length};
+        return { rects: rects.length };
     }
 
     forget(pid) {
@@ -524,33 +542,39 @@ export class NativeFrostedBridge {
             const kind = id.endsWith('.Panel') ? 'taskbar' : id === START ? 'start' : 'window';
             // Start's glass is translucent whenever it may be blurred, so it never switches while the menu opens.
             const blur = kind === 'start' ? this._startEligible() : Boolean(entry?.effect);
-            windows.push({pid, kind, id, blur: Boolean(available && blur), shadow: Boolean(available && entry?.shadowOption),
-                focused: global.display.focus_window === window});
+            windows.push({
+                pid, kind, id, blur: Boolean(available && blur), shadow: Boolean(available && entry?.shadowOption),
+                focused: global.display.focus_window === window
+            });
         }
-        for (const {window, monitor} of this._strips()) {
+        for (const { window, monitor } of this._strips()) {
             const pid = window.get_pid();
             if (!this._has(pid, PANEL)) continue;
-            windows.push({pid, kind: 'taskbar-secondary', monitor,
-                blur: Boolean(available && this._entries.get(window)?.effect), shadow: false, focused: false});
+            windows.push({
+                pid, kind: 'taskbar-secondary', monitor,
+                blur: Boolean(available && this._entries.get(window)?.effect), shadow: false, focused: false
+            });
         }
         // Hidden resident Start has no window, but its page keeps the translucent glass for the next open.
         for (const [pid, ids] of this._hosts) {
             if (ids.has(START) && !windows.some(w => w.pid === pid && w.kind === 'start'))
-                windows.push({pid, kind: 'start', blur: Boolean(available && this._startEligible()), shadow: false, focused: false});
+                windows.push({ pid, kind: 'start', blur: Boolean(available && this._startEligible()), shadow: false, focused: false });
             // The panel's flyout cards, like Start: translucent whenever they may be blurred, so a card never
             // switches look while its flyout opens.
             if (ids.has(PANEL))
-                windows.push({pid, kind: 'flyout', blur: Boolean(available && this._startEligible()), shadow: false, focused: false});
+                windows.push({ pid, kind: 'flyout', blur: Boolean(available && this._startEligible()), shadow: false, focused: false });
         }
         // Start hosts may leave their menu's rise and drop to the compositor (nativeBackdrop.start motion).
         // toastGlass: the panel may put its toasts on glass (flyout name "toasts").
-        return {available, generation: this._generation, serial: this._serial, startMotion: true, toastGlass: true,
-            windows};
+        return {
+            available, generation: this._generation, serial: this._serial, startMotion: true, toastGlass: true,
+            windows
+        };
     }
 
     _publish() {
         const state = this.capabilities();
-        const fingerprint = JSON.stringify({available: state.available, windows: state.windows});
+        const fingerprint = JSON.stringify({ available: state.available, windows: state.windows });
         if (fingerprint === this._lastState) return;
         this._lastState = fingerprint;
         state.serial = ++this._serial;
@@ -581,15 +605,15 @@ export class NativeFrostedBridge {
      *  translated onto the actor's buffer during a CSD/popover shadow margin, or the actor bounds during a drag. */
     _rect(window, actor) {
         const r = window.get_frame_rect();
-        if (this._fits(actor, r)) return {x: r.x, y: r.y, w: r.width, h: r.height};
+        if (this._fits(actor, r)) return { x: r.x, y: r.y, w: r.width, h: r.height };
         const [ax, ay] = actor.get_transformed_position();
         const [aw, ah] = actor.get_transformed_size();
         const buf = window.get_buffer_rect();
         if (r.width > 1 && r.height > 1 && buf.width > 0 && buf.height > 0 &&
             Math.abs(aw - buf.width) <= 2 && Math.abs(ah - buf.height) <= 2) {
-            return {x: Math.round(ax + (r.x - buf.x)), y: Math.round(ay + (r.y - buf.y)), w: r.width, h: r.height};
+            return { x: Math.round(ax + (r.x - buf.x)), y: Math.round(ay + (r.y - buf.y)), w: r.width, h: r.height };
         }
-        return {x: Math.round(ax), y: Math.round(ay), w: Math.round(aw), h: Math.round(ah)};
+        return { x: Math.round(ax), y: Math.round(ay), w: Math.round(aw), h: Math.round(ah) };
     }
 
     /** No Mutter effect (map, minimize, fade) is scaling, sliding or fading the actor. */
@@ -633,17 +657,19 @@ export class NativeFrostedBridge {
             (!this._registeredOnly || this._has(panel.get_pid(), PANEL))) {
             // Never create a full-screen backdrop for the transparent Panel host.
             const h = Math.min(geometry.h, Math.max(1, geometry.barHeight));
-            desired.set(panel, {window: panel, actor: panelActor, kind: 'taskbar',
-                rect: {x: geometry.x, y: geometry.y + geometry.h - h, w: geometry.w, h}});
+            desired.set(panel, {
+                window: panel, actor: panelActor, kind: 'taskbar',
+                rect: { x: geometry.x, y: geometry.y + geometry.h - h, w: geometry.w, h }
+            });
         }
         if (this._options.blur && !this._options.taskbarAutoHide && !this._taskbarAutoHide() && !this._userAutoHide) {
             // A taskbar of another monitor is its whole window: the backdrop is its frame.
-            for (const {window} of this._strips()) {
+            for (const { window } of this._strips()) {
                 const actor = window.get_compositor_private();
                 const r = window.get_frame_rect();
                 if (!actor?.mapped || !actor.visible || r.width <= 1 || r.height <= 1 ||
                     (this._registeredOnly && !this._has(window.get_pid(), PANEL))) continue;
-                desired.set(window, {window, actor, kind: 'strip', rect: {x: r.x, y: r.y, w: r.width, h: r.height}});
+                desired.set(window, { window, actor, kind: 'strip', rect: { x: r.x, y: r.y, w: r.width, h: r.height } });
             }
         }
         if (this._startEligible()) {
@@ -658,7 +684,7 @@ export class NativeFrostedBridge {
                 const r = window.get_frame_rect();
                 if (!actor?.mapped || !actor.visible || (!moving && ((!this._startReady(window) && !this._startRevealed.has(window)) || !this._stable(actor))) ||
                     r.width <= 1 || r.height <= 1) continue;
-                desired.set(window, {window, actor, kind: 'start', rect: {x: r.x, y: r.y, w: r.width, h: r.height}});
+                desired.set(window, { window, actor, kind: 'start', rect: { x: r.x, y: r.y, w: r.width, h: r.height } });
             }
             // The cards of the panel's open flyout (nativeBackdrop.flyout), below the panel like its strip.
             const layers = panel && this._flyouts.get(panel.get_pid());
@@ -667,12 +693,16 @@ export class NativeFrostedBridge {
                 for (const glass of layers.values()) {
                     const sx = buffer.width / glass.size.w, sy = buffer.height / glass.size.h;
                     glass.rects.forEach((r, i) => {
-                        const rect = {x: Math.round(buffer.x + r.x * sx), y: Math.round(buffer.y + r.y * sy),
-                            w: Math.round(r.w * sx), h: Math.round(r.h * sy)};
+                        const rect = {
+                            x: Math.round(buffer.x + r.x * sx), y: Math.round(buffer.y + r.y * sy),
+                            w: Math.round(r.w * sx), h: Math.round(r.h * sy)
+                        };
                         const key = `flyout:${glass.name}:${i}`;
                         if (rect.w > 1 && rect.h > 1)
-                            desired.set(key, {key, name: glass.name, window: panel, actor: panelActor, kind: 'flyout',
-                                rect, rise: Math.round(glass.rise * sy)});
+                            desired.set(key, {
+                                key, name: glass.name, window: panel, actor: panelActor, kind: 'flyout',
+                                rect, rise: Math.round(glass.rise * sy)
+                            });
                     });
                 }
             }
@@ -700,24 +730,28 @@ export class NativeFrostedBridge {
                 if (!this._stable(actor)) continue;
                 const rect = this._rect(window, actor);
                 if (popup ? (rect.w < 48 || rect.h < 24) : (rect.w <= 1 || rect.h <= 1)) continue;
-                desired.set(window, {window, actor, kind: popup ? 'popup' : 'window', rect});
+                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect });
             }
         }
         return desired;
     }
 
     _new(item) {
-        const names = {taskbar: 'win11-frosted-taskbar', strip: 'win11-frosted-strip', start: 'win11-frosted-start',
-            flyout: 'win11-frosted-flyout', popup: 'win11-frosted-popup'};
-        const outer = new St.Widget({reactive: false, can_focus: false, name: names[item.kind] ?? 'win11-frosted-own-window'});
+        const names = {
+            taskbar: 'win11-frosted-taskbar', strip: 'win11-frosted-strip', start: 'win11-frosted-start',
+            flyout: 'win11-frosted-flyout', popup: 'win11-frosted-popup'
+        };
+        const outer = new St.Widget({ reactive: false, can_focus: false, name: names[item.kind] ?? 'win11-frosted-own-window' });
         const bar = item.kind === 'taskbar' || item.kind === 'strip';
-        const backdrop = bar ? outer : new St.Widget({reactive: false, can_focus: false});
+        const backdrop = bar ? outer : new St.Widget({ reactive: false, can_focus: false });
         if (backdrop !== outer) outer.add_child(backdrop);
         // The refraction maps the glass's own rectangle: nothing of a card may reach beyond it.
         if (item.kind === 'flyout') outer.clip_to_allocation = true;
         const key = item.key ?? item.window;
-        const entry = {outer, backdrop, effect: null, refraction: null, focused: null, kind: item.kind,
-            window: item.window, rect: null, layers: new Map(), places: new Map()};
+        const entry = {
+            outer, backdrop, effect: null, refraction: null, focused: null, kind: item.kind,
+            window: item.window, rect: null, layers: new Map(), places: new Map()
+        };
         entry.origin = () => this._origin(entry);
         this._entries.set(key, entry);
         this._created = (this._created ?? 0) + 1;
@@ -758,7 +792,7 @@ export class NativeFrostedBridge {
             x += bx + entry.backdrop.translation_x;
             y += by + entry.backdrop.translation_y;
         }
-        return {parent, x, y};
+        return { parent, x, y };
     }
 
     /** Ask every background layer of `entry` to recompute its origin in the current layout pass. */
@@ -820,7 +854,7 @@ export class NativeFrostedBridge {
     _windowContent(source) {
         let record = this._sources.get(source);
         if (record) return record.content;
-        record = {content: null, timer: 0, signals: []};
+        record = { content: null, timer: 0, signals: [] };
         this._sources.set(source, record);
         const capture = () => {
             record.timer = 0;
@@ -915,7 +949,7 @@ export class NativeFrostedBridge {
             used.add(source);
             let layer = entry.layers.get(source);
             if (!layer) {
-                layer = new Clutter.Actor({reactive: false, content});
+                layer = new Clutter.Actor({ reactive: false, content });
                 const place = new SceneLayer(entry, source);
                 layer.add_constraint(place);
                 entry.places.set(source, place);
@@ -997,14 +1031,14 @@ export class NativeFrostedBridge {
             blurOn = blurOn && this._scene(entry, item, parent);
             if (!blurOn) this._disconnectScene(entry);
             if (blurOn && !entry.effect) {
-                entry.effect = new Shell.BlurEffect({mode: Shell.BlurMode.ACTOR,
-                    radius: this._options.radius * scale, brightness: 1});
+                entry.effect = new Shell.BlurEffect({
+                    mode: Shell.BlurMode.ACTOR,
+                    radius: this._options.radius * scale, brightness: 1
+                });
                 entry.backdrop.add_effect_with_name('win11-frosted-backdrop', entry.effect);
-                // Light bends at the edges of all glass (Robin, 17-12: "ik wil het overal"): the blur comes first,
-                // then the bending of what it blurred. An app window's outer also paints its shadow, so its glass
-                // bends on the backdrop, after the blur; elsewhere on the outer (a taskbar's backdrop is its outer).
-                // Full-screen Task View stays unbent at the monitor rim.
-                entry.refraction = squareFlyout ? null : edgeRefraction();
+                // Light bends at the edges of all glass and gets subtle Acrylic grain across the whole surface.
+                // Full-screen Task View keeps win11_edges zeroed (grain without edge bending).
+                entry.refraction = edgeRefraction();
                 entry.refractionKey = null;
                 entry.refractionOn = (item.kind === 'window' || popup) ? entry.backdrop : entry.outer;
                 if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
@@ -1014,8 +1048,10 @@ export class NativeFrostedBridge {
                     if (!this._startMoves.has(item.window.get_pid())) {
                         entry.outer.clip_to_allocation = true;
                         entry.backdrop.translation_y = START_RISE * scale;
-                        entry.backdrop.ease({translation_y: 0, duration: START_RISE_MS,
-                            mode: Clutter.AnimationMode.EASE_OUT_EXPO});
+                        entry.backdrop.ease({
+                            translation_y: 0, duration: START_RISE_MS,
+                            mode: Clutter.AnimationMode.EASE_OUT_EXPO
+                        });
                     }
                 } else if (item.kind === 'flyout' && created && item.rise > 0) {
                     // The card slides up and fades in (quick.css q-slide-in); its glass moves with it while keeping
@@ -1025,7 +1061,7 @@ export class NativeFrostedBridge {
                     entry.outer.opacity = 0;
                     entry.outer.translation_y = rise;
                     this._syncLayers(entry);
-                    const tl = new Clutter.Timeline({actor: item.actor, duration: FLYOUT_RISE_MS});
+                    const tl = new Clutter.Timeline({ actor: item.actor, duration: FLYOUT_RISE_MS });
                     entry.flyoutTimeline = tl;
                     tl.connect('new-frame', () => {
                         if (entry.flyoutTimeline !== tl) return;
@@ -1052,7 +1088,7 @@ export class NativeFrostedBridge {
             }
             if (entry.effect && entry.effect.radius !== this._options.radius * scale)
                 entry.effect.radius = this._options.radius * scale;
-            if (entry.refraction) this._refract(entry, item, scale);
+            if (entry.refraction) this._refract(entry, item, scale, squareFlyout);
             entry.outer.show();
         }
         // A flyout's rise belongs to the open that asked for it, not to glass made again later.
@@ -1063,9 +1099,9 @@ export class NativeFrostedBridge {
 
     /** The refraction's uniforms for the entry's current size (refractionFor), set when they change: an app
      *  window's glass is its backdrop, inset within the window (_place). */
-    _refract(entry, item, scale) {
+    _refract(entry, item, scale, square = false) {
         const size = (item.kind === 'window' || item.kind === 'popup') && entry.blurRect ? entry.blurRect : item.rect;
-        const values = refractionFor(item.kind, size.w, size.h, scale);
+        const values = refractionFor(item.kind, size.w, size.h, scale, square);
         const key = JSON.stringify(values);
         if (entry.refractionKey === key) return;
         entry.refractionKey = key;
@@ -1083,9 +1119,9 @@ export class NativeFrostedBridge {
         const rounded = item.kind === 'start' || item.kind === 'popup' || (item.kind === 'flyout' && !squareFlyout) ||
             (item.kind === 'window' && !item.window.is_maximized());
         const inset = rounded ? Math.min(Math.ceil(8 * scale * (1 - Math.SQRT1_2)), item.rect.w / 4, item.rect.h / 4) : 0;
-        const blurRect = {x: inset, y: inset, w: item.rect.w - inset * 2, h: item.rect.h - inset * 2};
+        const blurRect = { x: inset, y: inset, w: item.rect.w - inset * 2, h: item.rect.h - inset * 2 };
         const canBind = (item.kind === 'window' || item.kind === 'popup') &&
-            this._fits(item.actor, {x: item.rect.x, y: item.rect.y, width: item.rect.w, height: item.rect.h});
+            this._fits(item.actor, { x: item.rect.x, y: item.rect.y, width: item.rect.w, height: item.rect.h });
         if (canBind) {
             // An app window's shadow and glass are bound to its actor (Clutter.BindConstraint, as Rounded Window
             // Corners binds its shadow): Clutter moves and sizes them in the same layout pass as the window, so
@@ -1093,9 +1129,9 @@ export class NativeFrostedBridge {
             // that the extension moved them itself after each step (D-G60).
             if (entry.boundTo !== item.actor) {
                 entry.outer.clear_constraints();
-                entry.outer.add_constraint(new Clutter.BindConstraint({source: item.actor, coordinate: Clutter.BindCoordinate.POSITION}));
-                entry.outer.add_constraint(new Clutter.BindConstraint({source: item.actor, coordinate: Clutter.BindCoordinate.SIZE}));
-                entry.inner = new Clutter.BindConstraint({source: entry.outer, coordinate: Clutter.BindCoordinate.SIZE});
+                entry.outer.add_constraint(new Clutter.BindConstraint({ source: item.actor, coordinate: Clutter.BindCoordinate.POSITION }));
+                entry.outer.add_constraint(new Clutter.BindConstraint({ source: item.actor, coordinate: Clutter.BindCoordinate.SIZE }));
+                entry.inner = new Clutter.BindConstraint({ source: entry.outer, coordinate: Clutter.BindCoordinate.SIZE });
                 entry.backdrop.clear_constraints();
                 entry.backdrop.add_constraint(entry.inner);
                 entry.boundTo = item.actor;
@@ -1104,8 +1140,8 @@ export class NativeFrostedBridge {
             entry.backdrop.set_position(inset, inset);
             entry.backdrop.remove_clip();
             entry.backdrop.clip_to_allocation = true;
-            entry.rect = {...item.rect};
-            entry.blurRect = {...blurRect};
+            entry.rect = { ...item.rect };
+            entry.blurRect = { ...blurRect };
             return;
         }
         if (entry.boundTo) {
@@ -1123,20 +1159,24 @@ export class NativeFrostedBridge {
         }
         entry.backdrop.set_clip(0, 0, blurRect.w, blurRect.h);
         entry.backdrop.clip_to_allocation = true;
-        entry.rect = {...item.rect};
-        entry.blurRect = {...blurRect};
+        entry.rect = { ...item.rect };
+        entry.blurRect = { ...blurRect };
     }
 
     status() {
-        return {experimental: true, enabled: this._enabled, sources: this._sources.size, sourceCaptures: this._sourceCaptures, options: {...this._options}, created: this._created ?? 0,
-            entries: [...this._entries.values()].map(e => ({kind: e.kind, focused: e.focused,
+        return {
+            experimental: true, enabled: this._enabled, sources: this._sources.size, sourceCaptures: this._sourceCaptures, options: { ...this._options }, created: this._created ?? 0,
+            entries: [...this._entries.values()].map(e => ({
+                kind: e.kind, focused: e.focused,
                 rect: e.boundTo ? live(e.outer) : e.rect, blurRect: e.blurRect, effect: Boolean(e.effect), refraction: Boolean(e.refraction), source: e.wallpaperKind ?? null, layers: e.layers?.size ?? 0, mode: e.effect?.mode ?? null, shadow: e.shadowOption,
-                reactive: e.outer.reactive, clips: e.backdrop.clip_to_allocation}))};
+                reactive: e.outer.reactive, clips: e.backdrop.clip_to_allocation
+            }))
+        };
     }
 
     disable() {
         this._enabled = false;
-        for (const window of [...this._startMotion.keys()]) this._endStart(window, {sync: false});
+        for (const window of [...this._startMotion.keys()]) this._endStart(window, { sync: false });
         if (this._sceneSyncId) GLib.Source.remove(this._sceneSyncId);
         this._sceneSyncId = 0;
         for (const key of [...this._entries.keys()]) this._destroy(key);

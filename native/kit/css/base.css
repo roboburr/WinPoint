@@ -52,18 +52,48 @@ image.w11-glyph, image.w11-app-icon, image.w11-file-icon { -gtk-icon-shadow: non
   background-image: none;
 }
 
-/* ---- Scroll bars (Win11: a thin line that grows when hovered) ------------------------------------------ */
+/* ---- Scroll bars (Rust-glass pill in a dedicated lane, clear of window resize edges) -------------------- */
 window.w11 scrollbar { background-color: transparent; background-image: none; border: none; box-shadow: none; }
+window.w11 scrollbar.vertical { margin: 4px 8px 4px 2px; }
+window.w11 scrollbar.horizontal { margin: 2px 4px 8px 4px; }
+window.w11:not(.w11-hc) scrollbar trough {
+  background-color: var(--sb-trough);
+  background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 55%);
+  border: 1px solid var(--sb-trough-rim);
+  border-radius: 999px;
+  padding: 2px;
+}
 window.w11 scrollbar slider {
-  min-width: 6px;
-  min-height: 6px;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background-clip: padding-box;
+  min-width: 10px;
+  min-height: 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background-color: var(--scrollbar-thumb);
 }
-window.w11 scrollbar.hovering slider, window.w11 scrollbar:hover slider { border-width: 2px; }
-window.w11 scrollbar slider:active { background-color: var(--text-2); }
+window.w11:not(.w11-hc) scrollbar slider {
+  border-color: var(--sb-thumb-rim);
+  background-color: var(--sb-thumb-bg);
+  background-image: linear-gradient(to bottom, var(--frosted-glint), transparent 60%, var(--frosted-bloom));
+  box-shadow: inset 0 1px 0 var(--sb-thumb-hi);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+window.w11 scrollbar.vertical slider { min-height: 36px; }
+window.w11 scrollbar.horizontal slider { min-width: 36px; }
+window.w11:not(.w11-hc) scrollbar.hovering slider,
+window.w11:not(.w11-hc) scrollbar slider:hover {
+  background-color: var(--sb-thumb-hover);
+  border-color: var(--frosted-highlight);
+}
+window.w11:not(.w11-hc) scrollbar slider:active {
+  background-color: var(--sb-thumb-active);
+  border-color: var(--frosted-highlight);
+}
+window.w11.w11-hc scrollbar slider {
+  min-width: 12px;
+  min-height: 12px;
+  border: 1px solid var(--stroke-divider);
+}
+window.w11.w11-hc scrollbar slider:active { background-color: var(--text-2); }
 window.w11 scrolledwindow, window.w11 viewport { background-color: transparent; background-image: none; }
 window.w11 undershoot, window.w11 overshoot { background-color: transparent; background-image: none; box-shadow: none; }
 window.w11 scrolledwindow > junction { background: transparent; }
