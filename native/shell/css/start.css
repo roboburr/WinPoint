@@ -281,20 +281,39 @@ window.w11-start-window.w11-light {
 /* ---- Start's own menus (core/contextmenu.js look) ------------------------------ */
 .w11-start-window .w11-smenu {
   min-width: 200px;
-  padding: 4px;
+  padding: 0;
   border: 1px solid var(--st-menu-stroke);
   border-radius: 8px;
   background-color: var(--st-menu);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.26);
   color: var(--text-1);
 }
+.w11-start-window .w11-smenu-items {
+  padding: 4px;
+}
 .w11-start-window.w11-transparent:not(.w11-high-contrast) .w11-smenu {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
+.w11-start-window.w11-light.w11-transparent:not(.w11-high-contrast) .w11-smenu {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.16);
+}
+.w11-start-window.w11-transparent:not(.w11-high-contrast) .w11-smenu-backdrop {
+  border-radius: 8px;
+  background-color: rgba(24, 26, 32, 0.78);
+}
+.w11-start-window.w11-light.w11-transparent:not(.w11-high-contrast) .w11-smenu-backdrop {
+  background-color: rgba(246, 247, 250, 0.82);
+}
+.w11-start-window.w11-transparent:not(.w11-high-contrast) .w11-smenu-items {
+  border-radius: 8px;
   background-color: var(--frosted-tint);
   background-image:
     radial-gradient(ellipse at 2% 0%, var(--frosted-glint), transparent 49%),
     radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
-  border: none;
-  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge), 0 8px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
 }
 .w11-start-window .w11-smenu-item { min-height: 30px; margin: 1px 0; padding: 0 12px; border: none; font-size: var(--fs-body); }
 .w11-start-window .w11-smenu-item:hover,

@@ -5,6 +5,21 @@ section here.
 
 ## Unreleased
 
+## 0.9.36
+
+2026-12-19
+
+- **Add frosted Acrylic blur to all in-window Start menus (account popup, power menu, and right-click context menus).**
+  - Added `MenuBackdrop` in `native/shell/src/start/menu.rs` (matching `win11-kit`'s `FrostedBackdrop` approach used
+    in Explorer): captures the underlying Start panel (`overlay.child()`) right before opening any Start menu, renders
+    a cached Gaussian-blurred crop (`BLUR_RADIUS = 36`, `8 px` rounded corners) behind the menu items, and automatically
+    invalidates the cached crop when the menu moves or grows (for example when `Uninstall` is appended asynchronously).
+  - Updated `native/shell/css/start.css` so `.w11-smenu-backdrop` (`rgba(24, 26, 32, 0.78)` dark / `rgba(246, 247, 250, 0.82)`
+    light) and `.w11-smenu-items` (`--frosted-tint`, radial glint/bloom, and inset highlights) sit flush without a
+    double border in transparent mode while preserving the solid `--st-menu` fallback in opaque and high-contrast modes.
+  - Verified with `cargo test -j 1 -p win11-shell` (55/55 passed, including 2 new Start menu CSS and blur tests) and
+    `cargo build --release -j 1 -p win11-shell`.
+
 ## 0.9.35
 
 2026-12-18
