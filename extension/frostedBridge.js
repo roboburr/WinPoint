@@ -75,6 +75,7 @@ const FOCUS_BLUR_HOLD_MS = 380;
 // toasts: the notifications that arrive while the centre is closed, beside any open flyout (Robin, 17-12).
 // taskview & context: Task View full-screen backdrop and right-click context menus.
 const GLASS_FLYOUTS = new Set(['quick', 'notifications', 'jumplist', 'tray', 'winx', 'toasts', 'taskview', 'context']);
+const ROUND_FLYOUTS = new Set(['context', 'jumplist', 'winx', 'tray']);
 const GLASS_AREAS = 4;
 const FLYOUT_RISE_MS = 250;
 const REFRACTION = 'win11-edge-refraction';
@@ -1205,10 +1206,12 @@ export class NativeFrostedBridge {
             const focused = global.display.focus_window === item.window;
             this._place(entry, item, parent);
             const squareFlyout = item.kind === 'flyout' && item.name === 'taskview';
+            const roundFlyout = item.kind === 'flyout' && ROUND_FLYOUTS.has(item.name);
             const popup = item.kind === 'popup';
             const shadowOn = this._options.shadows && (popup || (item.kind === 'window' && !item.window.is_maximized()));
             const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout ||
-                (item.kind === 'window' && item.window.is_maximized()) ? 0 : (item.kind === 'start' || popup) ? 8 : 2;
+                (item.kind === 'window' && item.window.is_maximized()) ? 0
+                : (item.kind === 'start' || popup || roundFlyout) ? 8 : 2;
             if (entry.focused !== focused || entry.shadowOption !== shadowOn || entry.square !== squareFlyout || entry.radius !== radius) {
                 const shadow = shadowOn
                     ? (focused ? '0 8px 26px 0 rgba(0,0,0,0.34)' : '0 4px 14px 0 rgba(0,0,0,0.20)') : 'none';

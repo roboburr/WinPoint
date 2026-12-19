@@ -5,6 +5,18 @@ section here.
 
 ## Unreleased
 
+## 0.9.38
+
+2026-12-19
+
+- **Fix blurred 2 px square corners poking out behind rounded 8 px shell menus (`context`, `jumplist`, `winx`, `tray`).**
+  - Added `ROUND_FLYOUTS = new Set(['context', 'jumplist', 'winx', 'tray'])` in `extension/frostedBridge.js` so
+    those overlay flyouts clip their compositor blur and outer `border-radius` at `8 px` (matching `--radius-overlay`
+    in `native/shell/css/menus.css`) instead of falling through to the `2 px` radius used for app windows and
+    `quick`/`notifications`/`toasts` cards.
+  - Sign out and back in after installing to load the updated GNOME extension.
+  - Verified with `node --input-type=module --check` and `scripts/build.sh`.
+
 ## 0.9.37
 
 2026-12-19

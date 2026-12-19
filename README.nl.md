@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.37-linux-x86_64.tar.gz && ./winpoint-0.9.37/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.38-linux-x86_64.tar.gz && ./winpoint-0.9.38/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,16 +82,16 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.37](https://github.com/roboburr/WinPoint/releases/tag/v0.9.37)**. Deze release
-voegt een lokale knop **WinPoint herstarten** toe aan de navigatiebalk van Taakbeheer (boven **Instellingen**, op elke
-pagina zichtbaar) en koppelt ook de knop in de melding `"Win11 Shell reageert niet"` aan dezelfde herstelroute. Die
-stopt een eventueel hangende `win11-shell` en start `io.github.win11shell.Panel` opnieuw via `gtk-launch` (of direct
-via `win11-panel` als fallback), zodat je WinPoint ook kunt terughalen als de taakbalk en Start helemaal gecrashed
-zijn. Zie de [changelog](CHANGELOG.md#0937) voor de details.
+De nieuwste uitgave is **[WinPoint 0.9.38](https://github.com/roboburr/WinPoint/releases/tag/v0.9.38)**. Deze release
+verhelpt de `2 px` blur-hoekjes die buiten de afgeronde `8 px` shell-menu’s (`context`, `jumplist`, `winx` en
+`tray`) uitstaken: `extension/frostedBridge.js` clipt de compositor-blur en buitenrand van die flyouts nu op `8 px`
+(gelijk aan `--radius-overlay` in `menus.css`) in plaats van op de `2 px` radius van app-vensters en
+`quick`/`notifications`/`toasts`-kaarten. Omdat de GNOME-extensie is gewijzigd, meld je je na installeren even af
+en weer aan. Zie de [changelog](CHANGELOG.md#0938) voor de details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.37 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.38 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 
