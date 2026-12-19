@@ -50,13 +50,13 @@ export function titlebarMatches(wanted, appId, gtkAppId, wmClass) {
     return false;
 }
 
-/** Stage geometry for an overlay title bar attached to `rect`. Sits above non-maximized windows when space allows,
- * and flush at the top edge when maximized or touching the top of the work area so controls stay reachable. */
-export function titlebarGeometry(rect, workArea, barHeight, maximized) {
+/** Stage geometry for an overlay title bar attached to `rect`. Sits above non-maximized windows so it never covers
+ * client content, and flush at the top edge when maximized or vertically maximized. */
+export function titlebarGeometry(rect, workArea, barHeight, flushTop) {
     const height = Math.max(1, Math.round(barHeight));
     const width = Math.max(0, Math.round(rect.width));
-    if (!maximized && rect.y - height >= workArea.y) {
-        return {x: Math.round(rect.x), y: Math.round(rect.y - height), width, height, flat: false};
+    if (!flushTop) {
+        return {x: Math.round(rect.x), y: Math.round(rect.y - height), width, height: height + 1, flat: false};
     }
     return {x: Math.round(rect.x), y: Math.round(Math.max(rect.y, workArea.y)), width, height, flat: true};
 }
@@ -72,6 +72,7 @@ export class TitlebarOverlay {
         this._wanted = new Set();
         this._light = false;
         this._windows = new Map();
+        this._grabbing = new Set();
         this._signals = [];
         this._tracker = null;
     }
@@ -92,6 +93,17 @@ export class TitlebarOverlay {
         on(global.display, 'restacked', () => this._restackAll());
         on(global.display, 'notify::focus-window', () => this._syncFocus());
         on(global.display, 'in-fullscreen-changed', () => this._syncAll());
+        on(global.display, 'grab-op-begin', (_display, window) => {
+            if (!window) return;
+            this._grabbing.add(window);
+            const entry = this._windows.get(window);
+            if (entry) entry.lastClampedFromY = null;
+        });
+        on(global.display, 'grab-op-end', (_display, window) => {
+            if (!window) return;
+            this._grabbing.delete(window);
+            this._sync(window);
+        });
         on(global.workspace_manager, 'active-workspace-changed', () => this._syncAll());
         on(Main.layoutManager, 'monitors-changed', () => this._syncAll());
         on(Main.overview, 'showing', () => this._syncAll());
@@ -150,6 +162,8 @@ export class TitlebarOverlay {
             maxIcon: null,
             closeBtn: null,
             appId: null,
+            clamping: false,
+            lastClampedFromY: null,
         };
         this._windows.set(window, entry);
         const on = (sig, fn) => entry.signals.push(window.connect(sig, fn));
@@ -195,7 +209,7 @@ export class TitlebarOverlay {
         const bar = new St.BoxLayout({
             style_class: 'win11-titlebar',
             reactive: true,
-            vertical: false,
+            orientation: Clutter.Orientation.HORIZONTAL,
             visible: false,
         });
         const drag = new St.BoxLayout({
@@ -219,20 +233,28 @@ export class TitlebarOverlay {
         titleLabel.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
         drag.add_child(iconBin);
         drag.add_child(titleLabel);
+        let lastClickTime = 0, lastClickX = 0, lastClickY = 0;
         drag.connect('button-press-event', (_actor, event) => {
             if (event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
-            window.activate(event.get_time());
-            if (event.get_click_count() === 2 && window.can_maximize()) {
+            const time = event.get_time();
+            const [x, y] = event.get_coords();
+            window.activate(time);
+            const isDouble = lastClickTime > 0 && time - lastClickTime >= 0 && time - lastClickTime <= 400 &&
+                Math.hypot(x - lastClickX, y - lastClickY) <= 6;
+            if (isDouble && window.can_maximize()) {
+                lastClickTime = 0;
                 if (window.is_maximized()) window.unmaximize();
                 else window.maximize();
                 return Clutter.EVENT_STOP;
             }
+            lastClickTime = time;
+            lastClickX = x;
+            lastClickY = y;
             if (Main.modalCount > 0 || !window.allows_move()) return Clutter.EVENT_PROPAGATE;
             const backend = global.stage.get_context().get_backend();
             const sprite = backend.get_sprite(global.stage, event);
             if (!sprite) return Clutter.EVENT_PROPAGATE;
-            const [x, y] = event.get_coords();
-            window.begin_grab_op(Meta.GrabOp.MOVING, sprite, event.get_time(), new Graphene.Point({x, y}));
+            window.begin_grab_op(Meta.GrabOp.MOVING, sprite, time, new Graphene.Point({x, y}));
             return Clutter.EVENT_STOP;
         });
 
@@ -357,14 +379,36 @@ export class TitlebarOverlay {
             entry.bar.hide();
             return;
         }
-        const rect = window.get_frame_rect();
+        let rect = window.get_frame_rect();
         if (rect.width <= 0 || rect.height <= 0) {
             entry.bar.hide();
             return;
         }
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const geo = titlebarGeometry(rect, workArea, BAR_HEIGHT * scale, window.is_maximized());
+        const barHeight = Math.max(1, Math.round(BAR_HEIGHT * scale));
+        const flushTop = window.is_maximized() || Boolean(window.maximized_vertically);
+        if (!flushTop && rect.y >= workArea.y + barHeight - 0.5) {
+            entry.lastClampedFromY = null;
+        } else if (!flushTop && !this._grabbing.has(window) && !entry.clamping &&
+            entry.lastClampedFromY !== Math.round(rect.y) && window.allows_move()) {
+            const targetY = Math.round(workArea.y + barHeight);
+            const maxClientHeight = Math.round(workArea.height - barHeight);
+            entry.clamping = true;
+            entry.lastClampedFromY = Math.round(rect.y);
+            try {
+                if (maxClientHeight > 0 && rect.height > maxClientHeight && window.allows_resize()) {
+                    window.move_resize_frame(true, Math.round(rect.x), targetY, Math.round(rect.width), maxClientHeight);
+                } else {
+                    window.move_frame(true, Math.round(rect.x), targetY);
+                }
+            } finally {
+                entry.clamping = false;
+            }
+            const updated = window.get_frame_rect();
+            if (updated.width > 0 && updated.height > 0) rect = updated;
+        }
+        const geo = titlebarGeometry(rect, workArea, barHeight, flushTop);
         if (geo.flat) entry.bar.add_style_class_name('flat');
         else entry.bar.remove_style_class_name('flat');
         entry.bar.set_position(geo.x, geo.y);
@@ -417,12 +461,14 @@ export class TitlebarOverlay {
         }
         this._detachActor(entry);
         this._destroyBar(entry);
+        this._grabbing.delete(window);
         this._windows.delete(window);
     }
 
     disable() {
         if (!this._enabled) return;
         this._enabled = false;
+        this._grabbing.clear();
         for (const window of [...this._windows.keys()]) this._unwatch(window);
         for (const [obj, id] of this._signals) {
             try { obj.disconnect(id); } catch { /* source may already be disposed */ }

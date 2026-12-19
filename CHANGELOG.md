@@ -5,6 +5,28 @@ section here.
 
 ## Unreleased
 
+## 0.9.40
+
+2026-12-19
+
+- **Fix the opt-in overlay title bar (`windows.forceTitlebar`) on GNOME 51 / Mutter 51 and eliminate wallpaper bleed-through.**
+  - Replaced the removed `vertical: false` property on `St.BoxLayout` with `orientation: Clutter.Orientation.HORIZONTAL`
+    in `extension/titlebarBridge.js` (fixing `Error: No property vertical on StBoxLayout` on GNOME 51).
+  - Replaced the removed `event.get_click_count()` call on Mutter 51 with manual double-click tracking (`400 ms`, `6 px`)
+    so clicking, dragging, and double-click maximize/restore work cleanly.
+  - Made `.win11-titlebar` fully opaque in `extension/stylesheet.css` (`#202024` dark, `#f3f3f3` light instead of `0.96`
+    alpha), matched its top corner radius to WinPoint's `2 px` window frame (`border-radius: 2px 2px 0 0`, close hover
+    `border-top-right-radius: 1px`), and extended `titlebarGeometry` by `1 px` downward on non-maximized windows to
+    close the bright bottom seam.
+  - Stopped the overlay title bar from flipping into `flat` mode and covering the top of non-maximized windows when
+    dragged near the top edge: `titlebarGeometry` now keeps the bar above non-maximized windows (only using `flat`
+    when maximized or vertically maximized), and `grab-op-begin` / `grab-op-end` tracking clamps non-maximized windows
+    below `workArea.y + barHeight` on release via `move_frame` (or `move_resize_frame` when the client is taller than
+    `workArea.height - barHeight`).
+  - Sign out and back in after installing to load the updated GNOME extension.
+  - Verified with `node --input-type=module --check`, Mutter 51 typelib checks, `check_pairs.py --warnings` (0 errors,
+    0 warnings), and `scripts/build.sh`.
+
 ## 0.9.39
 
 2026-12-19
