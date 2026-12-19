@@ -99,6 +99,9 @@ pub fn tr(key: &str) -> &'static str {
         "failedGeneric" => ("Er ging iets mis. Probeer het opnieuw.", "Something went wrong. Try again."),
         "restart" => ("Opnieuw starten", "Restart"),
         "restartShell" => ("Win11 Shell opnieuw starten", "Restart Win11 Shell"),
+        "restartWinPoint" => ("WinPoint herstarten", "Restart WinPoint"),
+        "winpointRestarted" => ("WinPoint is opnieuw gestart", "WinPoint has restarted"),
+        "winpointStartFailed" => ("Kon win11-panel niet starten", "Couldn\u{2019}t start win11-panel"),
         "restartTitle" => ("\u{2018}{name}\u{2019} opnieuw starten?", "Restart \u{2018}{name}\u{2019}?"),
         "restartBody" => (
             "{name} wordt gestopt en meteen weer gestart. Dat helpt vaak als iets is blijven hangen.",
@@ -587,6 +590,140 @@ pub fn restart_shell(app: &Rc<App>) {
         Err(e) => {
             let msg = if e.code == "unknown_method" { tr("restartUnsupported").to_owned() } else { message_of(&e) };
             app.alert_error(tr("shellFailed"), &msg, || {});
+        }
+    });
+}
+
+fn has_panel_desktop_entry() -> bool {
+    let rel = "applications/io.github.win11shell.Panel.desktop";
+    if let Ok(home) = std::env::var("XDG_DATA_HOME")
+        && !home.is_empty()
+        && std::path::Path::new(&home).join(rel).is_file()
+    {
+        return true;
+    }
+    if let Ok(home) = std::env::var("HOME")
+        && !home.is_empty()
+        && std::path::Path::new(&home).join(".local/share").join(rel).is_file()
+    {
+        return true;
+    }
+    let dirs = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".to_owned());
+    dirs.split(':').filter(|d| !d.is_empty()).any(|d| std::path::Path::new(d).join(rel).is_file())
+}
+
+#[cfg(unix)]
+fn is_shell_running() -> bool {
+    std::process::Command::new("pgrep")
+        .args(["-x", "win11-shell"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[cfg(unix)]
+fn restart_shell_process(start_failed: String) -> Result<(), String> {
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    if is_shell_running() {
+        let _ = Command::new("pkill")
+            .args(["-x", "-TERM", "win11-shell"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        let mut alive = true;
+        for _ in 0..20 {
+            std::thread::sleep(Duration::from_millis(100));
+            alive = is_shell_running();
+            if !alive {
+                break;
+            }
+        }
+        if alive {
+            let _ = Command::new("pkill")
+                .args(["-x", "-KILL", "win11-shell"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
+    if has_panel_desktop_entry()
+        && Command::new("gtk-launch")
+            .arg("io.github.win11shell.Panel")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+    {
+        return Ok(());
+    }
+
+    let candidate = std::env::current_exe()
+        .ok()
+        .map(|p| p.with_file_name("win11-panel"))
+        .filter(|p| p.is_file());
+    let mut cmd = match candidate {
+        Some(path) => Command::new(path),
+        None => Command::new("win11-panel"),
+    };
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // SAFETY: setsid() is async-signal-safe and detaches the relaunched shell from Task Manager.
+    unsafe {
+        cmd.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    cmd.spawn().map(|_| ()).map_err(|e| format!("{start_failed}: {e}"))
+}
+
+#[cfg(not(unix))]
+fn restart_shell_process(start_failed: String) -> Result<(), String> {
+    Err(start_failed)
+}
+
+/// Restart (or recover after a crash) `win11-shell` locally without relying on the shell's HTTP backend.
+pub fn restart_winpoint(app: &Rc<App>) {
+    if app.dry_run() {
+        app.toast_info(tr("shellDryRun"), "");
+        return;
+    }
+    let h = hostcall::health();
+    if h.state() == State::Restarting {
+        return;
+    }
+    let busy = app.toast(Toast::new(&fill(tr("restarting"), &[("name", "WinPoint")])).glyph("restart").timeout(0));
+    h.expect_restart(false);
+    let start_failed = tr("winpointStartFailed").to_owned();
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(restart_shell_process(start_failed));
+    });
+    let app = app.clone();
+    glib::timeout_add_local(Duration::from_millis(80), move || {
+        match rx.try_recv() {
+            Ok(Ok(())) => {
+                busy.close();
+                app.toast_success(tr("winpointRestarted"), 3500);
+                let a = app.clone();
+                after(500, move || a.store.refresh("processes"));
+                glib::ControlFlow::Break
+            }
+            Ok(Err(msg)) => {
+                busy.close();
+                app.alert_error(tr("shellFailed"), &msg, || {});
+                glib::ControlFlow::Break
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                busy.close();
+                app.alert_error(tr("shellFailed"), tr("failedGeneric"), || {});
+                glib::ControlFlow::Break
+            }
         }
     });
 }
@@ -1473,3 +1610,15 @@ pub fn menu_glyphs(row: &ProcRow) -> Vec<(&'static str, TmGlyph)> {
 pub const LEAF: Icon = Icon::Tm(TmGlyph::LeafOutline);
 /// The icon of the End task command / menu item.
 pub const END: Icon = Icon::Tm(TmGlyph::EndTask);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restart_winpoint_translations_are_present() {
+        for key in ["restartWinPoint", "winpointRestarted", "winpointStartFailed"] {
+            assert!(!tr(key).is_empty(), "missing translation for {key}");
+        }
+    }
+}

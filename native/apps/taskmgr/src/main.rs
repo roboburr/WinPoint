@@ -43,6 +43,7 @@ const CSS: &str = include_str!("../css/taskmgr.css");
 const CSS_PERFORMANCE: &str = include_str!("../css/performance.css");
 const CSS_SUMMARY: &str = include_str!("../css/summary.css");
 const CSS_STORAGE: &str = include_str!("../css/storage.css");
+const RESTART_NAV_ID: &str = "restart-winpoint";
 
 /// Below this window width the navigation pane is compact (main.js).
 const COMPACT_BELOW: i32 = 1000;
@@ -211,9 +212,17 @@ fn nav_icon(id: &str) -> &'static str {
     }
 }
 
+fn restart_nav_label() -> &'static str {
+    actions::tr("restartWinPoint")
+}
+
 fn nav_items() -> (Vec<NavItem>, Vec<NavItem>) {
     let items = PAGE_IDS.iter().filter(|id| **id != "settings").map(|id| NavItem::new(id, pages::title_of(id), nav_icon(id))).collect();
-    (items, vec![NavItem::new("settings", pages::title_of("settings"), nav_icon("settings"))])
+    let footer = vec![
+        NavItem::new(RESTART_NAV_ID, restart_nav_label(), "restart"),
+        NavItem::new("settings", pages::title_of("settings"), nav_icon("settings")),
+    ];
+    (items, footer)
 }
 
 fn search_placeholder() -> &'static str {
@@ -300,7 +309,17 @@ fn build(params: Value) {
     });
     let w = Rc::downgrade(&ui);
     nav.connect_selected(move |id| {
-        if let (Some(ui), Some(id)) = (w.upgrade(), page_id(id)) {
+        let Some(ui) = w.upgrade() else { return };
+        if id == RESTART_NAV_ID {
+            let prev = *ui.current.borrow();
+            let nav = ui.nav.clone();
+            if let Some(cur) = prev {
+                glib::idle_add_local_once(move || nav.select(cur));
+            }
+            actions::restart_winpoint(&ui.app);
+            return;
+        }
+        if let Some(id) = page_id(id) {
             ui.show(id, json!({}));
         }
     });
@@ -654,6 +673,7 @@ impl Ui {
         for id in PAGE_IDS {
             self.nav.set_label(id, pages::title_of(id));
         }
+        self.nav.set_label(RESTART_NAV_ID, restart_nav_label());
         self.apply_compact();
         let id = *self.current.borrow();
         if let Some(h) = self.current_host() {

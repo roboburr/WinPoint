@@ -5,6 +5,22 @@ section here.
 
 ## Unreleased
 
+## 0.9.37
+
+2026-12-19
+
+- **Add a local "Restart WinPoint" recovery button to Task Manager that works even after a `win11-shell` crash.**
+  - Added `Restart WinPoint` (`WinPoint herstarten`) in Task Manager's navigation footer above `Settings`
+    (`native/apps/taskmgr/src/main.rs`), visible on every page (and in compact mode with tooltip) without changing the
+    active page selection.
+  - Added `actions::restart_winpoint` in `native/apps/taskmgr/src/actions.rs` to stop any running or hung
+    `win11-shell` (`SIGTERM`, waiting up to 2 s before `SIGKILL`) and relaunch `io.github.win11shell.Panel` via
+    `gtk-launch` (falling back to spawning the sibling `win11-panel` binary detached with `setsid()`), independent
+    of the shell's HTTP backend.
+  - Wired `HostBanner`'s `"Restart Win11 Shell"` recovery button (`native/apps/taskmgr/src/hostbanner.rs`) to
+    `actions::restart_winpoint` so the banner recovers a crashed shell instead of calling an unreachable backend.
+  - Verified with `cargo test -j 1 -p win11-gtk-taskmgr` (1/1 passed) and `scripts/build.sh`.
+
 ## 0.9.36
 
 2026-12-19

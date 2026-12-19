@@ -42,7 +42,7 @@ impl HostBanner {
         let button = kit::controls::button_with_glyph("restart", tr("restart"), Variant::Accent);
         button.set_widget_name("taskmgr-restart-shell");
         let a = app.clone();
-        button.connect_clicked(move |_| actions::restart_shell(&a));
+        button.connect_clicked(move |_| actions::restart_winpoint(&a));
         let ring = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         ring.add_css_class("taskmgr-hostbar-busy");
         ring.set_valign(gtk::Align::Center);
