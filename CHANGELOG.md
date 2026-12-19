@@ -5,6 +5,38 @@ section here.
 
 ## Unreleased
 
+## 0.9.41
+
+2026-12-19
+
+- **Fix overlay title bar (`windows.forceTitlebar`) dragging, window buttons, resizing, pseudo-maximize, and animation tracking on GNOME 51 / Mutter 51.**
+  - Fixed the three caption buttons (minimize, maximize/restore, close) ignoring clicks on GNOME 51: `St.Button` uses
+    `Clutter.ClickGesture` and bubbles `button-press-event` to the parent bar, so `bar.connect('button-press-event')`
+    now skips the button strip by coordinates and descendant check (`isButtonSource`) instead of intercepting clicks
+    and starting a drag or double-click toggle.
+  - Replaced `begin_grab_op(Meta.GrabOp.MOVING)` and `global.stage.grab()` with a safe `8 ms` (`120 Hz`)
+    `global.get_pointer()` drag loop using `window.move_frame(true, ...)`: the cursor stays locked to the exact spot
+    you grab with zero upward jump, tracks fast mouse movement across Wayland windows without crashing GNOME Shell,
+    allows dragging partially off-screen, and supports edge snapping (`both`, `left`, `right`) on release.
+  - Added pseudo-maximize and vertical snap support (`pseudoMaxRect`, `restoreRectFor`, `pullRestoreRect`,
+    `pseudoMaxRoundedMatch`) so maximized and half-screen snapped windows sit at `y = workArea.y + barHeight` with
+    `height = workArea.height - barHeight` instead of overlapping client content. Unmaximizes before checking
+    `allows_move()` / `allows_resize()`, retries async Wayland resizes after `80 ms`, guards against `priv->is_ready`
+    on unmapped actors, never overwrites `lastNormalRect` with a near-full-screen rect, restores to `lastNormalRect`
+    (or centered `65% x 70%`) proportionally under the cursor when dragging away from maximized state, and clamps the
+    bottom edge inside the work area.
+  - Added edge and top-corner resize support (`resizeHitTest` with `nw`, `ne`, `n`, `w`, `e` and resize cursors)
+    while leaving `min` and `max` buttons fully clickable.
+  - Made the overlay title bar animate alongside window transitions (`animatedBarGeometry` with a `16 ms` follow loop
+    matching actor position, width, and opacity) instead of hiding during `size-change`, `minimize`, `unminimize`,
+    and `map`, and removed the brittle post-drag position check so the bar never disappears after dragging.
+  - Deduplicated bubbled double-clicks (`get_time_us()`), added `clip_to_allocation: true` plus `min-width: 0` in
+    `extension/stylesheet.css` so narrow windows and long titles do not overflow the caption buttons, and switched
+    automatic clamps to `user_op = false`.
+  - Sign out and back in after installing to load the updated GNOME extension.
+  - Verified live by the user on GNOME 51 / Wayland (`HDMI-1` at `1.5x` scaling), plus `node --input-type=module --check`,
+    unit checks on all 11 exported helpers, `check_pairs.py --warnings` (0 errors, 0 warnings), and `scripts/build.sh`.
+
 ## 0.9.40
 
 2026-12-19

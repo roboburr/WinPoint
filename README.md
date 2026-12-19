@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.40-linux-x86_64.tar.gz && ./winpoint-0.9.40/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.41-linux-x86_64.tar.gz && ./winpoint-0.9.41/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,17 +82,17 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.40](https://github.com/roboburr/WinPoint/releases/tag/v0.9.40)**. It fixes
-the opt-in overlay title bar (`windows.forceTitlebar`) on GNOME 51 / Mutter 51 (`orientation: Clutter.Orientation.HORIZONTAL`
-instead of removed `vertical`, manual double-click tracking instead of removed `event.get_click_count()`) and removes
-wallpaper bleed-through by making `.win11-titlebar` fully opaque (`#202024` / `#f3f3f3`) with `2 px` top corners, a
-`1 px` downward overlap on non-maximized windows, and clamping on release so dragging a non-maximized window too high
-never slides the title bar over its content. Because the GNOME extension changed, sign out and back in after installing. See the
-[changelog](CHANGELOG.md#0940) for details.
+The latest release is **[WinPoint 0.9.41](https://github.com/roboburr/WinPoint/releases/tag/v0.9.41)**. It overhauls
+the opt-in overlay title bar (`windows.forceTitlebar`) on GNOME 51 / Mutter 51: fixes the minimize, maximize/restore,
+and close buttons under `Clutter.ClickGesture`, replaces `begin_grab_op(MOVING)` with a jump-free `120 Hz`
+`global.get_pointer()` drag loop with edge snapping and off-screen dragging, adds pseudo-maximize / vertical snap
+below the bar (no content overlap) with pull-to-restore, adds top edge and corner resizing with cursors, animates the
+bar smoothly with window transitions, and keeps narrow windows/long titles from overflowing the buttons. Because the
+GNOME extension changed, sign out and back in after installing. See the [changelog](CHANGELOG.md#0941) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.40 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.41 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 
