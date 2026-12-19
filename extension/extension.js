@@ -10,6 +10,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {NativePanelBridge} from './panelBridge.js';
 import {ShortcutBridge} from './shortcutBridge.js';
+import {TitlebarOverlay} from './titlebarBridge.js';
 
 const UUID = 'win11-gnome@win11shell.local';
 // An old Start entry may remain from a WebKit-era install: never list it as a running app in the fallback bar.
@@ -318,15 +319,18 @@ export default class Win11Taskbar extends Extension {
         this._topPanelVisibleId = 0;
         this._topPanelDestroyId = 0;
         this._taskManagerOnTop = new TaskManagerOnTop();
+        this._titlebars = new TitlebarOverlay(() => this._language?.language ?? 'nl');
         this._accentPreview = new AccentPreview();
         this._language = new LanguageWatch(() => this._relabel(),
             settings => {
                 this._taskManagerOnTop?.set(alwaysOnTopOf(settings));
+                this._titlebars?.set(settings);
                 this._accentPreview?.set(settings);
                 this._panelBridge?.setAutoHide(settings?.taskbar?.autoHide === true);
             });
         this._accentPreview.set(this._language.settings);
         this._taskManagerOnTop.enable(alwaysOnTopOf(this._language.settings));
+        this._titlebars.enable(this._language.settings);
         this._settings = readSettings();
         this._bar = new St.Widget({style_class: 'win11-taskbar', reactive: true,
             height: HEIGHT, layout_manager: new Clutter.FixedLayout()});
@@ -583,6 +587,7 @@ export default class Win11Taskbar extends Extension {
         Main.ctrlAltTabManager.removeGroup(this._bar);
         Main.ctrlAltTabManager.addGroup(this._bar, this._t('group'), 'view-app-grid-symbolic');
         this._updateClock();
+        this._titlebars?.relabel();
         this._queueRefresh();
         this._queueLayout();
     }
@@ -776,6 +781,8 @@ export default class Win11Taskbar extends Extension {
         this._language = null;
         this._taskManagerOnTop?.disable();
         this._taskManagerOnTop = null;
+        this._titlebars?.disable();
+        this._titlebars = null;
         if (this._refreshId) GLib.source_remove(this._refreshId);
         if (this._layoutId) GLib.source_remove(this._layoutId);
         if (this._clockId) GLib.source_remove(this._clockId);

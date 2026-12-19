@@ -77,10 +77,32 @@ fn limits() {
 }
 pub(super) fn main() -> i32 {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    if args.len() == 2 && args[0] == "--extract-appimage-icon" {
+        let path = PathBuf::from(&args[1]);
+        if !path.is_absolute() || !path.is_file() {
+            return 2;
+        }
+        limits();
+        let tools = Tools::system();
+        let Ok(bytes) = super::appimage::worker_extract_icon(&path, &tools) else {
+            return 1;
+        };
+        if bytes.len() > 2 << 20 {
+            return 1;
+        }
+        return if std::io::stdout().lock().write_all(&bytes).is_ok() {
+            0
+        } else {
+            1
+        };
+    }
     if args.len() != 3 || args[0] != "--inspect" {
         return 2;
     }
-    let Some(kind) = args[1].to_str().filter(|s| ["deb", "snap"].contains(s)) else {
+    let Some(kind) = args[1]
+        .to_str()
+        .filter(|s| ["deb", "snap", "appimage"].contains(s))
+    else {
         return 2;
     };
     let path = PathBuf::from(&args[2]);

@@ -15,3 +15,20 @@
 .win11-task-search.compact { width: 38px; }
 .win11-clock { font-size: 11px; text-align: right; padding: 0 18px 0 5px; }
 .win11-tray { spacing: 4px; padding-right: 6px; }
+.win11-titlebar { background-color: rgba(32,32,36,0.96); color: #ffffff; border: 1px solid rgba(255,255,255,0.09); border-bottom-width: 0; border-radius: 8px 8px 0 0; font-family: "Segoe UI"; }
+.win11-titlebar.light { background-color: rgba(243,243,243,0.96); color: #191919; border-color: rgba(0,0,0,0.09); }
+.win11-titlebar.flat { border-radius: 0; border-left-width: 0; border-right-width: 0; border-top-width: 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.win11-titlebar.light.flat { border-bottom-color: rgba(0,0,0,0.08); }
+.win11-titlebar.unfocused { color: rgba(255,255,255,0.65); }
+.win11-titlebar.light.unfocused { color: rgba(25,25,25,0.6); }
+.win11-titlebar-drag { spacing: 8px; padding: 0 10px; }
+.win11-titlebar-icon { width: 16px; height: 16px; }
+.win11-titlebar-title { font-size: 12px; }
+.win11-titlebar-btn { width: 46px; height: 32px; padding: 0; border-radius: 0; color: inherit; }
+.win11-titlebar-btn:hover { background-color: rgba(255,255,255,0.09); }
+.win11-titlebar.light .win11-titlebar-btn:hover { background-color: rgba(0,0,0,0.06); }
+.win11-titlebar-btn:active { background-color: rgba(255,255,255,0.06); }
+.win11-titlebar.light .win11-titlebar-btn:active { background-color: rgba(0,0,0,0.1); }
+.win11-titlebar-btn.close:hover { background-color: #c42b1c; color: #ffffff; border-top-right-radius: 7px; }
+.win11-titlebar.flat .win11-titlebar-btn.close:hover { border-top-right-radius: 0; }
+.win11-titlebar-btn.close:active { background-color: rgba(196,43,28,0.85); color: #ffffff; }

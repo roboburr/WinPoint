@@ -16,7 +16,7 @@ Private plan/job files use owner-only permissions, no-follow opens, atomic renam
 
 Providers:
 
-- AppImage installs only an owned executable copy and generated desktop launcher, tracked in a private manifest. It never runs an AppImage to inspect or install it. Removal deletes only the registered image/launcher and leaves unexpected files and the original download. An unmanaged user desktop file supports removeShortcut only.
+- AppImage installs only an owned executable copy, optional extracted icon (`icon.png`/`icon.svg`), and generated desktop launcher, tracked in a private manifest. It never runs an AppImage to inspect or install it; metadata and icon are read through the sandboxed metadata worker via `unsquashfs`. Removal deletes only the registered image/icon/launcher and leaves unexpected files and the original download. An unmanaged user desktop file supports removeShortcut only.
 - PackageKit uses the installed Ubuntu D-Bus ABI, typed InstallFiles/RemovePackages, interactive OS authorization and terminal Finished signals. It simulates first, rejects any unexpected/protected package removal, and never enables dependency removal or autoremove. Essential/required/base-system packages are protected.
 - Snapd uses its Unix REST socket, X-Allow-Interaction for OS authorization, bounded response parsing, streamed multipart sideload, asynchronous change polling and abort. Unsigned-local/classic/devmode implications are included in the review notes. Removal uses purge:false.
 - Flatpak uses fixed argv, an exact app ref and its authoritative user/system scope. No shell, password collection, delete-data, force-remove, unused/all removal or caller-defined command is used. Output is bounded and cancellation sends SIGINT, then waits for the actual exit.

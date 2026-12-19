@@ -74,11 +74,30 @@ pub(super) fn inspect(raw: &Value, lang: &str, tools: &Tools) -> ApiResult {
                 Some(40) => "arm",
                 _ => "unknown",
             };
-            (
-                json!({"name":fallback,"version":"","architecture":arch,"description":t(lang,"Een zelfstandige AppImage-app. Er wordt een beheerde kopie met een snelkoppeling geïnstalleerd.","A standalone AppImage application. A managed copy and launcher will be installed."),"notes":[t(lang,"Het gedownloade bestand blijft staan.","The downloaded file will be kept.")]}),
-                "appimage",
-                "user",
-            )
+            let mut details = json!({"name":fallback,"version":"","architecture":arch,"description":t(lang,"Een zelfstandige AppImage-app. Er wordt een beheerde kopie met een snelkoppeling geïnstalleerd.","A standalone AppImage application. A managed copy and launcher will be installed."),"notes":[t(lang,"Het gedownloade bestand blijft staan.","The downloaded file will be kept.")]});
+            if let Ok(meta) = read_worker("appimage", &path, tools, lang) {
+                if let Some(name) = meta["name"].as_str().filter(|s| !s.is_empty()) {
+                    details["name"] = json!(name);
+                    details["_hasMetaName"] = json!(true);
+                }
+                if let Some(version) = meta["version"].as_str().filter(|s| !s.is_empty()) {
+                    details["version"] = json!(version);
+                }
+                if let Some(desc) = meta["description"].as_str().filter(|s| !s.is_empty()) {
+                    details["description"] = json!(desc);
+                    details["_comment"] = json!(desc);
+                }
+                if let Some(categories) = meta["categories"].as_str().filter(|s| !s.is_empty()) {
+                    details["_categories"] = json!(categories);
+                }
+                if let Some(terminal) = meta["terminal"].as_bool() {
+                    details["_terminal"] = json!(terminal);
+                }
+                if let Some(wm_class) = meta["startupWmClass"].as_str().filter(|s| !s.is_empty()) {
+                    details["_startupWmClass"] = json!(wm_class);
+                }
+            }
+            (details, "appimage", "user")
         }
         "flatpakref" => (flatpak_ref(&path, lang)?, "flatpak", "user"),
         "flatpak" => (
@@ -260,6 +279,7 @@ fn read_worker(kind: &str, path: &Path, tools: &Tools, lang: &str) -> ApiResult 
 }
 pub(super) fn worker_inspect(kind: &str, path: &Path, tools: &Tools) -> Result<Value, String> {
     match kind {
+        "appimage" => super::appimage::worker_inspect(path, tools),
         "deb" => {
             let mut cmd = Command::new(&tools.dpkg_deb);
             cmd.arg("--field").arg(path).args([

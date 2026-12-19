@@ -344,7 +344,9 @@ impl Software {
             out.sync_all().map_err(ioerr)?;
             drop(out);
             let mut info = inspect::inspect(&json!(stage), lang, &self.tools)?;
-            if ["appimage", "flatpak"].contains(&info["format"].as_str().unwrap_or("")) {
+            if info["format"] == "flatpak"
+                || (info["format"] == "appimage" && info["_hasMetaName"] != true)
+            {
                 info["name"] = json!(clean(
                     &path.file_stem().unwrap_or_default().to_string_lossy(),
                     200
@@ -653,6 +655,7 @@ impl Software {
                     let flag = AtomicBool::new(cancel());
                     let record = appimage::install(
                         &self.paths,
+                        &self.tools,
                         stage.as_ref().ok_or("Missing staged package")?,
                         info,
                         &flag,

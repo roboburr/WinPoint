@@ -5,6 +5,31 @@ section here.
 
 ## Unreleased
 
+## 0.9.39
+
+2026-12-19
+
+- **Extract AppImage metadata and icons safely via the sandboxed metadata worker (`unsquashfs`).**
+  - Expanded `host/src/services/software/appimage.rs` to locate the embedded squashfs offset (`ELF` + `AI\x02`,
+    including extended section counts), parse `.desktop` metadata (`Name`, `Comment`, `X-AppImage-Version`,
+    sanitized `Categories`, `Terminal`, `StartupWMClass`), and extract/validate an icon (`.DirIcon`, hicolor, or
+    root PNG/SVG; PNG capped at `2048 px` / `2 MiB`, SVG checked via `roxmltree` rejecting `DOCTYPE`, `ENTITY`,
+    `script`, `foreignObject`, `on*`, and external `href`/`url()`).
+  - Updated `host/src/services/software/worker.rs` (`--inspect appimage`, `--extract-appimage-icon`),
+    `inspect.rs`, `software.rs` (preserving metadata names via `_hasMetaName`), and `software/README.md`.
+  - Managed AppImage manifests now track optional `icon.png`/`icon.svg` files with strict `validate()` and
+    `remove()` checks (`O_NOFOLLOW`, `uid == geteuid()`, `nlink == 1`), leaving unexpected files and the original
+    download untouched.
+  - Verified with `cargo test -j 1 -p win11-host --lib services::software` (5/5 passed) and `scripts/build.sh`.
+- **Add opt-in WinPoint overlay title bar (`windows.forceTitlebar`) for undecorated Wayland apps.**
+  - Added `extension/titlebarBridge.js` (`TitlebarOverlay`) and wired it in `extension/extension.js` and
+    `extension/stylesheet.css` to render a draggable, focus-aware 32 px WinPoint title bar (icon, title, minimize,
+    maximize/restore, close) above apps listed in `settings.windows.forceTitlebar`.
+  - Added a `Window` section with an **Always show title bar** (`Titelbalk altijd tonen`) toggle in Settings
+    (`native/apps/settings/src/pages/app_advanced.rs`).
+  - Sign out and back in after installing to load the updated GNOME extension.
+  - Verified with `node --input-type=module --check` and `cargo test -j 1 -p win11-gtk-settings` (195/195 passed).
+
 ## 0.9.38
 
 2026-12-19
