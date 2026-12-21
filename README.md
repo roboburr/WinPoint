@@ -76,7 +76,7 @@ The [graphical WinPoint installer](https://winpoint.nl/#get) checks your system 
 Download `winpoint-<version>-linux-x86_64.tar.gz` or `winpoint-<version>-linux-aarch64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.48-linux-$(uname -m).tar.gz && ./winpoint-0.9.48/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.49-linux-$(uname -m).tar.gz && ./winpoint-0.9.49/scripts/install.sh
 ```
 
 **On Omarchy**, open **WinPoint startup** in the app menu or go to **Settings › Apps › Startup**. Choose whether WinPoint starts when you sign in. Sign out and back in to apply the change. The same switch restores your regular Omarchy desktop.
@@ -95,11 +95,11 @@ You can check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`.
 
 ## Update
 
-The latest release is **[WinPoint 0.9.48](https://github.com/roboburr/WinPoint/releases/tag/v0.9.48)** with native ARM64 and x86-64 downloads. WinPoint was tested on the official Omarchy 4.6.1 ARM64 ISO and after its available stable updates. Acrylic selects the matching Hyprland build and can rebuild locally on updates. The Start menu also fits shorter and scaled screens. Sign out and back in after updating. See the [changelog](CHANGELOG.md#0948) for details.
+The latest release is **[WinPoint 0.9.49](https://github.com/roboburr/WinPoint/releases/tag/v0.9.49)** with native ARM64 and x86-64 downloads. It improves installation and removal messages on Omarchy, including a clear sign-in instruction if the desktop cannot be fully restored. Installation, removal and reinstall were checked on the supported Ubuntu and Omarchy versions. See the [changelog](CHANGELOG.md#0949) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.48 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.49 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 

@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 0.9.49
+
+2026-12-21
+
+- **Clearer installation and removal on Omarchy.** Omarchy no longer shows Ubuntu-only system upgrade instructions at the end of installation. When removing WinPoint, the uninstaller checks the compositor's response and reports when the desktop needs a fresh sign-in to finish restoring it. The message about restarting Omarchy's desktop components also applies to the current Quickshell-based desktop.
+- **Installation and removal guidance.** The English and Dutch README instructions now cover both Ubuntu and Omarchy. The same native x86-64 and ARM64 downloads, automatic package selection and Acrylic fallback are available.
+- Installation, removal and reinstall checks passed on Ubuntu 26.04 and 26.10, and Omarchy 4.6.1 on x86-64 and ARM64. Personal files, settings and Calendar data are preserved.
+
 ## 0.9.48
 
 2026-12-21
