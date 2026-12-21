@@ -1,0 +1,1 @@
+sh -c 'u=https://winpoint.nl/install.sh; s=$(curl -fsSL "$u" 2>/dev/null) || s=$(wget -qO- "$u" 2>/dev/null) || { echo "Download $u via your browser and run sh ./install.sh" >&2; exit 1; }; [ -n "$s" ] && exec sh -c "$s"'
