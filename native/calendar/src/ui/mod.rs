@@ -673,7 +673,7 @@ impl App {
         *self.monitor.borrow_mut() = Some(monitor);
     }
 
-    fn reload_settings(self: &Rc<Self>) {
+    pub(crate) fn reload_settings(self: &Rc<Self>) {
         let cfg = config::load();
         let old = self.cfg.borrow().clone();
         if cfg == old {

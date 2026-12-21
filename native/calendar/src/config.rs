@@ -19,6 +19,7 @@ pub struct Config {
     /// theme.transparency (default on) and accessibility.highContrast: the extension's blur (backdrop.rs).
     pub transparency: bool,
     pub high_contrast: bool,
+    pub reduce_motion: bool,
     /// time.firstDayOfWeek 0 (Sunday) … 6; None for -1, "Standaard (regio)" (GNOME's week-start-day 'default').
     pub first_dow: Option<u32>,
     /// time.weekNumbers (GNOME's calendar show-weekdate, through the settings mirror); the taskbar's calendar
@@ -37,6 +38,7 @@ impl Default for Config {
             text_scale: 1.0,
             transparency: true,
             high_contrast: false,
+            reduce_motion: false,
             first_dow: None,
             week_numbers: false,
         }
@@ -101,10 +103,14 @@ pub fn load() -> Config {
     let ts = s["accessibility"]["textScale"].as_f64().filter(|v| v.is_finite() && *v > 0.0).unwrap_or(100.0);
     let transparency = s["theme"]["transparency"] != false;
     let high_contrast = s["accessibility"]["highContrast"] == true;
+    let reduce_motion = s["accessibility"]["reduceMotion"] == true;
     let first_dow = s["time"]["firstDayOfWeek"].as_i64().filter(|n| (0..=6).contains(n)).map(|n| n as u32);
     let week_numbers = s["time"]["weekNumbers"] == true;
     EN.with(|e| e.set(en));
-    Config { en, dark, accent, h24, text_scale: ts.clamp(100.0, 225.0) / 100.0, transparency, high_contrast, first_dow, week_numbers }
+    Config {
+        en, dark, accent, h24, text_scale: ts.clamp(100.0, 225.0) / 100.0, transparency, high_contrast, reduce_motion,
+        first_dow, week_numbers,
+    }
 }
 
 /// settings.language "system" (settings parity, amendment 18): the session's messages language as gettext picks it

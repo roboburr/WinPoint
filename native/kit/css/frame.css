@@ -1,7 +1,7 @@
 /* ==========================================================================
    win11-kit window frame: 6ebf169f:vendor/ui/js/apps/appframe.js and css/appframe.css. An undecorated window whose
-   .w11-frame is the Mica (solid #202020 / #f3f3f3; with the extension's blur, window.w11-glass, 90 % over it
-   as native-backdrop.css), with 8 px corners and a hairline, square while maximized, tiled or fullscreen
+   .w11-frame is the Mica (solid #202020 / #f3f3f3; tinted glass over the extension's blur
+   for window.w11-glass), with 8 px corners and a hairline, square while maximized, tiled or fullscreen
    (window.w11-square). The GNOME extension draws the shadow.
    ========================================================================== */
 
@@ -17,7 +17,9 @@ window.w11-app-window, window.w11-app-window.background {
   border-radius: var(--radius-window);
   box-shadow: inset 0 0 0 1px var(--stroke-window);
   color: var(--text-1);
-  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-image 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 window.w11-reduce-motion .w11-frame,
 window.w11-reduce-motion .w11-content.w11-layer,
@@ -35,6 +37,11 @@ window.w11-app-window.w11-glass:not(.w11-hc) .w11-frame {
     radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
   border: none;
   box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
+}
+/* The compositors shade the scene to 70%. Match the dark frame tint without changing the amount
+   of light it lets through or altering the shared popover tint and the highlights. */
+window.w11-app-window.w11-dark.w11-glass:not(.w11-hc) .w11-frame {
+  background-color: rgba(21, 22, 27, 0.56);
 }
 window.w11-app-window.w11-hypr.w11-glass:backdrop:not(.w11-hc):not(.w11-moving) .w11-frame {
   background-color: var(--bg-mica-solid);

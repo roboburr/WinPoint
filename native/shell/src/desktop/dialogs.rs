@@ -12,34 +12,40 @@ use std::time::Duration;
 
 thread_local! {
     static DIALOG_WINDOWS: RefCell<Vec<glib::WeakRef<gtk::Window>>> = const { RefCell::new(Vec::new()) };
-    static DIALOG_BLUR: Cell<bool> = const { Cell::new(false) };
+    static DIALOG_BLUR: RefCell<(bool, Option<String>)> = const { RefCell::new((false, None)) };
     static DIALOG_LISTEN: Cell<bool> = const { Cell::new(false) };
 }
 
+// The panel's always-ready flyouts have the same PID. Only a window record may light up a dialog.
+// Hyprland groups app windows by PID, GNOME also reports the app ID.
+fn dialog_backdrop(state: &Value, pid: u64) -> (bool, Option<String>) {
+    let records = state["windows"].as_array();
+    let mut glass = records.into_iter().flatten().filter(|w| {
+        state["available"] == true
+            && w["pid"].as_u64() == Some(pid)
+            && w["kind"] == "window"
+            && w["blur"] == true
+            && (w["id"].as_str() == Some(super::DIALOG_ID) || (state["generation"] == "hyprland" && w["id"].is_null()))
+    });
+    let Some(first) = glass.next() else { return (false, None) };
+    let moving = std::iter::once(first).chain(glass).find_map(|w| w["movingTitle"].as_str().map(str::to_owned));
+    (true, moving)
+}
+
 fn update_dialog_backdrop(state: &Value) {
-    let pid = u64::from(std::process::id());
-    let blur = state["available"] == true
-        && state["windows"].as_array().is_some_and(|ws| {
-            ws.iter().any(|w| {
-                w["pid"].as_u64() == Some(pid)
-                    && w["blur"] == true
-                    && (w["id"].as_str() == Some(super::DIALOG_ID) || w["kind"] == "flyout")
-            })
-        });
-    DIALOG_BLUR.with(|b| b.set(blur));
+    DIALOG_BLUR.with(|b| *b.borrow_mut() = dialog_backdrop(state, u64::from(std::process::id())));
     refresh_dialog_glass();
 }
 
 fn refresh_dialog_glass() {
-    let on = DIALOG_BLUR.with(Cell::get);
+    let (on, moving) = DIALOG_BLUR.with(|b| b.borrow().clone());
     DIALOG_WINDOWS.with(|list| {
         let mut list = list.borrow_mut();
         list.retain(|w| w.upgrade().is_some());
-        let live: Vec<gtk::Window> = list.iter().filter_map(|w| w.upgrade()).filter(|w| w.is_mapped()).collect();
-        let mapped = live.len();
-        for w in &live {
+        for w in list.iter().filter_map(|w| w.upgrade()).filter(|w| w.is_mapped()) {
+            let dragged = moving.as_deref().is_some_and(|title| w.title().as_deref() == Some(title));
             let allow = on
-                && (mapped == 1 || w.is_active())
+                && (w.is_active() || dragged)
                 && w.has_css_class("w11-transparent")
                 && !w.has_css_class("w11-high-contrast");
             if allow {
@@ -51,34 +57,43 @@ fn refresh_dialog_glass() {
     });
 }
 
+fn configure_dialog_backdrop() {
+    if !DIALOG_WINDOWS.with(|list| list.borrow().iter().filter_map(|w| w.upgrade()).any(|w| w.is_mapped())) {
+        return;
+    }
+    let shell = crate::core::shell();
+    let look = crate::theme::look();
+    let state = shell.gnome.call(
+        "nativeBackdrop.configure",
+        &json!({
+            "pid": std::process::id(),
+            "kind": "desktopdialog",
+            "dark": look.dark,
+            "transparency": look.transparency,
+            "highContrast": look.high_contrast,
+            "autoHide": shell.setting("taskbar.autoHide") == true,
+        }),
+    );
+    update_dialog_backdrop(&state.unwrap_or(Value::Null));
+}
+
 fn register_dialog_backdrop(desk: &Desk, window: &gtk::Window) {
     DIALOG_WINDOWS.with(|list| list.borrow_mut().push(window.downgrade()));
     if !DIALOG_LISTEN.with(|s| s.replace(true)) {
         desk.shell.on("nativeBackdrop.changed", |_, state| {
-            if state.get("reset").and_then(Value::as_bool) == Some(true) {
-                DIALOG_BLUR.with(|b| b.set(state["available"] == true));
-                refresh_dialog_glass();
+            if state["reset"] == true && state["available"] == true {
+                configure_dialog_backdrop();
             } else {
                 update_dialog_backdrop(state);
             }
         });
-        desk.shell.on("settings.changed", |_, _| refresh_dialog_glass());
+        desk.shell.on("settings.changed", |_, data| {
+            if crate::core::touches(data, &["theme.mode", "theme.transparency", "accessibility.highContrast"]) {
+                configure_dialog_backdrop();
+            }
+        });
     }
-    window.connect_map(|_| {
-        let shell = crate::core::shell();
-        if let Ok(state) = shell.gnome.call(
-            "nativeBackdrop.configure",
-            &json!({
-                "pid": std::process::id(),
-                "kind": "desktopdialog",
-                "transparency": shell.setting("theme.transparency") != false,
-                "highContrast": shell.setting("accessibility.highContrast") == true,
-                "autoHide": shell.setting("taskbar.autoHide") == true,
-            }),
-        ) {
-            update_dialog_backdrop(&state);
-        }
-    });
+    window.connect_map(|_| configure_dialog_backdrop());
     window.connect_is_active_notify(|_| refresh_dialog_glass());
     window.connect_unmap(|w| w.remove_css_class("w11-glass"));
 }
@@ -457,5 +472,29 @@ pub fn close_toast(card: &gtk::Widget) {
     }
     if let Some(parent) = card.parent().and_downcast::<gtk::Box>() {
         parent.remove(card);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dialog_glass_ignores_shell_flyouts_and_preserves_a_drag_on_either_compositor() {
+        let mut state = json!({"available": true, "windows": [
+            {"pid": 42, "kind": "flyout", "blur": true},
+            {"pid": 42, "kind": "window", "id": super::super::DIALOG_ID, "blur": false},
+        ]});
+        assert_eq!(dialog_backdrop(&state, 42), (false, None));
+        state["windows"][1]["blur"] = json!(true);
+        assert_eq!(dialog_backdrop(&state, 42), (true, None));
+        state["windows"][1]["movingTitle"] = json!("Properties");
+        assert_eq!(dialog_backdrop(&state, 42), (true, Some("Properties".into())));
+        state["generation"] = json!("hyprland");
+        state["windows"][1]["id"] = Value::Null;
+        assert_eq!(dialog_backdrop(&state, 42), (true, Some("Properties".into())));
+        assert_eq!(dialog_backdrop(&state, 7), (false, None));
+        state["available"] = json!(false);
+        assert_eq!(dialog_backdrop(&state, 42), (false, None));
     }
 }

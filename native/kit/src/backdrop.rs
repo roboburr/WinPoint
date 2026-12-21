@@ -2,11 +2,11 @@
 //! backdrop.rs generalised to the app's kind and to several windows). Once a window is mapped the app registers
 //! its own pid with its kind:
 //!
-//!   Call("nativeBackdrop.configure", {pid, kind, transparency, highContrast, autoHide: false})
+//!   Call("nativeBackdrop.configure", {pid, kind, dark, transparency, highContrast, autoHide: false})
 //!   -> {available, generation, serial, windows: [{pid, kind: "window", blur, shadow, focused}]}
 //!
 //! and later states come as Event("nativeBackdrop.changed", state). The extension blurs only the focused own
-//! window: a window gets the class `w11-glass` (its Mica 90 % over the blur, native-backdrop.css) while the state
+//! window: a window gets the class `w11-glass` (its Acrylic tint over the blur) while the state
 //! lists this pid with blur and the window is the active one (or the app's only window). Without the extension
 //! nothing changes and the Mica stays solid.
 use gtk::prelude::*;
@@ -19,6 +19,7 @@ struct Bd {
     windows: Vec<glib::WeakRef<gtk::Window>>,
     kind: String,
     started: bool,
+    dark: bool,
     transparency: bool,
     high_contrast: bool,
     /// The arguments of the last registration, so a settings change without effect does not register again.
@@ -70,6 +71,7 @@ fn start() {
         let look = crate::theme::look();
         BD.with(|b| {
             let mut b = b.borrow_mut();
+            b.dark = look.dark;
             b.transparency = look.transparency;
             b.high_contrast = look.high_contrast;
         });
@@ -112,13 +114,14 @@ fn start() {
     }
 }
 
-/// settings changed (the kit calls this): register again when transparency or high contrast changed.
-pub(crate) fn settings_changed(transparency: bool, high_contrast: bool) {
+/// Keep the compositor backdrop in step with the resolved GTK theme, including system colour changes.
+pub(crate) fn settings_changed(look: &crate::theme::Look) {
     let changed = BD.with(|b| {
         let mut b = b.borrow_mut();
-        let changed = b.transparency != transparency || b.high_contrast != high_contrast;
-        b.transparency = transparency;
-        b.high_contrast = high_contrast;
+        let changed = b.dark != look.dark || b.transparency != look.transparency || b.high_contrast != look.high_contrast;
+        b.dark = look.dark;
+        b.transparency = look.transparency;
+        b.high_contrast = look.high_contrast;
         changed
     });
     if changed {
@@ -139,6 +142,7 @@ fn configure(force: bool) {
         let args = json!({
             "pid": std::process::id(),
             "kind": b.kind,
+            "dark": b.dark,
             "transparency": b.transparency,
             "highContrast": b.high_contrast,
             "autoHide": false,

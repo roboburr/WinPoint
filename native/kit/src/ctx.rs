@@ -420,7 +420,7 @@ impl Ctx {
         // GNOME's session settings (theme.rs System): the text scale, high contrast, the on/off shapes
         let look = Look::from_settings_and_system(&s, self.system_dark.get(), &crate::theme::System::read());
         crate::theme::apply(&look, false);
-        crate::backdrop::settings_changed(look.transparency, look.high_contrast);
+        crate::backdrop::settings_changed(&look);
     }
 
     /// While the backend is not there, settings.json itself is watched (the calendar's way).

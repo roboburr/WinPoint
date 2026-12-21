@@ -2,7 +2,7 @@
 //! window is mapped the app registers its own pid as kind "calendar":
 //!
 //!   io.github.win11shell.GnomeBridge  /io/github/win11shell/GnomeBridge  Call(method, argsJSON) -> resultJSON
-//!   Call("nativeBackdrop.configure", {pid, kind: "calendar", transparency, highContrast, autoHide: false})
+//!   Call("nativeBackdrop.configure", {pid, kind: "calendar", dark, transparency, highContrast, autoHide: false})
 //!   -> {available, generation, serial, windows: [{pid, kind: "window", blur, shadow, focused}]}
 //!
 //! Later states come as the bridge's Event("nativeBackdrop.changed", stateJSON) signal. While the state lists
@@ -24,7 +24,8 @@ struct Bd {
     window: glib::WeakRef<gtk::ApplicationWindow>,
     conn: Option<gio::DBusConnection>,
     _sub: Option<gio::SignalSubscription>,
-    /// The user's choices (theme.transparency, accessibility.highContrast).
+    /// The effective GTK colour scheme and the user's transparency and contrast settings.
+    dark: bool,
     transparency: bool,
     high_contrast: bool,
     /// The arguments of the last registration, so a settings reload without change does not register again.
@@ -42,6 +43,7 @@ pub fn start(window: &gtk::ApplicationWindow, cfg: &Config) {
     BD.with(|b| {
         let mut b = b.borrow_mut();
         b.window = window.downgrade();
+        b.dark = cfg.dark;
         b.transparency = cfg.transparency;
         b.high_contrast = cfg.high_contrast;
     });
@@ -110,11 +112,12 @@ pub fn start(window: &gtk::ApplicationWindow, cfg: &Config) {
     });
 }
 
-/// settings.json changed: register again when transparency or high contrast changed.
+/// Re-register if a theme or accessibility change affects the compositor backdrop.
 pub fn settings(cfg: &Config) {
     let changed = BD.with(|b| {
         let mut b = b.borrow_mut();
-        let changed = b.transparency != cfg.transparency || b.high_contrast != cfg.high_contrast;
+        let changed = b.dark != cfg.dark || b.transparency != cfg.transparency || b.high_contrast != cfg.high_contrast;
+        b.dark = cfg.dark;
         b.transparency = cfg.transparency;
         b.high_contrast = cfg.high_contrast;
         changed
@@ -136,6 +139,7 @@ fn configure(force: bool) {
         let args = json!({
             "pid": std::process::id(),
             "kind": "calendar",
+            "dark": b.dark,
             "transparency": b.transparency,
             "highContrast": b.high_contrast,
             "autoHide": false,

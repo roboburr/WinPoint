@@ -222,6 +222,13 @@ window.dt-dialog .dt-dialog__frame {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 2px;
   animation: dt-dialog-in 200ms cubic-bezier(0, 0, 0, 1);
+  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-image 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+window.dt-dialog .dt-dialog__content,
+window.dt-dialog .dt-dialog__footer {
+  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 window.dt-dialog .dt-dialog__content { padding: 24px 24px 22px; background-color: #2b2b2b; border-radius: 1px 1px 0 0; }
 window.dt-dialog .dt-dialog__title { font-size: 20px; font-weight: 600; }
@@ -237,6 +244,9 @@ window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__frame {
     radial-gradient(ellipse at 97% 100%, var(--frosted-bloom), transparent 55%);
   border: none;
   box-shadow: inset 0 1px 0 var(--frosted-highlight), inset 0 -1px 0 var(--frosted-inner-edge);
+}
+window.dt-dialog.w11-dark.w11-glass:not(.w11-high-contrast) .dt-dialog__frame {
+  background-color: rgba(21, 22, 27, 0.56);
 }
 window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__content { background-color: transparent; }
 window.dt-dialog.w11-glass:not(.w11-high-contrast) .dt-dialog__footer {
@@ -268,10 +278,13 @@ window.dt-dialog.w11-light separator { background-color: rgba(0, 0, 0, 0.0803); 
   to { opacity: 1; transform: none; }
 }
 
-window.w11-reduce-motion window.dt-dialog .dt-dialog__frame,
+window.dt-dialog.w11-reduce-motion .dt-dialog__frame,
 window.w11-reduce-motion .dt-overflow-menu > contents {
   animation: none;
 }
+window.dt-dialog.w11-reduce-motion .dt-dialog__frame,
+window.dt-dialog.w11-reduce-motion .dt-dialog__content,
+window.dt-dialog.w11-reduce-motion .dt-dialog__footer,
 window.w11-reduce-motion .dt-item__icon {
   transition: none;
 }

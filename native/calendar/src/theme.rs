@@ -71,6 +71,15 @@ pub fn install() {
         .map(|_| gtk::gio::Settings::new("org.gnome.desktop.interface"));
     if let Some(i) = &interface {
         i.connect_changed(Some("text-scaling-factor"), |_, _| apply_again());
+        if i.settings_schema().is_some_and(|schema| schema.has_key("color-scheme")) {
+            i.connect_changed(Some("color-scheme"), |_, _| {
+                if let Some(app) = crate::ui::app() {
+                    app.reload_settings();
+                }
+            });
+            // GSettings only emits changed for keys read on the same instance after connecting.
+            let _ = i.string("color-scheme");
+        }
     }
     INTERFACE.with(|slot| *slot.borrow_mut() = interface);
     if let Some(settings) = gtk::Settings::default() {
@@ -111,6 +120,7 @@ pub fn apply(cfg: &Config, calendars: &[CalendarInfo]) {
     for w in gtk::Window::list_toplevels() {
         if let Ok(w) = w.downcast::<gtk::Window>() {
             style_window(&w);
+            toggle(&w, "w11-reduce-motion", cfg.reduce_motion);
         }
     }
 }
