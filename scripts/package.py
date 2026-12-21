@@ -52,6 +52,15 @@ if version_name != version:
 panel = install.binary_source(build, "win11-panel")
 if f"WinPoint {version}\n".encode() not in panel.read_bytes():
     raise SystemExit(install.t("packageMarker", binary=panel, version=version))
+# The optional Arch-built plugin is supplied by the release build, alongside
+# its exact Hyprland executable/ABI metadata. No other build is shipped by default.
+prebuilt_dir = os.environ.get("WINPOINT_HYPR_PLUGIN_DIR")
+prebuilt = None
+if prebuilt_dir:
+    directory = Path(prebuilt_dir).resolve()
+    prebuilt = install.validated_prebuilt_plugin(directory, version)
+    if prebuilt is None:
+        raise SystemExit(install.t("badTable", file=directory/"metadata.json"))
 destination = Path(os.environ.get("WIN11_PACKAGE_DIR", str(root/"dist"))).resolve()
 destination.mkdir(parents=True, exist_ok=True)
 archive = destination/f"winpoint-{version}-linux-{platform.machine()}.tar.gz"
@@ -62,6 +71,12 @@ with tempfile.TemporaryDirectory(prefix="winpoint-package-") as temp:
     for name in ("scripts", "extension", "host", "native", "vendor"):
         shutil.copytree(root/name, stage/name, symlinks=True,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "target", ".git"))
+    if prebuilt:
+        plugin, _ = prebuilt
+        bundled = stage/"host/data/hyprland/prebuilt"
+        bundled.mkdir()
+        shutil.copy2(plugin, bundled/plugin.name)
+        shutil.copy2(plugin.parent/"metadata.json", bundled/"metadata.json")
     # GW5: host/data holds the four system files of scripts/install-system.py (notes/claude/windows-update-gnome.md §7);
     # the tarball must carry all of them, the two helpers executable.
     for rel in install.SYSTEM_FILES:

@@ -82,7 +82,7 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.45](https://github.com/roboburr/WinPoint/releases/tag/v0.9.45)**. Op Omarchy / Hyprland herstelt WinPoint de klikfocus nadat de configuratie opnieuw is geladen. Klikken in de inhoud of titelbalk activeert het venster en het Acrylic-glas blijft actief wanneer je de muis wegbeweegt. Meld je na het bijwerken af en weer aan om de nieuwe sessieconfiguratie en plugin te laden. Zie de [changelog](CHANGELOG.md#0945) voor details.
+De nieuwste uitgave is **[WinPoint 0.9.45](https://github.com/roboburr/WinPoint/releases/tag/v0.9.45)**. Op Omarchy 4.6.1 (Hyprland 0.57+) herstelt WinPoint de klikfocus nadat de configuratie opnieuw is geladen. Klikken in de inhoud of titelbalk activeert het venster en het Acrylic-glas blijft actief wanneer je de muis wegbeweegt. De uitgave bevat een gecontroleerde, vooraf gebouwde Acrylic-plugin voor Arch x86-64 Hyprland 0.57.2-5. Voor andere builds kan de installer toestemming vragen om ontbrekende bouwpakketten te downloaden en de plugin lokaal te bouwen. Meld je na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0945) voor details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 

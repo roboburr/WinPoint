@@ -82,7 +82,7 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.45](https://github.com/roboburr/WinPoint/releases/tag/v0.9.45)**. On Omarchy / Hyprland, WinPoint restores click-to-focus after a configuration reload. Clicking a window's content or title bar explicitly activates it, and its Acrylic glass stays active when the pointer moves elsewhere. Sign out and back in after updating to load the new session configuration and plugin. See the [changelog](CHANGELOG.md#0945) for details.
+The latest release is **[WinPoint 0.9.45](https://github.com/roboburr/WinPoint/releases/tag/v0.9.45)**. On Omarchy 4.6.1 (Hyprland 0.57+), WinPoint restores click-to-focus after a configuration reload. Clicking a window's content or title bar explicitly activates it, and its Acrylic glass stays active when the pointer moves elsewhere. The release includes a verified prebuilt Acrylic plugin for Arch x86-64 Hyprland 0.57.2-5. For other builds, the installer can request permission to download missing build packages and compile the plugin locally. Sign out and back in after updating. See the [changelog](CHANGELOG.md#0945) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 

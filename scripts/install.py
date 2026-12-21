@@ -65,6 +65,7 @@ WIN11_INSTALL_PREFIX (never WIN11_NATIVE_BUILD_DIR, a session bus address or a t
 from __future__ import annotations
 from dataclasses import dataclass
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -171,6 +172,14 @@ T = {
                   "en": "Start or toggle WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) or add to ~/.config/hypr/hyprland.conf: source = {omarchy}"},
     "hyprPluginNeeds": {"nl": "Let op, de optionele plug-in voor glas en titelbalken is overgeslagen. Hiervoor zijn de WinPoint-broncode, CMake, pkg-config, een C++23-compiler en de ontwikkelbestanden van Hyprland 0.57 of hoger, PangoCairo, libeis en GLES nodig.",
                         "en": "Warning, skipped the optional glass and title bar plugin. It needs the WinPoint source, CMake, pkg-config, a C++23 compiler and development files for Hyprland 0.57 or newer, PangoCairo, libeis and GLES."},
+    "hyprPackages": {"nl": "WinPoint vraagt toestemming om ontbrekende bouwpakketten voor glas en titelbalken te installeren ({packages}). Deze systeempakketten blijven na verwijdering van WinPoint geïnstalleerd.",
+                     "en": "WinPoint is requesting permission to install missing build packages for glass and title bars ({packages}). These system packages will remain installed after removing WinPoint."},
+    "hyprPackagesUpgrade": {"nl": "WinPoint slaat de automatische pakketinstallatie over omdat pacman bestaande pakketten zou wijzigen ({packages}).",
+                            "en": "WinPoint is skipping automatic package installation because pacman would change installed packages ({packages})."},
+    "hyprPackagesFailed": {"nl": "De installatie van bouwpakketten is geannuleerd of mislukt ({packages}). WinPoint gaat verder met de beschikbare hulpmiddelen.",
+                           "en": "Build package installation was cancelled or failed ({packages}). WinPoint will continue with the available tools."},
+    "hyprPluginLocal": {"nl": "De meegeleverde plug-in kon niet worden geverifieerd voor deze Hyprland-installatie. WinPoint probeert hem lokaal te bouwen.",
+                        "en": "The bundled plugin could not be verified for this Hyprland installation. WinPoint will try to build it locally."},
     "hyprPluginFailed": {"nl": "Let op, de optionele plug-in voor glas en titelbalken kon niet worden geïnstalleerd ({error}). Een eerdere versie blijft behouden.",
                          "en": "Warning, could not install the optional glass and title bar plugin ({error}). Any previous version is unchanged."},
     "session1": {"nl": "WinPoint is een eigen keuze bij het inloggen. Je gewone Ubuntu-sessie blijft zoals hij was.", "en": "WinPoint is its own choice at the login screen. Your normal Ubuntu session stays as it was."},
@@ -1513,6 +1522,7 @@ class Plan:
     root_changed: bool = False      # root_step ran install-session.py: a rollback leaves its files (rolledBackRoot)
     uninstaller: bool = True        # <prefix>/bin/winpoint-uninstall is written (not over another one on an update)
     hyprland: bool = False          # install Hyprland/Omarchy config & launcher
+    prebuilt_plugin: bytes | None = None  # verified bytes, kept until the atomic installation
 
 
 def hyprland_launcher_text(prefix: Path, config: Path) -> str:
@@ -1723,8 +1733,130 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
     )
 
 
+def validated_prebuilt_plugin(directory: Path, version: str) -> tuple[Path, dict] | None:
+    """Validate an Arch x86-64 plugin bundle without executing it or inspecting the packaging machine."""
+    metadata, plugin = directory/"metadata.json", directory/"winpoint-acrylic.so"
+    if directory.is_symlink() or metadata.is_symlink() or plugin.is_symlink() or not metadata.is_file() or not plugin.is_file():
+        return None
+    try:
+        info = json.loads(metadata.read_bytes())
+        if not isinstance(info, dict) or type(info.get("schema")) is not int or info["schema"] != 1:
+            return None
+        if not version or info["plugin_version"] != version or info["arch"] != "x86_64":
+            return None
+        commit = info["hyprland_commit"]
+        if not re.fullmatch(r"[a-f0-9]{40}", commit) or not re.fullmatch(r"\d+\.\d+\.\d+-\d+(?:\.\d+)?", info["hyprland_version"]):
+            return None
+        # The plugin also checks this ABI string against the running server in PLUGIN_INIT.
+        if not re.fullmatch(commit + r"_aq_\d+\.\d+_hu_\d+\.\d+_hg_\d+\.\d+_hc_\d+\.\d+_hlg_\d+\.\d+", info["api_hash"]):
+            return None
+        if not re.fullmatch(r"[a-f0-9]{64}", info["hyprland_executable_sha256"]):
+            return None
+        blob = plugin.read_bytes()
+        if len(blob) < 64 or blob[:6] != b"\x7fELF\x02\x01" or blob[16:20] != b"\x03\x00\x3e\x00":
+            return None
+        return (plugin, info) if hashlib.sha256(blob).hexdigest() == info["plugin_sha256"] else None
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+        return None
+
+
+def verified_hyprland_plugin(root: Path) -> bytes | None:
+    """Match the exact installed compositor build without loading code or requiring a running session."""
+    version = bundle_version(root)
+    if not version:
+        return None
+    valid = validated_prebuilt_plugin(root/"host/data/hyprland/prebuilt", version)
+    if not valid:
+        return None
+    plugin, info = valid
+    binary = shutil.which("Hyprland") or shutil.which("hyprland")
+    if not binary or info["arch"] != os.uname().machine:
+        return None
+    try:
+        with Path(binary).resolve(strict=True).open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != info["hyprland_executable_sha256"]:
+                return None
+        blob = plugin.read_bytes()
+        return blob if hashlib.sha256(blob).hexdigest() == info["plugin_sha256"] else None
+    except (OSError, RuntimeError):
+        return None
+
+
+def missing_arch_plugin_packages() -> list[str]:
+    """Check the local SDK before asking for build tools. Never install or replace the compositor."""
+    sdk = next((p for p in (Path("/usr/share/pkgconfig/hyprland.pc"), Path("/usr/lib/pkgconfig/hyprland.pc"))
+                if p.is_file()), None)
+    if not sdk:
+        return []
+    version = re.search(rb"^Version:\s*(\d+)\.(\d+)", sdk.read_bytes(), re.M)
+    if not version or (int(version[1]), int(version[2])) < (0, 57):
+        return []
+    tools = {"cmake": ("cmake",), "pkgconf": ("pkg-config",), "gcc": ("c++", "g++", "clang++")}
+    if os.environ.get("CMAKE_GENERATOR", "").startswith("Ninja"):
+        tools["ninja"] = ("ninja",)
+    else:
+        tools["make"] = ("make",)
+    files = {"pango": "/usr/lib/pkgconfig/pangocairo.pc", "libei": "/usr/lib/pkgconfig/libeis-1.0.pc",
+             "libglvnd": "/usr/include/GLES3/gl32.h"}
+    missing = [package for package, names in tools.items() if not any(shutil.which(name) for name in names)]
+    return missing + [package for package, path in files.items() if not Path(path).is_file()]
+
+
+def install_arch_plugin_packages(plan: Plan) -> None:
+    """Optional system step after preflight, outside the per-user transaction and never in --check."""
+    if not plan.hyprland or not is_arch_system() or not (plan.root/"host/data/hyprland/acrylic-plugin/CMakeLists.txt").is_file():
+        return
+    pacman = "/usr/bin/pacman"
+    packages = []
+    try:
+        packages = missing_arch_plugin_packages()
+        if not packages:
+            return
+
+        def query(*args: str) -> set[str]:
+            result = subprocess.run([pacman, *args], check=True, stdin=subprocess.DEVNULL,
+                                    capture_output=True, text=True, errors="replace", timeout=30)
+            return set(result.stdout.splitlines())
+
+        # --needed alone would still upgrade an older installed tool. Inspect the entire
+        # transaction, including transitive dependencies, without refreshing the sync DB.
+        installed = query("-Qq")
+        packages = [pkg for pkg in packages if pkg not in installed]
+        if not packages:
+            return
+        sync = ["-S", "--needed", "--ignore", "hyprland", "--noconfirm"]
+        proposed = query(*sync, "--print", "--print-format", "%n", *packages)
+        upgrades = proposed & (installed | {"hyprland"})
+        if upgrades:
+            print(t("hyprPackagesUpgrade", packages=", ".join(sorted(upgrades))), file=sys.stderr)
+            return
+        if not proposed or not installed:
+            print(t("hyprPackagesFailed", packages=", ".join(packages)), file=sys.stderr)
+            return
+        terminal = sys.stdin.isatty() and os.access("/usr/bin/sudo", os.X_OK)
+        auth = ["/usr/bin/sudo", "--"] if terminal else ["/usr/bin/pkexec", "--disable-internal-agent"]
+        print(t("hyprPackages", packages=", ".join(sorted(proposed))), file=sys.stderr, flush=True)
+        subprocess.run([*auth, pacman, *sync, *packages], check=True, stdin=None if terminal else subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        print(t("hyprPackagesFailed", packages=", ".join(packages) or "pacman"), file=sys.stderr)
+
+
 def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
-    """Build against this machine's Hyprland headers. Never ship a plugin compiled for another compositor ABI."""
+    """Atomically install the verified bundle plugin or build against this machine's Hyprland headers."""
+    dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
+    if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+        print(t("hyprPluginFailed", error=dest), file=sys.stderr)
+        return
+    if plan.prebuilt_plugin is not None:
+        try:
+            plugin = tx.dir/dest.name
+            plugin.write_bytes(plan.prebuilt_plugin)
+            plugin.chmod(0o755)
+            tx.makedirs(dest.parent)
+            tx.binary(plugin, dest)
+        except OSError as error:
+            print(t("hyprPluginFailed", error=error), file=sys.stderr)
+        return
     src = plan.root/"host/data/hyprland/acrylic-plugin"
     if (not (src/"CMakeLists.txt").is_file() or not shutil.which("cmake") or not shutil.which("pkg-config")
             or not any(shutil.which(cxx) for cxx in ("c++", "g++", "clang++"))):
@@ -1736,11 +1868,8 @@ def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
     except (OSError, subprocess.SubprocessError):
         print(t("hyprPluginNeeds"), file=sys.stderr)
         return
-    dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
     build = tx.dir/"acrylic"
     try:
-        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
-            raise FileExistsError(str(dest))
         subprocess.run(["cmake", "-S", str(src), "-B", str(build)],
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True, timeout=60)
         subprocess.run(["cmake", "--build", str(build), "--target", "winpoint-acrylic", "--parallel", "1"],
@@ -2173,6 +2302,12 @@ def main(root: Path, argv: list[str] | None = None) -> int:
         repair(plan.payload, plan.prefix)
     plan = prepare(plan)
     root_step(plan)
+    if plan.hyprland:
+        plan.prebuilt_plugin = verified_hyprland_plugin(plan.root)
+        if plan.prebuilt_plugin is None:
+            if (plan.root/"host/data/hyprland/prebuilt").is_dir():
+                print(t("hyprPluginLocal"), file=sys.stderr)
+            install_arch_plugin_packages(plan)
     return apply(plan)
 
 

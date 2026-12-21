@@ -2837,6 +2837,115 @@ class Units(unittest.TestCase):
                 self.assertTrue(tx.rollback())
                 self.assertEqual(css.read_bytes(), initial)
 
+    def test_hyprland_prebuilt_requires_exact_build(self):
+        """A matching bundle bypasses both package installation and compilation, with normal rollback."""
+        here = RUN/"units/hypr-prebuilt"
+        shutil.rmtree(here, ignore_errors=True)
+        plan = install.Plan(here, None, here/"prefix", here/"data", here/"config", here/"cache", here/"payload", hyprland=True)
+        prebuilt = here/"host/data/hyprland/prebuilt"
+        prebuilt.mkdir(parents=True)
+        (here/"Cargo.toml").write_text('[workspace.package]\nversion = "0.9.45"\n')
+        binary = here/"Hyprland"
+        binary.write_bytes(b"fixture compositor")
+        plugin = prebuilt/"winpoint-acrylic.so"
+        blob = b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00\x3e\x00" + bytes(44)
+        plugin.write_bytes(blob)
+        meta = {"schema": 1, "arch": os.uname().machine, "hyprland_version": "0.57.2-5",
+                "hyprland_commit": "a"*40, "api_hash": "a"*40 + "_aq_0.16_hu_0.14_hg_0.8_hc_0.1_hlg_0.6",
+                "hyprland_executable_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+                "plugin_version": "0.9.45", "plugin_sha256": hashlib.sha256(blob).hexdigest()}
+        metadata = prebuilt/"metadata.json"
+        with mock.patch.object(shutil, "which", return_value=str(binary)), \
+                mock.patch.object(install, "locate", return_value=plan), mock.patch.object(install, "lock_share"), \
+                mock.patch.object(install, "prepare", return_value=plan), mock.patch.object(install, "root_step"), \
+                mock.patch.object(install, "install_arch_plugin_packages") as packages, \
+                mock.patch.object(install, "apply", return_value=0), mock.patch.object(subprocess, "run") as process:
+            for key, invalid in (("schema", True), ("arch", "other"), ("plugin_version", "0.9.44"),
+                                 ("api_hash", "bad"), ("hyprland_commit", "b"*40), ("hyprland_version", None),
+                                 ("hyprland_executable_sha256", "0"*64), ("plugin_sha256", "0"*64)):
+                with self.subTest(key=key):
+                    metadata.write_text(json.dumps({**meta, key: invalid}))
+                    self.assertIsNone(install.verified_hyprland_plugin(here))
+            metadata.write_text(json.dumps(meta))
+            self.assertEqual(install.validated_prebuilt_plugin(prebuilt, "0.9.45"), (plugin, meta))
+            self.assertEqual(install.main(here, ["--hyprland"]), 0)
+            packages.assert_not_called()
+            plugin.write_bytes(b"replaced after verification")
+            dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes(b"previous")
+            tx = install.Transaction(here)
+            tx.begin()
+            install.install_hyprland_plugin(plan, tx)
+            self.assertEqual(dest.read_bytes(), blob)
+            self.assertTrue(tx.rollback())
+            self.assertEqual(dest.read_bytes(), b"previous")
+            self.assertIsNone(install.verified_hyprland_plugin(here))
+            plugin.write_bytes(blob)
+            binary.write_bytes(b"another compositor build")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(install.main(here, ["--hyprland"]), 0)
+            packages.assert_called_once_with(plan)
+            self.assertIsNone(plan.prebuilt_plugin)
+            process.assert_not_called()
+
+    def test_arch_plugin_package_detection(self):
+        """Only missing build tools for a compatible, already installed Arch compositor."""
+        present = {"/usr/share/pkgconfig/hyprland.pc", "/usr/lib/pkgconfig/pangocairo.pc"}
+        with mock.patch.object(Path, "is_file", lambda p: str(p) in present), \
+                mock.patch.object(Path, "read_bytes", return_value=b"Version: 0.57.2\n") as sdk, \
+                mock.patch.object(shutil, "which", side_effect=lambda name: name if name == "clang++" else None), \
+                mock.patch.dict(os.environ, {"CMAKE_GENERATOR": "Unix Makefiles"}):
+            self.assertEqual(install.missing_arch_plugin_packages(), ["cmake", "pkgconf", "make", "libei", "libglvnd"])
+            os.environ["CMAKE_GENERATOR"] = "Ninja"
+            self.assertIn("ninja", install.missing_arch_plugin_packages())
+            sdk.return_value = b"Version: 0.56.3\n"
+            self.assertEqual(install.missing_arch_plugin_packages(), [])
+            present.clear()
+            self.assertEqual(install.missing_arch_plugin_packages(), [])
+
+    def test_arch_plugin_package_install(self):
+        """Mock all processes, including unprivileged pacman queries. No access to the machine's package database."""
+        plan = mock.Mock(root=G, hyprland=True)
+        pacman = "/usr/bin/pacman"
+        for case in ("terminal", "updater", "cancel", "upgrade", "compositor", "already installed", "ready", "non-arch"):
+            with self.subTest(case=case):
+                requested = [] if case == "ready" else ["cmake", "libei"]
+                calls = []
+
+                def run(cmd, **kwargs):
+                    calls.append(cmd)
+                    self.assertTrue(kwargs["check"])
+                    if cmd == [pacman, "-Qq"]:
+                        names = "libei\nhyprland\nglibc\n"
+                        return subprocess.CompletedProcess(cmd, 0, stdout=names + ("cmake\n" if case == "already installed" else ""))
+                    if cmd[0] == pacman:
+                        self.assertIn("--print", cmd)
+                        self.assertEqual(cmd[-1], "cmake")
+                        additions = {"upgrade": "glibc\n", "compositor": "hyprland\n"}.get(case, "rhash\n")
+                        return subprocess.CompletedProcess(cmd, 0, stdout="cmake\n" + additions)
+                    if case == "cancel":
+                        raise subprocess.CalledProcessError(126, cmd)
+                    return subprocess.CompletedProcess(cmd, 0)
+
+                with mock.patch.object(install, "is_arch_system", return_value=case != "non-arch"), \
+                        mock.patch.object(install, "missing_arch_plugin_packages", return_value=requested), \
+                        mock.patch.object(sys.stdin, "isatty", return_value=case == "terminal"), \
+                        mock.patch.object(os, "access", return_value=True), \
+                        mock.patch.object(subprocess, "run", side_effect=run), contextlib.redirect_stderr(io.StringIO()) as errors:
+                    install.install_arch_plugin_packages(plan)
+                expected = {"ready": 0, "non-arch": 0, "already installed": 1, "upgrade": 2, "compositor": 2}.get(case, 3)
+                self.assertEqual(len(calls), expected)
+                if expected == 3:
+                    auth = ["/usr/bin/sudo", "--"] if case == "terminal" else ["/usr/bin/pkexec", "--disable-internal-agent"]
+                    self.assertEqual(calls[-1], [*auth, pacman, "-S", "--needed", "--ignore", "hyprland", "--noconfirm", "cmake"])
+                if case in ("cancel", "upgrade", "compositor"):
+                    self.assertTrue(errors.getvalue())
+
+        with mock.patch.object(install, "check", return_value=0), mock.patch.object(install, "install_arch_plugin_packages") as packages:
+            self.assertEqual(install.main(G, ["--check", "--hyprland"]), 0)
+            packages.assert_not_called()
+
     def test_hyprland_builds_optional_plugin_in_transaction(self):
         """Only a successful local build can replace the installed plugin. Rollback restores its inode."""
         here = RUN/"units/hypr-plugin"
