@@ -10,7 +10,6 @@ from pathlib import Path
 import hashlib
 import json
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -18,6 +17,7 @@ import tarfile
 import tempfile
 import install
 from install import BINS
+from build_arch import payload_arch
 import icon_bundle
 
 # Messages: --lang nl|en, else WIN11_LANG, else nl (a developer script; it reads no user settings).
@@ -52,6 +52,7 @@ if version_name != version:
 panel = install.binary_source(build, "win11-panel")
 if f"WinPoint {version}\n".encode() not in panel.read_bytes():
     raise SystemExit(install.t("packageMarker", binary=panel, version=version))
+arch = payload_arch(install.binary_source(build, name) for name in BINS)
 # WINPOINT_HYPR_PLUGIN_DIR accepts the original flat plugin/metadata pair or
 # one pair per subdirectory (e.g. arch/ and omarchy/). Never infer a build by name.
 prebuilt_dir = os.environ.get("WINPOINT_HYPR_PLUGIN_DIR")
@@ -60,7 +61,7 @@ if prebuilt_dir:
     directory = Path(prebuilt_dir).absolute()
     for variant in install.hyprland_plugin_directories(directory):
         pair = install.validated_prebuilt_plugin(variant, version)
-        if not pair or pair[1]["hyprland_executable_sha256"] in prebuilt:
+        if not pair or pair[1]["arch"] != arch or pair[1]["hyprland_executable_sha256"] in prebuilt:
             raise SystemExit(install.t("badTable", file=variant/"metadata.json"))
         plugin, info = pair
         prebuilt[info["hyprland_executable_sha256"]] = (variant.relative_to(directory), plugin, info)
@@ -77,7 +78,7 @@ def ignored_source_files(path, names):
 
 destination = Path(os.environ.get("WIN11_PACKAGE_DIR", str(root/"dist"))).resolve()
 destination.mkdir(parents=True, exist_ok=True)
-archive = destination/f"winpoint-{version}-linux-{platform.machine()}.tar.gz"
+archive = destination/f"winpoint-{version}-linux-{arch}.tar.gz"
 with tempfile.TemporaryDirectory(prefix="winpoint-package-") as temp:
     stage = Path(temp)/f"winpoint-{version}"
     stage.mkdir()
@@ -126,6 +127,9 @@ with tempfile.TemporaryDirectory(prefix="winpoint-package-") as temp:
     for name in BINS:
         shutil.copy2(install.binary_source(build, name), stage/"bin"/name)
         (stage/"bin"/name).chmod(0o755)
+    # Check what actually got copied, including a build directory replaced during staging.
+    if payload_arch(stage/"bin"/name for name in BINS) != arch:
+        raise SystemExit(install.t("badTable", file=stage/"bin"))
     with tarfile.open(archive, "w:gz") as bundle:
         bundle.add(stage, arcname=stage.name)
 checksum = hashlib.sha256(archive.read_bytes()).hexdigest()

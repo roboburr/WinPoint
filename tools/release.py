@@ -77,7 +77,6 @@ import importlib.util
 import io
 import json
 import os
-import platform
 import re
 import subprocess
 import sys
@@ -309,7 +308,7 @@ def default_target() -> Path:
     return Path(os.environ.get("CARGO_TARGET_DIR") or G / "target") / "release"
 
 
-def check_build(build: Path, version: str, host_target: Path, native_target: Path) -> None:
+def check_build(build: Path, version: str, host_target: Path, native_target: Path) -> str:
     bins, native = install_bins()
     missing = [name for name in bins if not (build / name).is_file() or not os.access(build / name, os.X_OK)]
     if missing:
@@ -347,6 +346,9 @@ def check_build(build: Path, version: str, host_target: Path, native_target: Pat
             fail(f"{listed} in {target} are older than {changed} (or it is gone): build again and copy the programs")
     if f"WinPoint {version}\n".encode() not in (build / "win11-panel").read_bytes():
         fail(f"{build / 'win11-panel'} has no 'WinPoint {version}' marker: it was built for another version")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from build_arch import payload_arch
+    return payload_arch(build / name for name in bins)
 
 
 def gnome_major() -> str | None:
@@ -571,12 +573,12 @@ def cmd_build(args) -> int:
     if not section:
         fail(f"{args.source} has no '## {version}' section in its CHANGELOG.md: commit and publish it first")
     build = Path(args.build_dir).resolve()
-    check_build(build, version, Path(args.host_target or default_target()).resolve(),
-                Path(args.native_target or default_target()).resolve())
+    arch = check_build(build, version, Path(args.host_target or default_target()).resolve(),
+                       Path(args.native_target or default_target()).resolve())
     check_os(args.allow_os)
     dist = G / "dist"
     dist.mkdir(exist_ok=True)
-    name = f"winpoint-{version}-linux-{platform.machine()}.tar.gz"
+    name = f"winpoint-{version}-linux-{arch}.tar.gz"
     archive, sha = dist / name, dist / (name + ".sha256")
     for stale in (archive, sha):
         stale.unlink(missing_ok=True)

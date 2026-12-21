@@ -2903,7 +2903,8 @@ class Units(unittest.TestCase):
         binary = here/"Hyprland"
         binary.write_bytes(b"fixture compositor")
         plugin = prebuilt/"winpoint-acrylic.so"
-        blob = b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00\x3e\x00" + bytes(44)
+        machine = {"x86_64": 62, "aarch64": 183}[os.uname().machine]
+        blob = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00" + machine.to_bytes(2, "little") + bytes(44)
         plugin.write_bytes(blob)
         meta = {"schema": 1, "arch": os.uname().machine, "hyprland_version": "0.57.2-5",
                 "hyprland_commit": "a"*40, "api_hash": "a"*40 + "_aq_0.16_hu_0.14_hg_0.8_hc_0.1_hlg_0.6",
@@ -2962,9 +2963,11 @@ class Units(unittest.TestCase):
             (root/name).touch()
         for path in install.SYSTEM_FILES:
             (root/"host/data"/Path(path).name).touch()
-        for name in install.BINS:
-            (root/"bin"/name).write_bytes(b"WinPoint 0.9.46\n")
-            (root/"bin"/name).chmod(0o755)
+        def programs(machine):
+            header = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00" + machine.to_bytes(2, "little") + bytes(44)
+            for name in install.BINS:
+                (root/"bin"/name).write_bytes(header + b"WinPoint 0.9.46\n")
+                (root/"bin"/name).chmod(0o755)
         binary = here/"Hyprland"
         plugin = "winpoint-acrylic.so"
         blobs = {}
@@ -2981,25 +2984,34 @@ class Units(unittest.TestCase):
                 "plugin_version": "0.9.46", "plugin_sha256": hashlib.sha256(blobs[name]).hexdigest(),
             }))
 
-        def package(directory):
+        def package(directory, arch="x86_64"):
             env = {"WIN11_BUILD_DIR": str(root/"bin"), "WIN11_NATIVE_BUILD_DIR": "", "WIN11_PACKAGE_DIR": str(here/"out"),
                    "WINPOINT_HYPR_PLUGIN_DIR": str(directory) if directory else ""}
             with mock.patch.dict(os.environ, env), mock.patch.object(sys, "argv", ["package.py", str(root)]), \
                     mock.patch.object(install.icon_bundle, "validate"), mock.patch.object(subprocess, "run"), \
                     contextlib.redirect_stdout(io.StringIO()):
                 archive = runpy.run_path(str(SCRIPTS/"package.py"))["archive"]
+            self.assertEqual(archive.name, f"winpoint-0.9.46-linux-{arch}.tar.gz")
+            self.assertEqual(Path(str(archive)+".sha256").read_text(),
+                             f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
             unpacked = here/"unpacked"
             shutil.rmtree(unpacked, ignore_errors=True)
             with tarfile.open(archive) as bundle:
                 bundle.extractall(unpacked, filter="data")
             return unpacked/"winpoint-0.9.46"
 
+        programs(183)
+        self.assertFalse((package(None, "aarch64")/rel).exists())
+        with self.assertRaises(SystemExit):
+            package(variants, "aarch64")  # x86_64 plugin in an ARM64 bundle
+        programs(62)
         self.assertFalse((package(None)/rel).exists())
         self.assertEqual((package(variants/"arch")/rel/plugin).read_bytes(), blobs["arch"])
         bundled = package(variants)
         self.assertEqual({p.relative_to(bundled/rel) for p in (bundled/rel).rglob("*") if p.is_file()},
                          {Path(name)/file for name in blobs for file in ("metadata.json", plugin)})
-        with mock.patch.object(shutil, "which", return_value=str(binary)):
+        with mock.patch.object(shutil, "which", return_value=str(binary)), \
+                mock.patch.object(os, "uname", return_value=mock.Mock(machine="x86_64")):
             for name in ("arch", "omarchy", "unknown"):
                 binary.write_bytes(name.encode())
                 self.assertEqual(install.verified_hyprland_plugin(bundled), blobs.get(name))

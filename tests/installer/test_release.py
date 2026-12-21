@@ -183,8 +183,9 @@ class Build(Temp):
         self.sources = {"win11-panel": self.g/"host/src/services/winpoint/check.rs",
                         "win11-shell": self.g/"native/shell/src/main.rs"}
         self.manifest = self.g/"Cargo.toml"
-        self.write(self.host/"win11-panel", b"\x7fELF panel WinPoint 9.9.9\n")
-        self.write(self.native/"win11-shell", b"\x7fELF shell")
+        self.x86 = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\x3e\x00" + bytes(44)
+        self.write(self.host/"win11-panel", self.x86 + b"WinPoint 9.9.9\n")
+        self.write(self.native/"win11-shell", self.x86)
         for name, target in (("win11-panel", self.host), ("win11-shell", self.native)):
             source = self.sources[name]
             source.parent.mkdir(parents=True, exist_ok=True)
@@ -211,7 +212,7 @@ class Build(Temp):
                 mock.patch.object(release, "install_bins", return_value=(("win11-panel", "win11-shell"),
                                                                       ("win11-shell",))), \
                 mock.patch.object(release, "manifests", return_value=[self.manifest]):
-            release.check_build(self.build, "9.9.9", self.host, self.native)
+            return release.check_build(self.build, "9.9.9", self.host, self.native)
 
     def refused(self) -> str:
         with self.assertRaises(SystemExit) as refused:
@@ -219,7 +220,20 @@ class Build(Temp):
         return str(refused.exception)
 
     def test_a_current_build_passes(self):
-        self.check()
+        self.assertEqual(self.check(), "x86_64")
+
+    def test_architecture_follows_the_programs_and_refuses_mixed_or_invalid_builds(self):
+        arm = self.x86[:18] + b"\xb7\x00" + self.x86[20:]
+        for name, folder in (("win11-shell", self.native), ("win11-panel", self.host)):
+            for path in (folder/name, self.build/name):
+                self.write(path, arm + b"WinPoint 9.9.9\n")
+            if name == "win11-shell":
+                self.assertIn("win11-shell", self.refused())
+        self.assertEqual(self.check(), "aarch64")
+        for bad in (arm[:20], b"#!/bin/sh\n", arm[:4] + b"\x01" + arm[5:], arm[:5] + b"\x02" + arm[6:]):
+            for path in (self.native/"win11-shell", self.build/"win11-shell"):
+                self.write(path, bad)
+            self.assertIn("win11-shell", self.refused())
 
     def test_an_old_build_copied_after_a_source_edit_is_stale(self):
         """The review's case: built at 10:00, check.rs edited at 10:30, the 10:00 programs copied at 10:40."""
