@@ -17,6 +17,9 @@ use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+// Expanded search content (248 px), plus its horizontal padding, margins and borders in taskbar.css.
+const EXPANDED_SEARCH_WIDTH: i32 = 282;
+
 #[allow(unused_imports)]
 pub use apps::own_app;
 /// The desktop in use and which windows show on it (taskbar.allDesktops here, taskView.allDesktops in Taakweergave).
@@ -406,6 +409,11 @@ pub(crate) fn set_search_expanded(expanded: bool) {
         util::set_class(&widget, "is-expanded", expanded);
         util::set_class(&widget, "is-active", expanded);
         if changed {
+            // Reserve the final width before the pill animates, so a full app strip cannot push the tray out.
+            bar.search_slot.set_width_request(if expanded { EXPANDED_SEARCH_WIDTH } else { -1 });
+            if expanded {
+                apps::layout_now();
+            }
             glib::timeout_add_local_once(std::time::Duration::from_millis(240), || {
                 apps::queue_layout();
             });
@@ -537,6 +545,7 @@ impl Bar {
         crate::start::dismiss_taskbar_search(true);
         *self.search_box.borrow_mut() = None;
         *self.search_text.borrow_mut() = None;
+        self.search_slot.set_width_request(-1);
         while let Some(c) = self.search_slot.first_child() {
             self.search_slot.remove(&c);
         }
