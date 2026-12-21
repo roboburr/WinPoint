@@ -105,13 +105,19 @@ The complete [changelog](https://winpoint.nl/changelog.html) is also available o
 
 ## Uninstall
 
-Sign in to **Ubuntu** (not WinPoint), open a terminal and run:
+On **Ubuntu**, sign out of WinPoint first. At the login screen, select your name, choose **Ubuntu** with the gear at the bottom right and sign in. On **Omarchy**, you can stay in Hyprland.
+
+Open a terminal and run this command.
 
 ```bash
 ~/.local/bin/winpoint-uninstall
 ```
 
-It asks for your password once and removes WinPoint's files and its choice at the login screen. WinPoint 0.9.0 has no `winpoint-uninstall` yet: update it first, or run `./scripts/uninstall.sh` in the unpacked folder of a newer release. Your settings (`~/.config/win11-gnome`) and Calendar events (`~/.local/share/win11-gnome-calendar`) stay; for a clean removal, delete those and `~/.cache/win11-gnome` too.
+Enter an administrator’s password if prompted. The uninstaller removes WinPoint’s files and desktop integration. If the bar or notifications do not return on Omarchy, sign out and back in.
+
+Your settings (`~/.config/win11-gnome`) and Calendar events (`~/.local/share/win11-gnome-calendar`) stay. To remove your personal data too, delete those folders and `~/.cache/win11-gnome`.
+
+WinPoint 0.9.0 has no `winpoint-uninstall`. Update it first or run `./scripts/uninstall.sh` from an unpacked newer release.
 
 ## Build from source
 

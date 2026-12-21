@@ -2483,7 +2483,7 @@ def apply(plan: Plan) -> int:
         print(t("done4"))
         print(t("done5", uuid=UUID))
     print(t("done6"))
-    hint = system_hint(False) if plan.hint else None
+    hint = system_hint(False) if plan.hint and not plan.hyprland else None
     if hint and sys.stdout.isatty():
         print(hint)
     return 0

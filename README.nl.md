@@ -105,13 +105,19 @@ De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoi
 
 ## Verwijderen
 
-Meld je aan bij **Ubuntu** (niet bij WinPoint), open een terminal en voer uit:
+Meld je op **Ubuntu** eerst af bij WinPoint. Kies op het inlogscherm je naam, kies **Ubuntu** via het tandwiel rechtsonder en meld je aan. Op **Omarchy** kun je in Hyprland blijven.
+
+Open een terminal en voer deze opdracht uit.
 
 ```bash
 ~/.local/bin/winpoint-uninstall
 ```
 
-Dit vraagt één keer om je wachtwoord en verwijdert de bestanden van WinPoint en de keuze WinPoint op het inlogscherm. WinPoint 0.9.0 heeft nog geen `winpoint-uninstall`: werk WinPoint eerst bij, of voer `./scripts/uninstall.sh` uit in de uitgepakte map van een nieuwere uitgave. Je instellingen (`~/.config/win11-gnome`) en je gebeurtenissen in Agenda (`~/.local/share/win11-gnome-calendar`) blijven staan; wil je alles weg hebben, verwijder dan ook die mappen en `~/.cache/win11-gnome`.
+Vul het wachtwoord van een beheerder in als daarom wordt gevraagd. Het programma verwijdert de bestanden van WinPoint en de integratie met je bureaublad. Komen de balk of de meldingen op Omarchy niet terug? Meld je dan af en weer aan.
+
+Je instellingen (`~/.config/win11-gnome`) en je afspraken in Agenda (`~/.local/share/win11-gnome-calendar`) blijven behouden. Wil je ook deze gegevens wissen, verwijder dan die mappen en `~/.cache/win11-gnome`.
+
+WinPoint 0.9.0 heeft geen `winpoint-uninstall`. Werk die versie eerst bij of voer `./scripts/uninstall.sh` uit in de uitgepakte map van een nieuwere versie.
 
 ## Bouwen vanuit de broncode
 

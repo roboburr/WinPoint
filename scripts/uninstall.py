@@ -56,7 +56,10 @@ T = {
     "removed": {"nl": "WinPoint is verwijderd. Je instellingen en oorspronkelijke Win11Shell zijn behouden.", "en": "WinPoint removed. Your settings and the original Win11Shell were kept."},
     "hyprSourceRemoved": {"nl": "Verwijderd uit {path}: source-regel voor WinPoint.", "en": "Removed WinPoint source line from {path}."},
     "hyprReloaded": {"nl": "Hyprland-balkruimte en configuratie zijn teruggezet.", "en": "Hyprland reserved space and configuration were restored."},
-    "omarchyRestored": {"nl": "Omarchy-balk en meldingen (waybar/mako) zijn opnieuw gestart.", "en": "Omarchy bar and notifications (waybar/mako) were restarted."},
+    "omarchyRequested": {"nl": "Omarchy is gevraagd de bureaubladonderdelen opnieuw te starten.",
+                         "en": "Omarchy was asked to restart its desktop components."},
+    "hyprRelogin": {"nl": "Het bureaublad kon niet volledig worden hersteld. Sla je werk op en meld je af en weer aan.",
+                    "en": "The desktop could not be fully restored. Save your work, then sign out and back in."},
 }
 
 
@@ -241,18 +244,42 @@ def stop_winpoint_processes(prefix):
             pass
 
 
+def _start_desktop_component(binary):
+    """Catch immediate startup errors without waiting for a long-running desktop process."""
+    process = subprocess.Popen([str(binary)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        return process.wait(timeout=0.2) == 0
+    except subprocess.TimeoutExpired:
+        return True
+
+
 def restore_hyprland_live(removed_sources, had_omarchy_conf, data, prefix):
     """Reset Hyprland reserved struts, reload rules/binds, and restart Omarchy bar/notifications if appropriate."""
     hyprctl = shutil.which("hyprctl")
     plugin = prefix/"lib/winpoint/winpoint-acrylic.so"
     is_lua = False
+    restored = bool(hyprctl)
+    requested = False
+
+    def command(*args):
+        try:
+            result = subprocess.run([hyprctl, *args], stdin=subprocess.DEVNULL, capture_output=True,
+                                    text=True, timeout=5, check=False)
+            return result.returncode == 0 and result.stdout.strip() in ("", "ok")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return False
+
     if hyprctl:
-        if plugin.is_file():
+        # Safe mode or --session-off may have already unloaded the plugin.
+        if plugin.is_file() and not command("plugin", "unload", str(plugin)):
             try:
-                subprocess.run([hyprctl, "plugin", "unload", str(plugin)], stdin=subprocess.DEVNULL,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
-            except (OSError, subprocess.SubprocessError):
-                pass
+                plugins = json.loads(subprocess.run([hyprctl, "-j", "plugin", "list"], stdin=subprocess.DEVNULL,
+                                                     capture_output=True, text=True, timeout=5, check=True).stdout)
+                restored = isinstance(plugins, list) and all(isinstance(p, dict) and p.get("name") != "winpoint-acrylic"
+                                                            for p in plugins)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                restored = False
         try:
             is_lua = subprocess.run([hyprctl, "eval", "return 1"], stdin=subprocess.DEVNULL, capture_output=True,
                                     text=True, timeout=3, check=False).stdout.strip() == "ok"
@@ -260,31 +287,24 @@ def restore_hyprland_live(removed_sources, had_omarchy_conf, data, prefix):
             pass
         try:
             out = subprocess.run([hyprctl, "-j", "monitors"], stdin=subprocess.DEVNULL, capture_output=True,
-                                 text=True, timeout=5, check=False).stdout
-            monitors = json.loads(out) if out.strip() else []
-            if isinstance(monitors, list):
-                for monitor in monitors:
-                    name = monitor.get("name") if isinstance(monitor, dict) else None
-                    if isinstance(name, str) and name:
-                        if is_lua:
-                            code = f"hl.monitor({{ output = {json.dumps(name)}, reserved = {{ top = 0, bottom = 0, left = 0, right = 0 }} }})"
-                            subprocess.run([hyprctl, "eval", code], stdin=subprocess.DEVNULL,
-                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
-                        else:
-                            subprocess.run([hyprctl, "keyword", "monitor", f"{name},addreserved,0,0,0,0"],
-                                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                           timeout=5, check=False)
+                                 text=True, timeout=5, check=True).stdout
+            monitors = json.loads(out)
+            if not isinstance(monitors, list):
+                raise ValueError
+            for monitor in monitors:
+                name = monitor.get("name") if isinstance(monitor, dict) else None
+                if not isinstance(name, str) or not name:
+                    restored = False
+                elif is_lua:
+                    code = f"hl.monitor({{ output = {json.dumps(name)}, reserved = {{ top = 0, bottom = 0, left = 0, right = 0 }} }})"
+                    restored &= command("eval", code)
+                else:
+                    restored &= command("keyword", "monitor", f"{name},addreserved,0,0,0,0")
         except (OSError, ValueError, subprocess.SubprocessError):
-            pass
-        try:
-            subprocess.run([hyprctl, "reload"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, timeout=5, check=False)
-        except (OSError, subprocess.SubprocessError):
-            pass
-        print(t("hyprReloaded"))
+            restored = False
+        restored &= command("reload")
     omarchy_present = (data/"omarchy").is_dir() or (Path.home()/".local/share/omarchy").is_dir() or Path("/usr/share/omarchy").is_dir()
     if ("omarchy" in removed_sources or had_omarchy_conf) and omarchy_present:
-        restarted = False
         omarchy_launcher = Path("/usr/share/omarchy/bin/omarchy-launch-shell")
         quickshell = shutil.which("quickshell")
         if omarchy_launcher.is_file() and os.access(omarchy_launcher, os.X_OK):
@@ -299,27 +319,27 @@ def restore_hyprland_live(removed_sources, had_omarchy_conf, data, prefix):
             if not qs_running:
                 try:
                     if is_lua and hyprctl:
-                        subprocess.run([hyprctl, "dispatch", 'hl.dsp.exec_cmd("omarchy-launch-shell")'],
-                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                       timeout=5, check=False)
+                        restored &= command("dispatch", 'hl.dsp.exec_cmd("omarchy-launch-shell")')
                     else:
-                        subprocess.Popen([str(omarchy_launcher)], stdin=subprocess.DEVNULL,
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-                    restarted = True
-                except (OSError, subprocess.SubprocessError):
-                    pass
+                        restored &= _start_desktop_component(omarchy_launcher)
+                    requested = True
+                except OSError:
+                    restored = False
         running = _own_process_comms()
         for tool in ("waybar", "mako"):
             binary = shutil.which(tool)
             if binary and tool not in running:
                 try:
-                    subprocess.Popen([binary], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL, start_new_session=True)
-                    restarted = True
+                    restored &= _start_desktop_component(binary)
+                    requested = True
                 except OSError:
-                    pass
-        if restarted:
-            print(t("omarchyRestored"))
+                    restored = False
+    if not restored:
+        print(t("hyprRelogin"))
+    else:
+        print(t("hyprReloaded"))
+        if requested:
+            print(t("omarchyRequested"))
 
 
 def root_hint(session, system):
