@@ -79,12 +79,16 @@ pub fn build(shell: &Rc<Shell>, monitor_size: Rc<Cell<(i32, i32)>>) -> gtk::Widg
     let center = gtk::CenterBox::new();
     center.add_css_class("w11-tb-bar");
     center.set_shrink_center_last(false);
-    root.set_child(Some(&center));
-    // the strip's width decides how many app buttons fit
+    // Let the monitor-sized strip decide how many buttons fit. A temporarily full group must not increase
+    // the panel window's minimum width while the search widget or the monitor is changing size.
     let sizer = gtk::DrawingArea::new();
     sizer.set_can_target(false);
     sizer.connect_resize(|_, _, _| apps::queue_layout());
-    root.add_overlay(&sizer);
+    root.set_child(Some(&sizer));
+    center.set_halign(gtk::Align::Fill);
+    center.set_valign(gtk::Align::Fill);
+    root.add_overlay(&center);
+    root.set_measure_overlay(&center, false);
     let strip: gtk::Widget = root.clone().upcast();
 
     // centre group: Start, search, Task View, apps
@@ -283,7 +287,6 @@ pub fn build_secondary(shell: &Rc<Shell>, monitor: i64, monitor_size: Rc<Cell<(i
     let center = gtk::CenterBox::new();
     center.add_css_class("w11-tb-bar");
     center.set_shrink_center_last(false);
-    root.set_child(Some(&center));
     let strip: gtk::Widget = root.clone().upcast();
     let group = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     group.add_css_class("w11-tb-center");
@@ -298,7 +301,11 @@ pub fn build_secondary(shell: &Rc<Shell>, monitor: i64, monitor_size: Rc<Cell<(i
             a.queue_layout();
         }
     });
-    root.add_overlay(&sizer);
+    root.set_child(Some(&sizer));
+    center.set_halign(gtk::Align::Fill);
+    center.set_valign(gtk::Align::Fill);
+    root.add_overlay(&center);
+    root.set_measure_overlay(&center, false);
     apps.set_bar(&center, &group);
 
     let press = gtk::GestureClick::new();
