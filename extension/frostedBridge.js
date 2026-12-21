@@ -1067,10 +1067,11 @@ export class NativeFrostedBridge {
 
     // Shell.BlurEffect paints the scene at a reduced resolution before blurring it.
     // Linear sampling can skip whole text strokes as the window moves by one pixel.
-    // Mutter disables automatic mipmaps for snapshots. Enable them only when used
-    // under an app window, including every replacement texture after damage.
+    // Large menus (including Start) can also shrink 4x. The narrow taskbar and
+    // monitor strips keep their existing filters. Renew mipmaps on each snapshot.
     _setSceneContent(entry, layer, content) {
-        if (entry.kind === 'window' && typeof layer.set_content_scaling_filters === 'function' &&
+        if (entry.kind !== 'taskbar' && entry.kind !== 'strip' &&
+            typeof layer.set_content_scaling_filters === 'function' &&
             Clutter.ScalingFilter?.TRILINEAR !== undefined) {
             let min = Clutter.ScalingFilter.LINEAR;
             const texture = content.get_texture?.();
