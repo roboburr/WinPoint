@@ -1,0 +1,81 @@
+name: WinPoint ARM64 graphical installer
+on:
+  push:
+    branches: [feature/arm64]
+    paths:
+      - .github/workflows/arm64-installer.yml
+      - tools/appimage-installer/**
+      - tools/quickinstall/**
+      - logo-circle.png
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            tools/appimage-installer
+            tools/quickinstall
+          persist-credentials: false
+      - name: Require native Ubuntu 26.04 ARM64 and install build dependencies
+        run: |
+          set -euo pipefail
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:26.04
+          test "$(uname -m)" = aarch64
+          test "$(dpkg --print-architecture)" = arm64
+          docker version
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git ca-certificates curl gcc libc6-dev pkg-config libgtk-4-dev desktop-file-utils appstream python3 file binutils util-linux xvfb xauth xdotool scrot dbus-daemon fonts-dejavu-core
+          pkg-config --modversion gtk4 glib-2.0
+          /usr/bin/python3 --version
+      - name: Test release selection, dependencies and the GTK wizard offline
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B -m unittest discover -s tools/quickinstall -v
+          cd "$GITHUB_WORKSPACE/tools/appimage-installer"
+          /usr/bin/python3 -I -B test_backend.py
+          export WORK="$GITHUB_WORKSPACE/work"
+          mkdir -p "$WORK"
+          cc -std=c17 -O2 -Wall -Wextra -Wformat -Werror=format-security -D_FORTIFY_SOURCE=2 \
+            -fstack-protector-strong -fPIE -pie -Wl,-z,relro,-z,now -s \
+            -o "$WORK/setup" setup.c $(pkg-config --cflags --libs gtk4) -lutil
+          cc -std=c17 -O2 -Wall -Wextra -Wformat -Werror=format-security -D_FORTIFY_SOURCE=2 \
+            -o "$WORK/test-python" test_python.c $(pkg-config --cflags --libs gtk4) -lutil
+          GTK_A11Y=none GSK_RENDERER=cairo GDK_BACKEND=x11 G_DEBUG=fatal-criticals \
+            xvfb-run -a dbus-run-session -- "$WORK/test-python"
+      - name: Build native patched Type 2 runtime and package AppImage
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/tools/appimage-installer"
+          export WORK="$GITHUB_WORKSPACE/work" PROJECT_ROOT="$GITHUB_WORKSPACE"
+          export SETUP_BINARY="$WORK/setup"
+          bash packaging/create-appimage.sh
+          cp "$WORK/runtime/"{runtime.sha256,apk-info.txt,elf.txt} "$WORK/artifact/"
+          sha256sum setup.c python-setup.h test_python.c backend.py bootstrap.py packaging/* runtime/* "$SETUP_BINARY" "$WORK/downloads/appimagetool-aarch64" > "$WORK/artifact/SOURCES.sha256"
+      - name: Verify native GTK, automatic FUSE fallback, cleanup and mock dialogs
+        run: |
+          set -euo pipefail
+          export WORK="$GITHUB_WORKSPACE/work" SOURCES="$GITHUB_WORKSPACE/tools/appimage-installer"
+          bash "$SOURCES/packaging/test-runtime.sh" ubuntu
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: arm64-installer-gtk-checks
+          path: work/checks/
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: winpoint-installer-aarch64
+          path: work/artifact/
+          if-no-files-found: error
+          retention-days: 7
