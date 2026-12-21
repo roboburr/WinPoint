@@ -7,6 +7,14 @@ hl.config({
   binds = {
     drag_center_window = false,
   },
+  -- Pointer hover must not move keyboard focus or the active window's glass.
+  input = {
+    follow_mouse = 2,
+    float_switch_override_focus = 0,
+  },
+  misc = {
+    mouse_move_focuses_monitor = false,
+  },
   general = {
     resize_on_border = true,
     extend_border_grab_area = 10,

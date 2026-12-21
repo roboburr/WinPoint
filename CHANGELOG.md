@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 0.9.44
+
+2026-12-21
+
+- **Keep the selected window's glass active on Omarchy / Hyprland.** Keyboard focus follows clicks and keyboard navigation, including across displays and when floating and tiled windows coexist. Moving the pointer over another window or the desktop keeps the selected window active.
+- **Complete the Acrylic focus animation on a stationary screen.** The compositor requests another frame while the blur is transitioning, so no mouse movement is needed to finish the fade.
+- **Preserve desktop keyboard controls.** The desktop takes keyboard focus after a deliberate click or an inline rename request. Moving onto the wallpaper does not take focus from an app.
+- The Rust shell, Hyprland 0.57.2 plugin and both configuration paths passed code checks. The full Omarchy desktop test is pending. Sign out and back in after installing the update to load the new session configuration and plugin.
+
 ## 0.9.43
 
 2026-12-21

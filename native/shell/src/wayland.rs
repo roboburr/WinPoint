@@ -138,7 +138,6 @@ pub fn layer_available() -> bool {
     load_layer_fns().is_some_and(|fns| unsafe { (fns.is_supported)() != 0 })
 }
 
-#[allow(dead_code)]
 pub fn is_layer_window(window: &impl IsA<gtk::Window>) -> bool {
     let Some(fns) = load_layer_fns() else {
         return false;
@@ -231,7 +230,7 @@ pub fn init_layer(
                     (fns.set_anchor)(w, e as libc::c_int, 1);
                 }
                 (fns.set_exclusive_zone)(w, -1);
-                (fns.set_keyboard_mode)(w, KeyboardMode::OnDemand as libc::c_int);
+                (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
             }
             LayerRole::Start => {
                 (fns.set_layer)(w, Layer::Overlay as libc::c_int);
@@ -242,7 +241,47 @@ pub fn init_layer(
             }
         }
     }
+    if role == LayerRole::Desktop {
+        let window = window.upcast_ref::<gtk::Window>();
+        // Hyprland can focus an on-demand layer just by moving the pointer over it.
+        // Accept desktop keyboard input after a deliberate click, and release it
+        // when another surface receives focus.
+        window.connect_is_active_notify(|w| set_keyboard_mode(w, false, w.is_active()));
+        window.connect_unmap(|w| set_keyboard_mode(w, false, false));
+        let events = gtk::EventControllerLegacy::new();
+        events.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let weak = window.downgrade();
+        events.connect_event(move |_, event| {
+            let clicked = event.event_type() == gtk::gdk::EventType::TouchEnd
+                || event.event_type() == gtk::gdk::EventType::ButtonRelease
+                    && event.downcast_ref::<gtk::gdk::ButtonEvent>().is_some_and(|event| {
+                        event.button() == gtk::gdk::BUTTON_PRIMARY
+                    });
+            if clicked && let Some(w) = weak.upgrade() {
+                request_desktop_keyboard(&w);
+            }
+            gtk::glib::Propagation::Proceed
+        });
+        window.add_controller(events);
+    }
     true
+}
+
+/// Hyprland acquires a mapped layer's keyboard focus when it becomes exclusive.
+/// The active notification immediately returns it to on-demand mode so apps can
+/// take focus normally. Mouse releases are used to avoid interrupting a drag.
+pub fn request_desktop_keyboard(window: &gtk::Window) {
+    if window.is_active() || !is_layer_window(window) {
+        return;
+    }
+    set_keyboard_mode(window, true, false);
+    let weak = window.downgrade();
+    gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
+        if let Some(window) = weak.upgrade() {
+            // A lock screen or another exclusive surface may reject activation.
+            set_keyboard_mode(&window, false, window.is_active());
+        }
+    });
 }
 
 pub fn set_keyboard_mode(window: &impl IsA<gtk::Window>, exclusive: bool, on_demand: bool) {

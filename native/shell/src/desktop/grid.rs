@@ -1709,9 +1709,9 @@ impl Desk {
         });
         let dot = if it.is_dir { None } else { name.rfind('.').filter(|i| *i > 0) };
         let end = dot.map(|i| name[..i].chars().count() as i32).unwrap_or(-1);
-        // Started from the desktop window of another monitor (its menu's Nieuw, screens.rs): that window has the
-        // keyboard, so this one asks for it (an activation of this client, which has the focus); the name typed next
-        // would go nowhere otherwise.
+        // A context menu or the desktop of another monitor can currently own the keyboard.
+        // Give the inline rename entry the desktop's focus before accepting the next typed name.
+        crate::wayland::request_desktop_keyboard(&self.window);
         if !self.window.is_active() && super::screens::has_focus() {
             self.window.present();
         }

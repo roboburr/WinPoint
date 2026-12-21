@@ -489,8 +489,14 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
         const auto box = context.shape->box;
         float alpha = 1.F;
         if (mode == MODE_WINDOW) {
-            if (auto owner = context.owner.lock(); isWinPointAppWindow(owner))
+            if (auto owner = context.owner.lock(); isWinPointAppWindow(owner)) {
                 alpha = stepWindowFade(owner);
+                // Continue the focus fade even when the pointer and window are stationary.
+                // Damage issued in render.pre may already have been consumed by this frame.
+                const auto key = reinterpret_cast<uintptr_t>(owner.get());
+                if (g_windowFades.at(key).animating)
+                    g_pHyprRenderer->scheduleFrameForAnimatedBlur(ctx, damage, false);
+            }
         }
         auto rawTex = source ? source->getTexture() : nullptr;
         const GLuint rawTexId = (rawTex && rawTex->m_texID != 0) ? rawTex->m_texID : srcTex->m_texID;
@@ -681,7 +687,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     wp_titlebar::init(handle);
     wp_clones::init();
 
-    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.43"};
+    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.44"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
