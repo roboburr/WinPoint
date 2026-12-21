@@ -64,19 +64,19 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 
 ## Vereisten
 
-- Ubuntu 26.04 LTS (GNOME Shell 50) of Ubuntu 26.10 (GNOME Shell 51) op Wayland. De uitgaven zijn gebouwd voor x86_64.
-- Officiële Omarchy 4.6.1 (Hyprland 0.57.2-12.1) op x86-64. De Acrylic-plugin wordt automatisch gekozen voor de exacte geïnstalleerde Hyprland-build.
+- Ubuntu 26.04 LTS (GNOME Shell 50) of Ubuntu 26.10 (GNOME Shell 51) op Wayland. De uitgaven zijn gebouwd voor x86-64 en ARM64.
+- Officiële Omarchy 4.6.1 (Hyprland 0.57.2-12.1) op x86-64 en ARM64. De Acrylic-plugin wordt automatisch gekozen voor de exacte geïnstalleerde Hyprland-build.
 - Python 3 voor de installer; die controleert de rest zelf (PyGObject inbegrepen) en noemt de Ubuntu-pakketten die ontbreken.
 - Optioneel: FFmpeg voor videominiaturen; PackageKit, Flatpak of snapd voor het App-installatieprogramma.
 
 ## Installeren
 
-De [grafische WinPoint-installer](https://winpoint.nl/#get) controleert je systeem en downloadt de nieuwste stabiele versie. Klik op Omarchy na de installatie op WinPoint starten.
+De [grafische WinPoint-installer](https://winpoint.nl/#get) controleert je systeem en downloadt de nieuwste stabiele versie. Kies de AppImage voor je processor. Klik op Omarchy na de installatie op WinPoint starten. De [terminalinstaller](https://winpoint.nl/#get) kiest automatisch de juiste architectuur.
 
-Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
+Download `winpoint-<versie>-linux-x86_64.tar.gz` of `winpoint-<versie>-linux-aarch64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.47-linux-x86_64.tar.gz && ./winpoint-0.9.47/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.48-linux-$(uname -m).tar.gz && ./winpoint-0.9.48/scripts/install.sh
 ```
 
 **Op Omarchy** open je **WinPoint opstarten** in het appmenu of ga je naar **Instellingen › Apps › Opstarten**. Kies of WinPoint start bij het aanmelden. Meld je af en weer aan om de wijziging toe te passen. Met dezelfde schakelaar kun je terug naar je gewone Omarchy-bureaublad.
@@ -95,11 +95,11 @@ Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanui
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. Via **Instellingen › Apps › Titelbalken** kies je op Ubuntu en Omarchy per app Automatisch, Altijd tonen of Nooit tonen. Automatisch volgt op Hyprland de vensterinformatie en de gecontroleerde standaardinstellingen voor Omarchy-apps. Sleep een venster op Omarchy naar een zijrand om het op een half scherm uit te lijnen, of naar boven om het te maximaliseren, met een voorbeeldvlak in de accentkleur. Bij grote nieuw geopende vensters blijft de titelbalk bereikbaar. Vooraf gebouwde Acrylic-plugins zijn beschikbaar voor de officiële Omarchy 4.6.1-ISO (Hyprland 0.57.2-12.1), Omarchy Edge (Hyprland 0.57.2-25) en Arch x86-64 Hyprland 0.57.2-5, met lokale compilatie voor andere compatibele SDK’s. Meld je na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0947) voor details.
+De nieuwste uitgave is **[WinPoint 0.9.48](https://github.com/roboburr/WinPoint/releases/tag/v0.9.48)** met native downloads voor ARM64 en x86-64. WinPoint is getest op de officiële Omarchy 4.6.1 ARM64-ISO en na de beschikbare stabiele updates. Acrylic kiest de passende Hyprland-build en kan bij een update lokaal opnieuw bouwen. Het Startmenu past ook op kortere en geschaalde schermen. Meld je na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0948) voor details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.47 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.48 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

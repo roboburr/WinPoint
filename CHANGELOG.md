@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 0.9.48
+
+2026-12-21
+
+- **Native ARM64 and x86-64 packages in one release.** WinPoint supports Ubuntu and Omarchy on both architectures. Each download contains all 19 native executables. The shared terminal installer selects the correct package automatically, and the graphical installers and in-app updater use the architecture of the system.
+- **Omarchy 4.6.1 on ARM64.** Verified from the original ISO with no system package changes, and after applying the available stable updates. Matching native Acrylic plugins and local recovery support the compositor's exact build. Safe mode keeps the desktop usable if Acrylic cannot load.
+- **Start fits shorter displays.** The Start menu adapts to the available logical monitor height, including 720p and scaled displays, with the original layout on larger displays.
+
 ## 0.9.47
 
 2026-12-21

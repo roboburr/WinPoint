@@ -1,7 +1,7 @@
-name: WinPoint ARM64 development build
+name: WinPoint native build
 on:
   push:
-    branches: [feature/arm64]
+    branches: [feature/arm64, "release/v*"]
     paths:
       - .github/workflows/arm64-build.yml
       - Cargo.*
@@ -17,11 +17,26 @@ permissions:
 
 jobs:
   ubuntu:
-    runs-on: ubuntu-26.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-26.04
+            arch: x86_64
+            deb_arch: amd64
+            machine: 62
+          - runner: ubuntu-26.04-arm
+            arch: aarch64
+            deb_arch: arm64
+            machine: 183
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
       WIN11_BUILD_JOBS: "3"
       WIN11_LANG: en
+      WINPOINT_BUILD_ARCH: ${{ matrix.arch }}
+      WINPOINT_BUILD_MACHINE: ${{ matrix.machine }}
+      WINPOINT_BUILD_DEB_ARCH: ${{ matrix.deb_arch }}
     defaults:
       run:
         shell: bash
@@ -29,14 +44,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Require native Ubuntu 26.04 ARM64 and install build dependencies
+      - name: Require native Ubuntu 26.04 and install build dependencies
         run: |
           source /etc/os-release
           test "$ID:$VERSION_ID" = ubuntu:26.04
-          test "$(uname -m)" = aarch64
-          test "$(dpkg --print-architecture)" = arm64
+          test "$(uname -m)" = "$WINPOINT_BUILD_ARCH"
+          test "$(dpkg --print-architecture)" = "$WINPOINT_BUILD_DEB_ARCH"
           rustc -vV | tee "$RUNNER_TEMP/rustc"
-          grep -Fx 'host: aarch64-unknown-linux-gnu' "$RUNNER_TEMP/rustc"
+          grep -Fx "host: $WINPOINT_BUILD_ARCH-unknown-linux-gnu" "$RUNNER_TEMP/rustc"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
           pkg-config --modversion gtk4 glib-2.0
@@ -56,11 +71,13 @@ jobs:
           sys.path.insert(0, "scripts")
           import install
           from tools import release
+          arch = os.environ["WINPOINT_BUILD_ARCH"]
+          machine = int(os.environ["WINPOINT_BUILD_MACHINE"])
           version = install.bundle_version(Path("."))
           top = f"winpoint-{version}"
           build = Path("target/release").resolve()
-          assert release.check_build(build, version, build, build) == "aarch64"
-          archive = Path("dist") / f"{top}-linux-aarch64.tar.gz"
+          assert release.check_build(build, version, build, build) == arch
+          archive = Path("dist") / f"{top}-linux-{arch}.tar.gz"
           assert not release.tarball_problems(archive, top)
           expected = set(install.BINS)
           assert len(expected) == 19
@@ -74,29 +91,29 @@ jobs:
                   expected.remove(name)
                   assert member.isfile() and member.mode & 0o111, rel
                   binary = build/name
-                  assert install.elf_machine(binary) == 183, name
+                  assert install.elf_machine(binary) == machine, name
                   with binary.open("rb") as f:
                       assert hashlib.file_digest(f, "sha256").digest() == hashlib.file_digest(bundle.extractfile(member), "sha256").digest(), name
                   linked = subprocess.check_output(["ldd", "-r", binary], text=True, stderr=subprocess.STDOUT, env={**os.environ, "LC_ALL":"C"})
                   assert not install.ABI_PROBLEM.search(linked), (name, linked)
-                  print(f"AArch64 ELF, linkage and packaged bytes OK  {name}")
+                  print(f"Native ELF, linkage and packaged bytes OK  {name}")
           assert not expected, expected
           assert subprocess.check_output([build/"win11-panel", "--version"], text=True).strip() == f"WinPoint {version}"
           PY
           cd dist
-          sha256sum --check winpoint-*-linux-aarch64.tar.gz.sha256
+          sha256sum --check winpoint-*-linux-${{ matrix.arch }}.tar.gz.sha256
           printf '%s\n' "$GITHUB_SHA" > source-commit.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: winpoint-ubuntu-26.04-aarch64-dev
+          name: winpoint-ubuntu-26.04-${{ matrix.arch }}-dev
           path: |
-            dist/winpoint-*-linux-aarch64.tar.gz
-            dist/winpoint-*-linux-aarch64.tar.gz.sha256
+            dist/winpoint-*-linux-${{ matrix.arch }}.tar.gz
+            dist/winpoint-*-linux-${{ matrix.arch }}.tar.gz.sha256
             dist/source-commit.txt
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
-      - name: Run updater and GTK shell regression tests on ARM64
+      - name: Run updater and GTK shell regression tests on the native architecture
         run: |
           cargo test --release --locked --offline --lib -j 2 -- asset_names_are_frozen the_feed_keeps_stable_published_releases_and_their_complete_asset_sets --test-threads=1 | tee "$RUNNER_TEMP/update.log"
           grep -F 'asset_names_are_frozen ... ok' "$RUNNER_TEMP/update.log"

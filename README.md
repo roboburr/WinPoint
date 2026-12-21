@@ -64,19 +64,19 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 
 ## Requirements
 
-- Ubuntu 26.04 LTS (GNOME Shell 50) or Ubuntu 26.10 (GNOME Shell 51) on Wayland. Releases are built for x86_64.
-- Official Omarchy 4.6.1 (Hyprland 0.57.2-12.1) on x86-64. The Acrylic plugin is selected by the exact installed Hyprland build.
+- Ubuntu 26.04 LTS (GNOME Shell 50) or Ubuntu 26.10 (GNOME Shell 51) on Wayland. Releases are built for x86-64 and ARM64.
+- Official Omarchy 4.6.1 (Hyprland 0.57.2-12.1) on x86-64 and ARM64. The Acrylic plugin is selected by the exact installed Hyprland build.
 - Python 3 for the installer, which checks everything else (PyGObject included) and names any missing Ubuntu package.
 - Optional: FFmpeg for video thumbnails; PackageKit, Flatpak or snapd for App Installer.
 
 ## Install
 
-The [graphical WinPoint installer](https://winpoint.nl/#get) checks your system and downloads the latest stable release. On Omarchy, click Start WinPoint when setup finishes.
+The [graphical WinPoint installer](https://winpoint.nl/#get) checks your system and downloads the latest stable release. Choose the AppImage for your processor. On Omarchy, click Start WinPoint when setup finishes. The [terminal installer](https://winpoint.nl/#get) automatically chooses the native architecture.
 
-Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
+Download `winpoint-<version>-linux-x86_64.tar.gz` or `winpoint-<version>-linux-aarch64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.47-linux-x86_64.tar.gz && ./winpoint-0.9.47/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.48-linux-$(uname -m).tar.gz && ./winpoint-0.9.48/scripts/install.sh
 ```
 
 **On Omarchy**, open **WinPoint startup** in the app menu or go to **Settings › Apps › Startup**. Choose whether WinPoint starts when you sign in. Sign out and back in to apply the change. The same switch restores your regular Omarchy desktop.
@@ -95,11 +95,11 @@ You can check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`.
 
 ## Update
 
-The latest release is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. On Ubuntu and Omarchy, **Settings › Apps › Title bars** offers Automatic, Always show and Never show for each app. On Hyprland, Automatic follows the app’s window decoration information and the confirmed defaults for Omarchy apps. Drag a window to a side edge to snap it to half the screen or to the top to maximize it, with an accent-coloured preview. Newly opened oversized windows keep their title bars within reach. Verified prebuilt Acrylic plugins cover the official Omarchy 4.6.1 ISO (Hyprland 0.57.2-12.1), Omarchy Edge (Hyprland 0.57.2-25), and Arch x86-64 Hyprland 0.57.2-5, with local compilation for other compatible SDKs. Sign out and back in after updating. See the [changelog](CHANGELOG.md#0947) for details.
+The latest release is **[WinPoint 0.9.48](https://github.com/roboburr/WinPoint/releases/tag/v0.9.48)** with native ARM64 and x86-64 downloads. WinPoint was tested on the official Omarchy 4.6.1 ARM64 ISO and after its available stable updates. Acrylic selects the matching Hyprland build and can rebuild locally on updates. The Start menu also fits shorter and scaled screens. Sign out and back in after updating. See the [changelog](CHANGELOG.md#0948) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.47 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.48 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 

@@ -114,7 +114,7 @@ CHANGED = {"session": "the login-session files of scripts/install-session.py",
 VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 # the places of the version (bump rewrites the second group of each, exactly once, and the group "again" where a
 # place names the version twice: the README's install line, install_line())
-README_LINE = re.compile(r'(cd "\$\(xdg-user-dir DOWNLOAD\)" && tar -xzf winpoint-)([^-\s]*)(-linux-x86_64\.tar\.gz && '
+README_LINE = re.compile(r'(cd "\$\(xdg-user-dir DOWNLOAD\)" && tar -xzf winpoint-)([^-\s]*)(-linux-(?:x86_64|\$\(uname -m\))\.tar\.gz && '
                          r'\./winpoint-)(?P<again>[^/\s]*)(/scripts/install\.sh)')
 ACRYLIC_SOURCE = "host/data/hyprland/acrylic-plugin/main.cpp"
 ACRYLIC_VERSION = re.compile(r'(^[ \t]*return\s*\{\s*"winpoint-acrylic"\s*,\s*"[^"\n]*"\s*,\s*"WinPoint"\s*,\s*")'
