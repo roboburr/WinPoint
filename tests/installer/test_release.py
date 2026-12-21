@@ -541,18 +541,20 @@ class Readme(Temp):
         (line,) = self.section("README.md", "Install")
         self.assertEqual(self.section("README.nl.md", "Installeren"), [line])
         version = release.versions()["Cargo.toml"]
-        name, top = f"winpoint-{version}-linux-x86_64.tar.gz", f"winpoint-{version}"
+        name, top = f"winpoint-{version}-linux-$(uname -m).tar.gz", f"winpoint-{version}"
         self.assertEqual(line, release.install_line(name, top))
         # the neighbour: an older release (the previous patch, minor or major), as after a bump
         major, minor, patch = map(int, version.split("."))
         older = f"{major}.{minor}.{patch - 1}" if patch else f"{major}.{minor - 1}.9" if minor else f"{major - 1}.9.9"
         home = self.dir/"home"
         downloads = download_folder(home)
-        old = release_tarball(downloads, f"winpoint-{older}-linux-x86_64.tar.gz", f"winpoint-{older}")
+        arch = subprocess.check_output(["uname", "-m"], text=True).strip()
+        self.assertIn(arch, ("x86_64", "aarch64"))
+        old = release_tarball(downloads, f"winpoint-{older}-linux-{arch}.tar.gz", f"winpoint-{older}")
         with tarfile.open(old) as tar:
             tar.extractall(downloads, filter="tar")
         os.utime(old, (time.time() - 86400, time.time() - 86400))
-        release_tarball(downloads, name, top)
+        release_tarball(downloads, f"winpoint-{version}-linux-{arch}.tar.gz", top)
         env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "LANG": "C.UTF-8"}
         ran = subprocess.run(["/bin/bash", "-c", line], env=env, cwd=self.dir, capture_output=True, text=True)
         self.assertEqual((ran.returncode, ran.stdout),
