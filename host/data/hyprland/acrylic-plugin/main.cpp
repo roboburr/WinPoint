@@ -39,7 +39,8 @@
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/memory/WeakPtr.hpp>
 
-// m_blur and blurGL are private/protected: the wrapper has to reach them.
+// The blur wrapper and the read-only, per-toplevel decoration queries need
+// Hyprland internals. This plugin is built against the exact compositor ABI.
 #define private public
 #define protected public
 #include <desktop/state/FadingOutState.hpp>
@@ -48,11 +49,15 @@
 #include <desktop/state/WindowState.hpp>
 #include <layout/LayoutManager.hpp>
 #include <layout/supplementary/DragController.hpp>
+#include <protocols/ServerDecorationKDE.hpp>
+#include <protocols/XDGDecoration.hpp>
+#include <protocols/XDGShell.hpp>
 #include <render/GLRenderer.hpp>
 #include <render/OpenGL.hpp>
 #include <render/Renderer.hpp>
 #include <render/gl/GLFramebuffer.hpp>
 #include <render/gl/blur/Provider.hpp>
+#include <xwayland/XWayland.hpp>
 #undef private
 #undef protected
 
@@ -71,6 +76,7 @@
 
 #include "titlebar.hpp"
 #include "clones.hpp"
+#include "snap.hpp"
 
 namespace {
 
@@ -713,13 +719,15 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             return "null";
         }
     });
+    wp_snap::init();
     wp_titlebar::init(handle);
     wp_clones::init();
 
-    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.46"};
+    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.47"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    wp_snap::shutdown();
     wp_clones::shutdown();
     wp_titlebar::shutdown();
     g_layerOpenListener.reset();

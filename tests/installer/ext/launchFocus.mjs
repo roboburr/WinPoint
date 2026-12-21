@@ -53,7 +53,7 @@ bridge.enable();
 // Non-launch rendering is irrelevant; retain the production watcher and focus/input callbacks.
 for (const name of ['_considerPanel', '_considerStrip', '_considerStart', '_considerPicker',
     '_watchActor', '_queueWindows', '_queueGeometry', '_syncStartFocus', '_syncVisibility']) bridge[name] = () => {};
-bridge._frostedBridge = {damage() {}, forget() {}, disable() {}};
+bridge._frostedBridge = {damage() {}, forget() {}, disable() {}, isMoving() { return false; }, suspend() {}};
 world.timers.clear();
 const flush = () => runTimers({maxMs: 0, rounds: 20});
 const advance = ms => { world.now += ms * 1000; };

@@ -285,7 +285,7 @@ fn app_advanced(p: Page) -> PageFuture {
                 Section::GlobalShortcuts => global_shortcuts(&p, &app),
                 Section::Required => required(&p, &app),
                 Section::Handlers => Some(handlers_group(&p, &app)),
-                Section::Window => Some(window_section(&p, &app)),
+                Section::Window => Some(super::titlebars::window_section(&p, common::s(&app["id"]))),
             };
             if let Some(g) = group {
                 out.push(g.widget().clone().upcast());
@@ -942,76 +942,6 @@ pub(super) fn app_pids(processes: &Value, id: &str) -> Vec<Value> {
         .collect()
 }
 
-fn titlebar_ids(path: &str) -> Vec<String> {
-    kit::ctx()
-        .setting(path)
-        .as_array()
-        .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
-        .unwrap_or_default()
-}
-
-/// Whether the app's desktop id is configured to show the optional WinPoint title bar.
-pub(super) fn titlebar_on(id: &str, list: &[String]) -> bool {
-    let target = id.trim().to_ascii_lowercase();
-    !target.is_empty() && list.iter().any(|item| item.trim().to_ascii_lowercase() == target)
-}
-
-/// The `windows.forceTitlebar` list with `id` added or removed (trimmed, case-insensitive deduplication).
-pub(super) fn titlebar_list(on: bool, id: &str, current: &[String]) -> Vec<String> {
-    let trimmed = id.trim();
-    let target = trimmed.to_ascii_lowercase();
-    let mut out: Vec<String> = current
-        .iter()
-        .map(|item| item.trim())
-        .filter(|item| !item.is_empty() && item.to_ascii_lowercase() != target)
-        .map(str::to_owned)
-        .collect();
-    if on && !trimmed.is_empty() {
-        out.push(trimmed.to_owned());
-    }
-    out
-}
-
-/// Venster: opt-in WinPoint overlay title bar for apps without their own Wayland decorations.
-fn window_section(p: &Page, app: &Rc<Value>) -> SettingsGroup {
-    let g = SettingsGroup::new(t("Venster", "Window"), "");
-    let id = common::s(&app["id"]).to_owned();
-    let hyprland = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty());
-    let path = if hyprland { "windows.hideTitlebarHyprland" } else { "windows.forceTitlebar" };
-    let read = {
-        let id = id.clone();
-        move || {
-            let present = titlebar_on(&id, &titlebar_ids(path));
-            if hyprland { !present } else { present }
-        }
-    };
-    let sw = ToggleSwitch::new(read());
-    sw.switch().set_widget_name("st-app-advanced-titlebar");
-    let (pp, id_write, sw_write, read_write) = (p.clone(), id.clone(), sw.clone(), read.clone());
-    sw.connect_toggled(move |on| {
-        let next = titlebar_list(if hyprland { !on } else { on }, &id_write, &titlebar_ids(path));
-        let (sw_err, read_err) = (sw_write.clone(), read_write.clone());
-        common::set_setting(&pp, path, json!(next), move |ok| {
-            if !ok {
-                sw_err.set_active(read_err());
-            }
-        });
-    });
-    let sw_sync = sw.clone();
-    p.on_settings(move |_, _| sw_sync.set_active(read()));
-    let card = SettingsCard::new(
-        "window",
-        t("Titelbalk altijd tonen", "Always show title bar"),
-        t(
-            "Toon een WinPoint-titelbalk boven dit venster om het te slepen, minimaliseren, maximaliseren en sluiten.",
-            "Show a WinPoint title bar above this window so you can drag, minimise, maximise and close it.",
-        ),
-    );
-    card.set_control(sw.widget());
-    g.add(card.widget());
-    g
-}
-
 /// Verwijderen: the reviewed plan of installed.rs (software.uninstallInfo decides whether it can).
 fn uninstall(p: &Page, app: &Rc<Value>) -> SettingsGroup {
     let g = SettingsGroup::new(t("Verwijderen", "Uninstall"), "");
@@ -1088,18 +1018,6 @@ mod tests {
         let at = |s: Section| order.iter().position(|x| *x == s).unwrap();
         assert!(at(Terminate) < at(Reset) && at(Reset) < at(Uninstall));
         assert!([GlobalShortcuts, Required, Handlers, Window].iter().all(|s| at(*s) > at(Uninstall)), "WinPoint's additions come after Windows' rows");
-    }
-
-    #[test]
-    fn titlebar_list_toggles_ids_cleanly() {
-        let id = "org.oxidezap.client.local.desktop";
-        assert!(!titlebar_on(id, &[]));
-        assert!(titlebar_on(id, &list(&["ORG.OXIDEZAP.CLIENT.LOCAL.DESKTOP"])));
-        assert!(!titlebar_on("", &list(&[""])));
-        assert_eq!(titlebar_list(true, id, &list(&["other.desktop"])), list(&["other.desktop", id]));
-        assert_eq!(titlebar_list(true, id, &list(&["ORG.OXIDEZAP.CLIENT.LOCAL.DESKTOP", "other.desktop"])), list(&["other.desktop", id]));
-        assert_eq!(titlebar_list(false, id, &list(&["other.desktop", id])), list(&["other.desktop"]));
-        assert_eq!(titlebar_list(true, "  ", &list(&["other.desktop"])), list(&["other.desktop"]));
     }
 
     #[test]

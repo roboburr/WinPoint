@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Opt-in WinPoint overlay title bar for apps listed in settings.json ("windows.forceTitlebar"), e.g. Wayland GPUI/winit
-// clients that expect server-side decorations Mutter does not provide. Never reparents Meta.WindowActor.
+// WinPoint overlay title bar for apps that need window controls, with shared per-app preferences.
+// Mutter already provides its own decorations where applicable. Never reparents Meta.WindowActor.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
@@ -24,6 +24,7 @@ const TEXT = {
 };
 
 const stripDesktop = id => id.replace(/\.desktop$/i, '');
+const normalizedAppId = id => typeof id === 'string' ? stripDesktop(id.trim().toLowerCase()) : '';
 
 /** Normalized lowercase app IDs from settings.windows.forceTitlebar. */
 export function forceTitlebarOf(settings) {
@@ -41,17 +42,42 @@ export function forceTitlebarOf(settings) {
 /** Whether a window matches any desktop ID in `wanted` (case-insensitive exact match, or bare ID for wmClass/gtkAppId). */
 export function titlebarMatches(wanted, appId, gtkAppId, wmClass) {
     if (!wanted || wanted.size === 0) return false;
-    if (typeof appId === 'string') {
-        const key = appId.trim().toLowerCase();
-        if (key && wanted.has(key)) return true;
-    }
-    for (const candidate of [gtkAppId, wmClass]) {
-        if (typeof candidate !== 'string') continue;
-        const key = candidate.trim().toLowerCase();
+    for (const candidate of [appId, gtkAppId, wmClass]) {
+        const key = normalizedAppId(candidate);
         if (!key) continue;
-        if (wanted.has(key) || wanted.has(`${stripDesktop(key)}.desktop`)) return true;
+        if (wanted.has(key) || wanted.has(`${key}.desktop`)) return true;
     }
     return false;
+}
+
+/** Shared policy with Hyprland. An explicit Auto choice also overrides an older force/hide entry. */
+export function titlebarPolicyOf(settings) {
+    const windows = settings?.windows;
+    const overrides = new Map();
+    const raw = windows?.titlebarOverrides;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        for (const [id, mode] of Object.entries(raw)) {
+            const key = normalizedAppId(id);
+            if (key && ['auto', 'always', 'never'].includes(mode)) overrides.set(key, mode);
+        }
+    }
+    const normalizeList = list => new Set(Array.isArray(list) ? list.map(normalizedAppId).filter(Boolean) : []);
+    return {
+        overrides,
+        wanted: new Set([...forceTitlebarOf(settings)].map(normalizedAppId)),
+        hidden: normalizeList(windows?.hideTitlebarHyprland),
+    };
+}
+
+export function titlebarModeOf(policy, ...ids) {
+    const keys = ids.map(normalizedAppId).filter(Boolean);
+    for (const key of keys) {
+        const mode = policy.overrides.get(key);
+        if (mode) return mode;
+    }
+    if (titlebarMatches(policy.hidden, ...ids)) return 'never';
+    if (titlebarMatches(policy.wanted, ...ids)) return 'always';
+    return 'auto';
 }
 
 /** Stage geometry for an overlay title bar attached to `rect`. Sits above the window whenever `above` is true
@@ -215,7 +241,7 @@ export class TitlebarOverlay {
     constructor(getLanguage = () => 'nl') {
         this._getLanguage = getLanguage;
         this._enabled = false;
-        this._wanted = new Set();
+        this._policy = titlebarPolicyOf(null);
         this._light = false;
         this._windows = new Map();
         this._grabbing = new Set();
@@ -231,7 +257,7 @@ export class TitlebarOverlay {
     enable(settings) {
         if (this._enabled) return;
         this._enabled = true;
-        this._wanted = forceTitlebarOf(settings);
+        this._policy = titlebarPolicyOf(settings);
         this._light = isLightTheme(settings);
         this._tracker = Shell.WindowTracker.get_default();
         const on = (obj, sig, fn) => this._signals.push([obj, obj.connect(sig, fn)]);
@@ -267,7 +293,7 @@ export class TitlebarOverlay {
 
     set(settings) {
         if (!this._enabled) return;
-        this._wanted = forceTitlebarOf(settings);
+        this._policy = titlebarPolicyOf(settings);
         this._light = isLightTheme(settings);
         this._syncAll();
     }
@@ -291,13 +317,21 @@ export class TitlebarOverlay {
     }
 
     _qualifies(window) {
-        if (!window || this._wanted.size === 0) return false;
+        if (!window) return false;
         if (window.get_window_type() !== Meta.WindowType.NORMAL || window.is_override_redirect()) return false;
         const app = this._windowApp(window);
         const appId = app?.get_id?.() ?? null;
         const gtkAppId = typeof window.get_gtk_application_id === 'function' ? window.get_gtk_application_id() : null;
         const wmClass = window.get_wm_class();
-        return titlebarMatches(this._wanted, appId, gtkAppId, wmClass);
+        const ids = [appId, gtkAppId, wmClass];
+        if (ids.some(id => normalizedAppId(id).startsWith('io.github.win11shell.'))) return false;
+        const mode = titlebarModeOf(this._policy, ...ids);
+        if (mode !== 'auto') return mode === 'always';
+        // Mutter provides server-side decorations itself. For Wayland clients there is no reliable
+        // indication that a client-rendered surface lacks caption buttons. Gliff explicitly disables
+        // them in its own header and expects the window manager to provide the controls.
+        return window.get_client_type?.() === Meta.WindowClientType.WAYLAND &&
+            ids.some(id => normalizedAppId(id) === 'gliff');
     }
 
     _watch(window) {
@@ -1176,6 +1210,6 @@ export class TitlebarOverlay {
         }
         this._signals = [];
         this._tracker = null;
-        this._wanted = new Set();
+        this._policy = titlebarPolicyOf(null);
     }
 }

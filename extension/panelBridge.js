@@ -62,6 +62,19 @@ function rectJSON(rect) {
     return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
 }
 
+/** Fit a newly opened window in its own monitor's work area. If the application has a minimum size
+ * larger than the monitor, align its top and right edges so the title bar and caption buttons stay reachable. */
+export function reachableWindowRect(frame, work, resizeAllowed) {
+    if (!frame || !work || ![frame.x, frame.y, frame.width, frame.height, work.x, work.y, work.width, work.height].every(Number.isFinite) ||
+        frame.width <= 0 || frame.height <= 0 || work.width <= 0 || work.height <= 0)
+        return null;
+    const width = resizeAllowed ? Math.min(frame.width, work.width) : frame.width;
+    const height = resizeAllowed ? Math.min(frame.height, work.height) : frame.height;
+    const x = width > work.width ? work.x + work.width - width : Math.max(work.x, Math.min(frame.x, work.x + work.width - width));
+    const y = Math.max(work.y, Math.min(frame.y, work.y + Math.max(0, work.height - height)));
+    return {x, y, width, height};
+}
+
 function failure(code, message) {
     const error = new Error(message);
     error.code = code;
@@ -358,7 +371,11 @@ export class NativePanelBridge {
             this._queueGeometry();
             this._queueWindows();
         });
-        this._connect(global.display, 'workareas-changed', () => this._queueGeometry());
+        this._connect(global.display, 'workareas-changed', () => {
+            this._queueGeometry();
+            for (const window of this._windows.keys())
+                this._keepWindowReachable(window, false);
+        });
         this._connect(Main.sessionMode, 'updated', () => {
             this._syncVisibility();
             this._queueWindows();
@@ -1265,6 +1282,9 @@ export class NativePanelBridge {
             watched.ready = true;
             this._queueFrosted();
         }));
+        if (!alreadyDrawn) signals.push(actor.connect('first-frame', () => {
+            this._keepWindowReachable(window, false);
+        }));
         this._actorSignals.set(window, watched);
     }
 
@@ -1275,10 +1295,35 @@ export class NativePanelBridge {
         for (const id of watched.signals) watched.actor.disconnect(id);
     }
 
+    _keepWindowReachable(window, fittingNewWindow = true) {
+        if (!this._enabled || !window || this._unmanagingWindows.has(window) || window.minimized ||
+            !USER_WINDOW_TYPES.has(window.get_window_type()) ||
+            this._isPanel(window) || this._isStart(window) || stripMonitor(window) >= 0 || secondaryDesktop(window) >= 0 ||
+            isDingDesktopWindow(window) || window.get_wm_class() === DESKTOP_APP_ID || window.get_gtk_application_id() === DESKTOP_APP_ID ||
+            (window.skip_taskbar && window.get_window_type() === Meta.WindowType.NORMAL) ||
+            window.is_fullscreen?.() || window.is_maximized?.() || window.maximized_horizontally || window.maximized_vertically ||
+            window.is_override_redirect?.())
+            return;
+        const monitor = window.get_monitor?.() ?? -1;
+        if (monitor < 0 || !window.get_work_area_for_monitor || (typeof window.allows_move === 'function' && !window.allows_move())) return;
+        const frame = window.get_frame_rect();
+        const work = window.get_work_area_for_monitor(monitor);
+        const target = reachableWindowRect(frame, work, window.allows_resize?.() ?? false);
+        if (!target) return;
+        if (!fittingNewWindow && frame.y >= work.y && frame.y + Math.min(frame.height, 32) <= work.y + work.height &&
+            frame.x + Math.min(frame.width, 64) <= work.x + work.width && frame.x + frame.width >= work.x + Math.min(frame.width, 64))
+            return;
+        if (target.width !== frame.width || target.height !== frame.height)
+            window.move_resize_frame(true, target.x, target.y, target.width, target.height);
+        else if (target.x !== frame.x || target.y !== frame.y)
+            window.move_frame(true, target.x, target.y);
+    }
+
     _watchWindow(window, alreadyDrawn = false) {
         if (!this._enabled || this._windows.has(window))
             return;
         const signals = [];
+        let fittingNewWindow = !alreadyDrawn;
         this._windows.set(window, signals);
         const connect = (name, fn) => signals.push(window.connect(name, fn));
         connect('unmanaging', () => {
@@ -1336,6 +1381,8 @@ export class NativePanelBridge {
             this._considerStrip(window);
             this._considerStart(window, true);
             this._considerPicker(window);
+            this._keepWindowReachable(window, fittingNewWindow);
+            fittingNewWindow = false;
             if ([Meta.WindowType.POPUP_MENU, Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.MENU].includes(window.get_window_type())) {
                 this._queueFrosted();
                 this._cloneBridge?.queueSync();
@@ -1365,6 +1412,7 @@ export class NativePanelBridge {
         this._considerStrip(window);
         this._considerStart(window);
         this._considerPicker(window);
+        if (alreadyDrawn) this._keepWindowReachable(window, false);
     }
 
     _unwatchWindow(window) {

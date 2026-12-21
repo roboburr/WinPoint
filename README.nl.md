@@ -74,7 +74,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.46-linux-x86_64.tar.gz && ./winpoint-0.9.46/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.47-linux-x86_64.tar.gz && ./winpoint-0.9.47/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -83,11 +83,11 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.46](https://github.com/roboburr/WinPoint/releases/tag/v0.9.46)**. De officiële Omarchy 4.6.1-ISO gebruikt Hyprland 0.57.2-12.1. WinPoint bevat gecontroleerde, vooraf gebouwde Acrylic-plugins voor die build en voor Arch x86-64 Hyprland 0.57.2-5. Op de officiële Omarchy-ISO activeert een klik in een venster het glas en blijft de focus actief als je de muis wegbeweegt. Voor toekomstige compatibele builds kan de installer toestemming vragen om ontbrekende bouwpakketten te downloaden en de plugin lokaal te bouwen. Meld je op Hyprland na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0946) voor details.
+De nieuwste uitgave is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. Via **Instellingen › Apps › Titelbalken** kies je op Ubuntu en Omarchy per app Automatisch, Altijd tonen of Nooit tonen. Automatisch volgt op Hyprland de vensterinformatie en de gecontroleerde standaardinstellingen voor Omarchy-apps. Sleep een venster op Omarchy naar een zijrand om het op een half scherm uit te lijnen, of naar boven om het te maximaliseren, met een voorbeeldvlak in de accentkleur. Bij grote nieuw geopende vensters blijft de titelbalk bereikbaar. Vooraf gebouwde Acrylic-plugins zijn beschikbaar voor de officiële Omarchy 4.6.1-ISO (Hyprland 0.57.2-12.1) en Arch x86-64 Hyprland 0.57.2-5, met lokale compilatie voor andere compatibele SDK’s. Meld je na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0947) voor details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.46 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.47 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

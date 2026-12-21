@@ -140,6 +140,7 @@ pub mod apps;
 pub mod defaultapps;
 pub mod installed;
 pub mod startup;
+pub mod titlebars;
 pub mod update;
 pub mod update_advanced;
 pub mod update_history;
@@ -223,6 +224,7 @@ const MODULES: &[&[(&str, Builder)]] = &[
     installed::PAGES,
     defaultapps::PAGES,
     startup::PAGES,
+    titlebars::PAGES,
     update::PAGES,
     update_history::PAGES,
     update_advanced::PAGES,

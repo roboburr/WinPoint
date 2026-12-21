@@ -5,6 +5,16 @@ section here.
 
 ## Unreleased
 
+## 0.9.47
+
+2026-12-21
+
+- **Title bar preferences for Ubuntu and Omarchy.** Find Title bars under Apps in Settings, search installed applications, and choose Automatic, Always show or Never show for each app. The same choice is available in the app's advanced settings, and existing preferences are preserved.
+- **Automatic window controls on Hyprland.** Use window decoration negotiations and exact application identities to add WinPoint's title bar where a window requests compositor decorations. The default Omarchy app rules also take existing header bars, Chromium's selected frame mode, Remote Omarchy and overlays into account. A window that supplies its own controls keeps them in Automatic mode.
+- **Snap windows on Omarchy.** Drag a window to the left or right edge for a half-screen layout, or to the top edge to maximize it. The preview follows the WinPoint accent colour and the monitor's available work area.
+- **Reachable window title bars on Ubuntu and Omarchy.** Newly opened oversized floating windows fit the available monitor space where their minimum size permits it. The window's top and caption controls remain reachable even when its minimum size exceeds the work area.
+- The title bar policy, window geometry, snap zones, launch focus and auto-hide regression checks passed. Includes verified Acrylic plugin builds for Omarchy 4.6.1 (Hyprland 0.57.2-12.1) and Arch Hyprland 0.57.2-5, plus all 19 programs. Sign out and back in after updating so the new compositor integration is loaded.
+
 ## 0.9.46
 
 2026-12-21

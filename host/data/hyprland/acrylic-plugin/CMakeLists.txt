@@ -18,5 +18,5 @@ target_compile_options(winpoint-acrylic PRIVATE
     -O2 -Wall -Wextra -Wno-unused-parameter -fPIC
     ${HYPRLAND_CFLAGS_OTHER} ${PANGOCAIRO_CFLAGS_OTHER} ${EIS_CFLAGS_OTHER}
 )
-target_link_libraries(winpoint-acrylic PRIVATE GLESv2 ${PANGOCAIRO_LIBRARIES})
+target_link_libraries(winpoint-acrylic PRIVATE GLESv2 wayland-server xcb ${PANGOCAIRO_LIBRARIES})
 

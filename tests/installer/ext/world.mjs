@@ -302,7 +302,7 @@ class Extension {
 }
 
 globalThis.__ge1c = {
-    gi: {St, Clutter, Gio, GLib, Shell, Meta, Mtk, GObject},
+    gi: {St, Clutter, Gio, GLib, Shell, Meta, Mtk, GObject, Cogl: withAuto({}, 'Cogl')},
     Main, MessageTray: {Notification, NotificationDestroyedReason: {EXPIRED: 1, DISMISSED: 2, SOURCE_CLOSED: 3}, Source, Urgency},
     Extension,
     inputSourceManager: Object.assign(new Signals(), {inputSources: {}, currentSource: null}),

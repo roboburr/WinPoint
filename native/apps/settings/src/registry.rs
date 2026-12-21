@@ -278,7 +278,7 @@ pub static PAGES: &[PageInfo] = &[
 
     // ---- Apps
     page!("apps", None, "apps", "Apps", "Apps",
-        "Geïnstalleerde apps, standaard-apps, opstarten", "Installed apps, default apps, startup",
+        "Geïnstalleerde apps, standaard-apps, opstarten, titelbalken", "Installed apps, default apps, startup, title bars",
         ["apps", "programma", "programma’s", "toepassingen", "software"], ["apps", "programs", "applications", "software"]),
     page!("installed", Some("apps"), "apps", "Geïnstalleerde apps", "Installed apps",
         "Alle apps op deze pc, openen en vastmaken", "All apps on this PC, open and pin",
@@ -299,6 +299,10 @@ pub static PAGES: &[PageInfo] = &[
         "Apps die starten wanneer je je aanmeldt", "Apps that start when you sign in",
         ["opstarten", "automatisch starten", "autostart", "aanmelden", "opstartprogramma"],
         ["startup", "autostart", "start automatically", "sign in"]),
+    page!("titlebars", Some("apps"), "window", "Titelbalken", "Title bars",
+        "Kies per app wanneer WinPoint een titelbalk toont", "Choose when WinPoint shows a title bar for each app",
+        ["titelbalk", "venster", "vensterknoppen", "altijd tonen", "nooit tonen", "verbergen"],
+        ["title bar", "titlebar", "window", "window controls", "always show", "never show", "hide"]),
 
     // ---- Accounts
     page!("accounts", None, "user", "Accounts", "Accounts",
@@ -693,7 +697,7 @@ mod tests {
             assert!(!p.title.0.is_empty() && !p.title.1.is_empty() && !p.description.0.is_empty(), "{}", p.id);
             assert!(!p.title.0.contains('—') && !p.description.0.contains('—') && !p.description.1.contains('—'), "{}: no em-dash", p.id);
         }
-        assert_eq!(PAGES.len(), 92);
+        assert_eq!(PAGES.len(), 93);
     }
 
     #[test]
@@ -723,6 +727,7 @@ mod tests {
         let ids = |id: &str| ancestors(id).iter().map(|p| p.id).collect::<Vec<_>>();
         assert_eq!(ids("sharing-advanced"), ["network", "network-advanced", "sharing-advanced"]);
         assert_eq!(ids("shortcuts"), ["time", "typing", "shortcuts"]);
+        assert_eq!(ids("titlebars"), ["apps", "titlebars"]);
         assert_eq!(ids("app-advanced"), ["apps", "installed", "app-advanced"]);
         assert_eq!(ids("defaultapps-app"), ["apps", "defaultapps", "defaultapps-app"]);
         assert_eq!(ids("printer"), ["bluetooth", "printers", "printer"]);
@@ -746,6 +751,9 @@ mod tests {
 
     #[test]
     fn search_finds_the_new_pages_and_hides_data_and_missing_ones() {
+        assert_eq!(first("titelbalk", false), "titlebars");
+        assert_eq!(first("title bars", true), "titlebars");
+        assert_eq!(first("titlebar", true), "titlebars");
         assert_eq!(first("muis", false), "mouse");
         assert_eq!(first("mouse", true), "mouse");
         assert_eq!(first("touchpad", false), "touchpad");

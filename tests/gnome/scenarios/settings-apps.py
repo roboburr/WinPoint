@@ -15,7 +15,7 @@ Every page: its title and breadcrumb as the registry names them (a data page: th
 screenshot <page>.<lang> and, in English, no Dutch words (tests/i18n/dutch-words.txt). Every click on a control is a
 real pointer click (the page is scrolled with the real wheel first); the last check says whether any fell back to the
 dev channel. What it checks besides:
-  1. Apps: the links to Geïnstalleerde apps, Standaard-apps and Opstarten
+  1. Apps: the links to Geïnstalleerde apps, Standaard-apps, Opstarten and Titelbalken, and the per-app title bar choice
   2. Geïnstalleerde apps: the list; Sorteren op Naam (Z-A) turns it round; the "…" menu of Bestanden (Nautilus) offers
      Geavanceerde opties and Openen in {store}, which names the store that opens this app and is greyed when that
      store is not installed (a system package needs GNOME Software), and Geavanceerde opties opens the app's page
@@ -327,8 +327,14 @@ def apps_part(h):
     nl = h.lang == 'nl'
     # ---- 1. Apps
     visit(h, 'apps', [], ready='link-installed')
-    for page in ('installed', 'defaultapps', 'startup'):
+    for page in ('installed', 'defaultapps', 'startup', 'titlebars'):
         h.check(f'apps: a link to {page}', node(h, f'link-{page}') is not None)
+
+    visit(h, 'titlebars', ['apps'], ready='titlebars-list')
+    h.type_text('settings', 'titlebars-search', NAUTILUS)
+    control = f'titlebars-mode-{NAUTILUS}'
+    h.check('titlebars: find Files by desktop ID and show the default mode',
+            ('Automatisch' if nl else 'Automatic') in labels(h, control))
 
     # ---- 2. Geïnstalleerde apps
     visit(h, 'installed', ['apps'], ready='installed-list')
@@ -384,7 +390,7 @@ def advanced_part(h):
     name = app_name(h, NAUTILUS)
     header(h, 'app-advanced', ['apps', 'installed'], last=name)
     for widget in ('st-app-advanced-open', 'st-app-advanced-uninstall', 'st-app-advanced-notifications',
-                   'st-app-advanced-handlers-reset', 'st-app-advanced-autostart'):
+                   'st-app-advanced-handlers-reset', 'st-app-advanced-autostart', 'st-app-advanced-titlebar'):
         h.check(f'app-advanced: {widget}', node(h, widget) is not None)
     h.screenshot(f'app-advanced.{h.lang}')
     no_dutch(h, 'app-advanced')

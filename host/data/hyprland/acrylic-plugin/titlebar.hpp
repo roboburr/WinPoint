@@ -5,9 +5,11 @@
 #pragma once
 
 #include <cairo/cairo.h>
+#include <glib.h>
 #include <pango/pangocairo.h>
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -18,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <sys/stat.h>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -40,27 +43,15 @@
 #include <render/decorations/IHyprWindowDecoration.hpp>
 #include <render/pass/TexPassElement.hpp>
 
+#include "titlebar-decorations.hpp"
+#include "bounds.hpp"
+
 namespace wp_titlebar {
 
 constexpr double kBarHeight  = 32.0;
 constexpr double kBtnWidth   = 46.0;
 constexpr double kBtnGroupW  = kBtnWidth * 3.0;
 constexpr uint32_t kBtnLeft  = 272;
-
-inline std::string toLower(std::string_view s) {
-    std::string out;
-    out.reserve(s.size());
-    for (unsigned char c : s)
-        out.push_back(static_cast<char>(std::tolower(c)));
-    return out;
-}
-
-inline std::string stripDesktop(std::string_view s) {
-    constexpr std::string_view suf = ".desktop";
-    if (s.size() > suf.size() && s.substr(s.size() - suf.size()) == suf)
-        return std::string(s.substr(0, s.size() - suf.size()));
-    return std::string(s);
-}
 
 // Tiny JSON string helpers for settings.json (no extra library dependency).
 inline void skipWs(const std::string& s, size_t& i) {
@@ -121,13 +112,35 @@ inline void skipJsonValue(const std::string& s, size_t& i) {
     }
 }
 
-struct SConfig {
+inline void parseOverrides(const std::string& content, size_t& i, Overrides& overrides) {
+    ++i;
+    while (i < content.size()) {
+        skipWs(content, i);
+        if (i >= content.size() || content[i] == '}') { ++i; break; }
+        if (content[i] == ',') { ++i; continue; }
+        std::string id, mode;
+        if (!parseJsonString(content, i, id)) break;
+        skipWs(content, i);
+        if (i >= content.size() || content[i++] != ':') break;
+        if (!parseJsonString(content, i, mode)) {
+            skipJsonValue(content, i);
+            continue;
+        }
+        id = stripDesktop(toLower(id));
+        if (id.empty()) continue;
+        if (mode == "auto") overrides[id] = BarMode::Auto;
+        else if (mode == "always") overrides[id] = BarMode::Always;
+        else if (mode == "never") overrides[id] = BarMode::Never;
+    }
+}
+
+struct SConfig : TitlebarPolicy {
+    static constexpr uint32_t       defaultAccent = 0x0078d4;
     std::string                     path;
     struct timespec                 mtime{};
     uint64_t                        generation = 0;
-    std::unordered_set<std::string> wanted;
-    std::unordered_set<std::string> hidden;
     bool                            light = false;
+    uint32_t                        accent = defaultAccent;
 
     const SConfig& load() {
         if (path.empty()) {
@@ -138,10 +151,13 @@ struct SConfig {
             return *this;
         struct stat st{};
         if (::stat(path.c_str(), &st) != 0) {
-            if (!wanted.empty() || !hidden.empty() || light) {
+            if (!wanted.empty() || !hidden.empty() || !overrides.empty() || light || accent != defaultAccent) {
                 wanted.clear();
                 hidden.clear();
+                overrides.clear();
+                aliases.clear();
                 light = false;
+                accent = defaultAccent;
                 ++generation;
             }
             mtime = {};
@@ -161,7 +177,9 @@ struct SConfig {
 
         std::unordered_set<std::string> nextWanted;
         std::unordered_set<std::string> nextHidden;
+        Overrides nextOverrides;
         bool nextLight = false;
+        uint32_t nextAccent = defaultAccent;
 
         size_t i = 0;
         skipWs(content, i);
@@ -187,7 +205,9 @@ struct SConfig {
                         skipWs(content, i);
                         if (i < content.size() && content[i] == ':') ++i;
                         skipWs(content, i);
-                        if ((wk == "forceTitlebar" || wk == "hideTitlebarHyprland") &&
+                        if (wk == "titlebarOverrides" && i < content.size() && content[i] == '{') {
+                            parseOverrides(content, i, nextOverrides);
+                        } else if ((wk == "forceTitlebar" || wk == "hideTitlebarHyprland") &&
                             i < content.size() && content[i] == '[') {
                             auto& entries = wk == "forceTitlebar" ? nextWanted : nextHidden;
                             ++i;
@@ -197,8 +217,8 @@ struct SConfig {
                                 if (content[i] == ',') { ++i; continue; }
                                 std::string item;
                                 if (parseJsonString(content, i, item)) {
-                                    auto low = toLower(item);
-                                    if (!low.empty()) entries.insert(stripDesktop(low));
+                                    auto id = stripDesktop(toLower(item));
+                                    if (!id.empty()) entries.insert(std::move(id));
                                 } else {
                                     skipJsonValue(content, i);
                                 }
@@ -218,7 +238,18 @@ struct SConfig {
                         skipWs(content, i);
                         if (i < content.size() && content[i] == ':') ++i;
                         skipWs(content, i);
-                        if (tk == "mode") {
+                        if (tk == "accent") {
+                            std::string hex;
+                            if (!parseJsonString(content, i, hex))
+                                skipJsonValue(content, i);
+                            else if (hex.size() == 7 && hex.front() == '#') {
+                                uint32_t rgb = 0;
+                                const auto end = hex.data() + hex.size();
+                                const auto result = std::from_chars(hex.data() + 1, end, rgb, 16);
+                                if (result.ec == std::errc{} && result.ptr == end)
+                                    nextAccent = rgb;
+                            }
+                        } else if (tk == "mode") {
                             std::string val;
                             if (parseJsonString(content, i, val))
                                 nextLight = (toLower(val) == "light");
@@ -234,11 +265,58 @@ struct SConfig {
             }
         }
 
-        wanted = std::move(nextWanted);
-        hidden = std::move(nextHidden);
+        if (wanted != nextWanted || hidden != nextHidden || overrides != nextOverrides) {
+            wanted = std::move(nextWanted);
+            hidden = std::move(nextHidden);
+            overrides = std::move(nextOverrides);
+            loadAliases();
+        }
         light  = nextLight;
+        accent = nextAccent;
         ++generation;
         return *this;
+    }
+
+    // Resolve only configured desktop entries, on preference changes. Never
+    // guess from a substring of the executable or the window's title.
+    void loadAliases() {
+        aliases.clear();
+        if (overrides.empty() && wanted.empty() && hidden.empty()) return;
+        std::unordered_set<std::string> seen;
+        const auto scan = [&](const char* base) {
+            const std::string dir = std::string(base) + "/applications";
+            GDir* d = g_dir_open(dir.c_str(), 0, nullptr);
+            if (!d) return;
+            while (const char* name = g_dir_read_name(d)) {
+                if (!std::string_view(name).ends_with(".desktop")) continue;
+                const auto id = stripDesktop(toLower(name));
+                if ((!overrides.contains(id) && !wanted.contains(id) && !hidden.contains(id)) || !seen.insert(id).second)
+                    continue;
+                const auto path = dir + "/" + name;
+                struct stat st{};
+                if (::stat(path.c_str(), &st) || !S_ISREG(st.st_mode) || st.st_size > 1024 * 1024)
+                    continue;
+                auto* file = g_key_file_new();
+                if (g_key_file_load_from_file(file, path.c_str(), G_KEY_FILE_NONE, nullptr) &&
+                    !g_key_file_get_boolean(file, "Desktop Entry", "Hidden", nullptr)) {
+                    if (auto* wm = g_key_file_get_string(file, "Desktop Entry", "StartupWMClass", nullptr)) {
+                        const auto cls = stripDesktop(toLower(wm));
+                        if (!cls.empty()) {
+                            // Multiple configured launchers can share a class.
+                            // An ambiguous alias must not affect all their windows.
+                            auto [it, added] = aliases.emplace(cls, id);
+                            if (!added && it->second != id) it->second.clear();
+                        }
+                        g_free(wm);
+                    }
+                }
+                g_key_file_free(file);
+            }
+            g_dir_close(d);
+        };
+        scan(g_get_user_data_dir());
+        for (auto dirs = g_get_system_data_dirs(); *dirs; ++dirs)
+            scan(*dirs);
     }
 
     bool eligible(PHLWINDOW w) const {
@@ -256,15 +334,18 @@ struct SConfig {
             return false;
         const auto cls = stripDesktop(toLower(w->metadata().appID()));
         const auto init = stripDesktop(toLower(w->metadata().initialAppID()));
-        if (hidden.contains(cls) || hidden.contains(init))
-            return false;
-        if (wanted.contains(cls) || wanted.contains(init))
-            return true;
+        const auto mode = preference(cls, init);
+        if (mode != BarMode::Auto)
+            return mode == BarMode::Always;
         const auto traits = w->backend().traits();
-        // Common app windows default to a bar. Dialogs, utility popups and
-        // non-focusable windows can keep their existing decorations.
-        return (!cls.empty() || !init.empty()) && traits.wantsFocus && !traits.preventsFocus &&
-               !traits.transient && !traits.modal;
+        if ((cls.empty() && init.empty()) || !traits.wantsFocus || traits.preventsFocus ||
+            traits.transient || traits.modal || traits.suggestsNoBorder || knownClientBar(cls) || knownClientBar(init))
+            return false;
+        if (omarchyOverlay(w))
+            return false;
+        if (needsCompositorButtons(cls) || needsCompositorButtons(init))
+            return true;
+        return w->backend().isX11() ? g_x11.serverBar(w) : waylandServerBar(w->backend().surface());
     }
 };
 
@@ -689,6 +770,7 @@ class CWinPointTitlebar final : public IHyprWindowDecoration {
 
 inline std::vector<WP<CWinPointTitlebar>> g_bars;
 inline CHyprSignalListener g_winOpenListener;
+inline CHyprSignalListener g_winOpenLateListener;
 inline CHyprSignalListener g_winClassListener;
 inline CHyprSignalListener g_winTitleListener;
 inline CHyprSignalListener g_winActiveListener;
@@ -712,25 +794,37 @@ inline void ensureBar(PHLWINDOW w) {
     if (!w || !g_handle)
         return;
     g_cfg.load();
-    if (!g_cfg.eligible(w) || hasBar(w))
+    if (!g_cfg.eligible(w))
+        return;
+    g_x11.refresh(w);
+    if (hasBar(w))
         return;
     auto bar = makeShared<CWinPointTitlebar>(w);
     g_bars.emplace_back(bar);
     HyprlandAPI::addWindowDecoration(g_handle, w, std::move(bar));
-    if (g_cfg.matches(w) && w->isFloating() &&
-        Fullscreen::controller()->getFullscreenModes(w).internal == Fullscreen::FSMODE_NONE) {
-        if (auto mon = w->m_monitor.lock(); mon && w->layoutTarget()) {
-            CBox pos = w->layoutTarget()->position();
-            const double minY = mon->m_position.y + kBarHeight;
-            if (pos.y < minY) {
-                const double maxBottom = mon->m_position.y + mon->m_size.y - 48.0;
-                pos.y = minY;
-                if (pos.y + pos.h > maxBottom)
-                    pos.h = std::max(200.0, maxBottom - pos.y);
-                w->layoutTarget()->setPositionGlobal(pos);
-            }
-        }
+}
+
+inline void fitNewWindow(PHLWINDOW w) {
+    if (w && w->mapped() && !omarchyOverlay(w))
+        wp_bounds::fitOnOpen(w, !disabled() && g_cfg.matches(w) ? kBarHeight : 0.);
+}
+
+// openLate runs after Hyprland has applied placement and fullscreen rules.
+// Include WinPoint and CSD windows, and never re-clamp a user move on focus,
+// class updates or a plugin reload. X11 can still be waiting for its frame hints.
+inline void onOpenLate(PHLWINDOW w) {
+    if (!w || !w->layoutTarget() || !w->layoutTarget()->floating())
+        return;
+    if (w->backend().isX11()) {
+        const auto initial = w->layoutTarget()->position();
+        if (g_x11.deferOpen(w, [weak = PHLWINDOWREF{w}, monitor = w->m_monitor, initial] {
+                if (auto win = weak.lock(); win && win->m_monitor == monitor && win->layoutTarget() &&
+                    win->layoutTarget()->position() == initial)
+                    fitNewWindow(win);
+            }))
+            return;
     }
+    fitNewWindow(w);
 }
 
 inline void init(HANDLE handle) {
@@ -739,6 +833,7 @@ inline void init(HANDLE handle) {
     for (const auto& w : Desktop::windowState()->windows())
         ensureBar(w);
     g_winOpenListener   = Event::bus()->m_events.window.open.listen([](PHLWINDOW w) { ensureBar(w); });
+    g_winOpenLateListener = Event::bus()->m_events.window.openLate.listen(onOpenLate);
     g_winClassListener  = Event::bus()->m_events.window.class_.listen([](PHLWINDOW w) { ensureBar(w); });
     g_winTitleListener  = Event::bus()->m_events.window.title.listen([](PHLWINDOW w) {
         if (!w) return;
@@ -747,7 +842,8 @@ inline void init(HANDLE handle) {
                 tb->damageEntire();
         }
     });
-    g_winActiveListener = Event::bus()->m_events.window.active.listen([](PHLWINDOW, Desktop::eFocusReason) {
+    g_winActiveListener = Event::bus()->m_events.window.active.listen([](PHLWINDOW w, Desktop::eFocusReason) {
+        g_x11.refresh(w);
         pruneBars();
         for (const auto& b : g_bars) {
             if (auto bar = b.lock()) {
@@ -775,7 +871,9 @@ inline void init(HANDLE handle) {
 }
 
 inline void shutdown() {
+    g_x11.shutdown();
     g_winOpenListener.reset();
+    g_winOpenLateListener.reset();
     g_winClassListener.reset();
     g_winTitleListener.reset();
     g_winActiveListener.reset();

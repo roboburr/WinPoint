@@ -7,6 +7,14 @@
 # Batches take their UI strings from these files; step I fails on a new UI string that no file lists. Only batch F
 # edits this file.
 # --- slice 1: Apps, Geïnstalleerde apps, Geavanceerde opties (app-advanced), Standaard-apps (amendments 7, 22, 43)
+Installed apps, default apps, startup, title bars	Geïnstalleerde apps, standaard-apps, opstarten, titelbalken	winpoint	no
+Title bars	Titelbalken	winpoint	no
+Choose when WinPoint shows a title bar for each app	Kies per app wanneer WinPoint een titelbalk toont	winpoint	no
+Title bar	Titelbalk	winpoint	no
+Title bar for {app}	Titelbalk voor {app}	winpoint	no
+Always show	Altijd tonen	winpoint	no
+Never show	Nooit tonen	winpoint	no
+With Automatic, WinPoint decides whether to add a title bar. The app’s own title bar stays unchanged.	Bij Automatisch bepaalt WinPoint of een extra titelbalk nodig is. De eigen titelbalk van de app blijft ongewijzigd.	winpoint	no
 # {store} is a store's product name in both languages (App Center, Ubuntu's own name; GNOME Software)
 Unknown	Onbekend	winpoint	no
 Use your precise location	Je exacte locatie gebruiken	winpoint	no
