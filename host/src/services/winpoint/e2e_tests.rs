@@ -1048,6 +1048,9 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
     let done = rig.install();
     assert_eq!(done["state"], "installed", "{done}");
     let job = &done["job"];
+    let hypr = job::hypr_session();
+    let restart = if hypr { "relogin" } else { "restart" };
+    assert_eq!(rig.record()["restart"], restart);
     assert_eq!(
         (
             job["version"].clone(),
@@ -1055,7 +1058,7 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
             job["outcome"].clone(),
             job["error"].clone()
         ),
-        (json!(V), json!("restart"), Value::Null, Value::Null)
+        (json!(V), json!(restart), Value::Null, Value::Null)
     );
     assert_eq!(
         (job["canCancel"].clone(), job["canRetry"].clone()),
@@ -1105,7 +1108,9 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
             "--log".into(),
             rig.work().join("install.log").display().to_string(),
     ];
-    if job::hypr_session() { expected.insert(5, "--hyprland".into()); }
+    if hypr {
+        expected.insert(5, "--hyprland".into());
+    }
     assert_eq!(argv, expected);
     assert_eq!(seen["flags"], json!([1, 1, 1]), "-E -s -B");
     assert_eq!(seen["link"], "./go-up.svg");
@@ -1163,7 +1168,6 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
         .clone();
     let installed = shown.last().unwrap();
     assert_eq!(installed.title, "WinPoint 9.9.9 is installed");
-    assert_eq!(installed.body, "Restart WinPoint to finish the update.");
     let deadline = Instant::now() + Duration::from_secs(5);
     while progress.lock().unwrap().is_empty() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
@@ -1181,9 +1185,15 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
             json!(tarball.len())
         )
     );
-    // the guards: no job runs any more, and a restart (not a sign-out) finishes it
+    // An unchanged GNOME extension permits a shell restart. Hyprland still needs a fresh session.
     let cache = rig.root.0.join("cache");
-    assert!(!job::job_active(&cache) && !job::installing(&cache) && !job::relogin_pending(&cache));
+    assert!(!job::job_active(&cache) && !job::installing(&cache));
+    if hypr {
+        assert_sign_out_required(&rig);
+        return;
+    }
+    assert_eq!(installed.body, "Restart WinPoint to finish the update.");
+    assert!(!job::relogin_pending(&cache));
     assert!(crate::services::update::guard::restart_all_blocked(&rig.panel).is_none());
     // the restarted owner runs 9.9.9: the job is cleared with its work folder
     rig.owner.shutdown();
@@ -1489,28 +1499,15 @@ fn a_compatibility_refusal_blocks_the_version_without_another_download() {
         &json!({"check": {"ok": true, "version": V, "extensionChanged": true, "systemFiles": []}}),
     );
     let relogin = rig.install();
-    if job::hypr_session() {
-        assert_eq!(relogin["state"], "installed");
-        assert_eq!(relogin["job"]["restart"], "restart");
-        assert!(!job::relogin_pending(&rig.root.0.join("cache")));
-        assert!(crate::services::update::guard::restart_all_blocked(&rig.panel).is_none());
-        let next = WinPoint::with(
-            rig.panel.clone(),
-            Ok(Seam::for_test(rig.github.origin.clone(), v("9.9.9"))),
-            notify::Target::Off,
-        );
-        rig.owner.shutdown();
-        next.shared().unwrap().hooks.lock().unwrap().own_version = Some(v(V));
-        assert!(next.take_over());
-        assert!(!rig.root.0.join("cache/winpoint/job.json").exists());
-        next.shutdown();
-        return;
-    }
     assert_eq!(
         (relogin["state"].clone(), relogin["job"]["restart"].clone()),
         (json!("installed"), json!("relogin")),
         "{relogin}"
     );
+    assert_sign_out_required(&rig);
+}
+
+fn assert_sign_out_required(rig: &Rig) {
     let shown = rig
         .owner
         .shared()
@@ -1524,7 +1521,7 @@ fn a_compatibility_refusal_blocks_the_version_without_another_download() {
         shown.last().unwrap().body,
         "Sign out and back in to finish the update."
     );
-    // until the sign-out: no restart of WinPoint (new programs against the old extension)
+    // A restart would run the new binaries alongside the old extension or compositor plugin.
     let cache = rig.root.0.join("cache");
     assert!(job::relogin_pending(&cache));
     let refused = crate::services::update::guard::restart_all_blocked(&rig.panel).unwrap();
@@ -1562,7 +1559,32 @@ fn a_compatibility_refusal_blocks_the_version_without_another_download() {
     assert!(signed_in.take_over());
     assert!(!job::relogin_pending(&cache));
     assert!(!rig.root.0.join("cache/winpoint/job.json").exists());
+    assert!(!rig.root.0.join("cache/winpoint/work").exists());
     signed_in.shutdown();
+}
+
+#[test]
+fn a_legacy_hyprland_update_waits_for_a_new_compositor_instance() {
+    let mut rig = Rig::new("job-hypr-legacy");
+    let session = "boot:hyprland:before";
+    let mut record = json!({
+        "state": "installed", "version": V, "restart": "restart", "sessionKey": session,
+    });
+    std::fs::write(rig.prefix.join("share/win11-gnome/VERSION"), V).unwrap();
+    rig.owner.shared().unwrap().write_job(&mut record).unwrap();
+    assert_eq!(status(&rig.reader)["job"]["restart"], "relogin");
+
+    let seam = Seam::for_test(rig.github.origin.clone(), v(V));
+    rig.new_owner_with(seam.clone(), |hooks| {
+        hooks.own_version = Some(v(V));
+        hooks.session_key = Some(Some(session.into()));
+    });
+    assert_eq!(status(&rig.owner)["job"]["restart"], "relogin");
+    rig.new_owner_with(seam, |hooks| {
+        hooks.own_version = Some(v(V));
+        hooks.session_key = Some(Some("boot:hyprland:after".into()));
+    });
+    assert!(rig.record().is_null());
 }
 
 #[test]

@@ -610,7 +610,7 @@ fn job_view(view: &View, latest: &Value) -> Option<Value> {
     Some(json!({
         "jobId": record["jobId"], "version": record["version"], "state": state, "done": record["done"],
         "total": record["total"], "startedAt": record["startedAt"], "finishedAt": record["finishedAt"],
-        "restart": record["restart"], "outcome": outcome, "error": render(&error, view.state, lang),
+        "restart": job::restart_mode(record), "outcome": outcome, "error": render(&error, view.state, lang),
         "outcomeMessage": outcome_message, "logTail": record["logTail"],
         "canCancel": job::BEFORE_INSTALL.contains(&state), "canRetry": can_retry,
     }))

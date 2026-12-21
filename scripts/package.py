@@ -52,15 +52,29 @@ if version_name != version:
 panel = install.binary_source(build, "win11-panel")
 if f"WinPoint {version}\n".encode() not in panel.read_bytes():
     raise SystemExit(install.t("packageMarker", binary=panel, version=version))
-# The optional Arch-built plugin is supplied by the release build, alongside
-# its exact Hyprland executable/ABI metadata. No other build is shipped by default.
+# WINPOINT_HYPR_PLUGIN_DIR accepts the original flat plugin/metadata pair or
+# one pair per subdirectory (e.g. arch/ and omarchy/). Never infer a build by name.
 prebuilt_dir = os.environ.get("WINPOINT_HYPR_PLUGIN_DIR")
-prebuilt = None
+prebuilt = {}
 if prebuilt_dir:
-    directory = Path(prebuilt_dir).resolve()
-    prebuilt = install.validated_prebuilt_plugin(directory, version)
-    if prebuilt is None:
-        raise SystemExit(install.t("badTable", file=directory/"metadata.json"))
+    directory = Path(prebuilt_dir).absolute()
+    for variant in install.hyprland_plugin_directories(directory):
+        pair = install.validated_prebuilt_plugin(variant, version)
+        if not pair or pair[1]["hyprland_executable_sha256"] in prebuilt:
+            raise SystemExit(install.t("badTable", file=variant/"metadata.json"))
+        plugin, info = pair
+        prebuilt[info["hyprland_executable_sha256"]] = (variant.relative_to(directory), plugin, info)
+    if not prebuilt:
+        raise SystemExit(install.t("badTable", file=directory))
+
+
+def ignored_source_files(path, names):
+    ignored = shutil.ignore_patterns("__pycache__", "*.pyc", "target", ".git")(path, names)
+    if Path(path) == root/"host/data/hyprland":
+        ignored.add("prebuilt")  # Never include stale binaries from a previous bundle.
+    return ignored
+
+
 destination = Path(os.environ.get("WIN11_PACKAGE_DIR", str(root/"dist"))).resolve()
 destination.mkdir(parents=True, exist_ok=True)
 archive = destination/f"winpoint-{version}-linux-{platform.machine()}.tar.gz"
@@ -69,14 +83,14 @@ with tempfile.TemporaryDirectory(prefix="winpoint-package-") as temp:
     stage.mkdir()
     # native/: the GTK 4 shell, Calendar, kit and app sources (their own workspace), next to host/
     for name in ("scripts", "extension", "host", "native", "vendor"):
-        shutil.copytree(root/name, stage/name, symlinks=True,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "target", ".git"))
-    if prebuilt:
-        plugin, _ = prebuilt
-        bundled = stage/"host/data/hyprland/prebuilt"
-        bundled.mkdir()
+        shutil.copytree(root/name, stage/name, symlinks=True, ignore=ignored_source_files)
+    for relative, plugin, info in prebuilt.values():
+        bundled = stage/"host/data/hyprland/prebuilt"/relative
+        bundled.mkdir(parents=True)
         shutil.copy2(plugin, bundled/plugin.name)
         shutil.copy2(plugin.parent/"metadata.json", bundled/"metadata.json")
+        if install.validated_prebuilt_plugin(bundled, version) != (bundled/plugin.name, info):
+            raise SystemExit(install.t("badTable", file=plugin.parent/"metadata.json"))
     # GW5: host/data holds the four system files of scripts/install-system.py (notes/claude/windows-update-gnome.md §7);
     # the tarball must carry all of them, the two helpers executable.
     for rel in install.SYSTEM_FILES:

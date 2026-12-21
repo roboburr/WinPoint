@@ -2802,6 +2802,61 @@ class Units(unittest.TestCase):
             change()
             self.assertTrue(install.extension_changed(root, installed))
 
+    def test_hyprland_launcher_distinguishes_shell_and_helpers(self):
+        """A leftover bridge/backend must not prevent startup. Stop still reaches both helpers."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            here = Path(temp)
+            bindir = here/"bin"
+            bindir.mkdir()
+            # Only private executables and stubs are visible, even on a host running Omarchy.
+            for name in ("python3", "grep", "readlink", "sleep", "rm"):
+                (bindir/name).symlink_to(shutil.which(name))
+            for name in ("win11-panel", "win11-shell"):
+                shutil.copy2("/bin/sh", bindir/name)
+            (bindir/"nohup").write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/launches"\n')
+            (bindir/"nohup").chmod(0o755)
+            launcher = bindir/"winpoint-hyprland"
+            launcher.write_text(install.hyprland_launcher_text(here, here/"config"))
+            launcher.chmod(0o755)
+            env = {"HOME": temp, "PATH": str(bindir), "HYPRLAND_INSTANCE_SIGNATURE": "current"}
+
+            def worker(binary, *args, session="current"):
+                # The copied shell blocks until stdin closes. /proc identifies it as the private binary.
+                return subprocess.Popen([bindir/binary, "-c", "read -r line", *args], stdin=subprocess.PIPE,
+                                        env={**env, "HYPRLAND_INSTANCE_SIGNATURE": session})
+
+            def launch(option, expected="on"):
+                result = subprocess.run([launcher, option], env=env, text=True, capture_output=True, timeout=5)
+                self.assertEqual((result.returncode, result.stdout.strip()), (int(expected == "off"), expected),
+                                 result.stderr)
+
+            with worker("win11-panel", "--hypr-bridge") as bridge, worker("win11-panel", "--http-only") as backend:
+                with worker("win11-shell", session="previous"):
+                    launch("--status", "off")
+                    launch("--on")
+                calls = here/"launches"
+                for _ in range(100):
+                    if calls.exists() and calls.stat().st_size:
+                        break
+                    time.sleep(0.01)
+                self.assertEqual(calls.read_text().splitlines(), [str(bindir/"win11-panel")])
+                for name in ("win11-panel", "win11-shell"):
+                    with worker(name):
+                        launch("--status")
+                        launch("--on")
+                marker = here/"config/winpoint/session"
+                marker.parent.mkdir(parents=True)
+                marker.touch()
+                with subprocess.Popen([launcher, "--off"], env=env, text=True, stdout=subprocess.PIPE) as stop:
+                    self.assertEqual(bridge.wait(timeout=4), -signal.SIGTERM)
+                    self.assertEqual(backend.wait(timeout=4), -signal.SIGTERM)
+                    self.assertEqual(stop.communicate(timeout=4)[0], "off\n")
+                    self.assertEqual(stop.returncode, 0)
+                self.assertFalse(marker.exists())
+                self.assertEqual(calls.read_text().splitlines(), [str(bindir/"win11-panel")])
+                launch("--status", "off")
+
     def test_hyprland_updates_managed_gtk_css(self):
         """Upgrade the glass rules in place, preserving user CSS, rollback and the symlink guard."""
         here = RUN/"units/hypr-glass"
@@ -2888,6 +2943,81 @@ class Units(unittest.TestCase):
             packages.assert_called_once_with(plan)
             self.assertIsNone(plan.prebuilt_plugin)
             process.assert_not_called()
+
+    def test_hyprland_plugin_variants_round_trip(self):
+        """Package flat and multi-build fixtures, then select by the actual compositor bytes."""
+        import runpy
+        import tarfile
+        here = RUN/"units/hypr-variants"
+        shutil.rmtree(here, ignore_errors=True)
+        root, variants = here/"source", here/"variants"
+        rel = Path("host/data/hyprland/prebuilt")
+        for folder in ("scripts", "extension", rel, "native", "vendor", "LICENSES", "tools", "bin"):
+            (root/folder).mkdir(parents=True)
+        (root/rel/"stale.so").touch()
+        (root/"Cargo.toml").write_text('[workspace.package]\nversion = "0.9.46"\n')
+        (root/"extension/metadata.json").write_text('{"version-name":"0.9.46"}')
+        for name in ("Cargo.lock", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "README.nl.md",
+                     "RELEASE_PLAN.md", "tools/h-remnants.sh"):
+            (root/name).touch()
+        for path in install.SYSTEM_FILES:
+            (root/"host/data"/Path(path).name).touch()
+        for name in install.BINS:
+            (root/"bin"/name).write_bytes(b"WinPoint 0.9.46\n")
+            (root/"bin"/name).chmod(0o755)
+        binary = here/"Hyprland"
+        plugin = "winpoint-acrylic.so"
+        blobs = {}
+        for name, pkgrel, graphics in (("arch", "5", "0.8"), ("omarchy", "12.1", "0.7")):
+            folder = variants/name
+            folder.mkdir(parents=True)
+            (folder/"build.log").touch()
+            blobs[name] = b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00\x3e\x00" + bytes(44) + name.encode()
+            (folder/plugin).write_bytes(blobs[name])
+            (folder/"metadata.json").write_text(json.dumps({
+                "schema": 1, "arch": "x86_64", "hyprland_version": f"0.57.2-{pkgrel}",
+                "hyprland_commit": "a"*40, "api_hash": "a"*40 + f"_aq_0.16_hu_0.14_hg_{graphics}_hc_0.1_hlg_0.6",
+                "hyprland_executable_sha256": hashlib.sha256(name.encode()).hexdigest(),
+                "plugin_version": "0.9.46", "plugin_sha256": hashlib.sha256(blobs[name]).hexdigest(),
+            }))
+
+        def package(directory):
+            env = {"WIN11_BUILD_DIR": str(root/"bin"), "WIN11_NATIVE_BUILD_DIR": "", "WIN11_PACKAGE_DIR": str(here/"out"),
+                   "WINPOINT_HYPR_PLUGIN_DIR": str(directory) if directory else ""}
+            with mock.patch.dict(os.environ, env), mock.patch.object(sys, "argv", ["package.py", str(root)]), \
+                    mock.patch.object(install.icon_bundle, "validate"), mock.patch.object(subprocess, "run"), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                archive = runpy.run_path(str(SCRIPTS/"package.py"))["archive"]
+            unpacked = here/"unpacked"
+            shutil.rmtree(unpacked, ignore_errors=True)
+            with tarfile.open(archive) as bundle:
+                bundle.extractall(unpacked, filter="data")
+            return unpacked/"winpoint-0.9.46"
+
+        self.assertFalse((package(None)/rel).exists())
+        self.assertEqual((package(variants/"arch")/rel/plugin).read_bytes(), blobs["arch"])
+        bundled = package(variants)
+        self.assertEqual({p.relative_to(bundled/rel) for p in (bundled/rel).rglob("*") if p.is_file()},
+                         {Path(name)/file for name in blobs for file in ("metadata.json", plugin)})
+        with mock.patch.object(shutil, "which", return_value=str(binary)):
+            for name in ("arch", "omarchy", "unknown"):
+                binary.write_bytes(name.encode())
+                self.assertEqual(install.verified_hyprland_plugin(bundled), blobs.get(name))
+            binary.write_bytes(b"omarchy")
+            shutil.copytree(bundled/rel/"omarchy", bundled/rel/"duplicate")
+            self.assertIsNone(install.verified_hyprland_plugin(bundled))
+            shutil.rmtree(bundled/rel/"duplicate")
+            (bundled/rel/"arch"/plugin).write_bytes(b"corrupt")
+            self.assertEqual(install.verified_hyprland_plugin(bundled), blobs["omarchy"])
+            binary.write_bytes(b"arch")
+            self.assertIsNone(install.verified_hyprland_plugin(bundled))
+        shutil.copytree(variants/"arch", variants/"duplicate")
+        with self.assertRaises(SystemExit):
+            package(variants)
+        shutil.rmtree(variants/"duplicate")
+        (variants/"omarchy"/plugin).write_bytes(b"corrupt")
+        with self.assertRaises(SystemExit):
+            package(variants)
 
     def test_arch_plugin_package_detection(self):
         """Only missing build tools for a compatible, already installed Arch compositor."""

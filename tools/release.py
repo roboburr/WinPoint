@@ -12,7 +12,8 @@ Publishing also includes updating winpoint.nl in the same release pass, every ti
 * ``bump`` rewrites the places of the version and needs no cargo: the root Cargo.toml's ``[workspace.package]
   version`` (the one source; the host inherits it), the ``win11-host`` block of Cargo.lock (scripts/build.sh builds
   with ``--locked``), ``version-name`` in extension/metadata.json (GNOME's integer ``version`` is its own counter
-  and stays) and the install line of README.md and README.nl.md (``install_line``, the line the release notes give:
+  and stays), the acrylic plugin's reported version in main.cpp and the install line of README.md and README.nl.md
+  (``install_line``, the line the release notes give:
   it names the release, so an older download next to it does not matter). It finds all of them first and writes
   nothing unless each has exactly one version (each file is then replaced atomically). Add the CHANGELOG.md section
   and build again afterwards.
@@ -116,10 +117,14 @@ VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 # place names the version twice: the README's install line, install_line())
 README_LINE = re.compile(r'(cd "\$\(xdg-user-dir DOWNLOAD\)" && tar -xzf winpoint-)([^-\s]*)(-linux-x86_64\.tar\.gz && '
                          r'\./winpoint-)(?P<again>[^/\s]*)(/scripts/install\.sh)')
+ACRYLIC_SOURCE = "host/data/hyprland/acrylic-plugin/main.cpp"
+ACRYLIC_VERSION = re.compile(r'(^[ \t]*return\s*\{\s*"winpoint-acrylic"\s*,\s*"[^"\n]*"\s*,\s*"WinPoint"\s*,\s*")'
+                             r'([^"\n]*)("\s*\}\s*;)', re.M)
 PLACES = (
     ("Cargo.toml", re.compile(r'(\[workspace\.package\]\n(?:[^\[\n][^\n]*\n|\n)*?version = ")([^"]*)(")')),
     ("Cargo.lock", re.compile(r'(\[\[package\]\]\nname = "win11-host"\nversion = ")([^"]*)(")')),
     ("extension/metadata.json", re.compile(r'("version-name": ")([^"]*)(")')),
+    (ACRYLIC_SOURCE, ACRYLIC_VERSION),
     ("README.md", README_LINE),
     ("README.nl.md", README_LINE),
 )
@@ -236,7 +241,8 @@ def cmd_check(args) -> int:
     problems = problems_of_check(args.version)
     found = versions()
     print(f"version: {found['Cargo.toml']} (Cargo.toml, Cargo.lock {found['Cargo.lock']}, metadata.json "
-          f"{found['extension/metadata.json']}, README.md {found['README.md']}, README.nl.md {found['README.nl.md']})")
+          f"{found['extension/metadata.json']}, winpoint-acrylic {found[ACRYLIC_SOURCE]}, "
+          f"README.md {found['README.md']}, README.nl.md {found['README.nl.md']})")
     for problem in problems:
         print(f"FAIL {problem}")
     print("check: " + ("OK" if not problems else f"{len(problems)} problem(s)"))
@@ -620,7 +626,8 @@ def cmd_build(args) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("bump", help="set the version in Cargo.toml, Cargo.lock, extension/metadata.json and the README install lines")
+    p = sub.add_parser("bump", help="set the version in Cargo.toml, Cargo.lock, extension/metadata.json, "
+                                   "the acrylic plugin and the README install lines")
     p.add_argument("version", type=version_arg)
     p = sub.add_parser("check", help="the version places agree; CHANGELOG.md has the section")
     p.add_argument("version", type=version_arg, nargs="?")

@@ -54,6 +54,8 @@ CARGO_TOML = '[workspace]\nmembers = ["host"]\n\n[workspace.package]\nversion = 
 CARGO_LOCK = ('version = 4\n\n[[package]]\nname = "url"\nversion = "2.5.0"\n\n'
               '[[package]]\nname = "win11-host"\nversion = "0.9.0"\ndependencies = []\n')
 METADATA = '{\n  "uuid": "win11@example",\n  "version": 5,\n  "version-name": "0.9.0"\n}\n'
+ACRYLIC = ('// Introduced in 0.9.0\n'
+           '    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.0"};\n')
 README = ("## Install\n\nPaste this line:\n\n```bash\ncd \"$(xdg-user-dir DOWNLOAD)\" && tar -xzf "
           "winpoint-0.9.0-linux-x86_64.tar.gz && ./winpoint-0.9.0/scripts/install.sh\n```\n\nSee 0.9.0's notes.\n")
 
@@ -104,9 +106,9 @@ class Tarball(Temp):
 
 class Bump(Temp):
     def tree(self, lock: str = CARGO_LOCK) -> dict[str, bytes]:
-        (self.dir/"extension").mkdir(exist_ok=True)
         for name, text in (("Cargo.toml", CARGO_TOML), ("Cargo.lock", lock), ("extension/metadata.json", METADATA),
-                           ("README.md", README), ("README.nl.md", README)):
+                           (release.ACRYLIC_SOURCE, ACRYLIC), ("README.md", README), ("README.nl.md", README)):
+            (self.dir/name).parent.mkdir(parents=True, exist_ok=True)
             (self.dir/name).write_text(text)
             os.chmod(self.dir/name, 0o644)
         return {name: (self.dir/name).read_bytes() for name, _ in release.PLACES}
@@ -135,6 +137,16 @@ class Bump(Temp):
         self.assertEqual((self.dir/"README.md").read_text(), README.replace("winpoint-0.9.0", "winpoint-0.9.1"),
                          "both versions of the install line, nothing else (the prose's 0.9.0 stays)")
         self.assertEqual(sorted(p.name for p in self.dir.rglob(".*.tmp")), [], "no temporary file left")
+
+    def test_acrylic_version_is_checked_and_only_the_reported_version_changes(self):
+        self.tree()
+        source = self.dir/release.ACRYLIC_SOURCE
+        source.write_text(ACRYLIC.replace('"0.9.0"', '"0.8.9"'))
+        (self.dir/"CHANGELOG.md").write_text("## 0.9.0\n\n* first\n")
+        with mock.patch.object(release, "G", self.dir):
+            self.assertIn(f"{release.ACRYLIC_SOURCE} 0.8.9", " ".join(release.problems_of_check("0.9.0")))
+        self.assertEqual(self.bump("0.9.1"), 0)
+        self.assertEqual(source.read_text(), ACRYLIC.replace('"0.9.0"', '"0.9.1"'))
 
     def test_the_readme_line_names_one_version(self):
         self.tree()

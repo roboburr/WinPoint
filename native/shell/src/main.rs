@@ -169,8 +169,95 @@ fn exec_self(app: &gtk::Application, token: Option<&str>) -> std::io::Error {
     command.exec()
 }
 
-/// Under Hyprland (`HYPRLAND_INSTANCE_SIGNATURE`), start the sibling `win11-panel --hypr-bridge` daemon
-/// automatically when `io.github.win11shell.GnomeBridge` does not yet have a D-Bus owner.
+/// A bridge started by an earlier release may outlive the shell and retain its D-Bus name.
+/// Only stop an obsolete instance of our own installed bridge. A pidfd keeps the signal tied to
+/// that process even if its numeric PID is reused.
+fn stop_stale_hypr_bridge(bus: &gio::DBusConnection, sibling: &std::path::Path) -> bool {
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    use std::os::unix::{ffi::OsStrExt, fs::MetadataExt};
+
+    let Ok(reply) = bus.call_sync(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        "GetConnectionUnixProcessID",
+        Some(&("io.github.win11shell.GnomeBridge",).to_variant()),
+        Some(glib::VariantTy::new("(u)").expect("static type")),
+        gio::DBusCallFlags::NONE,
+        500,
+        gio::Cancellable::NONE,
+    ) else {
+        return false;
+    };
+    let Some(pid) = reply.child_value(0).get::<u32>() else {
+        return false;
+    };
+    if pid == 0 {
+        return false;
+    }
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+    if fd < 0 {
+        return false;
+    }
+    let fd = unsafe { OwnedFd::from_raw_fd(fd as i32) };
+    let proc = std::path::PathBuf::from(format!("/proc/{pid}"));
+    let (Ok(installed), Ok(running), Ok(path), Ok(args)) = (
+        std::fs::canonicalize(sibling),
+        std::fs::metadata(proc.join("exe")),
+        std::fs::read_link(proc.join("exe")),
+        std::fs::read(proc.join("cmdline")),
+    ) else {
+        return false;
+    };
+    let path = path.as_os_str().as_bytes();
+    let path = path.strip_suffix(b" (deleted)").unwrap_or(path);
+    if path != installed.as_os_str().as_bytes()
+        || args.split(|b| *b == 0).nth(1) != Some(b"--hypr-bridge".as_slice())
+    {
+        return false;
+    }
+    let Ok(current) = std::fs::metadata(&installed) else {
+        return false;
+    };
+    let stale_binary = (running.dev(), running.ino()) != (current.dev(), current.ino());
+    let stale_session = std::fs::read(proc.join("environ")).ok().is_some_and(|env| {
+        let previous = env
+            .split(|b| *b == 0)
+            .find_map(|s| s.strip_prefix(b"HYPRLAND_INSTANCE_SIGNATURE="));
+        previous.is_some_and(|sig| {
+            let current = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE");
+            if !current.is_some_and(|s| s.as_bytes() != sig) {
+                return false;
+            }
+            let sig = std::ffi::OsStr::from_bytes(sig);
+            let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| {
+                    std::path::PathBuf::from(format!("/run/user/{}", unsafe { libc::geteuid() }))
+                });
+            ![
+                runtime.join("hypr").join(sig),
+                std::path::Path::new("/tmp/hypr").join(sig),
+            ]
+            .iter()
+            .any(|dir| std::os::unix::net::UnixStream::connect(dir.join(".socket.sock")).is_ok())
+        })
+    });
+    if !stale_binary && !stale_session {
+        return false;
+    }
+    unsafe {
+        libc::syscall(
+            libc::SYS_pidfd_send_signal,
+            fd.as_raw_fd(),
+            libc::SIGTERM,
+            std::ptr::null::<libc::siginfo_t>(),
+            0,
+        ) == 0
+    }
+}
+
+/// Under Hyprland, start the sibling `win11-panel --hypr-bridge` daemon when the D-Bus name is free.
 fn ensure_hypr_bridge() {
     if !wayland::is_hyprland() {
         return;
@@ -194,12 +281,21 @@ fn ensure_hypr_bridge() {
         .and_then(|r| r.child_value(0).get::<bool>())
         .unwrap_or(false)
     };
-    if owned(&bus) {
-        return;
-    }
     let sibling = exec_target().with_file_name("win11-panel");
     if !sibling.is_file() {
         return;
+    }
+    if owned(&bus) {
+        if !stop_stale_hypr_bridge(&bus, &sibling) {
+            return;
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(1500);
+        while owned(&bus) {
+            if std::time::Instant::now() >= deadline {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
     }
     let parent = std::process::id();
     let mut cmd = std::process::Command::new(&sibling);

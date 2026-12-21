@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 0.9.46
+
+2026-12-21
+
+- **Official Omarchy 4.6.1 support.** Include verified x86-64 Acrylic plugins for the official Omarchy Hyprland 0.57.2-12.1 build and Arch Hyprland 0.57.2-5. The installer selects the exact installed compositor executable and falls back to local compilation for other compatible SDKs, offering to install missing Arch build dependencies when possible.
+- **Complete updates with a fresh Hyprland session.** WinPoint asks users to sign out and back in after an update, so the compositor loads the new Acrylic plugin. The bridge releases its service when the compositor exits and the shell replaces stale bridge processes safely. The launcher can start normally even if an old bridge is still present.
+- **Verified click focus and Acrylic glass on the official Omarchy ISO.** On Omarchy 4.6.1, the loaded 0.9.45 plugin passed six alternating content and title-bar clicks, and six hover checks. Screenshots and bridge events confirm that blur follows focus and fades away from the previous window.
+- The update lifecycle, plugin selection and bridge recovery regressions passed. The release includes the full set of nineteen programs.
+
 ## 0.9.45
 
 2026-12-21

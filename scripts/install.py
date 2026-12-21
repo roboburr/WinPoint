@@ -1569,7 +1569,15 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "    done\n"
         "}\n"
         "is_running() {\n"
-        "    [ -n \"$(find_pids)\" ]\n"
+        # --off also needs the helpers, but only a real panel or shell in this session prevents --on.
+        "    for pid in $(find_pids); do\n"
+        "        grep -zFxq -e --hypr-bridge -e --http-only -e --version \"/proc/$pid/cmdline\" 2>/dev/null && continue\n"
+        "        if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]; then\n"
+        "            grep -zFxq \"HYPRLAND_INSTANCE_SIGNATURE=$HYPRLAND_INSTANCE_SIGNATURE\" \"/proc/$pid/environ\" 2>/dev/null || continue\n"
+        "        fi\n"
+        "        return 0\n"
+        "    done\n"
+        "    return 1\n"
         "}\n"
         "has_comm() {\n"
         "    want=\"$1\"\n"
@@ -1611,8 +1619,8 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "            hyprctl keyword source \"$HYPR_CONF\" >/dev/null 2>&1 || true\n"
         "        fi\n"
         "    fi\n"
-        "    nohup \"$BIN_PANEL\" --hypr-bridge </dev/null >/dev/null 2>&1 &\n"
-        "    sleep 0.2\n"
+        # win11-shell's ensure_hypr_bridge reuses a live bridge or replaces a stale one.
+        # Starting a second detached bridge here can leave an orphan across logins.
         "    if [ \"$detach\" = \"1\" ]; then\n"
         "        nohup \"$BIN_PANEL\" \"$@\" </dev/null >/dev/null 2>&1 &\n"
         "        echo \"on\"\n"
@@ -1760,22 +1768,37 @@ def validated_prebuilt_plugin(directory: Path, version: str) -> tuple[Path, dict
         return None
 
 
+def hyprland_plugin_directories(directory: Path) -> list[Path]:
+    """The original flat pair, or one directory per compositor build. Never follow variant links."""
+    if directory.is_symlink() or not directory.is_dir():
+        return []
+    if any((directory/name).exists() for name in ("metadata.json", "winpoint-acrylic.so")):
+        return [directory]
+    return sorted(child for child in directory.iterdir() if child.is_dir() or child.is_symlink())
+
+
 def verified_hyprland_plugin(root: Path) -> bytes | None:
     """Match the exact installed compositor build without loading code or requiring a running session."""
     version = bundle_version(root)
     if not version:
         return None
-    valid = validated_prebuilt_plugin(root/"host/data/hyprland/prebuilt", version)
-    if not valid:
-        return None
-    plugin, info = valid
-    binary = shutil.which("Hyprland") or shutil.which("hyprland")
-    if not binary or info["arch"] != os.uname().machine:
-        return None
     try:
+        directories = hyprland_plugin_directories(root/"host/data/hyprland/prebuilt")
+        binary = shutil.which("Hyprland") or shutil.which("hyprland")
+        if not directories or not binary:
+            return None
         with Path(binary).resolve(strict=True).open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != info["hyprland_executable_sha256"]:
-                return None
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        # Labels such as arch and omarchy are for humans only. A second valid match
+        # is ambiguous, so use the existing local build fallback instead.
+        matches = []
+        for directory in directories:
+            candidate = validated_prebuilt_plugin(directory, version)
+            if candidate and candidate[1]["arch"] == os.uname().machine and candidate[1]["hyprland_executable_sha256"] == digest:
+                matches.append(candidate)
+        if len(matches) != 1:
+            return None
+        plugin, info = matches[0]
         blob = plugin.read_bytes()
         return blob if hashlib.sha256(blob).hexdigest() == info["plugin_sha256"] else None
     except (OSError, RuntimeError):

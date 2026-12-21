@@ -2681,7 +2681,7 @@ fn a_job_shows_its_own_state_only_while_its_processes_live() {
             json!({"state":"installed","restart":"restart","sessionKey":key}),
             false,
             false,
-            false,
+            super::job::hypr_session() && key.is_some(),
         ),
     ] {
         store.write(super::job::JOB, &job).unwrap();

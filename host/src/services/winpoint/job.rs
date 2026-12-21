@@ -13,7 +13,7 @@
 //!   bundle belongs to V (its Cargo.toml, metadata.json and the marker in bin/win11-panel; scripts/install.py a
 //!   regular file), space on the prefix's file system, and `install.py --check` (D-G74's frozen contract):
 //!   `gnomeMismatch` and `abi` block V as `incompatible`, `missingParts` as `missingParts`, root-owned system files
-//!   to change as `manual`; `extensionChanged` means a sign-out after the install (`restart:'relogin'`).
+//!   to change as `manual`. Hyprland updates and GNOME extension changes require a sign-out (`restart:'relogin'`).
 //!   `installing` is written before the installer can exist (`installer.pid` null until it is seen, with its script
 //!   and `installingAt`), so an owner that dies or a start that fails half way never counts as "nothing changed" while
 //!   an installer may run: the next look finds it in /proc by its frozen argv ([`find_installer`]), else its status
@@ -31,8 +31,8 @@
 //!   `install.status`, `install.log`, `check.log`; only the newest V is kept) in
 //!   `$XDG_CACHE_HOME/win11-gnome/winpoint/`.
 //! * **Finishing.** `installed` + `restart` clears once a new owner runs V (after
-//!   `shell.restartAll {reason:'update'}`), `installed` + `relogin` once the session key (boot id and our GNOME
-//!   Shell's start) differs; clearing removes `job.json` and `work/`.
+//!   `shell.restartAll {reason:'update'}`), `installed` + `relogin` once the session key (boot id and GNOME
+//!   Shell start or Hyprland instance) differs; clearing removes `job.json` and `work/`.
 use super::{
     Shared, check,
     check::Failure,
@@ -390,7 +390,7 @@ pub(crate) fn power_blocked(cache_dir: &Path) -> bool {
 pub(crate) fn relogin_pending(cache_dir: &Path) -> bool {
     read_job_in(&cache_dir.join(super::STATE_DIR)).is_some_and(|job| {
         state_of(&job) == "installed"
-            && job["restart"] == "relogin"
+            && restart_mode(&job) == Some("relogin")
             && job["sessionKey"] == json!(session_key())
     })
 }
@@ -400,19 +400,32 @@ pub(super) fn hypr_session() -> bool {
 }
 
 fn needs_relogin(extension_changed: bool, hypr: bool) -> bool {
-    // The GNOME extension is not loaded by Hyprland.
-    extension_changed && !hypr
+    // Restarting WinPoint leaves both the compositor's plugin and the Hyprland bridge running.
+    hypr || extension_changed
+}
+
+/// Older updaters wrote "restart" even on Hyprland. The installing session's key identifies
+/// those jobs when new binaries take over, including a Settings reader before owner startup.
+pub(super) fn restart_mode(record: &Value) -> Option<&str> {
+    let mode = record["restart"].as_str()?;
+    if mode == "restart"
+        && record["sessionKey"].as_str().is_some_and(|key| key.contains(":hyprland:"))
+    {
+        return Some("relogin");
+    }
+    Some(mode)
 }
 
 #[test]
-fn extension_changes_only_need_a_gnome_logout() {
-    assert!(!needs_relogin(true, true));
+fn hyprland_updates_and_gnome_extension_changes_need_a_logout() {
+    assert!(needs_relogin(false, true));
+    assert!(needs_relogin(true, true));
     assert!(needs_relogin(true, false));
     assert!(!needs_relogin(false, false));
 }
 
-/// This login session: the boot id and the start of our uid's GNOME Shell (`-` when none runs). A sign-out and
-/// sign-in changes it, a restart of WinPoint does not.
+/// The boot id and the Hyprland instance or our uid's GNOME Shell start (`-` when absent).
+/// A new login changes the key. Restarting WinPoint leaves it unchanged.
 pub(crate) fn session_key() -> Option<String> {
     use crate::services::update::paths;
     let setup = paths::resolve(&paths::Env::default()).ok()?;
@@ -1554,7 +1567,7 @@ fn conclude(shared: &Shared, record: &mut Value, code: Option<i32>) {
             remove_tarballs(&work);
             finish(shared, record, "installed", None, None);
             if let Some(version) = Version::parse(&version) {
-                shared.notify_installed(&version, record["restart"] == "relogin");
+                shared.notify_installed(&version, restart_mode(record) == Some("relogin"));
             }
         }
         Some((error, outcome)) => finish(shared, record, "failed", Some(&error), Some(outcome)),
@@ -1697,7 +1710,7 @@ pub(crate) fn reattach(shared: &Arc<Shared>, at_start: bool) {
                 .installed_version()
                 .is_some_and(|found| record["version"].as_str() != Some(found.as_str()));
             let done = replaced
-                || match record["restart"].as_str() {
+                || match restart_mode(&record) {
                     Some("relogin") => record["sessionKey"] != json!(key),
                     _ => own.is_some() && own == version,
                 };

@@ -1430,16 +1430,24 @@ fn interesting_event(line: &str) -> bool {
     )
 }
 
-fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>) {
+fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>, main_loop: glib::MainLoop) {
     std::thread::Builder::new()
         .name("win11-hypr-events".into())
         .spawn(move || {
+            let mut disconnected_at = Instant::now();
             while !stopped.load(Ordering::Relaxed) {
-                let Some(path) = ipc::socket_path(".socket2.sock") else {
-                    std::thread::sleep(Duration::from_millis(400));
-                    continue;
-                };
-                let Ok(stream) = UnixStream::connect(&path) else {
+                let Some(stream) = ipc::socket_path(".socket2.sock")
+                    .and_then(|path| UnixStream::connect(path).ok())
+                else {
+                    // This bridge is bound to one compositor instance. Release its D-Bus name
+                    // when that instance exits, even if an SSH session keeps the user bus alive.
+                    if disconnected_at.elapsed() >= Duration::from_secs(5)
+                        && !ipc::socket_path(".socket.sock")
+                            .is_some_and(|path| UnixStream::connect(path).is_ok())
+                    {
+                        glib::idle_add_once(move || main_loop.quit());
+                        return;
+                    }
                     std::thread::sleep(Duration::from_millis(400));
                     continue;
                 };
@@ -1455,7 +1463,9 @@ fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>) {
                             if line.starts_with("configreloaded>>") {
                                 dispatch::ensure_click_focus();
                             }
-                            if interesting_event(&line) && !bridge.sync_queued.swap(true, Ordering::AcqRel) {
+                            if interesting_event(&line)
+                                && !bridge.sync_queued.swap(true, Ordering::AcqRel)
+                            {
                                 let b = bridge.clone();
                                 glib::idle_add_once(move || {
                                     b.sync_queued.store(false, Ordering::Release);
@@ -1465,6 +1475,7 @@ fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>) {
                         }
                     }
                 }
+                disconnected_at = Instant::now();
                 std::thread::sleep(Duration::from_millis(250));
             }
         })
@@ -1474,12 +1485,18 @@ fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>) {
 /// Start the Hyprland `GnomeBridge` D-Bus service (called via `win11-panel --hypr-bridge`).
 pub(crate) fn run() -> Result<(), String> {
     if !ipc::available() {
-        return Err("Geen actieve Hyprland-sessie gevonden (HYPRLAND_INSTANCE_SIGNATURE ontbreekt).".into());
+        return Err(
+            "Geen actieve Hyprland-sessie gevonden (HYPRLAND_INSTANCE_SIGNATURE ontbreekt).".into(),
+        );
     }
     let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)
         .map_err(|e| format!("D-Bus sessiebus onbereikbaar: {e}"))?;
     let node = gio::DBusNodeInfo::for_xml(BRIDGE_XML).map_err(|e| e.to_string())?;
-    let iface = node.interfaces().into_iter().next().ok_or("Ontbrekende D-Bus interface")?;
+    let iface = node
+        .interfaces()
+        .into_iter()
+        .next()
+        .ok_or("Ontbrekende D-Bus interface")?;
     let bridge = Arc::new(Bridge {
         bus: bus.clone(),
         state: Mutex::new(State::default()),
@@ -1494,7 +1511,10 @@ pub(crate) fn run() -> Result<(), String> {
             move |_, _, _, _, method, params, invocation| {
                 if method == "Call" {
                     let m = params.child_value(0).get::<String>().unwrap_or_default();
-                    let a = params.child_value(1).get::<String>().unwrap_or_else(|| "{}".into());
+                    let a = params
+                        .child_value(1)
+                        .get::<String>()
+                        .unwrap_or_else(|| "{}".into());
                     let args = serde_json::from_str(&a).unwrap_or(Value::Null);
                     let reply = b.call(&m, args);
                     invocation.return_value(Some(&(reply,).to_variant()));
@@ -1510,23 +1530,28 @@ pub(crate) fn run() -> Result<(), String> {
         )
         .map_err(|e| format!("Kan {OBJECT_PATH} niet registreren: {e}"))?;
 
-    // RequestName flags: DBUS_NAME_FLAG_REPLACE_EXISTING (2) | DBUS_NAME_FLAG_DO_NOT_QUEUE (4)
-    let _ = bus.call_sync(
-        Some("org.freedesktop.DBus"),
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-        "RequestName",
-        Some(&(SERVICE, 4u32).to_variant()),
-        None,
-        gio::DBusCallFlags::NONE,
-        2000,
-        gio::Cancellable::NONE,
-    );
+    // DBUS_NAME_FLAG_DO_NOT_QUEUE (4): an existing bridge owns the service until it exits.
+    let reply = bus
+        .call_sync(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "RequestName",
+            Some(&(SERVICE, 4u32).to_variant()),
+            None,
+            gio::DBusCallFlags::NONE,
+            2000,
+            gio::Cancellable::NONE,
+        )
+        .map_err(|e| format!("Kan {SERVICE} niet claimen: {e}"))?;
+    if !matches!(reply.child_value(0).get::<u32>(), Some(1 | 4)) {
+        return Ok(());
+    }
 
     let main_loop = glib::MainLoop::new(None, false);
     let stopped = Arc::new(AtomicBool::new(false));
     bridge.sync_and_emit();
-    spawn_event_watcher(bridge, stopped.clone());
+    spawn_event_watcher(bridge, stopped.clone(), main_loop.clone());
     main_loop.run();
     stopped.store(true, Ordering::Relaxed);
     Ok(())
