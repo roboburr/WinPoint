@@ -1066,6 +1066,24 @@ export class NativeFrostedBridge {
         this._pruneSources();
     }
 
+    // Shell.BlurEffect paints the scene at a reduced resolution before blurring it.
+    // Linear sampling can skip whole text strokes as the window moves by one pixel.
+    // Mutter disables automatic mipmaps for snapshots. Enable them only when used
+    // under an app window, including every replacement texture after damage.
+    _setSceneContent(entry, layer, content) {
+        if (entry.kind === 'window' && typeof layer.set_content_scaling_filters === 'function' &&
+            Clutter.ScalingFilter?.TRILINEAR !== undefined) {
+            let min = Clutter.ScalingFilter.LINEAR;
+            const texture = content.get_texture?.();
+            if (typeof texture?.set_auto_mipmap === 'function') {
+                texture.set_auto_mipmap(true);
+                min = Clutter.ScalingFilter.TRILINEAR;
+            }
+            layer.set_content_scaling_filters(min, Clutter.ScalingFilter.LINEAR);
+        }
+        layer.set_content(content);
+    }
+
     _windowContent(source) {
         let record = this._sources.get(source);
         if (record) return record.content;
@@ -1080,7 +1098,7 @@ export class NativeFrostedBridge {
                 this._sourceCaptures++;
                 for (const entry of this._entries.values()) {
                     const layer = entry.layers?.get(source);
-                    if (layer) layer.set_content(content);
+                    if (layer) this._setSceneContent(entry, layer, content);
                 }
             }
             return GLib.SOURCE_REMOVE;
@@ -1164,7 +1182,8 @@ export class NativeFrostedBridge {
             used.add(source);
             let layer = entry.layers.get(source);
             if (!layer) {
-                layer = new Clutter.Actor({ reactive: false, content });
+                layer = new Clutter.Actor({ reactive: false });
+                this._setSceneContent(entry, layer, content);
                 const place = new SceneLayer(entry, source);
                 layer.add_constraint(place);
                 entry.places.set(source, place);
