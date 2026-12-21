@@ -5,6 +5,9 @@ import {Actor, world, runTimers} from './world.mjs';
 const {Clutter, GLib, GObject, Meta, Shell, St} = globalThis.__ge1c.gi;
 
 GObject.registerClass = type => type;
+Clutter.Actor = Actor;
+Clutter.BindConstraint = class { constructor(params) { Object.assign(this, params); } };
+Clutter.BindCoordinate = {SIZE: 1};
 Clutter.ShaderEffect = class {
     static new_with_snippet() {}
     uniforms = {};
@@ -65,8 +68,15 @@ const checkGlass = (w, radius, dimming, corner = 2) => {
     assert.ok(e.outer.style.includes(`border-radius: ${corner}px;`));
     assert.deepEqual(refraction.uniforms.win11_corner, [corner, scale]);
     assert.deepEqual(JSON.parse(e.refractionKey).win11_corner, [corner, scale]);
-    assert.deepEqual([...e.backdrop.effects.values()], ['win11-edge-refraction', 'win11-frosted-backdrop'],
-        'Clutter must apply the corner mask to the final blurred image');
+    if (w === panel) {
+        assert.deepEqual([...e.backdrop.effects.values()], ['win11-frosted-backdrop', 'win11-edge-refraction']);
+    } else {
+        assert.deepEqual(e.backdrop.get_children(), [e.scene]);
+        assert.equal(e.scene.clip_to_allocation, true);
+        assert.deepEqual([...e.scene.effects.values()], ['win11-frosted-backdrop']);
+        assert.deepEqual([...e.backdrop.effects.values()], ['win11-edge-refraction'],
+            'Clutter must apply the corner mask to the final blurred image');
+    }
     if (w === 'flyout:taskview:0') assert.deepEqual(refraction.uniforms.win11_strength, [0, 0]);
     else assert.notDeepEqual(refraction.uniforms.win11_strength, [0, 0]);
 };

@@ -24,7 +24,7 @@ desktop.paint_to_content = () => {
 const glass = new NativeFrostedBridge({windows: () => [window]});
 const rect = {x: 0, y: 0, w: 900, h: 650};
 function layer(kind) {
-    const entry = {kind, blurRect: rect, backdrop: new Actor()};
+    const entry = {kind, blurRect: rect, scene: new Actor()};
     const actor = {};
     glass._entries.set(kind, entry);
     assert.ok(glass._scene(entry, {window, actor, kind, rect}, {get_children: () => [actor]}));

@@ -91,26 +91,15 @@ uniform vec2 win11_bevel;
 uniform vec2 win11_strength;
 uniform vec2 win11_corner;
 uniform float win11_dimming;
-varying vec2 win11_pos;
 `;
-const MODERN_VERTEX_DECLARATIONS = `
-varying vec2 win11_pos;
-`;
-const REFRACTION_VERTEX_GLSL = `
-    win11_pos = cogl_position_in.xy;
-`;
-const MODERN_VERTEX_GLSL = `
-    win11_pos = cogl_position_in.xy;
-`;
-// Modern Clutter.ShaderEffect (GNOME 50/51): ClutterOffscreenEffect draws its quad in actor-local
-// logical coordinates (0..win11_size), so cogl_position_in.xy stays aligned even inside
-// downscaled, padded, or viewport-clipped BlurEffect FBOs. Doing liquid bevel bending, 9-tap
-// smoothing, luminosity/grain, and SDF rounded-corner clipping inside TEXTURE_LOOKUP avoids
-// duplicate GLSL declarations and keeps Clutter.ShaderEffect's static FRAGMENT snippet clean.
+// ClutterOffscreenEffect expands an integer allocation by 2 logical pixels at the
+// top/left and 1 at the bottom/right (_clutter_actor_box_enlarge_for_effects).
+// Its texture coordinates cover the whole padded target at any resource scale.
+// Anchor the glass in that texture, independent of transformed vertex positions.
 const MODERN_LOOKUP_GLSL = `
     vec2 size = max(win11_size, vec2(1.0));
-    vec2 px = win11_pos;
     vec2 uv = cogl_tex_coord.st;
+    vec2 px = uv * (size + vec2(3.0)) - vec2(2.0);
     vec2 dpxX = dFdx(px);
     vec2 dpxY = dFdy(px);
     vec2 duvX = dFdx(uv);
@@ -170,7 +159,7 @@ const MODERN_LOOKUP_GLSL = `
 const REFRACTION_GLSL = `
     vec2 uv = cogl_tex_coord0_in.st;
     vec2 size = max(win11_size, vec2(1.0));
-    vec2 px = win11_pos;
+    vec2 px = uv * (size + vec2(3.0)) - vec2(2.0);
     vec4 toEdge = vec4(px, size - px);
     vec4 bevel = win11_edges * (1.0 - smoothstep(vec4(0.0), max(win11_bevel.xyxy, vec4(1.0)), toEdge));
     vec2 offset = vec2(bevel.x * bevel.x - bevel.z * bevel.z, bevel.y * bevel.y - bevel.w * bevel.w) * win11_strength / size;
@@ -204,13 +193,6 @@ const REFRACTION_GLSL = `
     }
 `;
 const modernRefraction = typeof Clutter.ShaderEffect?.new_with_snippet === 'function';
-// Hook VERTEX (cogl_position_in.xy -> win11_pos) and layer 0 TEXTURE_LOOKUP alongside
-// vfunc_get_static_snippet (FRAGMENT) so Clutter.ShaderEffect's C uniform uploader runs cleanly,
-// liquid bevel refraction + 9-tap smoothing sample cogl_sampler inside BlurEffect textures,
-// and rounded-corner SDF clipping stays in exact logical actor coordinates.
-const MODERN_VERTEX_SNIPPET = modernRefraction
-    ? Cogl.Snippet.new(Cogl.SnippetHook.VERTEX, MODERN_VERTEX_DECLARATIONS, MODERN_VERTEX_GLSL)
-    : null;
 const MODERN_LOOKUP_SNIPPET = (() => {
     if (!modernRefraction) return null;
     const snippet = Cogl.Snippet.new(Cogl.SnippetHook.TEXTURE_LOOKUP, REFRACTION_DECLARATIONS, null);
@@ -234,7 +216,6 @@ const ModernRefraction = modernRefraction
             if (pipeline && this._pipeline !== pipeline) {
                 this._pipeline = pipeline;
                 pipeline.add_layer_snippet(0, MODERN_LOOKUP_SNIPPET);
-                pipeline.add_snippet(MODERN_VERTEX_SNIPPET);
             }
             super.vfunc_paint_target(paintNode, paintContext);
         }
@@ -242,7 +223,6 @@ const ModernRefraction = modernRefraction
 const LegacyRefraction = !modernRefraction && typeof Shell.GLSLEffect?.prototype.add_glsl_snippet === 'function'
     ? GObject.registerClass(class Win11EdgeRefraction extends Shell.GLSLEffect {
         vfunc_build_pipeline() {
-            this.add_glsl_snippet(Cogl.SnippetHook.VERTEX, REFRACTION_DECLARATIONS, REFRACTION_VERTEX_GLSL, false);
             this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, REFRACTION_DECLARATIONS, REFRACTION_GLSL, false);
         }
     }) : null;
@@ -804,7 +784,7 @@ export class NativeFrostedBridge {
         if (!entry) return;
         this._entries.delete(key);
         this._disconnectScene(entry);
-        if (entry.effect) entry.backdrop.remove_effect(entry.effect);
+        if (entry.effect) entry.scene.remove_effect(entry.effect);
         entry.effect = null;
         entry.outer.destroy();
     }
@@ -971,12 +951,19 @@ export class NativeFrostedBridge {
         const outer = new St.Widget({ reactive: false, can_focus: false, name: names[item.kind] ?? 'win11-frosted-own-window' });
         const bar = item.kind === 'taskbar' || item.kind === 'strip';
         const backdrop = bar ? outer : new St.Widget({ reactive: false, can_focus: false });
-        if (backdrop !== outer) outer.add_child(backdrop);
+        // Clip the full-screen source layers *inside* the refraction effect's
+        // allocation. Its paint volume must stay exactly the size of the card.
+        const scene = bar ? outer : new Clutter.Actor({ reactive: false, clip_to_allocation: true });
+        if (!bar) {
+            outer.add_child(backdrop);
+            backdrop.add_child(scene);
+            scene.add_constraint(new Clutter.BindConstraint({ source: backdrop, coordinate: Clutter.BindCoordinate.SIZE }));
+        }
         // The refraction maps the glass's own rectangle: nothing of a card may reach beyond it.
         if (item.kind === 'flyout') outer.clip_to_allocation = true;
         const key = item.key ?? item.window;
         const entry = {
-            outer, backdrop, effect: null, refraction: null, focused: null, kind: item.kind,
+            outer, backdrop, scene, effect: null, refraction: null, focused: null, kind: item.kind,
             window: item.window, rect: null, layers: new Map(), places: new Map(),
         };
         entry.origin = () => this._origin(entry);
@@ -1200,7 +1187,7 @@ export class NativeFrostedBridge {
                 layer.add_constraint(place);
                 entry.places.set(source, place);
                 entry.layers.set(source, layer);
-                entry.backdrop.add_child(layer);
+                entry.scene.add_child(layer);
             }
             const place = entry.places.get(source);
             const [x, y] = source.get_transformed_position();
@@ -1224,8 +1211,8 @@ export class NativeFrostedBridge {
         }
         const ordered = sources.filter(source => used.has(source)).map(source => entry.layers.get(source));
         for (let i = 0; i < ordered.length; i++)
-            if (entry.backdrop.get_children()[i] !== ordered[i])
-                entry.backdrop.set_child_at_index(ordered[i], i);
+            if (entry.scene.get_children()[i] !== ordered[i])
+                entry.scene.set_child_at_index(ordered[i], i);
         entry.wallpaperKind = 'windows';
         return used.has(base);
     }
@@ -1288,14 +1275,13 @@ export class NativeFrostedBridge {
                     mode: Shell.BlurMode.ACTOR,
                     radius: targetRadius, brightness: 1
                 });
-                // Clutter paints the first effect around the following effects. Mask the
-                // blurred image last, or the blur smears the rounded corners, rim and grain.
+                entry.scene.add_effect_with_name('win11-frosted-backdrop', entry.effect);
+                // The card's parent masks the already blurred child. Bars have square
+                // corners and keep their original, single-actor effect chain.
                 // Full-screen Task View keeps win11_edges zeroed (grain without edge bending).
                 entry.refraction = edgeRefraction();
                 entry.refractionKey = null;
-                entry.refractionOn = (item.kind !== 'taskbar' && item.kind !== 'strip') ? entry.backdrop : entry.outer;
-                if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
-                entry.backdrop.add_effect_with_name('win11-frosted-backdrop', entry.effect);
+                if (entry.refraction) entry.backdrop.add_effect_with_name(REFRACTION, entry.refraction);
                 if (item.kind === 'start') {
                     // When the host leaves motion to the compositor, _riseStart/_dropStart move outer + actor together.
                     // An older host without startMotion falls back to rising the backdrop inside its outer box.
@@ -1339,8 +1325,8 @@ export class NativeFrostedBridge {
                     entry.outer.ease({ opacity: 255, duration: 110, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
                 }
             } else if (!blurOn && entry.effect) {
-                entry.backdrop.remove_effect(entry.effect);
-                if (entry.refraction) entry.refractionOn.remove_effect(entry.refraction);
+                entry.scene.remove_effect(entry.effect);
+                if (entry.refraction) entry.backdrop.remove_effect(entry.refraction);
                 entry.refraction = null;
                 entry.effect = null;
             }
@@ -1361,7 +1347,7 @@ export class NativeFrostedBridge {
     /** The refraction's uniforms for the entry's current size (refractionFor), set when they change: an app
      *  window's glass is its backdrop, inset within the window (_place). */
     _refract(entry, item, scale, square, cornerRadius, dimming) {
-        const size = entry.refractionOn === entry.backdrop && entry.blurRect ? entry.blurRect : item.rect;
+        const size = entry.blurRect ?? item.rect;
         const values = refractionFor(item.kind, size.w, size.h, scale, square, cornerRadius);
         values.win11_dimming = [dimming];
         const key = JSON.stringify(values);
