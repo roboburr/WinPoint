@@ -101,6 +101,7 @@ jobs:
           cargo test --release --locked --offline --lib -j 2 -- asset_names_are_frozen the_feed_keeps_stable_published_releases_and_their_complete_asset_sets --test-threads=1 | tee "$RUNNER_TEMP/update.log"
           grep -F 'asset_names_are_frozen ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'the_feed_keeps_stable_published_releases_and_their_complete_asset_sets ... ok' "$RUNNER_TEMP/update.log"
-          cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p win11-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
+          cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p win11-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
           grep -F 'app_capacity_uses_the_space_beside_the_only_tray ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'capacity_stays_inside_the_monitor_when_the_search_box_expands ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'start_height_fits_logical_monitor_above_taskbar ... ok' "$RUNNER_TEMP/shell.log"

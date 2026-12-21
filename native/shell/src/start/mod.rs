@@ -1,4 +1,4 @@
-//! Native Start (startmenu.js and search.js in GTK): a 642 x 726 window with the application ID
+//! Native Start (startmenu.js and search.js in GTK): 642 px wide and up to 726 px tall, with the application ID
 //! io.github.win11shell.Start, so the extension positions it above the taskbar and blurs it (nativeBackdrop
 //! kind "start", the page's 90 % tint). The process owns io.github.win11shell.Start on the session bus with the
 //! actions the extension activates over org.gtk.Actions (start-toggle, start-dismiss, start-quit) and
@@ -25,6 +25,19 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 const PATH: &str = "/io/github/win11shell/Start";
+const MAX_HEIGHT: i32 = 726;
+const GAP: i32 = 12;
+pub(crate) const BOTTOM_MARGIN: i32 = crate::panel::BAR + GAP;
+
+// GDK reports logical pixels. A bottom-anchored layer with exclusive zone -1
+// uses the entire output, so leave room for the taskbar and both gaps here.
+fn start_height(logical_height: i32) -> i32 {
+    if logical_height <= 0 {
+        return MAX_HEIGHT; // Monitor geometry is not available yet.
+    }
+    (logical_height - BOTTOM_MARGIN - GAP).clamp(1, MAX_HEIGHT)
+}
+
 const COLS: usize = 6;
 const TILE_W: i32 = 96;
 const TILE_H: i32 = 96;
@@ -45,8 +58,24 @@ enum View {
 
 #[cfg(test)]
 mod query_tests {
-    use super::{View, pinned_tile_height, query_view, top_search_mode};
+    use super::{BOTTOM_MARGIN, View, pinned_tile_height, query_view, start_height, top_search_mode};
     use serde_json::json;
+
+    #[test]
+    fn start_height_fits_logical_monitor_above_taskbar() {
+        assert_eq!(BOTTOM_MARGIN, 60);
+        for (physical, scale, expected) in [
+            (720, 1.0, 648), (1440, 2.0, 648), (1080, 1.5, 648), (768, 1.0, 696),
+            (1200, 2.0, 528), (798, 1.0, 726), (1080, 1.0, 726), (2160, 2.0, 726),
+        ] {
+            let logical = (f64::from(physical) / scale).round() as i32;
+            let height = start_height(logical);
+            assert_eq!(height, expected);
+            assert!(logical - BOTTOM_MARGIN - height >= 12);
+        }
+        assert_eq!(start_height(0), 726);
+        assert_eq!(start_height(64), 1);
+    }
 
     #[test]
     fn pinned_rows_fit_two_scaled_label_lines_without_changing_the_six_columns() {
@@ -600,11 +629,12 @@ fn on_right_click(w: &impl IsA<gtk::Widget>, f: impl Fn(&gtk::Widget, f64, f64) 
 impl Start {
     fn build(shell: &Rc<Shell>) -> Rc<Start> {
         let mut texts: Texts = Vec::new();
+        let start_mon = crate::panel::primary_monitor(shell);
         let window = gtk::Window::builder()
             .decorated(false)
             .resizable(false)
             .default_width(642)
-            .default_height(726)
+            .default_height(start_mon.as_ref().map_or(MAX_HEIGHT, |m| start_height(m.geometry().height())))
             .title("Start")
             .hide_on_close(true)
             .build();
@@ -615,11 +645,16 @@ impl Start {
         let weak_start = window.downgrade();
         shell.on("panel.geometry", move |_, data| {
             if let Some(w) = weak_start.upgrade()
-                && let Some(mon) = data["name"].as_str().and_then(crate::wayland::monitor_by_name) {
+                && let Some(mon) = crate::panel::monitor_for_geometry(data)
+            {
+                let height = start_height(mon.geometry().height());
+                if w.default_height() != height {
+                    w.set_default_height(height);
+                    w.queue_resize();
+                }
                 crate::wayland::bind_monitor(&w, &mon);
             }
         });
-        let start_mon = crate::panel::primary_monitor(shell);
         crate::wayland::init_layer(&window, crate::wayland::LayerRole::Start, start_mon.as_ref(), "win11-start");
 
         let root = gtk::Overlay::new();

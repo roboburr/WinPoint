@@ -30,6 +30,10 @@ pub fn primary_connector() -> Option<String> {
 
 pub(crate) fn primary_monitor(shell: &Shell) -> Option<gtk::gdk::Monitor> {
     let geo = shell.gnome.call("panel.geometry", &json!({})).unwrap_or(Value::Null);
+    monitor_for_geometry(&geo)
+}
+
+pub(crate) fn monitor_for_geometry(geo: &Value) -> Option<gtk::gdk::Monitor> {
     let name = geo["name"].as_str();
     let x = geo["logical"]["x"].as_i64().or(geo["x"].as_i64()).unwrap_or(0) as i32;
     let y = geo["logical"]["y"].as_i64().or(geo["y"].as_i64()).unwrap_or(0) as i32;

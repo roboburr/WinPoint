@@ -235,7 +235,7 @@ pub fn init_layer(
             LayerRole::Start => {
                 (fns.set_layer)(w, Layer::Overlay as libc::c_int);
                 (fns.set_anchor)(w, Edge::Bottom as libc::c_int, 1);
-                (fns.set_margin)(w, Edge::Bottom as libc::c_int, 60);
+                (fns.set_margin)(w, Edge::Bottom as libc::c_int, crate::start::BOTTOM_MARGIN);
                 (fns.set_exclusive_zone)(w, -1);
                 (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
             }
