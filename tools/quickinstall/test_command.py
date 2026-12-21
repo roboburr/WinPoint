@@ -26,7 +26,16 @@ echo '{payload}'
 exit {status}
 ''')
                 exe.chmod(0o700)
-            r=terminal(shell+['-c',COMMAND],dict(HOME=home,PATH=home))
+            command = COMMAND
+            if Path(shell[0]).name == "busybox":
+                # Standalone ash can dispatch its own wget applet before PATH.
+                # Shadow both commands explicitly even for the absent-tool cases.
+                prefix = "sh -c '"
+                self.assertTrue(command.startswith(prefix))
+                stubs = ('curl() { "$HOME/curl" "$@"; }; '
+                         'wget() { "$HOME/wget" "$@"; }; ')
+                command = prefix + stubs + command[len(prefix):]
+            r=terminal(shell+['-c',command],dict(HOME=home,PATH=home))
             calls=folder/'calls'
             self.assertNotIn('DANGEROUS_PARTIAL',r.stdout+r.stderr)
             return r,(calls.read_text().splitlines() if calls.exists() else [])
