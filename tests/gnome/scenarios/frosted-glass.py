@@ -211,7 +211,7 @@ def run(h):
     h.open('start')
     st = wait_entries(h, 'start', 1, 'Start blur')
     h.check('C: open Start has one blur', len([e for e in st if e['effect']]) == 1, entries=st)
-    win = entries(h, 'window')
+    win = wait_entries(h, 'window', 0, 'Settings glass released after the GTK fade')
     h.check('C: Settings lost its blur with the focus', not any(e['effect'] for e in win), entries=win)
     h.check('C: one window blur in all (Start)',
             len([e for e in status(h)['entries'] if e['effect'] and e['kind'] != 'taskbar']) == 1, status=status(h))

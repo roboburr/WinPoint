@@ -67,8 +67,8 @@ const START_RISE = 12, START_RISE_MS = 220;
 const START_DROP = 12, START_DROP_MS = 167;
 // A new Start window stays invisible until its host has painted it (nativeBackdrop.start "open"), at most this long.
 const START_REVEAL_MS = 900;
-// Fade duration and hold window when an app window gains or loses focus (synchronized with 340 ms CSS fade).
-const FOCUS_FADE_MS = 340;
+// GTK fades the window tint to opaque over 340 ms. Keep its backdrop fully blurred until then,
+// with a small allowance for the focus event to reach the client. A second fade would expose sharp pixels.
 const FOCUS_BLUR_HOLD_MS = 380;
 // Flyouts whose cards may lie on glass (nativeBackdrop.flyout), how many cards one shows at most, and how long they
 // rise into place (quick.css q-slide-in: 250 ms, cubic-bezier(0, 0, 0, 1)).
@@ -89,6 +89,7 @@ uniform vec4 win11_edges;
 uniform vec2 win11_bevel;
 uniform vec2 win11_strength;
 uniform vec2 win11_corner;
+uniform float win11_dimming;
 varying vec2 win11_pos;
 `;
 const MODERN_VERTEX_DECLARATIONS = `
@@ -155,7 +156,7 @@ const MODERN_LOOKUP_GLSL = `
     p3 += dot(p3, p3.yzx + 33.33);
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
     rgb = clamp(rgb + grain * 0.038, 0.0, 1.0);
-    vec4 outTexel = vec4(rgb * a, a);
+    vec4 outTexel = vec4(rgb * (1.0 - win11_dimming) * a, a);
     if (win11_corner.x > 0.0) {
         vec2 halfSize = size * 0.5;
         vec2 q = abs(px - halfSize) - halfSize + vec2(win11_corner.x);
@@ -192,7 +193,7 @@ const REFRACTION_GLSL = `
     p3 += dot(p3, p3.yzx + 33.33);
     float grain = fract((p3.x + p3.y) * p3.z) - 0.5;
     smoothRgb = clamp(smoothRgb + grain * 0.038, 0.0, 1.0);
-    cogl_color_out.rgb = smoothRgb * cogl_color_out.a;
+    cogl_color_out.rgb = smoothRgb * (1.0 - win11_dimming) * cogl_color_out.a;
     if (win11_corner.x > 0.0) {
         vec2 halfSize = size * 0.5;
         vec2 q = abs(px - halfSize) - halfSize + vec2(win11_corner.x);
@@ -327,6 +328,8 @@ export class NativeFrostedBridge {
         this._registeredOnly = registeredOnly;
         // pid -> Set of registered identities (D-G63).
         this._hosts = new Map();
+        // GTK resolves explicit, system and per-process theme choices before registering.
+        this._darkHosts = new Set();
         this._userTransparency = true;
         this._userHighContrast = false;
         this._userAutoHide = false;
@@ -392,6 +395,10 @@ export class NativeFrostedBridge {
             throw new Error(this._t('identityMismatch'));
         if (!this._hosts.has(args.pid)) this._hosts.set(args.pid, new Set());
         this._hosts.get(args.pid).add(identity);
+        if (OWN_APPS.has(identity)) {
+            if (args.dark === true) this._darkHosts.add(args.pid);
+            else this._darkHosts.delete(args.pid);
+        }
         this._userTransparency = args.transparency === true;
         this._userHighContrast = args.highContrast === true;
         this._userAutoHide = args.autoHide === true;
@@ -654,8 +661,10 @@ export class NativeFrostedBridge {
                 else
                     identities.delete(identity);
             }
-            if (!identities.size)
+            if (!identities.size) {
                 this._hosts.delete(pid);
+                this._darkHosts.delete(pid);
+            }
         }
         if (!this._has(pid, START))
             this._startPhase.delete(pid);
@@ -792,9 +801,6 @@ export class NativeFrostedBridge {
         this._blurHold.delete(key);
         const entry = this._entries.get(key);
         if (!entry) return;
-        entry.blurTimeline?.stop();
-        entry.blurTimeline = null;
-        entry.blurTarget = null;
         this._entries.delete(key);
         this._disconnectScene(entry);
         if (entry.effect) entry.backdrop.remove_effect(entry.effect);
@@ -892,9 +898,7 @@ export class NativeFrostedBridge {
         if ((this._options.blur && this._options.windowBlur) || this._options.shadows) {
             const nowUs = GLib.get_monotonic_time();
             const focusWin = global.display.focus_window;
-            const startOpen = [...this._startPhase.values()].some(phase => phase === 'open') ||
-                (focusWin ? windowIdentity(focusWin) === START : false);
-            if (!this._options.blur || !this._options.windowBlur || startOpen)
+            if (!this._options.blur || !this._options.windowBlur)
                 this._clearBlurHold();
             for (const window of this._windows()) {
                 const wt = window.get_window_type();
@@ -914,7 +918,7 @@ export class NativeFrostedBridge {
                 const existing = this._entries.get(window);
                 if (active) {
                     this._blurHold.delete(window);
-                } else if (!popup && !startOpen && this._options.blur && this._options.windowBlur &&
+                } else if (!popup && this._options.blur && this._options.windowBlur &&
                     existing?.effect && !id.endsWith('.Search') && !this._blurHold.has(window)) {
                     this._blurHold.set(window, nowUs + FOCUS_BLUR_HOLD_MS * 1000);
                     this._scheduleBlurHold();
@@ -939,7 +943,7 @@ export class NativeFrostedBridge {
                 }
                 const rect = this._rect(window, actor);
                 if (popup ? (rect.w < 48 || rect.h < 24) : (rect.w <= 1 || rect.h <= 1)) continue;
-                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect, held, wantBlur });
+                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect, wantBlur });
             }
         } else {
             this._clearBlurHold();
@@ -962,7 +966,6 @@ export class NativeFrostedBridge {
         const entry = {
             outer, backdrop, effect: null, refraction: null, focused: null, kind: item.kind,
             window: item.window, rect: null, layers: new Map(), places: new Map(),
-            blurTimeline: null, blurTarget: null,
         };
         entry.origin = () => this._origin(entry);
         this._entries.set(key, entry);
@@ -978,9 +981,6 @@ export class NativeFrostedBridge {
         outer.connect('destroy', () => {
             entry.flyoutTimeline?.stop();
             entry.flyoutTimeline = null;
-            entry.blurTimeline?.stop();
-            entry.blurTimeline = null;
-            entry.blurTarget = null;
             this._disconnectScene(entry, false);
             // A compositor shutdown can dispose the containing window group before
             // the extension's disable callback; never revisit an already dead actor.
@@ -1248,37 +1248,13 @@ export class NativeFrostedBridge {
             // _desired accounts for move grabs and the focus fade. Keyboard focus alone only styles the shadow.
             const blurOn = (item.wantBlur ?? this._options.blur) && this._scene(entry, item, parent);
             if (!blurOn) this._disconnectScene(entry);
-            const targetRadius = this._options.radius * scale;
-            const startBlurTween = (direction, fromRadius, toRadius) => {
-                entry.blurTimeline?.stop();
-                entry.blurTarget = direction;
-                if (Math.abs(fromRadius - toRadius) < 0.5) {
-                    entry.blurTimeline = null;
-                    if (entry.effect) entry.effect.radius = toRadius;
-                    return;
-                }
-                const tl = new Clutter.Timeline({ actor: item.actor, duration: FOCUS_FADE_MS });
-                entry.blurTimeline = tl;
-                tl.connect('new-frame', () => {
-                    if (entry.blurTimeline !== tl || !entry.effect) return;
-                    const p = tl.get_progress();
-                    const ease = 1 - Math.pow(1 - p, 3);
-                    entry.effect.radius = Math.max(1, Math.round(fromRadius + (toRadius - fromRadius) * ease));
-                });
-                tl.connect('completed', () => {
-                    if (entry.blurTimeline !== tl) return;
-                    entry.blurTimeline = null;
-                    if (entry.effect) entry.effect.radius = toRadius;
-                });
-                tl.start();
-            };
+            const appGlass = item.kind === 'window';
+            const targetRadius = Math.round(this._options.radius * scale * (appGlass ? 1.25 : 1));
+            const dimming = appGlass && this._darkHosts.has(item.window.get_pid()) ? 0.3 : 0;
             if (blurOn && !entry.effect) {
-                const startRadius = item.kind === 'window' && !popup
-                    ? Math.max(4, Math.round(targetRadius * 0.15))
-                    : targetRadius;
                 entry.effect = new Shell.BlurEffect({
                     mode: Shell.BlurMode.ACTOR,
-                    radius: startRadius, brightness: 1
+                    radius: targetRadius, brightness: 1
                 });
                 entry.backdrop.add_effect_with_name('win11-frosted-backdrop', entry.effect);
                 // Light bends at the edges of all glass and gets subtle Acrylic grain across the whole surface.
@@ -1287,8 +1263,6 @@ export class NativeFrostedBridge {
                 entry.refractionKey = null;
                 entry.refractionOn = (item.kind !== 'taskbar' && item.kind !== 'strip') ? entry.backdrop : entry.outer;
                 if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
-                if (item.kind === 'window' && !popup)
-                    startBlurTween('in', startRadius, targetRadius);
                 if (item.kind === 'start') {
                     // When the host leaves motion to the compositor, _riseStart/_dropStart move outer + actor together.
                     // An older host without startMotion falls back to rising the backdrop inside its outer box.
@@ -1332,23 +1306,17 @@ export class NativeFrostedBridge {
                     entry.outer.ease({ opacity: 255, duration: 110, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
                 }
             } else if (!blurOn && entry.effect) {
-                entry.blurTimeline?.stop();
-                entry.blurTimeline = null;
-                entry.blurTarget = null;
                 entry.backdrop.remove_effect(entry.effect);
                 if (entry.refraction) entry.refractionOn.remove_effect(entry.refraction);
                 entry.refraction = null;
                 entry.effect = null;
-            } else if (blurOn && entry.effect && item.kind === 'window' && !popup) {
-                if (item.held && entry.blurTarget !== 'out')
-                    startBlurTween('out', entry.effect.radius, Math.max(4, Math.round(targetRadius * 0.15)));
-                else if (!item.held && entry.blurTarget === 'out')
-                    startBlurTween('in', entry.effect.radius, targetRadius);
             }
-            // During the gap between fade completion and hold expiry, keep the faded radius.
-            if (entry.effect && !item.held && !entry.blurTimeline && entry.effect.radius !== targetRadius)
+            if (entry.effect && entry.effect.radius !== targetRadius)
                 entry.effect.radius = targetRadius;
-            if (entry.refraction) this._refract(entry, item, scale, squareFlyout, radius);
+            if (entry.refraction)
+                this._refract(entry, item, scale, squareFlyout, radius, dimming);
+            else if (entry.effect && Math.abs(entry.effect.brightness - (1 - dimming)) > 0.001)
+                entry.effect.brightness = 1 - dimming;
             entry.outer.show();
         }
         // A flyout's rise belongs to the open that asked for it, not to glass made again later.
@@ -1359,9 +1327,10 @@ export class NativeFrostedBridge {
 
     /** The refraction's uniforms for the entry's current size (refractionFor), set when they change: an app
      *  window's glass is its backdrop, inset within the window (_place). */
-    _refract(entry, item, scale, square = false, cornerRadius = 0) {
+    _refract(entry, item, scale, square, cornerRadius, dimming) {
         const size = entry.refractionOn === entry.backdrop && entry.blurRect ? entry.blurRect : item.rect;
         const values = refractionFor(item.kind, size.w, size.h, scale, square, cornerRadius);
+        values.win11_dimming = [dimming];
         const key = JSON.stringify(values);
         if (entry.refractionKey === key) return;
         entry.refractionKey = key;
@@ -1439,6 +1408,7 @@ export class NativeFrostedBridge {
         for (const key of [...this._entries.keys()]) this._destroy(key);
         this._publish();
         this._hosts.clear();
+        this._darkHosts.clear();
         this._flyouts.clear();
     }
 }
