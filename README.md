@@ -71,19 +71,31 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 
 ## Install
 
+The [graphical WinPoint installer](https://winpoint.nl/#get) checks your system and downloads the latest stable release. On Omarchy, click Start WinPoint when setup finishes.
+
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
 cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.47-linux-x86_64.tar.gz && ./winpoint-0.9.47/scripts/install.sh
 ```
 
-The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
+**On Omarchy**, open **WinPoint startup** in the app menu or go to **Settings › Apps › Startup**. Choose whether WinPoint starts when you sign in. Sign out and back in to apply the change. The same switch restores your regular Omarchy desktop.
+
+**On Ubuntu**, the installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
 
 The installer picks Dutch or English from your system's language and region. Change it any time in **Settings › Time & language › Language & region**.
 
+### Acrylic recovery on Omarchy
+
+The installer checks your exact Hyprland build and uses a matching plugin or builds one locally. It may ask permission to install missing build tools, even with a matching plugin. This prepares WinPoint for future Hyprland updates.
+
+If Hyprland changes, rejects Acrylic or stops during plugin startup, WinPoint starts with standard blur at the next sign-in. It attempts one automatic rebuild in the background. A notification tells you when the plugin is ready for the next sign-in. If the build fails, you can wait for a compatible WinPoint update. Extra title bars and mouse snapping are limited in the meantime.
+
+You can check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For manual recovery, even from a text console, use `~/.local/bin/winpoint-hyprland --safe-mode` to skip Acrylic or `~/.local/bin/winpoint-hyprland --retry-acrylic` to try again at your next sign-in. To explicitly request a local build during installation, use `./scripts/install.sh --hyprland --rebuild-acrylic` from the unpacked release.
+
 ## Update
 
-The latest release is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. On Ubuntu and Omarchy, **Settings › Apps › Title bars** offers Automatic, Always show and Never show for each app. On Hyprland, Automatic follows the app’s window decoration information and the confirmed defaults for Omarchy apps. Drag a window to a side edge to snap it to half the screen or to the top to maximize it, with an accent-coloured preview. Newly opened oversized windows keep their title bars within reach. Verified prebuilt Acrylic plugins cover the official Omarchy 4.6.1 ISO (Hyprland 0.57.2-12.1) and Arch x86-64 Hyprland 0.57.2-5, with local compilation for other compatible SDKs. Sign out and back in after updating. See the [changelog](CHANGELOG.md#0947) for details.
+The latest release is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. On Ubuntu and Omarchy, **Settings › Apps › Title bars** offers Automatic, Always show and Never show for each app. On Hyprland, Automatic follows the app’s window decoration information and the confirmed defaults for Omarchy apps. Drag a window to a side edge to snap it to half the screen or to the top to maximize it, with an accent-coloured preview. Newly opened oversized windows keep their title bars within reach. Verified prebuilt Acrylic plugins cover the official Omarchy 4.6.1 ISO (Hyprland 0.57.2-12.1), Omarchy Edge (Hyprland 0.57.2-25), and Arch x86-64 Hyprland 0.57.2-5, with local compilation for other compatible SDKs. Sign out and back in after updating. See the [changelog](CHANGELOG.md#0947) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 

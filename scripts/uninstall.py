@@ -498,13 +498,18 @@ if not files_only:
 had_omarchy_conf = (config/"winpoint/omarchy.conf").is_file()
 for binary in (*BINS, *LEGACY_BINS, "winpoint-hyprland"):  # D-G70: an earlier version's WebKit Start and desktop as well
     (prefix/"bin"/binary).unlink(missing_ok=True)
-for name in ("hyprland.conf", "omarchy.conf", "omarchy.lua", "session.lua", "session"):
+for name in ("hyprland.conf", "omarchy.conf", "omarchy.lua", "session.lua", "session", "acrylic.lua",
+             "acrylic.sha256", "acrylic-safe-mode", "acrylic-disabled", "acrylic-loading", "acrylic-attempt",
+             "acrylic-rebuild.log", "acrylic-disabled.tmp", "acrylic-loading.tmp"):
     (config/"winpoint"/name).unlink(missing_ok=True)
 try:
     (config/"winpoint").rmdir()
 except OSError:
     pass
 install.remove_new_copies(prefix)       # what a killed install left of them and of the wrapper
+startup = data/"applications"/install.HYPRLAND_STARTUP
+if install.own_startup_entry(startup):
+    startup.unlink()
 for name in (*ENTRIES, *LEGACY_ENTRIES):
     (data/"applications"/f"io.github.win11shell.{name}.desktop").unlink(missing_ok=True)
 drop_scheme_default(config)

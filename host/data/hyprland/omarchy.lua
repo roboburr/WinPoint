@@ -197,8 +197,9 @@ end
 -- existing external-app decorations as a fallback if building or loading the plug-in failed.
 local hyprbars = hl.plugin and hl.plugin.hyprbars
 local winpoint_acrylic_loaded = false
-if hl.get_loaded_plugins then
-  for _, plugin in pairs(hl.get_loaded_plugins()) do
+local ok, plugins = pcall(hl.get_loaded_plugins)
+if ok and type(plugins) == "table" then
+  for _, plugin in pairs(plugins) do
     if plugin.name == "winpoint-acrylic" then winpoint_acrylic_loaded = true; break end
   end
 end

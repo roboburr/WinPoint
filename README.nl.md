@@ -71,19 +71,31 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 
 ## Installeren
 
+De [grafische WinPoint-installer](https://winpoint.nl/#get) controleert je systeem en downloadt de nieuwste stabiele versie. Klik op Omarchy na de installatie op WinPoint starten.
+
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
 cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.47-linux-x86_64.tar.gz && ./winpoint-0.9.47/scripts/install.sh
 ```
 
-De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
+**Op Omarchy** open je **WinPoint opstarten** in het appmenu of ga je naar **Instellingen › Apps › Opstarten**. Kies of WinPoint start bij het aanmelden. Meld je af en weer aan om de wijziging toe te passen. Met dezelfde schakelaar kun je terug naar je gewone Omarchy-bureaublad.
+
+**Op Ubuntu** zet de installer WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
 
 De installer kiest Nederlands of Engels op basis van de taal en regio van je systeem. Je kunt de taal altijd wijzigen in **Instellingen › Tijd en taal › Taal en regio**.
 
+### Automatisch herstel van Acrylic op Omarchy
+
+De installer controleert welke Hyprland-versie je hebt en kiest een passende plug-in of bouwt die op je computer. Ook als er al een passende plug-in is, kan de installer toestemming vragen voor ontbrekende bouwpakketten. Daarmee kan WinPoint na een Hyprland-update zelf een nieuwe plug-in bouwen.
+
+Als Hyprland verandert, Acrylic weigert of tijdens het laden stopt, start WinPoint bij de volgende aanmelding met gewone vervaging. Op de achtergrond probeert WinPoint de plug-in één keer opnieuw te bouwen. Je krijgt een melding zodra hij klaarstaat voor de volgende aanmelding. Mislukt het bouwen, dan kun je wachten op een passende WinPoint-update. Extra titelbalken en het uitlijnen met de muis zijn intussen beperkt.
+
+Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanuit een tekstconsole kun je Acrylic overslaan met `~/.local/bin/winpoint-hyprland --safe-mode` of bij de volgende aanmelding opnieuw proberen met `~/.local/bin/winpoint-hyprland --retry-acrylic`. Wil je tijdens de installatie zelf een lokale bouw afdwingen, gebruik dan `./scripts/install.sh --hyprland --rebuild-acrylic` in de uitgepakte map.
+
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. Via **Instellingen › Apps › Titelbalken** kies je op Ubuntu en Omarchy per app Automatisch, Altijd tonen of Nooit tonen. Automatisch volgt op Hyprland de vensterinformatie en de gecontroleerde standaardinstellingen voor Omarchy-apps. Sleep een venster op Omarchy naar een zijrand om het op een half scherm uit te lijnen, of naar boven om het te maximaliseren, met een voorbeeldvlak in de accentkleur. Bij grote nieuw geopende vensters blijft de titelbalk bereikbaar. Vooraf gebouwde Acrylic-plugins zijn beschikbaar voor de officiële Omarchy 4.6.1-ISO (Hyprland 0.57.2-12.1) en Arch x86-64 Hyprland 0.57.2-5, met lokale compilatie voor andere compatibele SDK’s. Meld je na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0947) voor details.
+De nieuwste uitgave is **[WinPoint 0.9.47](https://github.com/roboburr/WinPoint/releases/tag/v0.9.47)**. Via **Instellingen › Apps › Titelbalken** kies je op Ubuntu en Omarchy per app Automatisch, Altijd tonen of Nooit tonen. Automatisch volgt op Hyprland de vensterinformatie en de gecontroleerde standaardinstellingen voor Omarchy-apps. Sleep een venster op Omarchy naar een zijrand om het op een half scherm uit te lijnen, of naar boven om het te maximaliseren, met een voorbeeldvlak in de accentkleur. Bij grote nieuw geopende vensters blijft de titelbalk bereikbaar. Vooraf gebouwde Acrylic-plugins zijn beschikbaar voor de officiële Omarchy 4.6.1-ISO (Hyprland 0.57.2-12.1), Omarchy Edge (Hyprland 0.57.2-25) en Arch x86-64 Hyprland 0.57.2-5, met lokale compilatie voor andere compatibele SDK’s. Meld je na het bijwerken af en weer aan. Zie de [changelog](CHANGELOG.md#0947) voor details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 

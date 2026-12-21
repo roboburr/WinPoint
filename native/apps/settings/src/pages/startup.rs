@@ -75,14 +75,94 @@ fn paint(st: &Rc<State>) {
     }
 }
 
+// Omarchy chooses its desktop in hyprland.lua. A regular XDG autostart entry
+// would launch a second panel after sign-in, so only change the session marker.
+fn autostart_command(mut command: std::process::Command, requested: Option<bool>) -> Option<bool> {
+    let arg = match requested {
+        None => "--autostart-status",
+        Some(true) => "--autostart-on",
+        Some(false) => "--autostart-off",
+    };
+    let reply = command.arg(arg).output().ok()?;
+    match (reply.status.success(), reply.stdout.as_slice()) {
+        (true, b"on\n") => Some(true),
+        (true, b"off\n") => Some(false),
+        _ => None,
+    }
+}
+
+async fn autostart(launcher: std::path::PathBuf, requested: Option<bool>) -> Option<bool> {
+    gio::spawn_blocking(move || autostart_command(std::process::Command::new(launcher), requested)).await.ok().flatten()
+}
+
+async fn winpoint_card(p: &Page) -> Option<gtk::Widget> {
+    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none_or(|s| s.is_empty()) {
+        return None;
+    }
+    let launcher = std::env::current_exe().ok()?.with_file_name("winpoint-hyprland");
+    if !launcher.is_file() {
+        return None;
+    }
+    let title = t("WinPoint automatisch starten", "Start WinPoint automatically");
+    let card = SettingsCard::new(
+        "startup",
+        title,
+        t("Je keuze geldt vanaf de volgende aanmelding. Je huidige bureaublad blijft open.",
+          "Your choice takes effect at the next sign-in. Your current desktop stays open."),
+    );
+    let Some(enabled) = autostart(launcher.clone(), None).await else {
+        card.set_description(t("Automatisch starten is niet beschikbaar in deze Hyprland-configuratie.",
+                               "Automatic startup is unavailable in this Hyprland configuration."));
+        return Some(card.widget().clone());
+    };
+    let info = p.get("shell.info", json!({})).await.unwrap_or_else(common::shell_info);
+    let switch = Rc::new(ToggleSwitch::new(enabled));
+    switch.switch().set_widget_name("startup-winpoint");
+    switch.switch().update_property(&[gtk::accessible::Property::Label(title)]);
+    card.set_control(switch.widget());
+    if info["dryRun"] != false {
+        switch.set_sensitive(false);
+        return Some(card.widget().clone());
+    }
+    let weak = Rc::downgrade(&switch);
+    let page = p.clone();
+    switch.connect_toggled(move |on| {
+        let Some(switch) = weak.upgrade() else { return };
+        switch.set_sensitive(false);
+        let path = launcher.clone();
+        let p = page.clone();
+        page.spawn(async move {
+            let result = autostart(path.clone(), Some(on)).await;
+            let saved = result == Some(on);
+            let actual = if saved { result } else { autostart(path, None).await };
+            if p.alive() {
+                switch.set_active(actual.unwrap_or(!on));
+                switch.set_sensitive(actual.is_some());
+                if !saved {
+                    p.toast(c::Toast::new(t("Kan de opstartkeuze voor WinPoint niet opslaan.",
+                                            "Could not save your WinPoint startup preference.")).severity(c::Severity::Error));
+                }
+            }
+        });
+    });
+    p.on_cleanup(move || drop(switch));
+    Some(card.widget().clone())
+}
+
 fn startup(p: Page) -> PageFuture {
     Box::pin(async move {
-        let r = p.call("sysmon.startup", json!({})).await;
+        let list = p.call("sysmon.startup", json!({}));
+        let mut content = Content::new();
+        if let Some(card) = winpoint_card(&p).await {
+            content.push(card);
+        }
+        let r = list.await;
         if !p.alive() {
             return Content::new();
         }
         let Some(items) = r.ok().and_then(|v| v.as_array().cloned()) else {
-            return vec![common::notice(t("De lijst met opstart-apps is niet beschikbaar.", "The list of startup apps isn’t available.")).widget().clone().upcast()];
+            content.push(common::notice(t("De lijst met opstart-apps is niet beschikbaar.", "The list of startup apps isn’t available.")).widget().clone().upcast());
+            return content;
         };
         let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
         list.add_css_class("st-app-list");
@@ -134,6 +214,43 @@ fn startup(p: Page) -> PageFuture {
         g2.add(tm.widget());
         // the page holds the state while it is shown
         p.on_cleanup(move || drop(st));
-        vec![lead.upcast(), toolbar.upcast(), g1.widget().clone().upcast(), g2.widget().clone().upcast()]
+        content.push(lead.upcast());
+        content.push(toolbar.upcast());
+        content.push(g1.widget().clone().upcast());
+        content.push(g2.widget().clone().upcast());
+        content
     })
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::autostart_command;
+    use std::process::Command;
+
+    fn stub(script: &str, choice: Option<bool>) -> Option<bool> {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", script, "launcher"]);
+        autostart_command(command, choice)
+    }
+
+    #[test]
+    fn launcher_only_uses_the_non_disruptive_session_marker_flags() {
+        let script = r#"case "$1" in
+            --autostart-status) echo off ;;
+            --autostart-on) echo on ;;
+            --autostart-off) echo off ;;
+            *) exit 2 ;;
+        esac"#;
+        assert_eq!(stub(script, None), Some(false));
+        assert_eq!(stub(script, Some(true)), Some(true));
+        assert_eq!(stub(script, Some(false)), Some(false));
+    }
+
+    #[test]
+    fn missing_session_switch_and_malformed_replies_are_not_off() {
+        assert_eq!(stub("echo off; exit 1", None), None);
+        assert_eq!(stub("echo on; exit 1", Some(true)), None);
+        assert_eq!(stub("echo unknown", Some(false)), None);
+        assert_eq!(stub("echo on; echo off", None), None);
+    }
 }

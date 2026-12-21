@@ -34,10 +34,8 @@ else
 end
 
 -- WinPoint's rules and Acrylic Liquid Glass base (shared with the live switch on Omarchy).
-local acrylic_plugin = bin:gsub("/bin$", "") .. "/lib/winpoint/winpoint-acrylic.so"
-if exists(acrylic_plugin) and hl.plugin and hl.plugin.load then
-  pcall(hl.plugin.load, acrylic_plugin)
-end
+-- Keep the ordinary blur and keyboard shortcuts even if this optional loader fails.
+pcall(dofile, cfg .. "/acrylic.lua")
 if exists(cfg .. "/omarchy.lua") then
   dofile(cfg .. "/omarchy.lua")
 end

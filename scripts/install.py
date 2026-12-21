@@ -98,6 +98,7 @@ BINS = ("win11-explorer", "win11-panel", "win11-app", "win11-launch", "win11-ind
 # up in WIN11_NATIVE_BUILD_DIR first, then in the build directory.
 NATIVE_BINS = ("win11-shell", "win11-calendar",
                "win11-gtk-explorer", "win11-gtk-settings", "win11-gtk-taskmgr", "win11-gtk-alles", "win11-gtk-disks", "win11-gtk-defaultapps", "win11-gtk-installer")
+HYPRLAND_STARTUP = "io.github.win11shell.WinPointStartup.desktop"
 ENTRIES = ("Explorer", "Panel", "TaskManager", "Settings", "Search", "Disks", "DefaultApps", "Installer", "Calendar")
 # D-G70: the WebKit Start and desktop hosts of earlier versions. An install over an own payload removes them (they are
 # no longer built); they are not conflicts of a fresh install.
@@ -141,8 +142,8 @@ T = {
                           "en": "Note: update-desktop-database is missing (package desktop-file-utils); GNOME’s app database is not updated."},
     "configNotOwn": {"nl": "Niet overschreven: {path} moet een gewone map van deze gebruiker zijn.", "en": "Not overwritten: {path} must be a plain folder of this user."},
     "badLang": {"nl": "Onbekende taal ‘{lang}’: kies nl of en.", "en": "Unknown language ‘{lang}’: choose nl or en."},
-    "usage": {"nl": "Gebruik: scripts/install.sh [--lang nl|en]\n  --lang nl|en  de taal van Win11 bij een eerste installatie; een keuze die al in settings.json staat, blijft gelden",
-              "en": "Usage: scripts/install.sh [--lang nl|en]\n  --lang nl|en  Win11’s language on a first install; a choice already in settings.json is kept"},
+    "usage": {"nl": "Gebruik: scripts/install.sh [--lang nl|en]\n  --lang nl|en  de taal van Win11 bij een eerste installatie; een keuze die al in settings.json staat, blijft gelden\n  --rebuild-acrylic  bouw de plug-in lokaal op Hyprland",
+              "en": "Usage: scripts/install.sh [--lang nl|en]\n  --lang nl|en  Win11’s language on a first install; a choice already in settings.json is kept\n  --rebuild-acrylic  build the plugin locally on Hyprland"},
     "badOption": {"nl": "Onbekende optie: {option}", "en": "Unknown option: {option}"},
     "langChosen": {"nl": "Taal: Nederlands. In English: choose English in Instellingen › Tijd en taal › Taal en regio.",
                    "en": "Language: English. In het Nederlands: kies Nederlands in Settings › Time & language › Language & region."},
@@ -168,20 +169,34 @@ T = {
     "done4": {"nl": "Meld je aan bij Ubuntu/GNOME; na eerste installatie zo nodig af- en aanmelden.", "en": "Sign in to Ubuntu/GNOME; after a first installation, sign out and back in if needed."},
     "done5": {"nl": "Taakbalk aan: gnome-extensions enable {uuid}", "en": "Turn the taskbar on: gnome-extensions enable {uuid}"},
     "hyprland1": {"nl": "Hyprland/Omarchy-integratie staat in {config}.", "en": "Hyprland/Omarchy integration is saved in {config}."},
-    "hyprland2": {"nl": "Start of wissel WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) of voeg toe aan ~/.config/hypr/hyprland.conf: source = {omarchy}",
-                  "en": "Start or toggle WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) or add to ~/.config/hypr/hyprland.conf: source = {omarchy}"},
-    "hyprPluginNeeds": {"nl": "Let op, de optionele plug-in voor glas en titelbalken is overgeslagen. Hiervoor zijn de WinPoint-broncode, CMake, pkg-config, een C++23-compiler en de ontwikkelbestanden van Hyprland 0.57 of hoger, PangoCairo, libeis en GLES nodig.",
-                        "en": "Warning, skipped the optional glass and title bar plugin. It needs the WinPoint source, CMake, pkg-config, a C++23 compiler and development files for Hyprland 0.57 or newer, PangoCairo, libeis and GLES."},
-    "hyprPackages": {"nl": "WinPoint vraagt toestemming om ontbrekende bouwpakketten voor glas en titelbalken te installeren ({packages}). Deze systeempakketten blijven na verwijdering van WinPoint geïnstalleerd.",
-                     "en": "WinPoint is requesting permission to install missing build packages for glass and title bars ({packages}). These system packages will remain installed after removing WinPoint."},
-    "hyprPackagesUpgrade": {"nl": "WinPoint slaat de automatische pakketinstallatie over omdat pacman bestaande pakketten zou wijzigen ({packages}).",
-                            "en": "WinPoint is skipping automatic package installation because pacman would change installed packages ({packages})."},
-    "hyprPackagesFailed": {"nl": "De installatie van bouwpakketten is geannuleerd of mislukt ({packages}). WinPoint gaat verder met de beschikbare hulpmiddelen.",
-                           "en": "Build package installation was cancelled or failed ({packages}). WinPoint will continue with the available tools."},
-    "hyprPluginLocal": {"nl": "De meegeleverde plug-in kon niet worden geverifieerd voor deze Hyprland-installatie. WinPoint probeert hem lokaal te bouwen.",
-                        "en": "The bundled plugin could not be verified for this Hyprland installation. WinPoint will try to build it locally."},
-    "hyprPluginFailed": {"nl": "Let op, de optionele plug-in voor glas en titelbalken kon niet worden geïnstalleerd ({error}). Een eerdere versie blijft behouden.",
-                         "en": "Warning, could not install the optional glass and title bar plugin ({error}). Any previous version is unchanged."},
+    "hyprland2": {"nl": "Open WinPoint opstarten in het appmenu van Omarchy of ga naar Instellingen › Apps › Opstarten. Kies of WinPoint bij het aanmelden start. Meld je daarna af en weer aan.",
+                  "en": "Open WinPoint startup in the Omarchy app menu or go to Settings › Apps › Startup. Choose whether WinPoint starts at sign-in, then sign out and back in."},
+    "hyprReadiness": {"nl": "Acrylic is geïnstalleerd. Er ontbreken bouwbestanden of hulpmiddelen ({missing}). Na een Hyprland-update kan automatisch opnieuw bouwen daardoor mislukken.",
+                      "en": "Acrylic is installed. Some build files or tools are missing ({missing}). This may prevent automatic recovery after a Hyprland update."},
+    "hyprPrebuilt": {"nl": "De meegeleverde Acrylic-plug-in past precies bij deze Hyprland-versie. WinPoint gebruikt deze plug-in.",
+                     "en": "The bundled Acrylic plugin matches this exact Hyprland build. WinPoint will use it."},
+    "hyprPackages": {"nl": "WinPoint vraagt toestemming voor de ontbrekende bouwpakketten ({packages}). Hiermee kan WinPoint Acrylic na een Hyprland-update automatisch opnieuw bouwen. Deze systeempakketten blijven na verwijdering van WinPoint geïnstalleerd.",
+                     "en": "WinPoint is requesting permission for the missing build packages ({packages}). These let WinPoint rebuild Acrylic automatically after a Hyprland update. They remain installed after removing WinPoint."},
+    "hyprPackagesUpgrade": {"nl": "WinPoint slaat de pakketinstallatie over omdat pacman bestaande pakketten zou wijzigen ({packages}). Automatisch opnieuw bouwen kan daardoor mislukken.",
+                            "en": "WinPoint skipped package installation because pacman would change installed packages ({packages}). Automatic rebuilds may fail."},
+    "hyprPackagesFailed": {"nl": "De installatie van bouwpakketten is geannuleerd of mislukt ({packages}). Automatisch opnieuw bouwen kan daardoor mislukken.",
+                           "en": "Build package installation was cancelled or failed ({packages}). Automatic rebuilds may fail."},
+    "hyprPluginLocal": {"nl": "Geen meegeleverde Acrylic-plug-in past bij deze Hyprland-versie. WinPoint bouwt de plug-in op deze computer.",
+                        "en": "No bundled Acrylic plugin matches this Hyprland build. WinPoint will build the plugin on this computer."},
+    "hyprBuilding": {"nl": "WinPoint bouwt Acrylic voor de geïnstalleerde Hyprland-versie. Dit kan enkele minuten duren.",
+                     "en": "WinPoint is building Acrylic for your installed Hyprland version. This can take a few minutes."},
+    "hyprBuilt": {"nl": "Acrylic is op deze computer gebouwd en geïnstalleerd.",
+                  "en": "Acrylic was built and installed on this computer."},
+    "hyprPluginNeeds": {"nl": "Lokaal bouwen vereist de broncode, CMake, pkg-config, een C++23-compiler en de ontwikkelbestanden van Hyprland 0.57 of hoger, PangoCairo, libeis en GLES.",
+                        "en": "A local build needs the source, CMake, pkg-config, a C++23 compiler and development files for Hyprland 0.57 or newer, PangoCairo, libeis and GLES."},
+    "hyprPluginFailed": {"nl": "Acrylic kon niet worden gebouwd of geïnstalleerd ({error}).",
+                         "en": "Acrylic could not be built or installed ({error})."},
+    "hyprBinaryChanged": {"nl": "WinPoint kon de geïnstalleerde Hyprland-versie niet verifiëren.",
+                          "en": "WinPoint could not verify the installed Hyprland executable."},
+    "hyprFallback": {"nl": "WinPoint is geïnstalleerd en gebruikt gewone vervaging. Extra titelbalken en uitlijnen met de muis zijn beperkt. Je kunt wachten op een volgende WinPoint-update met een passende plug-in.",
+                     "en": "WinPoint is installed and will use standard blur. Extra title bars and mouse snapping are limited. You can wait for a future WinPoint update with a compatible plugin."},
+    "hyprRecovery": {"nl": "Na een Hyprland-update probeert WinPoint een passende plug-in automatisch te bouwen. Bekijk de status met {launcher} --acrylic-status. Met --safe-mode sla je Acrylic bij de volgende aanmelding over en met --retry-acrylic schakel je het weer in.",
+                     "en": "After a Hyprland update, WinPoint tries to rebuild the plugin automatically. Check with {launcher} --acrylic-status. Use --safe-mode to skip Acrylic at the next sign-in and --retry-acrylic to enable it again."},
     "session1": {"nl": "WinPoint is een eigen keuze bij het inloggen. Je gewone Ubuntu-sessie blijft zoals hij was.", "en": "WinPoint is its own choice at the login screen. Your normal Ubuntu session stays as it was."},
     "session2": {"nl": "Meld je af en kies WinPoint bij het inloggen: klik op je naam en daarna op het tandwiel rechtsonder.", "en": "Sign out and choose WinPoint at the login screen: click your name, then the gear at the bottom right."},
     # 0.9.1 (Robin, 16-11): the terminal install's one password, its refusals and the choice at the next sign-in
@@ -644,6 +659,7 @@ class Options:
     explicit: str | None = None      # --lang
     check: bool = False              # --check
     hyprland: bool = False           # --hyprland / --omarchy
+    rebuild_acrylic: bool = False    # --rebuild-acrylic
     status: str | None = None        # --status FILE
     log: str | None = None           # --log FILE
 
@@ -677,6 +693,8 @@ def parse_arguments(argv: list[str]) -> Options:
             NO_SESSION = True
         elif argument == "--check":
             options.check = True
+        elif argument == "--rebuild-acrylic":
+            options.rebuild_acrylic = True
         elif argument in ("--hyprland", "--omarchy"):
             options.hyprland = True
         elif argument in FILE_OPTIONS or argument.startswith(tuple(f"{name}=" for name in FILE_OPTIONS)):
@@ -1523,6 +1541,8 @@ class Plan:
     uninstaller: bool = True        # <prefix>/bin/winpoint-uninstall is written (not over another one on an update)
     hyprland: bool = False          # install Hyprland/Omarchy config & launcher
     prebuilt_plugin: bytes | None = None  # verified bytes, kept until the atomic installation
+    hyprland_sha256: str | None = None
+    acrylic_problem: str | None = None
 
 
 def hyprland_launcher_text(prefix: Path, config: Path) -> str:
@@ -1537,6 +1557,9 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         f"OMARCHY_CONF={q(str(winpoint_cfg/'omarchy.conf'))}\n"
         f"OMARCHY_LUA={q(str(winpoint_cfg/'omarchy.lua'))}\n"
         f"ACRYLIC_PLUGIN={q(str(prefix/'lib/winpoint/winpoint-acrylic.so'))}\n"
+        f"ACRYLIC_LUA={q(json.dumps(str(winpoint_cfg/'acrylic.lua'), ensure_ascii=False))}\n"
+        f"OMARCHY_PATH_LUA={q(json.dumps(str(winpoint_cfg/'omarchy.lua'), ensure_ascii=False))}\n"
+        f"CFG={q(str(winpoint_cfg))}\n"
         f"SESSION_MARK={q(str(winpoint_cfg/'session'))}\n"
         "find_pids() {\n"
         "    if command -v python3 >/dev/null 2>&1; then\n"
@@ -1609,11 +1632,17 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "        pkill -x mako >/dev/null 2>&1 || true\n"
         "    fi\n"
         "    if command -v hyprctl >/dev/null 2>&1; then\n"
-        "        if [ -f \"$ACRYLIC_PLUGIN\" ]; then\n"
-        "            hyprctl plugin load \"$ACRYLIC_PLUGIN\" >/dev/null 2>&1 || true\n"
-        "        fi\n"
         "        if [ \"$(hyprctl eval 'return 1' 2>/dev/null)\" = \"ok\" ] && [ -f \"$OMARCHY_LUA\" ]; then\n"
-        "            hyprctl eval \"dofile('${OMARCHY_LUA}')\" >/dev/null 2>&1 || true\n"
+        "            # Eval only registers hl.plugin.load for the next config parse.\n"
+        "            # Arm the same guard first and load via IPC only with our own ticket.\n"
+        "            if [ -f \"$CFG/acrylic.lua\" ] &&\n"
+        "               [ \"$(hyprctl eval \"assert(loadfile($ACRYLIC_LUA))('live', '$$')\" 2>/dev/null)\" = \"ok\" ] &&\n"
+        "               [ -f \"$CFG/acrylic-loading\" ] && IFS= read -r owner <\"$CFG/acrylic-loading\" &&\n"
+        "               [ \"$owner\" = \"$HYPRLAND_INSTANCE_SIGNATURE:live:$$\" ] && [ ! -e \"$CFG/acrylic-safe-mode\" ]; then\n"
+        "                hyprctl plugin load \"$ACRYLIC_PLUGIN\" >/dev/null 2>&1 || true\n"
+        "                hyprctl eval \"assert(loadfile($ACRYLIC_LUA))('verify', '$$')\" >/dev/null 2>&1 || true\n"
+        "            fi\n"
+        "            hyprctl eval \"dofile($OMARCHY_PATH_LUA)\" >/dev/null 2>&1 || true\n"
         "            hyprctl eval 'hl.exec_scheduled_prop_refresh_immediately()' >/dev/null 2>&1 || true\n"
         "        else\n"
         "            hyprctl keyword source \"$HYPR_CONF\" >/dev/null 2>&1 || true\n"
@@ -1688,6 +1717,78 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "    echo \"off\"\n"
         "}\n"
         "case \"${1:-}\" in\n"
+        "    --autostart-status|--autostart-on|--autostart-off)\n"
+        "        # No hyprctl, reload, process changes or session switch here.\n"
+        "        if [ -L \"$SESSION_MARK\" ] || { [ -e \"$SESSION_MARK\" ] && { [ ! -f \"$SESSION_MARK\" ] || [ ! -r \"$SESSION_MARK\" ]; }; }; then\n"
+        "            echo \"Invalid WinPoint sign-in marker: $SESSION_MARK\" >&2\n"
+        "            exit 1\n"
+        "        fi\n"
+        "        if [ \"$1\" != \"--autostart-off\" ] && { [ ! -r \"$CFG/session.lua\" ] ||\n"
+        "           ! grep -Fxq -- '-- >>> WinPoint session switch' \"$CFG/../hypr/hyprland.lua\" ||\n"
+        "           ! grep -Fxq -- '-- <<< WinPoint session switch' \"$CFG/../hypr/hyprland.lua\"; }; then\n"
+        "            echo \"WinPoint could not find the session switch in your Hyprland configuration.\" >&2\n"
+        "            exit 1\n"
+        "        fi\n"
+        "        case \"$1\" in\n"
+        "            --autostart-on)\n"
+        "                [ -f \"$SESSION_MARK\" ] || (umask 077; set -C; : > \"$SESSION_MARK\") || exit 1\n"
+        "                ;;\n"
+        "            --autostart-off) rm -f -- \"$SESSION_MARK\" || exit 1 ;;\n"
+        "        esac\n"
+        "        if [ -f \"$SESSION_MARK\" ]; then echo on; else echo off; fi\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "    --safe-mode)\n"
+        "        mkdir -p \"$CFG\" && touch \"$CFG/acrylic-safe-mode\" || exit 1\n"
+        "        echo \"Safe mode enabled. Sign out and back in to use standard blur without Acrylic.\"\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "    --retry-acrylic)\n"
+        "        mkdir -p \"$CFG\" || exit 1\n"
+        "        marker=$(mktemp \"$CFG/.retry.XXXXXX\") || exit 1\n"
+        "        printf 'retry %s\\n' \"$HYPRLAND_INSTANCE_SIGNATURE\" > \"$marker\" &&\n"
+        "            mv -fT \"$marker\" \"$CFG/acrylic-disabled\" &&\n"
+        "            rm -f \"$CFG/acrylic-loading\" \"$CFG/acrylic-safe-mode\" \"$CFG/acrylic-attempt\" || exit 1\n"
+        "        echo \"Acrylic enabled for the next sign-in. Sign out and back in.\"\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "    --acrylic-status)\n"
+        "        if [ -n \"$HYPRLAND_INSTANCE_SIGNATURE\" ] && command -v hyprctl >/dev/null 2>&1; then\n"
+        "            if plugins=$(hyprctl -j plugin list 2>/dev/null); then\n"
+        "                if printf '%s' \"$plugins\" | grep -Eq '\"name\"[[:space:]]*:[[:space:]]*\"winpoint-acrylic\"'; then\n"
+        "                    echo \"Acrylic is loaded in the current session.\"\n"
+        "                else\n"
+        "                    echo \"Acrylic is not loaded in the current session.\"\n"
+        "                fi\n"
+        "            fi\n"
+        "        fi\n"
+        "        if [ -e \"$CFG/acrylic-safe-mode\" ]; then\n"
+        "            echo \"Manual safe mode. Use --retry-acrylic to enable Acrylic at the next sign-in.\"\n"
+        "        elif [ -e \"$CFG/acrylic-disabled\" ]; then\n"
+        "            IFS= read -r reason < \"$CFG/acrylic-disabled\" || reason=unknown\n"
+        "            case \"$reason\" in\n"
+        "                \"retry \"*) echo \"Acrylic will be tried at the next sign-in.\" ;;\n"
+        "                *) printf 'Safe mode. %s\\n' \"${reason#auto }\"\n"
+        "                   echo \"Automatic recovery is limited to one attempt per build. Use --retry-acrylic to retry.\"\n"
+        "                   if [ -f \"$CFG/acrylic-rebuild.log\" ]; then\n"
+        "                       echo \"Log: $CFG/acrylic-rebuild.log\"\n"
+        "                       tail -n 1 \"$CFG/acrylic-rebuild.log\"\n"
+        "                   fi ;;\n"
+        "            esac\n"
+        "        elif [ -e \"$CFG/acrylic-loading\" ]; then\n"
+        "            echo \"Acrylic startup is pending or was interrupted. Safe mode protects the next sign-in.\"\n"
+        "        elif grep -q '^unavailable ' \"$CFG/acrylic.sha256\" 2>/dev/null; then\n"
+        "            echo \"Acrylic is unavailable. WinPoint uses standard blur.\"\n"
+        "        elif [ -f \"$ACRYLIC_PLUGIN\" ] && [ -f \"$CFG/acrylic.sha256\" ]; then\n"
+        "            echo \"Acrylic is enabled, subject to a matching Hyprland build.\"\n"
+        "        else\n"
+        "            echo \"Acrylic is unavailable. WinPoint uses standard blur.\"\n"
+        "        fi\n"
+        "        if [ -f \"$CFG/acrylic.sha256\" ] && IFS= read -r fingerprint < \"$CFG/acrylic.sha256\"; then\n"
+        "            case \"$fingerprint\" in \"unavailable \"*) printf '%s\\n' \"${fingerprint#unavailable }\" ;; esac\n"
+        "        fi\n"
+        "        exit 0\n"
+        "        ;;\n"
         "    --status)\n"
         "        if is_running; then echo \"on\"; exit 0; else echo \"off\"; exit 1; fi\n"
         "        ;;\n"
@@ -1730,7 +1831,7 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "        exit 1\n"
         "        ;;\n"
         "    -h|--help)\n"
-        "        printf 'Usage: %s [--on|--off|--toggle|--status|--session-on|--session-off]\\n' \"$0\"\n"
+        "        printf 'Usage: %s [--on|--off|--toggle|--status|--session-on|--session-off|--autostart-status|--autostart-on|--autostart-off|--safe-mode|--retry-acrylic|--acrylic-status]\\n' \"$0\"\n"
         "        exit 0\n"
         "        ;;\n"
         "esac\n"
@@ -1777,18 +1878,27 @@ def hyprland_plugin_directories(directory: Path) -> list[Path]:
     return sorted(child for child in directory.iterdir() if child.is_dir() or child.is_symlink())
 
 
-def verified_hyprland_plugin(root: Path) -> bytes | None:
+def hyprland_digest() -> str | None:
+    binary = shutil.which("Hyprland") or shutil.which("hyprland")
+    if binary:
+        try:
+            with Path(binary).resolve(strict=True).open("rb") as stream:
+                return hashlib.file_digest(stream, "sha256").hexdigest()
+        except (OSError, RuntimeError):
+            pass
+    return None
+
+
+def verified_hyprland_plugin(root: Path, digest: str | None = None) -> bytes | None:
     """Match the exact installed compositor build without loading code or requiring a running session."""
     version = bundle_version(root)
     if not version:
         return None
     try:
         directories = hyprland_plugin_directories(root/"host/data/hyprland/prebuilt")
-        binary = shutil.which("Hyprland") or shutil.which("hyprland")
-        if not directories or not binary:
+        digest = digest or hyprland_digest()
+        if not directories or not digest:
             return None
-        with Path(binary).resolve(strict=True).open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
         # Labels such as arch and omarchy are for humans only. A second valid match
         # is ambiguous, so use the existing local build fallback instead.
         matches = []
@@ -1825,6 +1935,14 @@ def missing_arch_plugin_packages() -> list[str]:
     return missing + [package for package, path in files.items() if not Path(path).is_file()]
 
 
+def acrylic_message(text: str, *, warning: bool = False, diagnostic: bool = False) -> None:
+    """One human-readable line. The graphical installer also recognizes the severity."""
+    prefix = ""
+    if os.environ.get("WINPOINT_SETUP_GUI") == "1":
+        prefix = "WINPOINT_WARNING " if warning else "WINPOINT_NOTICE "
+    print(prefix + " ".join(text.splitlines()), file=sys.stderr if warning or diagnostic or prefix else sys.stdout, flush=True)
+
+
 def install_arch_plugin_packages(plan: Plan) -> None:
     """Optional system step after preflight, outside the per-user transaction and never in --check."""
     if not plan.hyprland or not is_arch_system() or not (plan.root/"host/data/hyprland/acrylic-plugin/CMakeLists.txt").is_file():
@@ -1851,24 +1969,29 @@ def install_arch_plugin_packages(plan: Plan) -> None:
         proposed = query(*sync, "--print", "--print-format", "%n", *packages)
         upgrades = proposed & (installed | {"hyprland"})
         if upgrades:
-            print(t("hyprPackagesUpgrade", packages=", ".join(sorted(upgrades))), file=sys.stderr)
+            acrylic_message(t("hyprPackagesUpgrade", packages=", ".join(sorted(upgrades))), diagnostic=True)
             return
         if not proposed or not installed:
-            print(t("hyprPackagesFailed", packages=", ".join(packages)), file=sys.stderr)
+            acrylic_message(t("hyprPackagesFailed", packages=", ".join(packages)), diagnostic=True)
             return
         terminal = sys.stdin.isatty() and os.access("/usr/bin/sudo", os.X_OK)
         auth = ["/usr/bin/sudo", "--"] if terminal else ["/usr/bin/pkexec", "--disable-internal-agent"]
-        print(t("hyprPackages", packages=", ".join(sorted(proposed))), file=sys.stderr, flush=True)
+        acrylic_message(t("hyprPackages", packages=", ".join(sorted(proposed))))
         subprocess.run([*auth, pacman, *sync, *packages], check=True, stdin=None if terminal else subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
-        print(t("hyprPackagesFailed", packages=", ".join(packages) or "pacman"), file=sys.stderr)
+        acrylic_message(t("hyprPackagesFailed", packages=", ".join(packages) or "pacman"), diagnostic=True)
 
 
 def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
     """Atomically install the verified bundle plugin or build against this machine's Hyprland headers."""
+    def failed(reason: str) -> None:
+        plan.acrylic_problem = reason
+        acrylic_message(reason, warning=True)
+
+    plan.acrylic_problem = None
     dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
     if dest.is_symlink() or (dest.exists() and not dest.is_file()):
-        print(t("hyprPluginFailed", error=dest), file=sys.stderr)
+        failed(t("hyprPluginFailed", error=dest))
         return
     if plan.prebuilt_plugin is not None:
         try:
@@ -1878,19 +2001,20 @@ def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
             tx.makedirs(dest.parent)
             tx.binary(plugin, dest)
         except OSError as error:
-            print(t("hyprPluginFailed", error=error), file=sys.stderr)
+            failed(t("hyprPluginFailed", error=error))
         return
     src = plan.root/"host/data/hyprland/acrylic-plugin"
     if (not (src/"CMakeLists.txt").is_file() or not shutil.which("cmake") or not shutil.which("pkg-config")
             or not any(shutil.which(cxx) for cxx in ("c++", "g++", "clang++"))):
-        print(t("hyprPluginNeeds"), file=sys.stderr)
+        failed(t("hyprPluginNeeds"))
         return
     try:
         subprocess.run(["pkg-config", "--exists", "hyprland >= 0.57", "pangocairo", "libeis-1.0"],
                        stdin=subprocess.DEVNULL, check=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
-        print(t("hyprPluginNeeds"), file=sys.stderr)
+        failed(t("hyprPluginNeeds"))
         return
+    acrylic_message(t("hyprBuilding"))
     build = tx.dir/"acrylic"
     try:
         subprocess.run(["cmake", "-S", str(src), "-B", str(build)],
@@ -1903,7 +2027,38 @@ def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
         tx.makedirs(dest.parent)
         tx.binary(plugin, dest)
     except (OSError, subprocess.SubprocessError) as error:
-        print(t("hyprPluginFailed", error=error), file=sys.stderr)
+        failed(t("hyprPluginFailed", error=error))
+
+
+def install_acrylic_pair(plan: Plan, tx: Transaction) -> None:
+    """Bind the plugin to its compositor in the same rollback as the plugin itself."""
+    cfg = plan.config/"winpoint"
+    plugin = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
+    install_hyprland_plugin(plan, tx)
+    if not plan.acrylic_problem and (not plan.hyprland_sha256 or hyprland_digest() != plan.hyprland_sha256):
+        plan.acrylic_problem = t("hyprBinaryChanged")
+        acrylic_message(plan.acrylic_problem, warning=True)
+    if plan.acrylic_problem:
+        # Keep the older binary for rollback but never load it after a failed upgrade.
+        line = "unavailable " + " ".join(plan.acrylic_problem.splitlines())
+    else:
+        with plugin.open("rb") as stream:
+            line = plan.hyprland_sha256 + " " + hashlib.file_digest(stream, "sha256").hexdigest()
+        if plan.prebuilt_plugin is None:
+            acrylic_message(t("hyprBuilt"))
+    # ~/.config and the payload may live on different filesystems.
+    fp = cfg/"acrylic.sha256"
+    tx.save(fp)
+    with tempfile.NamedTemporaryFile(mode="w", dir=cfg, delete=False) as tmp:
+        tx.track(Path(tmp.name))
+        tmp.write(line + "\n")
+    os.replace(tmp.name, fp)
+    if not plan.acrylic_problem:
+        for name in ("acrylic-disabled", "acrylic-loading", "acrylic-attempt"):
+            path = cfg/name
+            if path.is_file() and not path.is_symlink():
+                tx.save(path)
+                path.unlink()
 
 
 def write_hyprland(plan: Plan, tx: Transaction) -> None:
@@ -1918,11 +2073,18 @@ def write_hyprland(plan: Plan, tx: Transaction) -> None:
     omarchy_lua = winpoint_cfg/"omarchy.lua"
     session_lua = winpoint_cfg/"session.lua"
     for name, dest in (("winpoint.conf", hypr_conf), ("omarchy.conf", omarchy_conf), ("omarchy.lua", omarchy_lua),
-                       ("session.lua", session_lua)):
+                       ("session.lua", session_lua), ("acrylic.lua", winpoint_cfg/"acrylic.lua")):
         template = src/name
         if not template.is_file():
             continue
         text = template.read_text(encoding="utf-8").replace("@BIN_DIR@", bindir)
+        if name == "acrylic.lua":
+            so = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
+            rebuild = shlex.join(["/usr/bin/python3", "-I", "-B", str(plan.payload/"hyprland/rebuild-acrylic.py"),
+                                  "--config", str(winpoint_cfg), "--plugin", str(so), "--pid"])
+            for key, value in (("@WINPOINT_CONFIG@", winpoint_cfg), ("@ACRYLIC_PLUGIN@", so),
+                               ("@REBUILD_COMMAND@", rebuild + " ")):
+                text = text.replace(f'"{key}"', json.dumps(str(value), ensure_ascii=False))
         if name == "omarchy.conf":
             text = text.replace("~/.config/winpoint/hyprland.conf", str(hypr_conf))
         tx.save(dest)
@@ -1931,7 +2093,7 @@ def write_hyprland(plan: Plan, tx: Transaction) -> None:
     tx.save(launcher)
     launcher.write_text(hyprland_launcher_text(plan.prefix, plan.config), encoding="utf-8")
     launcher.chmod(0o755)
-    install_hyprland_plugin(plan, tx)
+    install_acrylic_pair(plan, tx)
     hypr_lua = plan.config/"hypr/hyprland.lua"
     if session_lua.is_file() and hypr_lua.is_file() and not hypr_lua.is_symlink():
         text = hypr_lua.read_text(encoding="utf-8")
@@ -2035,6 +2197,11 @@ def locate(root: Path, options: Options) -> Plan:
     return Plan(root, options.explicit, prefix, data, config, cache_home(), payload, hyprland=hyprland_mode(options.hyprland))
 
 
+def own_startup_entry(path: Path) -> bool:
+    return (not path.is_symlink() and path.is_file()
+            and "X-WinPoint-Startup=true" in path.read_text(errors="replace").splitlines())
+
+
 def prepare(plan: Plan, check: bool = False) -> Plan:
     """Every check of an install, nothing written; the order and messages of 3b898e6's are kept, the new checks
     (GNOME, ABI, previousCopy) sit where they refuse least surprisingly. The terminal path's own checks come last
@@ -2064,6 +2231,10 @@ def prepare(plan: Plan, check: bool = False) -> Plan:
     foreign = os.path.lexists(uninstaller) and not own_uninstaller(uninstaller)
     # an update over its own payload never refuses for it (the updater's path stays 0.9.0's): it leaves that file
     plan.uninstaller = not (plan.updating and foreign)
+    if plan.hyprland:
+        startup = plan.applications/HYPRLAND_STARTUP
+        if os.path.lexists(startup) and not (plan.updating and own_startup_entry(startup)):
+            raise Refusal("conflicts", {"paths": [str(startup)]}, t("conflicts") + "\n" + str(startup))
     if not plan.updating:
         conflicts = [plan.prefix/"bin"/name for name in BINS]
         conflicts += [plan.applications/f"io.github.win11shell.{name}.desktop" for name in ENTRIES]
@@ -2109,6 +2280,16 @@ def stage_payload(plan: Plan, stage: Path) -> None:
     # 0.9.1: what <prefix>/bin/winpoint-uninstall runs, from this installer's own folder (also when ROOT holds no
     # scripts/, as the installer tests' trees)
     (stage/"scripts").mkdir()
+    if plan.hyprland:
+        source = root/"host/data/hyprland/acrylic-plugin"
+        helper = Path(__file__).resolve().with_name("rebuild-acrylic.py")
+        if (source/"CMakeLists.txt").is_file() and helper.is_file():
+            folder = stage/"hyprland"
+            (folder/"acrylic-plugin").mkdir(parents=True)
+            for path in source.iterdir():
+                if path.name == "CMakeLists.txt" or path.suffix in (".cpp", ".hpp"):
+                    shutil.copy2(path, folder/"acrylic-plugin"/path.name)
+            shutil.copy2(helper, folder/helper.name)
     for name in UNINSTALL_SCRIPTS:
         shutil.copy2(Path(__file__).resolve().with_name(name), stage/"scripts"/name)
 
@@ -2149,6 +2330,16 @@ def write_entries(plan: Plan, tx: Transaction) -> None:
         path = applications/f"io.github.win11shell.{name}.desktop"
         tx.save(path)
         path.write_text(text)
+    if plan.hyprland:
+        # Keep a way back into startup settings from the regular Omarchy launcher.
+        path = applications/HYPRLAND_STARTUP
+        tx.save(path)
+        title = "WinPoint opstarten" if language == "nl" else "WinPoint startup"
+        path.write_text(
+            f"[Desktop Entry]\nType=Application\nName={title}\nName[nl]=WinPoint opstarten\nName[en]=WinPoint startup\n"
+            f"Exec=/usr/bin/env -- {desktop_exec(plan.prefix/'bin/win11-gtk-settings')} --page startup\n"
+            f"Icon={payload/'ui/assets/icons/settings.svg'}\n{common}Categories=Settings;System;\n"
+            "StartupWMClass=io.github.win11shell.Settings\nX-WinPoint-Startup=true\n")
 
 
 def apply(plan: Plan) -> int:
@@ -2264,7 +2455,21 @@ def apply(plan: Plan) -> int:
     print(t("done2"))
     if plan.hyprland:
         print(t("hyprland1", config=config/"winpoint"))
-        print(t("hyprland2", launcher=prefix/"bin/winpoint-hyprland", omarchy=config/"winpoint/omarchy.conf"))
+        print(t("hyprland2"))
+        print(t("hyprRecovery", launcher=prefix/"bin/winpoint-hyprland"))
+        if plan.acrylic_problem:
+            acrylic_message(t("hyprFallback"), warning=True)
+        elif is_arch_system():
+            # Only warn about build readiness after checking what is actually missing.
+            try:
+                missing = set(missing_arch_plugin_packages())
+                if not any((Path(d)/"hyprland.pc").is_file() for d in ("/usr/share/pkgconfig", "/usr/lib/pkgconfig")):
+                    missing.add("hyprland.pc")
+                missing.update(tool for tool in ("nm", "make") if not shutil.which(tool))
+                if missing:
+                    acrylic_message(t("hyprReadiness", missing=", ".join(sorted(missing))), warning=True)
+            except OSError:
+                pass
     elif plan.session:
         print(t("session1"))
         if moved:
@@ -2320,16 +2525,26 @@ def main(root: Path, argv: list[str] | None = None) -> int:
     if options.check:
         return check(root, options)
     plan = locate(root, options)
+    if options.rebuild_acrylic and not plan.hyprland:
+        print(t("badOption", option="--rebuild-acrylic (Hyprland)"), file=sys.stderr)
+        return 2
     lock_share(plan.payload.parent)
     if plan.payload.parent.is_dir():
         repair(plan.payload, plan.prefix)
     plan = prepare(plan)
     root_step(plan)
     if plan.hyprland:
-        plan.prebuilt_plugin = verified_hyprland_plugin(plan.root)
-        if plan.prebuilt_plugin is None:
-            if (plan.root/"host/data/hyprland/prebuilt").is_dir():
-                print(t("hyprPluginLocal"), file=sys.stderr)
+        plan.hyprland_sha256 = hyprland_digest()
+        plan.prebuilt_plugin = None
+        if plan.hyprland_sha256 and not options.rebuild_acrylic:
+            plan.prebuilt_plugin = verified_hyprland_plugin(plan.root, plan.hyprland_sha256)
+        if plan.prebuilt_plugin is not None:
+            acrylic_message(t("hyprPrebuilt"))
+        elif not options.rebuild_acrylic:
+            acrylic_message(t("hyprPluginLocal"))
+        # Provision missing tools even for an exact match, so an unattended
+        # rebuild after a compositor update will never need root privileges.
+        if plan.prebuilt_plugin is None or (plan.root/"host/data/hyprland/acrylic-plugin/CMakeLists.txt").is_file():
             install_arch_plugin_packages(plan)
     return apply(plan)
 
