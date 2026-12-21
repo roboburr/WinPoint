@@ -232,6 +232,9 @@ if hyprbars then
   native["hyprbars:no_bar"] = true
 end
 hl.window_rule(native)
+-- GTK sets w11-square for maximized, fullscreen and tiled windows.
+hl.window_rule({ match = { class = native.match.class, fullscreen = true }, rounding = 0 })
+hl.window_rule({ match = { class = native.match.class, float = false }, rounding = 0 })
 
 -- Fallback window rules when gtk4-layer-shell is unavailable
 hl.window_rule({
@@ -241,3 +244,8 @@ hl.window_rule({
   border_size = 0,
   no_shadow = true,
 })
+
+-- Layer surfaces and their popups use the GTK alpha mask above. Ordinary
+-- fallback windows instead need the same outer radii as their GTK frames.
+hl.window_rule({ match = { class = "^io\\.github\\.win11shell\\.(Start|Flyout)$" }, rounding = 8 })
+hl.window_rule({ match = { class = "^io\\.github\\.win11shell\\.(Panel|SecondaryTaskbar\\.Monitor\\d+|Desktop|SecondaryDesktop\\.Monitor\\d+)$" }, rounding = 0 })

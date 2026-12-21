@@ -6,7 +6,7 @@
 // No function hooks (Hyprland is built with LTO, its blur paths are inlined). Instead the plugin wraps the
 // renderer's blur provider (CHyprGLRenderer::m_blur): every live blur goes through IGLBlurProvider::blurGL, a real
 // virtual call that receives the surface's shape (box and radius) and owner. The wrapped Dual Kawase blur runs as
-// before, then the WinPoint finish pass runs over its result for WinPoint's own surfaces only.
+// at a larger radius for app windows only. The WinPoint finish pass runs on our own surfaces.
 #define WLR_USE_UNSTABLE
 
 #include <GLES3/gl32.h>
@@ -73,10 +73,12 @@
 #include <plugins/PluginSystem.hpp>
 #include <protocols/InputCapture.hpp>
 #include <render/Context.hpp>
+#include <state/MonitorState.hpp>
 
 #include "titlebar.hpp"
 #include "clones.hpp"
 #include "snap.hpp"
+#include "window-glass.hpp"
 
 namespace {
 
@@ -117,7 +119,7 @@ layout(location = 0) out vec4 fragColor;
 
 uniform sampler2D u_tex;
 uniform sampler2D u_raw;
-uniform float u_alpha;
+uniform float u_gain;
 uniform vec2  u_size;  // framebuffer size
 uniform vec4  u_box;   // surface box in framebuffer pixels, top-left origin
 uniform float u_scale;
@@ -210,7 +212,7 @@ void main() {
         fragColor = glass(px, size, vec4(0.0), vec2(1.0), vec2(0.0), uv, uvMin, uvMax);
         return;
     }
-    if (u_mode == 1 && u_alpha <= 0.001) {
+    if (u_mode == 1 && u_gain <= 0.001) {
         fragColor = texture(u_raw, uv);
         return;
     }
@@ -219,13 +221,13 @@ void main() {
     vec2 strength = min(logical * 0.02, vec2(15.0)) * s;
     rectUvMinMax(u_box, uv, uvMin, uvMax);
     vec4 g = glass(px, size, vec4(1.0), bevelW, strength, uv, uvMin, uvMax);
-    fragColor = (u_mode == 1 && u_alpha < 0.999) ? mix(texture(u_raw, uv), g, u_alpha) : g;
+    fragColor = vec4(g.rgb * u_gain, g.a);
 }
 )";
 
 struct SProgram {
     GLuint program = 0, vao = 0;
-    GLint  uTex = -1, uRaw = -1, uAlpha = -1, uSize = -1, uBox = -1, uScale = -1, uMode = -1, uCardCount = -1, uCards = -1;
+    GLint  uTex = -1, uRaw = -1, uGain = -1, uSize = -1, uBox = -1, uScale = -1, uMode = -1, uCardCount = -1, uCards = -1;
     bool   failed = false;
 
     static GLuint compile(GLenum type, const char* src) {
@@ -275,7 +277,7 @@ struct SProgram {
         program    = prog;
         uTex       = glGetUniformLocation(prog, "u_tex");
         uRaw       = glGetUniformLocation(prog, "u_raw");
-        uAlpha     = glGetUniformLocation(prog, "u_alpha");
+        uGain      = glGetUniformLocation(prog, "u_gain");
         uSize      = glGetUniformLocation(prog, "u_size");
         uBox       = glGetUniformLocation(prog, "u_box");
         uScale     = glGetUniformLocation(prog, "u_scale");
@@ -359,32 +361,16 @@ SurfaceMode classify(CRenderContext& ctx, const SBlurContext& context, float sca
     return MODE_WINDOW;
 }
 
-constexpr double kFocusFadeMs = 340.0;
-
-struct SWindowFade {
-    PHLWINDOWREF                          win;
-    float                                 from      = 0.F;
-    float                                 to        = 0.F;
-    float                                 current   = 0.F;
-    bool                                  active    = false;
-    bool                                  animating = false;
-    std::chrono::steady_clock::time_point start{};
+struct SWindowGlass {
+    PHLWINDOWREF    win;
+    wp_glass::Focus focus;
 };
 
-std::unordered_map<uintptr_t, SWindowFade> g_windowFades;
+std::unordered_map<uintptr_t, SWindowGlass> g_windows;
+wl_event_source* g_holdTimer = nullptr;
 
 bool isWinPointAppWindow(PHLWINDOW w) {
-    if (!w)
-        return false;
-    const std::string_view cls = w->metadata().appID();
-    return cls.starts_with("io.github.win11shell.") &&
-           cls != "io.github.win11shell.Search" &&
-           cls != "io.github.win11shell.Start" &&
-           cls != "io.github.win11shell.Panel" &&
-           cls != "io.github.win11shell.Flyout" &&
-           cls != "io.github.win11shell.Desktop" &&
-           !cls.starts_with("io.github.win11shell.SecondaryTaskbar") &&
-           !cls.starts_with("io.github.win11shell.SecondaryDesktop");
+    return w && wp_glass::appWindow(w->metadata().appID());
 }
 
 bool wantsWindowBlurActive(PHLWINDOW w) {
@@ -398,49 +384,55 @@ bool wantsWindowBlurActive(PHLWINDOW w) {
     return target && target == w->layoutTarget();
 }
 
-float stepWindowFade(PHLWINDOW w) {
-    if (!w)
-        return 1.F;
-    const auto now = std::chrono::steady_clock::now();
-    const auto key = reinterpret_cast<uintptr_t>(w.get());
-    const bool want = wantsWindowBlurActive(w);
-    auto it = g_windowFades.find(key);
-    if (it == g_windowFades.end()) {
-        SWindowFade st;
-        st.win       = w;
-        st.from      = 0.F;
-        st.current   = 0.F;
-        st.to        = want ? 1.F : 0.F;
-        st.active    = want;
-        st.animating = want;
-        st.start     = now;
-        it = g_windowFades.emplace(key, st).first;
-    } else if (it->second.active != want) {
-        // Advance current position before reversing so mid-fade reversals stay continuous.
-        if (it->second.animating) {
-            const double elapsed = std::chrono::duration<double, std::milli>(now - it->second.start).count();
-            const float p = std::clamp(static_cast<float>(elapsed / kFocusFadeMs), 0.F, 1.F);
-            const float ease = 1.F - std::pow(1.F - p, 3.F);
-            it->second.current = it->second.from + (it->second.to - it->second.from) * ease;
+// Wake once at the earliest outstanding deadline. GTK drives the visible
+// transition, so the compositor need not redraw a static blur every frame.
+int expireHolds(void*) {
+    using namespace std::chrono;
+    const auto now = wp_glass::Clock::now();
+    auto next = wp_glass::Clock::time_point::max();
+    for (auto& [_, state] : g_windows) {
+        auto& until = state.focus.until;
+        if (until == wp_glass::Clock::time_point{})
+            continue;
+        if (until > now) {
+            next = std::min(next, until);
+            continue;
         }
-        it->second.from      = it->second.current;
-        it->second.to        = want ? 1.F : 0.F;
-        it->second.active    = want;
-        it->second.animating = std::fabs(it->second.to - it->second.current) > 0.001F;
-        it->second.start     = now;
+        until = {};
+        if (auto w = state.win.lock())
+            g_pHyprRenderer->damageWindow(w);
     }
-    auto& st = it->second;
-    if (st.animating) {
-        const double elapsed = std::chrono::duration<double, std::milli>(now - st.start).count();
-        const float p = std::clamp(static_cast<float>(elapsed / kFocusFadeMs), 0.F, 1.F);
-        const float ease = 1.F - std::pow(1.F - p, 3.F);
-        st.current = st.from + (st.to - st.from) * ease;
-        if (p >= 1.F) {
-            st.current   = st.to;
-            st.animating = false;
-        }
+    if (next != wp_glass::Clock::time_point::max())
+        wl_event_source_timer_update(g_holdTimer, ceil<milliseconds>(next - now).count());
+    return 0;
+}
+
+void updateGlass(PHLWINDOW w, SWindowGlass& state) {
+    if (state.focus.update(wantsWindowBlurActive(w), wp_glass::Clock::now())) {
+        if (!state.focus.active)
+            expireHolds(nullptr);
+        g_pHyprRenderer->damageWindow(w);
     }
-    return st.current;
+}
+
+SWindowGlass& syncGlass(PHLWINDOW w) {
+    auto& state = g_windows[reinterpret_cast<uintptr_t>(w.get())];
+    if (state.win.expired())
+        state = SWindowGlass{.win = w, .focus = {}};
+    updateGlass(w, state);
+    return state;
+}
+
+float windowGain(PHLWINDOW w) {
+    auto& state = syncGlass(w);
+    const auto now = wp_glass::Clock::now();
+    // Native windows have no injected title bar to refresh the shared theme.
+    static wp_glass::Clock::time_point nextCheck{};
+    if (now >= nextCheck) {
+        wp_titlebar::g_cfg.load();
+        nextCheck = now + std::chrono::milliseconds(250);
+    }
+    return state.focus.gain(wp_titlebar::g_cfg.light, now);
 }
 
 class CWinPointBlurProvider final : public IGLBlurProvider {
@@ -458,12 +450,42 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
         return true;
     }
     void expandDamage(CRegion& damage, float multiplier = 1.F) const override {
-        m_inner->expandDamage(damage, multiplier);
-        damage.expand(48.0 * multiplier);
+        // Pass planning runs before a surface or monitor is selected.
+        float scale = 1.F;
+        for (const auto& monitor : State::monitorState()->monitors())
+            scale = std::max(scale, static_cast<float>(monitor->m_scale));
+        m_inner->expandDamage(damage, wp_glass::kStrength * multiplier);
+        damage.expand(std::max(48, wp_glass::sampleMargin(scale)) * multiplier);
     }
 
     SP<CGLFramebuffer> blurGL(CRenderContext& ctx, SP<CGLFramebuffer> source, float strength, const CRegion& damage, const SBlurContext& context) override {
-        auto out = m_inner->blurGL(ctx, source, strength, damage, context);
+        float scale = 1.F;
+        if (auto mon = ctx.m_data.pMonitor.lock(); mon && mon->m_scale > 0.05F)
+            scale = mon->m_scale;
+        const bool disabled = fileExists("/tmp/winpoint-acrylic.off");
+        const auto owner = context.owner.lock();
+        // An xdg popup has no blur owner, but its parent remains current.
+        // Kit already clips its own backdrop to the menu contents. Blurring
+        // the whole popup again would include the transparent shadow margin.
+        if (!disabled && !owner && context.shape && !ctx.m_data.surface.expired()) {
+            if (auto parent = ctx.m_data.currentWindow.lock(); parent && wp_glass::paintsPopupGlass(parent->metadata().appID()))
+                return nullptr;
+        }
+        const auto mode = disabled ? MODE_NONE : classify(ctx, context, scale);
+        const bool app = mode == MODE_WINDOW && isWinPointAppWindow(owner);
+        // Kawase refreshes only the requested output region. Cover all
+        // refracted taps to avoid reading stale texels on partial repaints.
+        // Its own internal damage padding assumes unit strength.
+        SP<CGLFramebuffer> out;
+        if (mode != MODE_NONE) {
+            CRegion expanded{damage};
+            expanded.expand(wp_glass::sampleMargin(scale));
+            if (app)
+                m_inner->expandDamage(expanded, wp_glass::kStrength - 1.F);
+            out = m_inner->blurGL(ctx, source, app ? strength * wp_glass::kStrength : strength, expanded, context);
+        } else {
+            out = m_inner->blurGL(ctx, source, strength, damage, context);
+        }
         if (m_dropPending) {
             m_dropPending = false;
             float scale = 1.F;
@@ -481,15 +503,7 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
                 }
             }
         }
-        if (!out || fileExists("/tmp/winpoint-acrylic.off"))
-            return out;
-
-        float scale = 1.F;
-        if (auto mon = ctx.m_data.pMonitor.lock(); mon && mon->m_scale > 0.05F)
-            scale = mon->m_scale;
-
-        const auto mode = classify(ctx, context, scale);
-        if (mode == MODE_NONE || !g_prog.ensure())
+        if (!out || mode == MODE_NONE || !g_prog.ensure())
             return out;
 
         auto dst    = dynamicPointerCast<CGLFramebuffer>(g_pHyprRenderer->getWorkBuffer(ctx));
@@ -498,17 +512,7 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
             return out;
 
         const auto box = context.shape->box;
-        float alpha = 1.F;
-        if (mode == MODE_WINDOW) {
-            if (auto owner = context.owner.lock(); isWinPointAppWindow(owner)) {
-                alpha = stepWindowFade(owner);
-                // Continue the focus fade even when the pointer and window are stationary.
-                // Damage issued in render.pre may already have been consumed by this frame.
-                const auto key = reinterpret_cast<uintptr_t>(owner.get());
-                if (g_windowFades.at(key).animating)
-                    g_pHyprRenderer->scheduleFrameForAnimatedBlur(ctx, damage, false);
-            }
-        }
+        const float gain = app ? windowGain(owner) : 1.F;
         auto rawTex = source ? source->getTexture() : nullptr;
         const GLuint rawTexId = (rawTex && rawTex->m_texID != 0) ? rawTex->m_texID : srcTex->m_texID;
 
@@ -552,7 +556,7 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, rawTexId);
         glUniform1i(g_prog.uRaw, 1);
-        glUniform1f(g_prog.uAlpha, alpha);
+        glUniform1f(g_prog.uGain, gain);
         glUniform2f(g_prog.uSize, static_cast<float>(out->m_size.x), static_cast<float>(out->m_size.y));
         glUniform4f(g_prog.uBox, static_cast<float>(box.x), static_cast<float>(box.y), static_cast<float>(box.w), static_cast<float>(box.h));
         glUniform1f(g_prog.uScale, scale);
@@ -589,9 +593,9 @@ CHyprGLRenderer*       g_renderer = nullptr;
 CWinPointBlurProvider* g_ours     = nullptr;
 CHyprSignalListener    g_layerOpenListener;
 CHyprSignalListener    g_layerCloseListener;
-CHyprSignalListener    g_winActiveFadeListener;
-CHyprSignalListener    g_winCloseFadeListener;
-CHyprSignalListener    g_renderPreFadeListener;
+CHyprSignalListener    g_winActiveGlassListener;
+CHyprSignalListener    g_winCloseGlassListener;
+CHyprSignalListener    g_renderPreGlassListener;
 CHyprSignalListener    g_clickFocusListener;
 SP<IPC::Socket1::SCommand> g_draggedWindowCommand;
 
@@ -616,6 +620,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_renderer = dynamic_cast<CHyprGLRenderer*>(g_pHyprRenderer.get());
     if (!g_renderer || !g_renderer->m_blur)
         throw std::runtime_error("winpoint-acrylic: no OpenGL blur provider");
+
+    g_holdTimer = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, expireHolds, nullptr);
+    if (!g_holdTimer)
+        throw std::runtime_error("winpoint-acrylic: could not create window glass timer");
 
     auto wrapper = makeUnique<CWinPointBlurProvider>(std::move(g_renderer->m_blur));
     g_ours       = wrapper.get();
@@ -664,43 +672,25 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         g_ours->m_dropBox     = layer->m_geometry;
         g_ours->m_dropPending = true;
     });
-    g_winActiveFadeListener = Event::bus()->m_events.window.active.listen([](PHLWINDOW, Desktop::eFocusReason) {
+    g_winActiveGlassListener = Event::bus()->m_events.window.active.listen([](PHLWINDOW, Desktop::eFocusReason) {
         for (const auto& w : Desktop::windowState()->windows()) {
             if (!isWinPointAppWindow(w))
                 continue;
-            const auto key = reinterpret_cast<uintptr_t>(w.get());
-            auto it = g_windowFades.find(key);
-            if (it == g_windowFades.end() || it->second.active != wantsWindowBlurActive(w)) {
-                stepWindowFade(w);
-                g_pHyprRenderer->damageWindow(w);
-            }
+            syncGlass(w);
         }
     });
-    g_winCloseFadeListener = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) {
+    g_winCloseGlassListener = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) {
         if (w)
-            g_windowFades.erase(reinterpret_cast<uintptr_t>(w.get()));
+            g_windows.erase(reinterpret_cast<uintptr_t>(w.get()));
     });
-    g_renderPreFadeListener = Event::bus()->m_events.render.pre.listen([](PHLMONITOR mon) {
-        if (!mon || g_windowFades.empty())
+    g_renderPreGlassListener = Event::bus()->m_events.render.pre.listen([](PHLMONITOR mon) {
+        if (!mon || g_windows.empty())
             return;
-        const auto now = std::chrono::steady_clock::now();
-        std::erase_if(g_windowFades, [](const auto& kv) { return kv.second.win.expired(); });
-        for (auto& [_, st] : g_windowFades) {
-            auto w = st.win.lock();
-            if (!w || w->m_monitor.lock() != mon)
-                continue;
-            // A drag can start or end independently of a focus event.
-            // Re-evaluate the target before deciding whether another frame is needed.
-            if (st.active != wantsWindowBlurActive(w))
-                stepWindowFade(w);
-            if (!st.animating)
-                continue;
-            g_pHyprRenderer->damageWindow(w);
-            const double elapsed = std::chrono::duration<double, std::milli>(now - st.start).count();
-            if (elapsed >= kFocusFadeMs) {
-                st.current   = st.to;
-                st.animating = false;
-            }
+        std::erase_if(g_windows, [](const auto& kv) { return kv.second.win.expired(); });
+        // A drag can start or end independently of a focus event.
+        for (auto& [_, st] : g_windows) {
+            if (auto w = st.win.lock(); w && w->m_monitor.lock() == mon)
+                updateGlass(w, st);
         }
     });
 
@@ -732,15 +722,18 @@ APICALL EXPORT void PLUGIN_EXIT() {
     wp_titlebar::shutdown();
     g_layerOpenListener.reset();
     g_layerCloseListener.reset();
-    g_winActiveFadeListener.reset();
-    g_winCloseFadeListener.reset();
-    g_renderPreFadeListener.reset();
+    g_winActiveGlassListener.reset();
+    g_winCloseGlassListener.reset();
+    g_renderPreGlassListener.reset();
     g_clickFocusListener.reset();
     if (g_draggedWindowCommand) {
         HyprlandAPI::unregisterHyprCtlCommand(g_handle, g_draggedWindowCommand);
         g_draggedWindowCommand.reset();
     }
-    g_windowFades.clear();
+    if (g_holdTimer)
+        wl_event_source_remove(g_holdTimer);
+    g_holdTimer = nullptr;
+    g_windows.clear();
     if (g_renderer && g_ours && g_renderer->m_blur.get() == g_ours) {
         auto inner = std::move(g_ours->m_inner);
         g_renderer->m_blur = std::move(inner);
