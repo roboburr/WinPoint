@@ -169,8 +169,8 @@ T = {
     "hyprland1": {"nl": "Hyprland/Omarchy-integratie staat in {config}.", "en": "Hyprland/Omarchy integration is saved in {config}."},
     "hyprland2": {"nl": "Start of wissel WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) of voeg toe aan ~/.config/hypr/hyprland.conf: source = {omarchy}",
                   "en": "Start or toggle WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) or add to ~/.config/hypr/hyprland.conf: source = {omarchy}"},
-    "hyprPluginNeeds": {"nl": "Let op, de optionele plug-in voor glas en titelbalken is overgeslagen. Hiervoor zijn de WinPoint-broncode, CMake, pkg-config, een C++23-compiler en de ontwikkelbestanden van Hyprland 0.57 of hoger, PangoCairo en GLES nodig.",
-                        "en": "Warning, skipped the optional glass and title bar plugin. It needs the WinPoint source, CMake, pkg-config, a C++23 compiler and development files for Hyprland 0.57 or newer, PangoCairo and GLES."},
+    "hyprPluginNeeds": {"nl": "Let op, de optionele plug-in voor glas en titelbalken is overgeslagen. Hiervoor zijn de WinPoint-broncode, CMake, pkg-config, een C++23-compiler en de ontwikkelbestanden van Hyprland 0.57 of hoger, PangoCairo, libeis en GLES nodig.",
+                        "en": "Warning, skipped the optional glass and title bar plugin. It needs the WinPoint source, CMake, pkg-config, a C++23 compiler and development files for Hyprland 0.57 or newer, PangoCairo, libeis and GLES."},
     "hyprPluginFailed": {"nl": "Let op, de optionele plug-in voor glas en titelbalken kon niet worden geïnstalleerd ({error}). Een eerdere versie blijft behouden.",
                          "en": "Warning, could not install the optional glass and title bar plugin ({error}). Any previous version is unchanged."},
     "session1": {"nl": "WinPoint is een eigen keuze bij het inloggen. Je gewone Ubuntu-sessie blijft zoals hij was.", "en": "WinPoint is its own choice at the login screen. Your normal Ubuntu session stays as it was."},
@@ -1731,7 +1731,7 @@ def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
         print(t("hyprPluginNeeds"), file=sys.stderr)
         return
     try:
-        subprocess.run(["pkg-config", "--exists", "hyprland >= 0.57", "pangocairo"],
+        subprocess.run(["pkg-config", "--exists", "hyprland >= 0.57", "pangocairo", "libeis-1.0"],
                        stdin=subprocess.DEVNULL, check=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         print(t("hyprPluginNeeds"), file=sys.stderr)

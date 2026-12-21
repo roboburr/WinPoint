@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 0.9.45
+
+2026-12-21
+
+- **Keep click-to-focus enabled after Omarchy reloads its configuration.** WinPoint restores and verifies its focus settings when its Hyprland bridge connects or receives a configuration reload event. Hover no longer re-enables window blur due to Omarchy's default focus settings.
+- **Activate the clicked window anywhere in its frame or content.** The Acrylic plugin explicitly runs Hyprland's refocus operation on normal pointer clicks, including when a previously focused window has lost actual keyboard focus. Native WinPoint apps also request activation on a click if the optional plugin is unavailable.
+- The click-focus settings were confirmed to stop hover blur in Omarchy. The Rust host and native app checks, Hyprland 0.57.2 plugin syntax check and isolated installer and focus-configuration tests passed. The full interactive click-selection test is pending.
+- **Omarchy 4.6.1 (Hyprland 0.57+).** This is the targeted Omarchy version. Sign out and back in after installing the update to load the native plugin and session configuration. The optional plugin build uses the libeis development headers supplied with Arch's libei package.
+
 ## 0.9.44
 
 2026-12-21

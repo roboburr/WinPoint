@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.44-linux-x86_64.tar.gz && ./winpoint-0.9.44/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.45-linux-x86_64.tar.gz && ./winpoint-0.9.45/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,11 +82,11 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.44](https://github.com/roboburr/WinPoint/releases/tag/v0.9.44)**. Op Omarchy / Hyprland houdt het geselecteerde venster zijn Acrylic-glas terwijl je de muis wegbeweegt. De focus volgt klikken en toetsenbordnavigatie. De blur-animatie loopt ook door wanneer de muis stilstaat. Meld je na het bijwerken af en weer aan om de nieuwe sessieconfiguratie en plugin te laden. Zie de [changelog](CHANGELOG.md#0944) voor details.
+De nieuwste uitgave is **[WinPoint 0.9.45](https://github.com/roboburr/WinPoint/releases/tag/v0.9.45)**. Op Omarchy / Hyprland herstelt WinPoint de klikfocus nadat de configuratie opnieuw is geladen. Klikken in de inhoud of titelbalk activeert het venster en het Acrylic-glas blijft actief wanneer je de muis wegbeweegt. Meld je na het bijwerken af en weer aan om de nieuwe sessieconfiguratie en plugin te laden. Zie de [changelog](CHANGELOG.md#0945) voor details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.44 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.45 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

@@ -79,6 +79,24 @@ pub fn watch(w: &gtk::ApplicationWindow, refresh: impl Fn() + 'static) {
     if !enabled() {
         return;
     }
+    // A native app also requests activation on an actual click. This keeps
+    // click-to-focus usable when the optional Hyprland plugin is unavailable.
+    let clicks = gtk::EventControllerLegacy::new();
+    clicks.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let click_window = w.downgrade();
+    clicks.connect_event(move |_, event| {
+        let clicked = event.event_type() == gtk::gdk::EventType::TouchBegin
+            || event.event_type() == gtk::gdk::EventType::ButtonPress
+                && event.downcast_ref::<gtk::gdk::ButtonEvent>().is_some_and(|event| {
+                    matches!(event.button(), gtk::gdk::BUTTON_PRIMARY | gtk::gdk::BUTTON_SECONDARY)
+                });
+        if clicked && let Some(w) = click_window.upgrade() && !w.is_active() {
+            w.present();
+        }
+        glib::Propagation::Proceed
+    });
+    w.add_controller(clicks);
+
     let Some(bus) = w.application().and_then(|a| a.dbus_connection()) else {
         return;
     };

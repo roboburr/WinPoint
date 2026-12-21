@@ -1,7 +1,49 @@
 //! Hyprland 0.57 Lua and older Hyprland text dispatchers. Do not feed
 //! arbitrary D-Bus values into Lua. Window selectors and workspace IDs are typed.
 use super::ipc;
+use serde_json::Value;
 use std::sync::OnceLock;
+
+const CLICK_FOCUS_OPTIONS: [(&str, i64); 3] = [
+    ("input:follow_mouse", 2),
+    ("input:float_switch_override_focus", 0),
+    ("misc:mouse_move_focuses_monitor", 0),
+];
+
+fn click_focus_is_set(request: &mut impl FnMut(&str) -> Option<String>) -> bool {
+    CLICK_FOCUS_OPTIONS.iter().all(|(option, expected)| {
+        request(&format!("j/getoption {option}"))
+            .and_then(|reply| serde_json::from_str::<Value>(&reply).ok())
+            .and_then(|value| {
+                value["int"].as_i64().or_else(|| value["bool"].as_bool().map(i64::from))
+            })
+            == Some(*expected)
+    })
+}
+
+fn restore_click_focus(mut request: impl FnMut(&str) -> Option<String>) -> bool {
+    if click_focus_is_set(&mut request) {
+        return true;
+    }
+
+    // Omarchy may reload its own configuration while WinPoint is running.
+    // Prefer Lua, and use the legacy keyword API on older Hyprland sessions.
+    let applied = request("eval hl.config({input={follow_mouse=2,float_switch_override_focus=0},misc={mouse_move_focuses_monitor=false}})")
+        .is_some_and(|reply| reply.trim() == "ok");
+    if !applied {
+        for (option, value) in CLICK_FOCUS_OPTIONS {
+            request(&format!("keyword {option} {value}"));
+        }
+    }
+
+    click_focus_is_set(&mut request)
+}
+
+pub(super) fn ensure_click_focus() {
+    if !restore_click_focus(ipc::request) {
+        eprintln!("WinPoint could not restore Hyprland click-to-focus settings");
+    }
+}
 
 pub(crate) fn lua() -> bool {
     static USE_LUA: OnceLock<bool> = OnceLock::new();
@@ -152,4 +194,51 @@ fn accepts_only_hyprland_addresses() {
     for id in ["", "0x0", "0x", "0x1,other", "active", "0x8 9"] {
         assert!(!valid_address(id));
     }
+}
+
+#[test]
+fn restores_click_focus_and_skips_reapplying_correct_settings() {
+    for legacy in [false, true] {
+        let mut current = [1, 1, 1];
+        let mut writes = Vec::new();
+        let mut request = |command: &str| {
+            if let Some(option) = command.strip_prefix("j/getoption ") {
+                let i = CLICK_FOCUS_OPTIONS.iter().position(|(key, _)| *key == option).unwrap();
+                return Some(if !legacy && i == 2 {
+                    serde_json::json!({"bool": current[i] != 0}).to_string()
+                } else {
+                    serde_json::json!({"int": current[i]}).to_string()
+                });
+            }
+
+            writes.push(command.to_owned());
+            if command.starts_with("eval ") {
+                assert!(command.contains("follow_mouse=2"));
+                assert!(command.contains("float_switch_override_focus=0"));
+                assert!(command.contains("mouse_move_focuses_monitor=false"));
+                if legacy {
+                    return Some("eval is only supported with the lua config manager".into());
+                }
+                current = [2, 0, 0];
+                return Some("ok".into());
+            }
+
+            for (i, (option, value)) in CLICK_FOCUS_OPTIONS.iter().enumerate() {
+                if command == format!("keyword {option} {value}") {
+                    current[i] = *value;
+                    return Some("ok".into());
+                }
+            }
+            panic!("Unexpected Hyprland request: {command}");
+        };
+        assert!(restore_click_focus(&mut request));
+        assert!(restore_click_focus(&mut request));
+        assert_eq!(current, [2, 0, 0]);
+        assert_eq!(writes.len(), if legacy { 4 } else { 1 });
+    }
+}
+
+#[test]
+fn click_focus_requires_verified_settings() {
+    assert!(!restore_click_focus(|_| Some("ok".into())));
 }

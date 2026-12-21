@@ -1443,6 +1443,8 @@ fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>) {
                     std::thread::sleep(Duration::from_millis(400));
                     continue;
                 };
+                // A reload may have reset WinPoint's focus policy while the socket was disconnected.
+                dispatch::ensure_click_focus();
                 let mut reader = BufReader::new(stream);
                 let mut line = String::new();
                 while !stopped.load(Ordering::Relaxed) {
@@ -1450,6 +1452,9 @@ fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>) {
                     match reader.read_line(&mut line) {
                         Ok(0) | Err(_) => break,
                         Ok(_) => {
+                            if line.starts_with("configreloaded>>") {
+                                dispatch::ensure_click_focus();
+                            }
                             if interesting_event(&line) && !bridge.sync_queued.swap(true, Ordering::AcqRel) {
                                 let b = bridge.clone();
                                 glib::idle_add_once(move || {

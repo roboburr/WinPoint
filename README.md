@@ -73,7 +73,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 Download `winpoint-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.44-linux-x86_64.tar.gz && ./winpoint-0.9.44/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.45-linux-x86_64.tar.gz && ./winpoint-0.9.45/scripts/install.sh
 ```
 
 The installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
@@ -82,11 +82,11 @@ The installer picks Dutch or English from your system's language and region. Cha
 
 ## Update
 
-The latest release is **[WinPoint 0.9.44](https://github.com/roboburr/WinPoint/releases/tag/v0.9.44)**. On Omarchy / Hyprland, the selected window keeps its Acrylic glass while the pointer moves elsewhere. Focus follows clicks and keyboard navigation, and the animated blur completes even when the pointer is stationary. Sign out and back in after updating to load the new session configuration and plugin. See the [changelog](CHANGELOG.md#0944) for details.
+The latest release is **[WinPoint 0.9.45](https://github.com/roboburr/WinPoint/releases/tag/v0.9.45)**. On Omarchy / Hyprland, WinPoint restores click-to-focus after a configuration reload. Clicking a window's content or title bar explicitly activates it, and its Acrylic glass stays active when the pointer moves elsewhere. Sign out and back in after updating to load the new session configuration and plugin. See the [changelog](CHANGELOG.md#0945) for details.
 
 WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.44 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
+To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.45 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
 
 The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
 

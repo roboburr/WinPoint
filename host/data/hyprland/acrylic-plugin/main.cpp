@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <format>
 #include <functional>
+#include <linux/input-event-codes.h>
 #include <map>
 #include <memory>
 #include <optional>
@@ -59,9 +60,13 @@
 #include <desktop/view/window/Window.hpp>
 #include <desktop/view/window/WindowMetadata.hpp>
 #include <event/EventBus.hpp>
+#include <config/ConfigValue.hpp>
+#include <input/Keys.hpp>
+#include <managers/input/InputManager.hpp>
 #include <output/Monitor.hpp>
 #include <plugins/PluginAPI.hpp>
 #include <plugins/PluginSystem.hpp>
+#include <protocols/InputCapture.hpp>
 #include <render/Context.hpp>
 
 #include "titlebar.hpp"
@@ -581,6 +586,7 @@ CHyprSignalListener    g_layerCloseListener;
 CHyprSignalListener    g_winActiveFadeListener;
 CHyprSignalListener    g_winCloseFadeListener;
 CHyprSignalListener    g_renderPreFadeListener;
+CHyprSignalListener    g_clickFocusListener;
 SP<IPC::Socket1::SCommand> g_draggedWindowCommand;
 
 } // namespace
@@ -608,6 +614,29 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     auto wrapper = makeUnique<CWinPointBlurProvider>(std::move(g_renderer->m_blur));
     g_ours       = wrapper.get();
     g_renderer->m_blur = std::move(wrapper);
+
+    // In click-to-focus mode the compositor's usual button handler can skip a
+    // refocus when it still remembers a window that no longer has the keyboard.
+    // On an ordinary click, use Hyprland's hit test and focus path directly.
+    // This covers the window content and decorations without selecting on hover.
+    g_clickFocusListener = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
+        if (info.cancelled || e.state != WL_POINTER_BUTTON_STATE_PRESSED ||
+            (e.button != BTN_LEFT && e.button != BTN_RIGHT))
+            return;
+        // Let the compositor consume the first focus click if that option is enabled.
+        static const auto swallowFocusClick = CConfigValue<Config::BOOL>("input:swallow_focus_click");
+        if (*swallowFocusClick)
+            return;
+        if (g_pInputManager->getClickMode() != CLICKMODE_DEFAULT ||
+            g_pSessionLockManager->isSessionLocked() || PROTO::inputCapture->isCaptured() ||
+            g_pInputManager->isConstrained() ||
+            g_pInputManager->hasHeldButtons() || g_pSeatManager->m_seatGrab ||
+            g_layoutManager->dragController()->target())
+            return;
+        if (g_pInputManager->getModsFromAllKBs() & Input::HL_MODIFIER_META)
+            return;
+        g_pInputManager->refocus();
+    });
 
     // Exact Ubuntu/GNOME Start entrance/exit (extension/frostedBridge.js: 12 px rise at opacity 1.0 in 220 ms,
     // 12 px drop + fade in 167 ms) so the whole rounded card and glass move together without clipping.
@@ -687,7 +716,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     wp_titlebar::init(handle);
     wp_clones::init();
 
-    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.44"};
+    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.45"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -698,6 +727,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_winActiveFadeListener.reset();
     g_winCloseFadeListener.reset();
     g_renderPreFadeListener.reset();
+    g_clickFocusListener.reset();
     if (g_draggedWindowCommand) {
         HyprlandAPI::unregisterHyprCtlCommand(g_handle, g_draggedWindowCommand);
         g_draggedWindowCommand.reset();

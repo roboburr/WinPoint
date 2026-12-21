@@ -225,6 +225,7 @@ local native = {
   rounding = 2,
   no_blur = false,
   no_shadow = false,
+  focus_on_activate = true,
 }
 if hyprbars then
   native["hyprbars:no_bar"] = true
