@@ -238,6 +238,7 @@ fn reconcile() {
                 }
                 if cell.get() != size {
                     cell.set(size);
+                    taskbar::queue_app_layouts();
                     window.set_default_size(size.0, size.1);
                     window.queue_resize();
                 }
@@ -293,7 +294,7 @@ fn create(shell: &Rc<Shell>, monitor: i64, name: Option<&str>, pos: (i32, i32), 
     let cell = Rc::new(Cell::new(size));
     let wanted = cell.clone();
     crate::wayland::keep_size(&window, move || wanted.get());
-    let root = taskbar::build_secondary(shell, monitor);
+    let root = taskbar::build_secondary(shell, monitor, cell.clone());
     window.set_child(Some(&root));
     // The extension's disable closes it (the lock screen): it goes, and comes back with the panel.
     window.connect_close_request(move |_| {

@@ -72,7 +72,7 @@ fn dismiss_on_empty_click() {
     }
 }
 
-pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
+pub fn build(shell: &Rc<Shell>, monitor_size: Rc<Cell<(i32, i32)>>) -> gtk::Widget {
     let root = gtk::Overlay::new();
     root.add_css_class("w11-taskbar");
     root.set_widget_name("tb-strip");
@@ -169,7 +169,7 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     });
     taskview_btn.add_controller(tv_drag);
 
-    let apps_box = apps::build(shell, &strip);
+    let apps_box = apps::build(shell, &strip, monitor_size);
     group.append(&start_btn);
     group.append(&search_slot);
     group.append(&taskview_btn);
@@ -276,7 +276,7 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
 /// the windows on that monitor (apps.rs `shows`), aligned by taskbar.alignment as the main one. A right click on
 /// empty space opens the taskbar's own menu above it, and any press closes the flyout the main taskbar may have open
 /// (a click on a dock takes no focus, so the flyout's light dismiss would not see it).
-pub fn build_secondary(shell: &Rc<Shell>, monitor: i64) -> gtk::Widget {
+pub fn build_secondary(shell: &Rc<Shell>, monitor: i64, monitor_size: Rc<Cell<(i32, i32)>>) -> gtk::Widget {
     let root = gtk::Overlay::new();
     root.add_css_class("w11-taskbar");
     root.set_widget_name(&format!("tb-strip-m{monitor}"));
@@ -288,7 +288,7 @@ pub fn build_secondary(shell: &Rc<Shell>, monitor: i64) -> gtk::Widget {
     let group = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     group.add_css_class("w11-tb-center");
     group.set_valign(gtk::Align::Center);
-    let (apps_box, apps) = apps::build_for(shell, &strip, apps::Role::Secondary(monitor));
+    let (apps_box, apps) = apps::build_for(shell, &strip, apps::Role::Secondary(monitor), monitor_size);
     group.append(&apps_box);
     let sizer = gtk::DrawingArea::new();
     sizer.set_can_target(false);
@@ -344,6 +344,11 @@ pub fn resend_icon_rects() {
 /// windows they show changed).
 pub fn render_all_apps() {
     apps::render_all();
+}
+
+/// A monitor geometry change affects the space available to its taskbar buttons.
+pub fn queue_app_layouts() {
+    apps::queue_all_layouts();
 }
 
 /// The taskbar of `monitor` went: its buttons are no longer kept up to date.

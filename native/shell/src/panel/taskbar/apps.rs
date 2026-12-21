@@ -94,6 +94,8 @@ pub struct Apps {
     /// for the taskbar of monitor N.
     prefix: String,
     strip: gtk::Widget,
+    /// The compositor's logical monitor size, kept current by the owner of the panel window.
+    monitor_size: Rc<Cell<(i32, i32)>>,
     pub boxw: gtk::Box,
     group_box: RefCell<Option<gtk::Widget>>,
     tray: RefCell<Option<gtk::Widget>>,
@@ -328,7 +330,10 @@ fn preview_sig(g: &Group) -> String {
 
 /// How many buttons (including "...") fit after reserving the fixed controls and the actual tray on the right.
 /// CenterBox keeps a small group centered and shifts a wider group left before it needs overflow.
-fn fits(width: i32, tray: i32, fixed: i32) -> usize {
+fn fits(width: i32, monitor_width: i32, tray: i32, fixed: i32) -> usize {
+    // GTK may temporarily enlarge a full window when search expands. Its allocated width must not create room
+    // beyond the monitor, or the enlarged window and the excess buttons would keep each other in place.
+    let width = width.min(monitor_width);
     ((width - tray - 8 - 16 - fixed + 4) / PITCH).max(1) as usize
 }
 
@@ -407,13 +412,13 @@ fn window_list(answer: &Value) -> (Vec<Value>, Option<i64>) {
     (windows, answer.get("activeWorkspace").and_then(Value::as_i64))
 }
 
-pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
-    build_for(shell, strip, Role::Main).0
+pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget, monitor_size: Rc<Cell<(i32, i32)>>) -> gtk::Box {
+    build_for(shell, strip, Role::Main, monitor_size).0
 }
 
 /// The app buttons of a taskbar (`strip` its root): the main one's (`build`) or another monitor's. The first one
 /// loads the catalogue and follows the window list for all.
-pub fn build_for(shell: &Rc<Shell>, strip: &gtk::Widget, role: Role) -> (gtk::Box, Rc<Apps>) {
+pub fn build_for(shell: &Rc<Shell>, strip: &gtk::Widget, role: Role, monitor_size: Rc<Cell<(i32, i32)>>) -> (gtk::Box, Rc<Apps>) {
     let cat = catalog().unwrap_or_else(|| Catalog::install(shell));
     let prefix = match role {
         Role::Main => "tb".to_owned(),
@@ -437,6 +442,7 @@ pub fn build_for(shell: &Rc<Shell>, strip: &gtk::Widget, role: Role) -> (gtk::Bo
         role,
         prefix,
         strip: strip.clone(),
+        monitor_size,
         boxw: boxw.clone(),
         group_box: RefCell::new(None),
         tray: RefCell::new(None),
@@ -522,6 +528,11 @@ pub fn set_layout_widgets(group: &gtk::Widget, tray: &gtk::Widget) {
 /// The strip's width changed, or the tray's allocation did: check how many buttons fit.
 pub fn queue_layout() {
     with(|a| a.queue_layout());
+}
+
+/// A monitor changed size; recalculate before GTK can maintain the old minimum allocation.
+pub fn queue_all_layouts() {
+    each(|a| a.queue_layout());
 }
 
 /// The tray's icons changed: check now (the layout measures, so it need not wait for GTK's allocation).
@@ -1084,7 +1095,8 @@ impl Apps {
             .max(0);
         let widest = self.tray_widest(tray_w);
         let old = self.max_apps.get();
-        let cap = next_cap(old, fits(width, tray_w, fixed), fits(width, widest, fixed));
+        let monitor_width = self.monitor_size.get().0;
+        let cap = next_cap(old, fits(width, monitor_width, tray_w, fixed), fits(width, monitor_width, widest, fixed));
         let n = self.groups.borrow().len();
         self.max_apps.set(cap);
         if cap != old && (n > cap || old < n) {
@@ -2040,7 +2052,7 @@ mod tests {
     fn a_tray_icon_that_comes_and_goes_keeps_the_cap() {
         // A tray icon crossing the app capacity boundary must not make the group oscillate.
         let fixed = 92;
-        let (narrow, wide) = (fits(1456, 322, fixed), fits(1456, 354, fixed));
+        let (narrow, wide) = (fits(1456, 1456, 322, fixed), fits(1456, 1456, 354, fixed));
         assert!(narrow > wide);
         let mut cap = next_cap(usize::MAX, wide, wide);
         assert_eq!(cap, wide);
@@ -2060,13 +2072,20 @@ mod tests {
     #[test]
     fn app_capacity_uses_the_space_beside_the_only_tray() {
         // A logical 1440 px monitor with a wide system tray still has room for many app buttons.
-        assert_eq!(fits(1440, 354, 92), 22);
-        // Expanded search and the task view reduce the app capacity only by their own width.
-        assert_eq!(fits(1440, 354, 224), 19);
+        assert_eq!(fits(1440, 1440, 354, 92), 22);
+        // Search and the task view reduce the app capacity only by their own width.
+        assert_eq!(fits(1440, 1440, 354, 224), 19);
         // A second monitor has no system tray, so it gets almost the entire strip.
-        assert_eq!(fits(900, 0, 0), 20);
+        assert_eq!(fits(900, 900, 0, 0), 20);
         // Leave at least one overflow control reachable on a very narrow strip.
-        assert_eq!(fits(320, 400, 92), 1);
+        assert_eq!(fits(320, 320, 400, 92), 1);
+    }
+
+    #[test]
+    fn capacity_stays_inside_the_monitor_when_the_search_box_expands() {
+        assert_eq!(fits(1540, 1440, 354, 374), fits(1440, 1440, 354, 374));
+        assert_eq!(fits(1000, 1440, 354, 374), fits(1000, 1000, 354, 374));
+        assert_eq!(fits(1440, 900, 0, 0), 20);
     }
 
     #[test]
@@ -2173,7 +2192,7 @@ mod tests {
         // a smaller search box or a wider screen: more buttons now, whatever the tray did before
         assert_eq!(next_cap(8, 12, 11), 11);
         assert_eq!(next_cap(8, 8, 8), 8);
-        assert_eq!(fits(320, 400, 92), 1);
+        assert_eq!(fits(320, 320, 400, 92), 1);
     }
 
     #[test]

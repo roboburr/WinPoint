@@ -90,7 +90,7 @@ pub fn install(shell: &Rc<Shell>) {
     spacer.set_vexpand(true);
     spacer.set_can_target(false);
     base.append(&spacer);
-    let strip = taskbar::build(shell);
+    let strip = taskbar::build(shell, size.clone());
     strip.set_size_request(-1, BAR);
     base.append(&strip);
 
@@ -144,6 +144,7 @@ pub fn install(shell: &Rc<Shell>) {
             let (width, height) = monitor_size(&shell);
             if size.get() != (width, height) {
                 size.set((width, height));
+                taskbar::queue_app_layouts();
                 w.set_default_size(width, height);
                 w.queue_resize();
             }
