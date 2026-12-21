@@ -241,10 +241,10 @@ def stop_winpoint_processes(prefix):
             pass
 
 
-def restore_hyprland_live(removed_sources, had_omarchy_conf, data):
+def restore_hyprland_live(removed_sources, had_omarchy_conf, data, prefix):
     """Reset Hyprland reserved struts, reload rules/binds, and restart Omarchy bar/notifications if appropriate."""
     hyprctl = shutil.which("hyprctl")
-    plugin = Path.home()/".local/lib/winpoint/winpoint-acrylic.so"
+    plugin = prefix/"lib/winpoint/winpoint-acrylic.so"
     is_lua = False
     if hyprctl:
         if plugin.is_file():
@@ -429,7 +429,11 @@ if rest_only:
     if not files_only:
         drop_session_switch(config)
     if not files_only and in_hyprland:
-        restore_hyprland_live(removed_sources, False, data)
+        restore_hyprland_live(removed_sources, False, data, prefix)
+
+    plugin = prefix/"lib/winpoint/winpoint-acrylic.so"
+    if plugin.is_file() and not plugin.is_symlink():
+        plugin.unlink()
     if install.own_uninstaller(wrapper):
         wrapper.unlink()
     closing(session, system)
@@ -557,7 +561,10 @@ for leftover in install.leftovers(payload.parent):
 if shutil.which("update-desktop-database") and (data/"applications").is_dir():
     subprocess.run(["update-desktop-database", str(data/"applications")], check=True)
 if not files_only and in_hyprland:
-    restore_hyprland_live(removed_sources, had_omarchy_conf, data)
+    restore_hyprland_live(removed_sources, had_omarchy_conf, data, prefix)
+plugin = prefix/"lib/winpoint/winpoint-acrylic.so"
+if plugin.is_file() and not plugin.is_symlink():
+    plugin.unlink()
 # The root files stay with --keep-session or --files-only (or when they were installed by hand meanwhile): one hint
 # line on a terminal (root_hint), then the closing line.
 closing(session, system)

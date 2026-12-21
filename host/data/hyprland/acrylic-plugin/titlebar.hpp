@@ -1,5 +1,5 @@
 // WinPoint per-app titlebar decoration for Hyprland 0.57+ (mirrors extension/titlebarBridge.js).
-// Reads `windows.forceTitlebar` and `theme.mode` from ~/.config/win11-gnome/settings.json (mtime-cached).
+// Reads per-app title bar preferences and theme.mode from ~/.config/win11-gnome/settings.json.
 // Draws the 32 px WinPoint bar natively as a sticky top window decoration so dragging, resizing, snapping,
 // maximizing, stacking and animations stay locked to the window with zero frame drift.
 #pragma once
@@ -126,6 +126,7 @@ struct SConfig {
     struct timespec                 mtime{};
     uint64_t                        generation = 0;
     std::unordered_set<std::string> wanted;
+    std::unordered_set<std::string> hidden;
     bool                            light = false;
 
     const SConfig& load() {
@@ -137,8 +138,9 @@ struct SConfig {
             return *this;
         struct stat st{};
         if (::stat(path.c_str(), &st) != 0) {
-            if (!wanted.empty() || light) {
+            if (!wanted.empty() || !hidden.empty() || light) {
                 wanted.clear();
+                hidden.clear();
                 light = false;
                 ++generation;
             }
@@ -158,6 +160,7 @@ struct SConfig {
         }
 
         std::unordered_set<std::string> nextWanted;
+        std::unordered_set<std::string> nextHidden;
         bool nextLight = false;
 
         size_t i = 0;
@@ -184,7 +187,9 @@ struct SConfig {
                         skipWs(content, i);
                         if (i < content.size() && content[i] == ':') ++i;
                         skipWs(content, i);
-                        if (wk == "forceTitlebar" && i < content.size() && content[i] == '[') {
+                        if ((wk == "forceTitlebar" || wk == "hideTitlebarHyprland") &&
+                            i < content.size() && content[i] == '[') {
+                            auto& entries = wk == "forceTitlebar" ? nextWanted : nextHidden;
                             ++i;
                             while (i < content.size()) {
                                 skipWs(content, i);
@@ -193,7 +198,7 @@ struct SConfig {
                                 std::string item;
                                 if (parseJsonString(content, i, item)) {
                                     auto low = toLower(item);
-                                    if (!low.empty()) nextWanted.insert(std::move(low));
+                                    if (!low.empty()) entries.insert(stripDesktop(low));
                                 } else {
                                     skipJsonValue(content, i);
                                 }
@@ -230,24 +235,36 @@ struct SConfig {
         }
 
         wanted = std::move(nextWanted);
+        hidden = std::move(nextHidden);
         light  = nextLight;
         ++generation;
         return *this;
     }
 
+    bool eligible(PHLWINDOW w) const {
+        if (!w || w->backend().traits().overrideRedirect)
+            return false;
+        const auto cls = toLower(w->metadata().appID());
+        const auto init = toLower(w->metadata().initialAppID());
+        // WinPoint's own apps already contain their title bar and caption buttons.
+        return !cls.starts_with("io.github.win11shell.") &&
+               !init.starts_with("io.github.win11shell.");
+    }
+
     bool matches(PHLWINDOW w) const {
-        if (!w || wanted.empty())
+        if (!eligible(w))
             return false;
-        const std::string cls  = toLower(w->metadata().appID());
-        const std::string init = toLower(w->metadata().initialAppID());
-        if (cls.starts_with("io.github.win11shell.") || init.starts_with("io.github.win11shell."))
+        const auto cls = stripDesktop(toLower(w->metadata().appID()));
+        const auto init = stripDesktop(toLower(w->metadata().initialAppID()));
+        if (hidden.contains(cls) || hidden.contains(init))
             return false;
-        for (const auto& cand : {cls, init}) {
-            if (cand.empty()) continue;
-            if (wanted.contains(cand)) return true;
-            if (wanted.contains(stripDesktop(cand) + ".desktop")) return true;
-        }
-        return false;
+        if (wanted.contains(cls) || wanted.contains(init))
+            return true;
+        const auto traits = w->backend().traits();
+        // Common app windows default to a bar. Dialogs, utility popups and
+        // non-focusable windows can keep their existing decorations.
+        return (!cls.empty() || !init.empty()) && traits.wantsFocus && !traits.preventsFocus &&
+               !traits.transient && !traits.modal;
     }
 };
 
@@ -695,12 +712,13 @@ inline void ensureBar(PHLWINDOW w) {
     if (!w || !g_handle)
         return;
     g_cfg.load();
-    if (!g_cfg.matches(w) || hasBar(w))
+    if (!g_cfg.eligible(w) || hasBar(w))
         return;
     auto bar = makeShared<CWinPointTitlebar>(w);
     g_bars.emplace_back(bar);
     HyprlandAPI::addWindowDecoration(g_handle, w, std::move(bar));
-    if (w->isFloating() && Fullscreen::controller()->getFullscreenModes(w).internal == Fullscreen::FSMODE_NONE) {
+    if (g_cfg.matches(w) && w->isFloating() &&
+        Fullscreen::controller()->getFullscreenModes(w).internal == Fullscreen::FSMODE_NONE) {
         if (auto mon = w->m_monitor.lock(); mon && w->layoutTarget()) {
             CBox pos = w->layoutTarget()->position();
             const double minY = mon->m_position.y + kBarHeight;

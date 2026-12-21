@@ -10,7 +10,10 @@ use std::io::{BufRead, BufReader};
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+const FOCUS_BLUR_HOLD_MS: u64 = 380;
+const DRAG_POLL_MS: u64 = 120;
 
 const BAR_HEIGHT: i64 = 48;
 const PANEL_ID: &str = "io.github.win11shell.Panel";
@@ -83,6 +86,11 @@ struct State {
     backdrop_options: Value,
     backdrop_pids: HashSet<u64>,
     app_backdrop_pids: HashSet<u64>,
+    app_blur_hold: HashMap<u64, Instant>,
+    last_focused_app_pid: Option<u64>,
+    dragged_app: Option<(u64, String)>,
+    drag_poll_pending: bool,
+    last_backdrop_windows: Value,
     backdrop_serial: i64,
     flyout_rects: BTreeMap<String, Vec<[i64; 4]>>,
     clone_surfaces: BTreeMap<String, (i64, f64, f64, Vec<(String, f64, f64, f64, f64)>)>,
@@ -657,15 +665,116 @@ fn set_clones(args: &Value, state: &mut State) -> Value {
     json!({"supported": true, "cloned": cloned})
 }
 
-fn backdrop_windows_with_apps(shell_pids: &HashSet<u64>, app_pids: &HashSet<u64>, monitors: &[Monitor]) -> Vec<Value> {
+fn focused_app_pid(windows: &[Value]) -> Option<u64> {
+    windows.iter().find_map(|w| {
+        if w["focused"] != true {
+            return None;
+        }
+        let app_id = w["appId"].as_str().unwrap_or("");
+        if app_id == "io.github.win11shell.Search" {
+            return None;
+        }
+        w["pid"].as_u64().filter(|&p| p > 0)
+    })
+}
+
+fn dragged_address(reply: Option<&Value>) -> Option<&str> {
+    reply?["address"].as_str().filter(|s| !s.is_empty() && *s != "0x0")
+}
+
+fn dragged_app_window<'a>(windows: &'a [Value], address: &str, registered: &HashSet<u64>) -> Option<(u64, &'a str)> {
+    let w = windows.iter().find(|w| w["id"].as_str().is_some_and(|id| id.eq_ignore_ascii_case(address)))?;
+    let pid = w["pid"].as_u64()?;
+    if !registered.contains(&pid) || w["minimized"] == true || w["appId"] == "io.github.win11shell.Search" {
+        return None;
+    }
+    Some((pid, w["title"].as_str().unwrap_or("")))
+}
+
+fn backdrop_windows_with_apps(
+    shell_pids: &HashSet<u64>,
+    app_pids: &HashSet<u64>,
+    focused_pid: Option<u64>,
+    moving: Option<(u64, &str)>,
+    hold: &HashMap<u64, Instant>,
+    now: Instant,
+    monitors: &[Monitor],
+) -> Vec<Value> {
     let mut out = backdrop_windows(shell_pids, monitors);
-    for &pid in app_pids {
-        out.push(json!({"pid": pid, "kind": "window", "blur": true}));
+    let mut pids: Vec<u64> = app_pids.iter().copied().collect();
+    pids.sort_unstable();
+    for pid in pids {
+        let title = moving.filter(|(moving_pid, _)| *moving_pid == pid).map(|(_, title)| title);
+        let blur = title.is_some() || focused_pid == Some(pid) || hold.get(&pid).is_some_and(|until| *until > now);
+        let mut entry = json!({"pid": pid, "kind": "window", "blur": blur});
+        if let Some(title) = title {
+            entry["movingTitle"] = json!(title);
+        }
+        out.push(entry);
     }
     out
 }
 
+struct BackdropUpdate {
+    data: Value,
+    notify: bool,
+    schedule_hold: bool,
+    schedule_drag: bool,
+}
 
+impl State {
+    fn read_backdrop(&mut self, windows: &[Value], monitors: &[Monitor], force_notify: bool) -> BackdropUpdate {
+        let drag = if self.app_backdrop_pids.is_empty() { None } else { ipc::json("j/winpoint-draggedwindow") };
+        self.update_backdrop(windows, monitors, dragged_address(drag.as_ref()), Instant::now(), force_notify)
+    }
+
+    // A configure or Start call can see the new focus before the socket event arrives.
+    // Commit the transition once, regardless of which entry point observed it first.
+    fn update_backdrop(&mut self, windows: &[Value], monitors: &[Monitor], address: Option<&str>, now: Instant, force_notify: bool) -> BackdropUpdate {
+        let registered = &self.app_backdrop_pids;
+        let focused = focused_app_pid(windows).filter(|pid| registered.contains(pid));
+        let moving = address.and_then(|id| dragged_app_window(windows, id, registered));
+        let moving_pid = moving.map(|(pid, _)| pid);
+        let previous_drag = self.dragged_app.as_ref().map(|(pid, _)| *pid);
+        self.dragged_app = moving_pid.zip(address.map(str::to_owned));
+        let schedule_drag = moving.is_some() && !self.drag_poll_pending;
+        self.drag_poll_pending |= schedule_drag;
+        self.app_blur_hold.retain(|pid, until| *until > now && registered.contains(pid));
+        let focus_changed = self.last_focused_app_pid != focused;
+        let mut schedule_hold = false;
+        // Begin the fade only when a PID has lost both focus and the drag target.
+        let active = [focused, moving_pid];
+        for old in [self.last_focused_app_pid, previous_drag].into_iter().flatten() {
+            if registered.contains(&old) && !active.contains(&Some(old)) {
+                self.app_blur_hold.insert(old, now + Duration::from_millis(FOCUS_BLUR_HOLD_MS));
+                schedule_hold = true;
+            }
+        }
+        for pid in active.into_iter().flatten() {
+            self.app_blur_hold.remove(&pid);
+        }
+        self.last_focused_app_pid = focused;
+        let surfaces = Value::Array(backdrop_windows_with_apps(
+            &self.backdrop_pids, registered, focused, moving, &self.app_blur_hold, now, monitors,
+        ));
+        let notify = force_notify || focus_changed || surfaces != self.last_backdrop_windows;
+        if notify {
+            self.last_backdrop_windows = surfaces;
+            self.backdrop_serial += 1;
+        }
+        let data = json!({
+            "available": true,
+            "enabled": true,
+            "blur": true,
+            "startMotion": true,
+            "startCloseImmediate": true,
+            "generation": "hyprland",
+            "serial": self.backdrop_serial,
+            "windows": self.last_backdrop_windows,
+        });
+        BackdropUpdate { data, notify, schedule_hold, schedule_drag }
+    }
+}
 
 fn capture_thumbnails(args: &Value, state: &mut State) -> Value {
     let Some(grim) = crate::tools::system_tool("grim").filter(|p| p.is_file()) else {
@@ -798,9 +907,53 @@ impl Bridge {
         );
     }
 
-    fn sync_and_emit(&self) {
+    fn publish_backdrop(self: &Arc<Self>, update: &BackdropUpdate) {
+        if update.notify {
+            self.emit("nativeBackdrop.changed", &update.data);
+        }
+        if update.schedule_hold {
+            self.schedule_blur_hold_expiry();
+        }
+        if update.schedule_drag {
+            self.watch_drag_end();
+        }
+    }
+
+    // Releasing the pointer need not change keyboard focus. While dragging, ask
+    // only for the target. Refresh the full snapshot once it changes or vanishes.
+    fn watch_drag_end(self: &Arc<Self>) {
+        let weak = Arc::downgrade(self);
+        glib::timeout_add_local(Duration::from_millis(DRAG_POLL_MS), move || {
+            let Some(b) = weak.upgrade() else { return glib::ControlFlow::Break };
+            {
+                let mut st = b.state.lock().unwrap_or_else(|e| e.into_inner());
+                let Some((_, id)) = &st.dragged_app else {
+                    st.drag_poll_pending = false;
+                    return glib::ControlFlow::Break;
+                };
+                let reply = ipc::json("j/winpoint-draggedwindow");
+                if dragged_address(reply.as_ref()).is_some_and(|current| id.eq_ignore_ascii_case(current)) {
+                    return glib::ControlFlow::Continue;
+                }
+                st.drag_poll_pending = false;
+            }
+            b.sync_and_emit();
+            glib::ControlFlow::Break
+        });
+    }
+
+    fn schedule_blur_hold_expiry(self: &Arc<Self>) {
+        let weak = Arc::downgrade(self);
+        glib::timeout_add_local_once(Duration::from_millis(FOCUS_BLUR_HOLD_MS + 15), move || {
+            if let Some(b) = weak.upgrade() {
+                b.sync_and_emit();
+            }
+        });
+    }
+
+    fn sync_and_emit(self: &Arc<Self>) {
         let monitors = query_monitors();
-        let (win_fp, win_payload, focus_id, focus_changed, mon_fp, panel_geo, mons_json, desk_geo, desktops) = {
+        let (win_fp, win_payload, focus_id, focus_changed, mon_fp, panel_geo, mons_json, desk_geo, desktops, backdrop_update) = {
             let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
             // Do not retain an old output after another tool restored or moved a window.
             let (windows, active_workspace, active_addr) = windows_snapshot(&st, &monitors);
@@ -818,6 +971,7 @@ impl Bridge {
                     st.start_open = false;
                 }
             }
+            let backdrop_update = st.read_backdrop(&windows, &monitors, false);
             let panel_geo = geometry_for_panel(&monitors);
             let mons_json = monitors_json(&monitors, true);
             let desk_geo = desktop_geometry_json(&monitors);
@@ -840,6 +994,7 @@ impl Bridge {
                 mons_json,
                 desk_geo,
                 changed.then_some(desktops),
+                backdrop_update,
             )
         };
         if let Some(list) = desktops {
@@ -851,6 +1006,7 @@ impl Bridge {
         if focus_changed {
             self.emit("windows.focused", &json!({"id": focus_id}));
         }
+        self.publish_backdrop(&backdrop_update);
         if mon_fp {
             self.emit("panel.geometry", &panel_geo);
             self.emit("panel.monitors", &mons_json);
@@ -858,7 +1014,7 @@ impl Bridge {
         }
     }
 
-    fn call(&self, method: &str, args: Value) -> String {
+    fn call(self: &Arc<Self>, method: &str, args: Value) -> String {
         match method {
             "shell.info" => {
                 let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -918,7 +1074,8 @@ impl Bridge {
             "panel.stopRecording" => ok(json!({"ok": true})),
             "nativeBackdrop.configure" => {
                 let pid = args["pid"].as_u64().unwrap_or(0);
-                let (windows, serial) = {
+                let monitors = query_monitors();
+                let mut update = {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     if args["layerShell"].as_bool() == Some(true) {
                         st.layer_shell = true;
@@ -931,51 +1088,36 @@ impl Bridge {
                         } else if args["transparency"].as_bool() != Some(false)
                             && args["highContrast"].as_bool() != Some(true)
                         {
-                            // Apps get Acrylic Liquid Glass via Hyprland's built-in BLUR_ACRYLIC + omarchy.lua window rules.
+                            // Apps get Acrylic Liquid Glass via Hyprland + winpoint-acrylic.so (animated focus fade).
                             st.app_backdrop_pids.insert(pid);
                         } else {
                             st.app_backdrop_pids.remove(&pid);
+                            st.app_blur_hold.remove(&pid);
                         }
                     }
                     if args.get("blur").is_some() {
                         st.backdrop_options = args;
                     }
-                    st.backdrop_serial += 1;
-                    (backdrop_windows_with_apps(&st.backdrop_pids, &st.app_backdrop_pids, &query_monitors()), st.backdrop_serial)
+                    let (cur_windows, _, _) = windows_snapshot(&st, &monitors);
+                    st.read_backdrop(&cur_windows, &monitors, false)
                 };
-                ok(json!({
-                    "available": true,
-                    "enabled": true,
-                    "blur": true,
-                    "startMotion": true,
-                    "startCloseImmediate": true,
-                    "generation": "hyprland",
-                    "serial": serial,
-                    "compositor": "hyprland",
-                    "windows": windows,
-                }))
+                self.publish_backdrop(&update);
+                update.data["compositor"] = json!("hyprland");
+                ok(update.data)
             }
             "nativeBackdrop.start" => {
                 let open = match args.get("open").and_then(Value::as_bool) {
                     Some(b) => b,
                     None => args["phase"].as_str() == Some("open"),
                 };
-                let (windows, serial) = {
+                let monitors = query_monitors();
+                let update = {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     st.start_open = open;
-                    st.backdrop_serial += 1;
-                    (backdrop_windows_with_apps(&st.backdrop_pids, &st.app_backdrop_pids, &query_monitors()), st.backdrop_serial)
+                    let (cur_windows, _, _) = windows_snapshot(&st, &monitors);
+                    st.read_backdrop(&cur_windows, &monitors, true)
                 };
-                self.emit("nativeBackdrop.changed", &json!({
-                    "available": true,
-                    "enabled": true,
-                    "blur": true,
-                    "startMotion": true,
-                    "startCloseImmediate": true,
-                    "generation": "hyprland",
-                    "serial": serial,
-                    "windows": windows,
-                }));
+                self.publish_backdrop(&update);
                 ok(json!({"ok": true}))
             }
             "nativeBackdrop.flyout" => {
@@ -1388,6 +1530,109 @@ pub(crate) fn run() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dragged_window_keeps_glass_until_release_and_then_fades_once() {
+        let mut st = State::default();
+        st.app_backdrop_pids.extend([7, 9]);
+        let now = Instant::now();
+        let hold = Duration::from_millis(FOCUS_BLUR_HOLD_MS);
+        let mut windows = [
+            json!({"pid":7, "id":"0x1", "title":"First"}),
+            json!({"pid":7, "id":"0xab", "title":"Second", "focused":true}),
+            json!({"pid":9, "id":"0xc", "title":"Other"}),
+        ];
+        let drag = json!({"address":"0xAB"});
+        let id = dragged_address(Some(&drag));
+        let start = st.update_backdrop(&windows, &[], id, now, false);
+        assert!(start.schedule_drag);
+        windows[1]["focused"] = json!(false);
+        windows[2]["focused"] = json!(true);
+        let switched = st.update_backdrop(&windows, &[], id, now, false);
+        assert!(switched.notify && !switched.schedule_drag && !switched.schedule_hold);
+        let still = st.update_backdrop(&windows, &[], id, now + 2 * hold, false);
+        assert_eq!(still.data["windows"], json!([
+            {"pid":7, "kind":"window", "blur":true, "movingTitle":"Second"},
+            {"pid":9, "kind":"window", "blur":true},
+        ]));
+        assert!(!still.notify && !still.schedule_drag);
+        let stop = st.update_backdrop(&windows, &[], None, now + 2 * hold, false);
+        assert!(stop.notify && stop.schedule_hold && !stop.schedule_drag);
+        assert!(stop.data["windows"][0].get("movingTitle").is_none());
+        assert_eq!(stop.data["windows"][0]["blur"], true);
+        let end = st.update_backdrop(&windows, &[], None, now + 3 * hold, false);
+        assert!(end.notify && !end.schedule_hold && !end.schedule_drag);
+        assert_eq!(end.data["windows"][0]["blur"], false);
+        assert_eq!(end.data["windows"][1]["blur"], true);
+    }
+
+    #[test]
+    fn missing_drag_plugin_or_unregistered_window_never_starts_polling() {
+        let mut st = State::default();
+        st.app_backdrop_pids.insert(7);
+        let windows = [json!({"pid":7, "id":"0xa", "focused":true}), json!({"pid":8, "id":"0xb"})];
+        for reply in [None, Some(Value::Null), Some(json!({"address":"0xb"})), Some(json!({"address":"0xff"}))] {
+            let update = st.update_backdrop(&windows, &[], dragged_address(reply.as_ref()), Instant::now(), false);
+            assert!(!update.schedule_drag && !st.drag_poll_pending);
+            assert_eq!(update.data["windows"], json!([{"pid":7, "kind":"window", "blur":true}]));
+        }
+    }
+
+    #[test]
+    fn backdrop_focus_observed_before_socket_event_keeps_one_deadline() {
+        let mut st = State::default();
+        let now = Instant::now();
+        let hold = Duration::from_millis(FOCUS_BLUR_HOLD_MS);
+        let first = [json!({"pid": 7, "focused": true})];
+        let second = [json!({"pid": 9, "focused": true})];
+        st.app_backdrop_pids.insert(7);
+        let initial = st.update_backdrop(&first, &[], None, now, false);
+        assert!(initial.notify && !initial.schedule_hold);
+
+        // The second app registers before the corresponding activewindow notification.
+        st.app_backdrop_pids.insert(9);
+        let configure = st.update_backdrop(&second, &[], None, now, false);
+        assert!(configure.notify && configure.schedule_hold);
+        assert_eq!(configure.data["windows"], json!([
+            {"pid": 7, "kind": "window", "blur": true},
+            {"pid": 9, "kind": "window", "blur": true},
+        ]));
+        let sync = st.update_backdrop(&second, &[], None, now + hold / 3, false);
+        assert!(!sync.notify && !sync.schedule_hold);
+        assert_eq!(sync.data, configure.data);
+        let start = st.update_backdrop(&second, &[], None, now + hold / 2, true);
+        assert!(start.notify && !start.schedule_hold);
+        assert_eq!(st.app_blur_hold[&7], now + hold);
+        let expired = st.update_backdrop(&second, &[], None, now + hold, false);
+        assert!(expired.notify && !expired.schedule_hold);
+        assert_eq!(expired.data["windows"][0]["blur"], false);
+        assert_eq!(expired.data["windows"][1]["blur"], true);
+    }
+
+    #[test]
+    fn backdrop_old_timer_cannot_cancel_refocus_or_a_new_hold() {
+        let mut st = State::default();
+        st.app_backdrop_pids.extend([7, 9]);
+        let now = Instant::now();
+        let hold = Duration::from_millis(FOCUS_BLUR_HOLD_MS);
+        let first = [json!({"pid": 7, "focused": true})];
+        let second = [json!({"pid": 9, "focused": true})];
+        st.update_backdrop(&first, &[], None, now, false);
+        let start = st.update_backdrop(&second, &[], None, now, true);
+        assert!(start.notify && start.schedule_hold);
+        let back = st.update_backdrop(&first, &[], None, now + hold / 2, false);
+        // Both PIDs still have glass, but the focus changed and must be broadcast.
+        assert_eq!(back.data["windows"], start.data["windows"]);
+        assert!(back.notify && back.schedule_hold);
+        assert!(back.data["serial"].as_i64() > start.data["serial"].as_i64());
+        assert!(!st.app_blur_hold.contains_key(&7));
+        let old_timer = st.update_backdrop(&first, &[], None, now + hold + Duration::from_millis(15), false);
+        assert!(!old_timer.notify && !old_timer.schedule_hold);
+        assert_eq!(old_timer.data, back.data);
+        let expired = st.update_backdrop(&first, &[], None, now + hold + hold / 2, false);
+        assert_eq!(expired.data["windows"][0]["blur"], true);
+        assert_eq!(expired.data["windows"][1]["blur"], false);
+    }
 
     #[test]
     fn parses_hypr_monitors_with_scale_and_primary() {

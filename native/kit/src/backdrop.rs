@@ -27,6 +27,8 @@ struct Bd {
     last: Option<(String, i64)>,
     /// Whether the last state lists this pid with blur.
     blur: bool,
+    /// The compositor is currently moving this titled window, even if GTK focus briefly changes.
+    moving_title: Option<String>,
 }
 
 thread_local! {
@@ -46,6 +48,7 @@ pub(crate) fn add_window(window: &gtk::Window, kind: &str) {
     });
     window.connect_unmap(|w| {
         w.remove_css_class("w11-glass");
+        w.remove_css_class("w11-moving");
         let any_mapped = BD.with(|b| b.borrow().windows.iter().filter_map(|w| w.upgrade()).any(|w| w.is_mapped()));
         if !any_mapped {
             BD.with(|b| {
@@ -77,6 +80,7 @@ fn start() {
                     b.sent = None;
                     b.last = None;
                     b.blur = false;
+                    b.moving_title = None;
                 });
                 refresh();
                 if state["available"] == true {
@@ -99,6 +103,7 @@ fn start() {
                         b.sent = None;
                         b.last = None;
                         b.blur = false;
+                        b.moving_title = None;
                     });
                     refresh();
                 },
@@ -157,6 +162,7 @@ fn configure(force: bool) {
                 let mut b = b.borrow_mut();
                 b.sent = None;
                 b.blur = false;
+                b.moving_title = None;
             });
             refresh();
         }
@@ -184,24 +190,42 @@ fn apply(state: &Value) {
     if stale {
         return;
     }
-    let blur = state["available"] == true
-        && state["windows"]
-            .as_array()
-            .is_some_and(|ws| ws.iter().any(|w| w["pid"].as_u64() == Some(pid) && w["blur"] == true));
-    BD.with(|b| b.borrow_mut().blur = blur);
+    let records = state["windows"].as_array();
+    let mut glass = records.into_iter().flatten().filter(|w| {
+        state["available"] == true && w["pid"].as_u64() == Some(pid) && w["blur"] == true
+    });
+    let first = glass.next();
+    let blur = first.is_some();
+    let moving_title = first.into_iter().chain(glass).find_map(|w| w["movingTitle"].as_str().map(str::to_owned));
+    BD.with(|b| {
+        let mut b = b.borrow_mut();
+        b.blur = blur;
+        b.moving_title = moving_title;
+    });
     refresh();
 }
 
 /// Put `w11-glass` on the window the extension blurs.
 fn refresh() {
-    let (windows, on) = BD.with(|b| {
+    let (windows, on, moving_title) = BD.with(|b| {
         let b = b.borrow();
         let windows: Vec<gtk::Window> = b.windows.iter().filter_map(|w| w.upgrade()).collect();
-        (windows, b.blur && b.transparency && !b.high_contrast)
+        (windows, b.blur && b.transparency && !b.high_contrast, b.moving_title.clone())
     });
     let mapped = windows.iter().filter(|w| w.is_mapped()).count();
+    let title_matches = |w: &gtk::Window| moving_title.as_deref().is_some_and(|t| {
+        w.is_mapped() && w.title().as_deref() == Some(t)
+    });
+    let count = windows.iter().filter(|w| title_matches(w)).count();
     for w in &windows {
-        let glass = on && w.is_mapped() && (mapped == 1 || w.is_active());
+        let moving = on && w.is_mapped() && moving_title.is_some() &&
+            (mapped == 1 || (title_matches(w) && (count == 1 || w.has_css_class("w11-glass"))));
+        let glass = on && w.is_mapped() && (mapped == 1 || w.is_active() || moving);
+        if moving {
+            w.add_css_class("w11-moving");
+        } else {
+            w.remove_css_class("w11-moving");
+        }
         if glass {
             w.add_css_class("w11-glass");
         } else {

@@ -42,7 +42,11 @@
 #define private public
 #define protected public
 #include <desktop/state/FadingOutState.hpp>
+#include <desktop/state/FocusState.hpp>
 #include <desktop/state/LayerFadeout.hpp>
+#include <desktop/state/WindowState.hpp>
+#include <layout/LayoutManager.hpp>
+#include <layout/supplementary/DragController.hpp>
 #include <render/GLRenderer.hpp>
 #include <render/OpenGL.hpp>
 #include <render/Renderer.hpp>
@@ -101,6 +105,8 @@ precision highp float;
 layout(location = 0) out vec4 fragColor;
 
 uniform sampler2D u_tex;
+uniform sampler2D u_raw;
+uniform float u_alpha;
 uniform vec2  u_size;  // framebuffer size
 uniform vec4  u_box;   // surface box in framebuffer pixels, top-left origin
 uniform float u_scale;
@@ -193,17 +199,22 @@ void main() {
         fragColor = glass(px, size, vec4(0.0), vec2(1.0), vec2(0.0), uv, uvMin, uvMax);
         return;
     }
+    if (u_mode == 1 && u_alpha <= 0.001) {
+        fragColor = texture(u_raw, uv);
+        return;
+    }
     vec2 logical = size / s;
     vec2 bevelW = min(logical * 0.045, vec2(34.0)) * s;
     vec2 strength = min(logical * 0.02, vec2(15.0)) * s;
     rectUvMinMax(u_box, uv, uvMin, uvMax);
-    fragColor = glass(px, size, vec4(1.0), bevelW, strength, uv, uvMin, uvMax);
+    vec4 g = glass(px, size, vec4(1.0), bevelW, strength, uv, uvMin, uvMax);
+    fragColor = (u_mode == 1 && u_alpha < 0.999) ? mix(texture(u_raw, uv), g, u_alpha) : g;
 }
 )";
 
 struct SProgram {
     GLuint program = 0, vao = 0;
-    GLint  uTex = -1, uSize = -1, uBox = -1, uScale = -1, uMode = -1, uCardCount = -1, uCards = -1;
+    GLint  uTex = -1, uRaw = -1, uAlpha = -1, uSize = -1, uBox = -1, uScale = -1, uMode = -1, uCardCount = -1, uCards = -1;
     bool   failed = false;
 
     static GLuint compile(GLenum type, const char* src) {
@@ -252,6 +263,8 @@ struct SProgram {
         }
         program    = prog;
         uTex       = glGetUniformLocation(prog, "u_tex");
+        uRaw       = glGetUniformLocation(prog, "u_raw");
+        uAlpha     = glGetUniformLocation(prog, "u_alpha");
         uSize      = glGetUniformLocation(prog, "u_size");
         uBox       = glGetUniformLocation(prog, "u_box");
         uScale     = glGetUniformLocation(prog, "u_scale");
@@ -320,6 +333,8 @@ SurfaceMode classify(CRenderContext& ctx, const SBlurContext& context, float sca
     const auto box = context.shape->box;
     if (auto owner = context.owner.lock()) {
         const std::string_view cls = owner->metadata().appID();
+        if (cls == "io.github.win11shell.Search")
+            return MODE_NONE;
         return cls.starts_with("io.github.win11shell.") ? MODE_WINDOW : MODE_NONE;
     }
     auto mon = ctx.m_data.pMonitor.lock();
@@ -331,6 +346,90 @@ SurfaceMode classify(CRenderContext& ctx, const SBlurContext& context, float sca
     if (box.h <= 60.0 * scale && box.y + box.h >= full.y - 2)
         return MODE_TASKBAR;
     return MODE_WINDOW;
+}
+
+constexpr double kFocusFadeMs = 340.0;
+
+struct SWindowFade {
+    PHLWINDOWREF                          win;
+    float                                 from      = 0.F;
+    float                                 to        = 0.F;
+    float                                 current   = 0.F;
+    bool                                  active    = false;
+    bool                                  animating = false;
+    std::chrono::steady_clock::time_point start{};
+};
+
+std::unordered_map<uintptr_t, SWindowFade> g_windowFades;
+
+bool isWinPointAppWindow(PHLWINDOW w) {
+    if (!w)
+        return false;
+    const std::string_view cls = w->metadata().appID();
+    return cls.starts_with("io.github.win11shell.") &&
+           cls != "io.github.win11shell.Search" &&
+           cls != "io.github.win11shell.Start" &&
+           cls != "io.github.win11shell.Panel" &&
+           cls != "io.github.win11shell.Flyout" &&
+           cls != "io.github.win11shell.Desktop" &&
+           !cls.starts_with("io.github.win11shell.SecondaryTaskbar") &&
+           !cls.starts_with("io.github.win11shell.SecondaryDesktop");
+}
+
+bool wantsWindowBlurActive(PHLWINDOW w) {
+    if (!w)
+        return false;
+    if (Desktop::focusState()->isWindowActive(w))
+        return true;
+    // A window can briefly lose focus during an interactive move. A null drag target
+    // must not match a window whose layout target has already been removed.
+    const auto target = g_layoutManager->dragController()->target();
+    return target && target == w->layoutTarget();
+}
+
+float stepWindowFade(PHLWINDOW w) {
+    if (!w)
+        return 1.F;
+    const auto now = std::chrono::steady_clock::now();
+    const auto key = reinterpret_cast<uintptr_t>(w.get());
+    const bool want = wantsWindowBlurActive(w);
+    auto it = g_windowFades.find(key);
+    if (it == g_windowFades.end()) {
+        SWindowFade st;
+        st.win       = w;
+        st.from      = 0.F;
+        st.current   = 0.F;
+        st.to        = want ? 1.F : 0.F;
+        st.active    = want;
+        st.animating = want;
+        st.start     = now;
+        it = g_windowFades.emplace(key, st).first;
+    } else if (it->second.active != want) {
+        // Advance current position before reversing so mid-fade reversals stay continuous.
+        if (it->second.animating) {
+            const double elapsed = std::chrono::duration<double, std::milli>(now - it->second.start).count();
+            const float p = std::clamp(static_cast<float>(elapsed / kFocusFadeMs), 0.F, 1.F);
+            const float ease = 1.F - std::pow(1.F - p, 3.F);
+            it->second.current = it->second.from + (it->second.to - it->second.from) * ease;
+        }
+        it->second.from      = it->second.current;
+        it->second.to        = want ? 1.F : 0.F;
+        it->second.active    = want;
+        it->second.animating = std::fabs(it->second.to - it->second.current) > 0.001F;
+        it->second.start     = now;
+    }
+    auto& st = it->second;
+    if (st.animating) {
+        const double elapsed = std::chrono::duration<double, std::milli>(now - st.start).count();
+        const float p = std::clamp(static_cast<float>(elapsed / kFocusFadeMs), 0.F, 1.F);
+        const float ease = 1.F - std::pow(1.F - p, 3.F);
+        st.current = st.from + (st.to - st.from) * ease;
+        if (p >= 1.F) {
+            st.current   = st.to;
+            st.animating = false;
+        }
+    }
+    return st.current;
 }
 
 class CWinPointBlurProvider final : public IGLBlurProvider {
@@ -384,10 +483,17 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
 
         auto dst    = dynamicPointerCast<CGLFramebuffer>(g_pHyprRenderer->getWorkBuffer(ctx));
         auto srcTex = out->getTexture();
-        if (!dst || dst == out || !srcTex || srcTex->m_texID == 0)
+        if (!dst || dst == out || dst == source || !srcTex || srcTex->m_texID == 0)
             return out;
 
         const auto box = context.shape->box;
+        float alpha = 1.F;
+        if (mode == MODE_WINDOW) {
+            if (auto owner = context.owner.lock(); isWinPointAppWindow(owner))
+                alpha = stepWindowFade(owner);
+        }
+        auto rawTex = source ? source->getTexture() : nullptr;
+        const GLuint rawTexId = (rawTex && rawTex->m_texID != 0) ? rawTex->m_texID : srcTex->m_texID;
 
         std::array<float, kMaxCards * 4> cards{};
         int cardCount = 0;
@@ -404,12 +510,14 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
         }
 
         // Hyprland caches program, VAO, texture unit, blend and scissor state: restore every modified value.
-        GLint prevProg = 0, prevVAO = 0, prevActive = 0, prevTex = 0, prevScissorBox[4] = {};
+        GLint prevProg = 0, prevVAO = 0, prevActive = 0, prevTex0 = 0, prevTex1 = 0, prevScissorBox[4] = {};
         glGetIntegerv(GL_CURRENT_PROGRAM, &prevProg);
         glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &prevVAO);
         glGetIntegerv(GL_ACTIVE_TEXTURE, &prevActive);
+        glActiveTexture(GL_TEXTURE1);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex1);
         glActiveTexture(GL_TEXTURE0);
-        glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex0);
         glGetIntegerv(GL_SCISSOR_BOX, prevScissorBox);
         const GLboolean prevBlend   = glIsEnabled(GL_BLEND);
         const GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
@@ -421,8 +529,13 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
         glDisable(GL_SCISSOR_TEST);
 
         glUseProgram(g_prog.program);
+        glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, srcTex->m_texID);
         glUniform1i(g_prog.uTex, 0);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, rawTexId);
+        glUniform1i(g_prog.uRaw, 1);
+        glUniform1f(g_prog.uAlpha, alpha);
         glUniform2f(g_prog.uSize, static_cast<float>(out->m_size.x), static_cast<float>(out->m_size.y));
         glUniform4f(g_prog.uBox, static_cast<float>(box.x), static_cast<float>(box.y), static_cast<float>(box.w), static_cast<float>(box.h));
         glUniform1f(g_prog.uScale, scale);
@@ -435,7 +548,10 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
 
         glBindVertexArray(prevVAO);
         glUseProgram(prevProg);
-        glBindTexture(GL_TEXTURE_2D, prevTex);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, prevTex1);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, prevTex0);
         glActiveTexture(prevActive);
         glScissor(prevScissorBox[0], prevScissorBox[1], prevScissorBox[2], prevScissorBox[3]);
         if (prevBlend) glEnable(GL_BLEND);
@@ -456,6 +572,10 @@ CHyprGLRenderer*       g_renderer = nullptr;
 CWinPointBlurProvider* g_ours     = nullptr;
 CHyprSignalListener    g_layerOpenListener;
 CHyprSignalListener    g_layerCloseListener;
+CHyprSignalListener    g_winActiveFadeListener;
+CHyprSignalListener    g_winCloseFadeListener;
+CHyprSignalListener    g_renderPreFadeListener;
+SP<IPC::Socket1::SCommand> g_draggedWindowCommand;
 
 } // namespace
 
@@ -503,11 +623,65 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         g_ours->m_dropBox     = layer->m_geometry;
         g_ours->m_dropPending = true;
     });
+    g_winActiveFadeListener = Event::bus()->m_events.window.active.listen([](PHLWINDOW, Desktop::eFocusReason) {
+        for (const auto& w : Desktop::windowState()->windows()) {
+            if (!isWinPointAppWindow(w))
+                continue;
+            const auto key = reinterpret_cast<uintptr_t>(w.get());
+            auto it = g_windowFades.find(key);
+            if (it == g_windowFades.end() || it->second.active != wantsWindowBlurActive(w)) {
+                stepWindowFade(w);
+                g_pHyprRenderer->damageWindow(w);
+            }
+        }
+    });
+    g_winCloseFadeListener = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) {
+        if (w)
+            g_windowFades.erase(reinterpret_cast<uintptr_t>(w.get()));
+    });
+    g_renderPreFadeListener = Event::bus()->m_events.render.pre.listen([](PHLMONITOR mon) {
+        if (!mon || g_windowFades.empty())
+            return;
+        const auto now = std::chrono::steady_clock::now();
+        std::erase_if(g_windowFades, [](const auto& kv) { return kv.second.win.expired(); });
+        for (auto& [_, st] : g_windowFades) {
+            auto w = st.win.lock();
+            if (!w || w->m_monitor.lock() != mon)
+                continue;
+            // A drag can start or end independently of a focus event.
+            // Re-evaluate the target before deciding whether another frame is needed.
+            if (st.active != wantsWindowBlurActive(w))
+                stepWindowFade(w);
+            if (!st.animating)
+                continue;
+            g_pHyprRenderer->damageWindow(w);
+            const double elapsed = std::chrono::duration<double, std::milli>(now - st.start).count();
+            if (elapsed >= kFocusFadeMs) {
+                st.current   = st.to;
+                st.animating = false;
+            }
+        }
+    });
 
+    // Let the GTK bridge retain the dragged window's translucent background
+    // even if focus is temporarily transferred to another client.
+    g_draggedWindowCommand = HyprlandAPI::registerHyprCtlCommand(handle, {
+        .name = "winpoint-draggedwindow",
+        .handler = [](const IPC::Socket1::SRequest&) -> IPC::Socket1::SResponse {
+            const auto target = g_layoutManager->dragController()->target();
+            if (target) {
+                for (const auto& w : Desktop::windowState()->windows()) {
+                    if (isWinPointAppWindow(w) && w->layoutTarget() == target)
+                        return std::format("{{\"address\":\"0x{:x}\"}}", reinterpret_cast<uintptr_t>(w.get()));
+                }
+            }
+            return "null";
+        }
+    });
     wp_titlebar::init(handle);
     wp_clones::init();
 
-    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.42"};
+    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.43"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -515,6 +689,14 @@ APICALL EXPORT void PLUGIN_EXIT() {
     wp_titlebar::shutdown();
     g_layerOpenListener.reset();
     g_layerCloseListener.reset();
+    g_winActiveFadeListener.reset();
+    g_winCloseFadeListener.reset();
+    g_renderPreFadeListener.reset();
+    if (g_draggedWindowCommand) {
+        HyprlandAPI::unregisterHyprCtlCommand(g_handle, g_draggedWindowCommand);
+        g_draggedWindowCommand.reset();
+    }
+    g_windowFades.clear();
     if (g_renderer && g_ours && g_renderer->m_blur.get() == g_ours) {
         auto inner = std::move(g_ours->m_inner);
         g_renderer->m_blur = std::move(inner);

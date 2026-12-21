@@ -5,6 +5,16 @@ section here.
 
 ## Unreleased
 
+## 0.9.43
+
+2026-12-21
+
+- **Keep File Explorer glass during window moves.** GNOME keeps the existing backdrop attached to the window throughout an interactive move, including focus changes during a grab. The glass fades out when the window loses focus and returns when it is activated.
+- **Improve Acrylic Liquid Glass on Omarchy / Hyprland 0.57+.** Focus transitions animate between the clear and blurred background, the moving window retains glass, and layer popovers request compositor blur. Calendar uses the shared glass styling and retains its own title bar and caption buttons.
+- **Default title bars on Hyprland.** Normal external application windows get a WinPoint title bar by default, with per-app exclusions in Settings. WinPoint's own apps retain their built-in controls. Existing Omarchy decorations remain available if the acrylic plugin cannot load.
+- **Install and update the optional Hyprland plugin.** The installer builds it against the target machine's Hyprland headers when the C++23 compiler, CMake and development dependencies are available. It updates the managed GTK blur selectors on existing installs and keeps unrelated stylesheet content.
+- GNOME 51 Explorer move/focus regression and Hyprland bridge, installer and shader checks passed. The full Omarchy desktop still needs an interactive check. On Ubuntu and Omarchy, sign out and back in after installing the update to load the new extension or plugin.
+
 ## 0.9.42
 
 2026-12-21

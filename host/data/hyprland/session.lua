@@ -2,7 +2,7 @@
 -- Loaded instead of Omarchy's desktop layer when ~/.config/winpoint/session exists (see the switch at the top of
 -- ~/.config/hypr/hyprland.lua). Keeps only Omarchy's hardware layer (environment, keyboard, monitors, GPU) and
 -- drops its shell, title bars, tiling binds and window rules, so WinPoint behaves like a Windows desktop:
--- floating windows, real maximize and minimize, Windows shortcuts and no compositor title bars.
+-- floating windows, real maximize and minimize, Windows shortcuts and WinPoint title bars.
 local home = os.getenv("HOME")
 local bin = "@BIN_DIR@"
 local cfg = home .. "/.config/winpoint"
@@ -34,7 +34,7 @@ else
 end
 
 -- WinPoint's rules and Acrylic Liquid Glass base (shared with the live switch on Omarchy).
-local acrylic_plugin = home .. "/.local/lib/winpoint/winpoint-acrylic.so"
+local acrylic_plugin = bin:gsub("/bin$", "") .. "/lib/winpoint/winpoint-acrylic.so"
 if exists(acrylic_plugin) and hl.plugin and hl.plugin.load then
   pcall(hl.plugin.load, acrylic_plugin)
 end

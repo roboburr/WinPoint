@@ -317,6 +317,15 @@ export class NativePanelBridge {
             this._queueWindows();
         });
         this._connect(global.display, 'in-fullscreen-changed', () => this._syncVisibility());
+        this._connect(global.display, 'grab-op-begin', (_display, window, op) => {
+            if (!window) return;
+            const moveGrab = op === Meta.GrabOp.MOVING || op === Meta.GrabOp.KEYBOARD_MOVING ||
+                (Meta.GrabOp.MOVING_UNCONSTRAINED !== undefined && op === Meta.GrabOp.MOVING_UNCONSTRAINED);
+            if (moveGrab) this._frostedBridge?.setMoving(window, true);
+        });
+        this._connect(global.display, 'grab-op-end', (_display, window) => {
+            if (window) this._frostedBridge?.setMoving(window, false);
+        });
         this._connect(global.workspace_manager, 'active-workspace-changed', () => {
             this._queueWindows();
             this._queueGeometry();
@@ -1236,15 +1245,19 @@ export class NativePanelBridge {
         if (!actor || this._actorSignals.get(window)?.actor === actor) return;
         this._unwatchActor(window);
         const signals = [];
-        // A Mutter effect suspends the backdrop until the actor is stable again. Moves and resizes need nothing:
-        // the backdrop is bound to the actor (frostedBridge.js _place).
+        // A move grab keeps the actor-bound glass through Mutter's transforms. Hiding or unmapping
+        // still removes the backdrop immediately, even when the grab has not ended yet.
         for (const property of ['visible', 'mapped', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y', 'translation-z', 'rotation-angle-z'])
             signals.push(actor.connect(`notify::${property}`, () => {
+                if (actor.visible && actor.mapped && !window.minimized && this._frostedBridge?.isMoving(window))
+                    return;
                 this._frostedBridge?.suspend(window);
                 this._queueFrosted();
             }));
         signals.push(actor.connect('destroy', () => {
             this._actorSignals.delete(window);
+            if (this._frostedBridge?.isMoving(window))
+                this._frostedBridge.suspend(window);
             this._queueFrosted();
         }));
         const watched = { actor, signals, ready: identity !== 'io.github.win11shell.Start' || alreadyDrawn };
@@ -1270,6 +1283,8 @@ export class NativePanelBridge {
         const connect = (name, fn) => signals.push(window.connect(name, fn));
         connect('unmanaging', () => {
             this._unmanagingWindows.add(window);
+            if (this._frostedBridge?.isMoving(window))
+                this._frostedBridge.suspend(window);
             if (this._lastUserFocus === window) this._lastUserFocus = null;
             if (this._panelSearchReturn === window) this._panelSearchReturn = null;
         });
@@ -1295,6 +1310,8 @@ export class NativePanelBridge {
         ])
             connect(name, changed);
         connect('notify::minimized', () => {
+            if (window.minimized && this._frostedBridge?.isMoving(window))
+                this._frostedBridge.suspend(window);
             if (!this._unmanagingWindows.has(window) && !window.minimized)
                 this._queueLaunchFocus(window, true);
         });

@@ -203,12 +203,16 @@ fn apply(state: &Value) {
         let b = b.borrow();
         b.transparency && !b.high_contrast
     });
-    let blur = allowed
-        && state["available"] == true
-        && state["windows"]
-            .as_array()
-            .is_some_and(|ws| ws.iter().any(|w| w["pid"].as_u64() == Some(pid) && w["blur"] == true));
+    let record = state["windows"].as_array().and_then(|ws| {
+        ws.iter().find(|w| w["pid"].as_u64() == Some(pid) && w["blur"] == true)
+    });
+    let blur = allowed && state["available"] == true && record.is_some();
+    let moving = blur && record.is_some_and(|w| w["movingTitle"].is_string());
     set_glass(blur);
+    if let Some(window) = BD.with(|b| b.borrow().window.upgrade()) {
+        if moving { window.add_css_class("cal-moving"); }
+        else { window.remove_css_class("cal-moving"); }
+    }
 }
 
 fn set_glass(on: bool) {
@@ -217,5 +221,6 @@ fn set_glass(on: bool) {
         window.add_css_class("cal-glass");
     } else {
         window.remove_css_class("cal-glass");
+        window.remove_css_class("cal-moving");
     }
 }

@@ -73,7 +73,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 Download `winpoint-<versie>-linux-x86_64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.42-linux-x86_64.tar.gz && ./winpoint-0.9.42/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.43-linux-x86_64.tar.gz && ./winpoint-0.9.43/scripts/install.sh
 ```
 
 De installer zet WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
@@ -82,18 +82,11 @@ De installer kiest Nederlands of Engels op basis van de taal en regio van je sys
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.42](https://github.com/roboburr/WinPoint/releases/tag/v0.9.42)**. Deze release
-fixt het verspringen en te groot tonen van live vensterpreviews in Taakweergave (Alt+Tab) en taakbalk-hoverpreviews op
-zowel GNOME als Hyprland door `gtk::Picture` fallbacks in een ongemeten `gtk::Overlay` over een vaste spacer te zetten
-en lange kaarttitels te afkappen. Daarnaast voegt 0.9.42 brede Omarchy / Hyprland 0.57+ (Lua) ondersteuning toe,
-waaronder de broncode van de native `winpoint-acrylic`-plugin (exacte Acrylic Liquid Glass-shader, `32 px`
-per-app-titelbalken met Lua-minimalisatie en live compositor-previews), direct wegklikken voor Start/Snelle
-instellingen/Meldingen, Nachtlampje (`hyprsunset`)-fallback en popover-blur. Zie de [changelog](CHANGELOG.md#0942) voor
-de details.
+De nieuwste uitgave is **[WinPoint 0.9.43](https://github.com/roboburr/WinPoint/releases/tag/v0.9.43)**. Verkenner houdt zijn blur tijdens het slepen op GNOME. Op Omarchy / Hyprland 0.57+ krijgt het actieve venster een geanimeerde blur, krijgt Agenda glas en worden titelbalken voor gewone externe apps standaard getoond. De installer werkt bestaande GTK-blurinstellingen bij en bouwt de optionele native acrylic-plugin lokaal als de benodigde ontwikkelbestanden aanwezig zijn. Meld je na het bijwerken af en weer aan om de nieuwe extensie of plugin te laden. Zie de [changelog](CHANGELOG.md#0943) voor details.
 
 WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.42 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
+Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.43 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
 
 De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
 

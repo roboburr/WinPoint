@@ -110,6 +110,9 @@ impl AppWindow {
         let spec = ctx.spec().clone();
         let window = gtk::ApplicationWindow::builder().application(ctx.app()).decorated(false).build();
         window.add_css_class("w11-app-window");
+        if hypr_caption::enabled() {
+            window.add_css_class("w11-hypr");
+        }
         window.add_css_class(&format!("{}-window", spec.kind));
         window.set_widget_name(&format!("{}-window", spec.kind));
         crate::theme::style_window(window.upcast_ref());

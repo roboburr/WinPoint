@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Native compositor backdrops: the taskbar strip, the focused own app window and the open Start window
-// (D-G59; before that app blur was an experiment and Start had none). At most one window blur exists at a time.
+// (D-G59; before that app blur was an experiment and Start had none). A move grab keeps its window's glass active.
 // Actor-mode blur composes only window snapshots below the glass, never the live screen framebuffer.
 // D-G60: Start's registration survives its hidden window; an app window's backdrop is bound to its actor.
 // D-G63: a pid holds a set of identities; the native shell (win11-shell) registers its taskbar and Start under one pid.
@@ -353,6 +353,8 @@ export class NativeFrostedBridge {
         // Unfocused app windows holding their blur for FOCUS_BLUR_HOLD_MS while CSS fades opaque: window -> monotonic deadline (us).
         this._blurHold = new Map();
         this._blurHoldTimer = 0;
+        // Windows currently being moved by the user (drag keeps blur active instead of suspending).
+        this._moving = new Set();
     }
 
     configure({ enabled = false, blur = true, windowBlur = true, shadows = true, taskbarAutoHide = false, radius = 32 } = {}) {
@@ -677,7 +679,10 @@ export class NativeFrostedBridge {
             const blur = kind === 'start' ? this._startEligible() : Boolean(entry?.effect && !this._blurHold.has(window));
             windows.push({
                 pid, kind, id, blur: Boolean(available && blur), shadow: Boolean(available && entry?.shadowOption),
-                focused: global.display.focus_window === window
+                focused: global.display.focus_window === window,
+                // The native app uses this to keep the correct window translucent during a move
+                // even if GTK temporarily considers another window in the process active.
+                movingTitle: blur && this._moving.has(window) ? window.get_title() : null
             });
         }
         for (const { window, monitor } of this._strips()) {
@@ -714,9 +719,27 @@ export class NativeFrostedBridge {
         this._onChanged(state);
     }
 
+    setMoving(window, moving) {
+        if (!window || this._moving.has(window) === moving) return;
+        if (moving) {
+            if (!OWN_APPS.has(windowIdentity(window))) return;
+            this._moving.add(window);
+        } else {
+            this._moving.delete(window);
+        }
+        // A grab can begin mid-fade, before any position or focus notification.
+        this.sync();
+    }
+
+    isMoving(window) {
+        return this._moving.has(window);
+    }
+
     suspend(window) {
         // Start's own motion moves the window with its glass (_riseStart, _dropStart): nothing to suspend.
         if (this._startMotion.has(window)) return;
+        // The panel skips transform notifications during a move. Hiding still ends the grab's exemption.
+        this._moving.delete(window);
         // Actor notifications can arrive inside a compositor animation frame. Remove
         // synchronously; the coalesced sync may restore only a stable final frame.
         this._destroy(window);
@@ -886,9 +909,10 @@ export class NativeFrostedBridge {
                     this._blurHold.delete(window);
                     continue;
                 }
-                const focused = popup || (focusWin === window && !id.endsWith('.Search'));
+                const moving = !popup && this._moving.has(window);
+                const active = popup || ((moving || focusWin === window) && !id.endsWith('.Search'));
                 const existing = this._entries.get(window);
-                if (focused) {
+                if (active) {
                     this._blurHold.delete(window);
                 } else if (!popup && !startOpen && this._options.blur && this._options.windowBlur &&
                     existing?.effect && !id.endsWith('.Search') && !this._blurHold.has(window)) {
@@ -896,26 +920,26 @@ export class NativeFrostedBridge {
                     this._scheduleBlurHold();
                 }
                 const deadline = this._blurHold.get(window);
-                const held = Boolean(!popup && !focused && deadline && deadline > nowUs);
+                const held = Boolean(!active && deadline && deadline > nowUs);
                 if (deadline && !held) this._blurHold.delete(window);
-                const wantBlur = focused || held;
+                const wantBlur = this._options.blur && this._options.windowBlur && (active || held);
                 // The existing UI intentionally makes inactive Mica opaque once its fade settles.
-                if ((!this._options.blur || !this._options.windowBlur || !wantBlur) &&
-                    (!this._options.shadows || (!popup && window.is_maximized()))) continue;
+                if (!wantBlur && (!this._options.shadows || (!popup && window.is_maximized()))) continue;
                 const actor = window.get_compositor_private();
                 if (!actor?.mapped || !actor.visible) {
                     this._blurHold.delete(window);
                     continue;
                 }
                 // A sibling shadow must never remain at the final frame while Mutter
-                // scales, moves or fades its window. Suspend until the actor is stable.
-                if (!this._stable(actor)) {
+                // scales, moves or fades its window. Suspend until the actor is stable,
+                // except while the user is actively moving the window.
+                if (!moving && !this._stable(actor)) {
                     this._blurHold.delete(window);
                     continue;
                 }
                 const rect = this._rect(window, actor);
                 if (popup ? (rect.w < 48 || rect.h < 24) : (rect.w <= 1 || rect.h <= 1)) continue;
-                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect, held });
+                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect, held, wantBlur });
             }
         } else {
             this._clearBlurHold();
@@ -1221,9 +1245,8 @@ export class NativeFrostedBridge {
                 entry.square = squareFlyout;
                 entry.radius = radius;
             }
-            let blurOn = this._options.blur && ((item.kind !== 'window' && !popup) ||
-                (this._options.windowBlur && (popup || ((focused || item.held) && !(windowIdentity(item.window)).endsWith('.Search')))));
-            blurOn = blurOn && this._scene(entry, item, parent);
+            // _desired accounts for move grabs and the focus fade. Keyboard focus alone only styles the shadow.
+            const blurOn = (item.wantBlur ?? this._options.blur) && this._scene(entry, item, parent);
             if (!blurOn) this._disconnectScene(entry);
             const targetRadius = this._options.radius * scale;
             const startBlurTween = (direction, fromRadius, toRadius) => {
@@ -1322,7 +1345,8 @@ export class NativeFrostedBridge {
                 else if (!item.held && entry.blurTarget === 'out')
                     startBlurTween('in', entry.effect.radius, targetRadius);
             }
-            if (entry.effect && !entry.blurTimeline && entry.effect.radius !== targetRadius)
+            // During the gap between fade completion and hold expiry, keep the faded radius.
+            if (entry.effect && !item.held && !entry.blurTimeline && entry.effect.radius !== targetRadius)
                 entry.effect.radius = targetRadius;
             if (entry.refraction) this._refract(entry, item, scale, squareFlyout, radius);
             entry.outer.show();
@@ -1408,6 +1432,7 @@ export class NativeFrostedBridge {
     disable() {
         this._enabled = false;
         this._clearBlurHold();
+        this._moving.clear();
         for (const window of [...this._startMotion.keys()]) this._endStart(window, { sync: false });
         if (this._sceneSyncId) GLib.Source.remove(this._sceneSyncId);
         this._sceneSyncId = 0;

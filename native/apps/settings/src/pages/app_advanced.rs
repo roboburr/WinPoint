@@ -942,9 +942,9 @@ pub(super) fn app_pids(processes: &Value, id: &str) -> Vec<Value> {
         .collect()
 }
 
-fn force_titlebar_ids() -> Vec<String> {
+fn titlebar_ids(path: &str) -> Vec<String> {
     kit::ctx()
-        .setting("windows.forceTitlebar")
+        .setting(path)
         .as_array()
         .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
         .unwrap_or_default()
@@ -976,17 +976,22 @@ pub(super) fn titlebar_list(on: bool, id: &str, current: &[String]) -> Vec<Strin
 fn window_section(p: &Page, app: &Rc<Value>) -> SettingsGroup {
     let g = SettingsGroup::new(t("Venster", "Window"), "");
     let id = common::s(&app["id"]).to_owned();
+    let hyprland = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty());
+    let path = if hyprland { "windows.hideTitlebarHyprland" } else { "windows.forceTitlebar" };
     let read = {
         let id = id.clone();
-        move || titlebar_on(&id, &force_titlebar_ids())
+        move || {
+            let present = titlebar_on(&id, &titlebar_ids(path));
+            if hyprland { !present } else { present }
+        }
     };
     let sw = ToggleSwitch::new(read());
     sw.switch().set_widget_name("st-app-advanced-titlebar");
     let (pp, id_write, sw_write, read_write) = (p.clone(), id.clone(), sw.clone(), read.clone());
     sw.connect_toggled(move |on| {
-        let next = titlebar_list(on, &id_write, &force_titlebar_ids());
+        let next = titlebar_list(if hyprland { !on } else { on }, &id_write, &titlebar_ids(path));
         let (sw_err, read_err) = (sw_write.clone(), read_write.clone());
-        common::set_setting(&pp, "windows.forceTitlebar", json!(next), move |ok| {
+        common::set_setting(&pp, path, json!(next), move |ok| {
             if !ok {
                 sw_err.set_active(read_err());
             }

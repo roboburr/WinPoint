@@ -2802,6 +2802,99 @@ class Units(unittest.TestCase):
             change()
             self.assertTrue(install.extension_changed(root, installed))
 
+    def test_hyprland_updates_managed_gtk_css(self):
+        """Upgrade the glass rules in place, preserving user CSS, rollback and the symlink guard."""
+        here = RUN/"units/hypr-glass"
+        shutil.rmtree(here, ignore_errors=True)
+        plan = install.Plan(here, None, here/"prefix", here/"data", here/"config", here/"cache", here/"payload")
+        (plan.root/"host/data/hyprland").mkdir(parents=True)
+        (plan.prefix/"bin").mkdir(parents=True)
+        css = plan.config/"gtk-4.0/gtk.css"
+        css.parent.mkdir(parents=True)
+        before = b'@import "theme.css";\r\n'
+        after = b"\r\n.my-widget { color: red; }"
+        begin, end = install.HYPR_GLASS_CSS_BEGIN.encode(), install.HYPR_GLASS_CSS_END.encode()
+        old = before + begin + b"\n.w11-start { backdrop-filter: blur(16px); }\n" + end + after
+        block = install.HYPR_GLASS_CSS.encode()
+        self.assertIn(b"window.cal-window.cal-glass .cal-root,", block)
+        self.assertIn(b"popover.w11-strip-menu .w11-mn,", block)
+        updated = before + block.removesuffix(b"\n") + after
+        for case, initial, expected in (("upgrade", old, updated), ("rerun", updated, updated),
+                                        ("append", before, before + block), ("incomplete", before + begin, before + begin),
+                                        ("symlink", old, old)):
+            with self.subTest(case=case):
+                css.unlink(missing_ok=True)
+                if case == "symlink":
+                    css.symlink_to(here/"theme.css")
+                css.write_bytes(initial)
+                tx = install.Transaction(here)
+                tx.begin()
+                with mock.patch.object(install, "install_hyprland_plugin"):
+                    install.write_hyprland(plan, tx)
+                self.assertEqual(css.read_bytes(), expected)
+                self.assertEqual(css in tx.seen, initial != expected)
+                self.assertEqual(css.is_symlink(), case == "symlink")
+                self.assertTrue(tx.rollback())
+                self.assertEqual(css.read_bytes(), initial)
+
+    def test_hyprland_builds_optional_plugin_in_transaction(self):
+        """Only a successful local build can replace the installed plugin. Rollback restores its inode."""
+        here = RUN/"units/hypr-plugin"
+        shutil.rmtree(here, ignore_errors=True)
+        plan = install.Plan(here, None, here/"prefix", here/"data", here/"config", here/"cache", here/"payload")
+        src = here/"host/data/hyprland/acrylic-plugin"
+        src.mkdir(parents=True)
+        (src/"CMakeLists.txt").touch()
+        dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
+        (src/dest.name).write_bytes(b"foreign build")
+        for case in ("fresh", "upgrade", "no compiler", "old headers", "build failure", "timeout", "no output"):
+            with self.subTest(case=case):
+                if case != "fresh":
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(b"previous")
+                    inode = dest.stat().st_ino
+                tx = install.Transaction(here)
+                tx.begin()
+                build = tx.dir/"acrylic"
+
+                def tool(name):
+                    return name if case != "no compiler" or name in ("cmake", "pkg-config") else None
+
+                def run(cmd, **kwargs):
+                    self.assertTrue(kwargs["check"])
+                    self.assertGreater(kwargs["timeout"], 0)
+                    if cmd[0] == "pkg-config":
+                        self.assertIn("hyprland >= 0.57", cmd)
+                        if case == "old headers":
+                            raise subprocess.CalledProcessError(1, cmd)
+                    elif cmd[:2] == ["cmake", "-S"]:
+                        self.assertEqual(cmd[2], str(src))
+                        self.assertEqual(cmd[cmd.index("-B") + 1], str(build))
+                        build.mkdir()
+                    else:
+                        self.assertEqual(cmd[:3], ["cmake", "--build", str(build)])
+                        if case == "build failure":
+                            raise subprocess.CalledProcessError(2, cmd)
+                        if case == "timeout":
+                            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+                        if case != "no output":
+                            (build/dest.name).write_bytes(b"local build")
+
+                with mock.patch.object(shutil, "which", side_effect=tool), \
+                        mock.patch.object(subprocess, "run", side_effect=run) as commands, \
+                        contextlib.redirect_stderr(io.StringIO()) as errors:
+                    install.install_hyprland_plugin(plan, tx)
+                success = case in ("fresh", "upgrade")
+                self.assertEqual(commands.call_count, {"no compiler": 0, "old headers": 1}.get(case, 3))
+                self.assertEqual(bool(errors.getvalue()), not success)
+                self.assertEqual(dest.read_bytes(), b"local build" if success else b"previous")
+                self.assertTrue(tx.rollback())
+                if case == "fresh":
+                    self.assertFalse(dest.exists())
+                else:
+                    self.assertEqual(dest.stat().st_ino, inode)
+                    self.assertEqual(dest.read_bytes(), b"previous")
+
     def test_portal_selector_switch_writes_nothing_until_register(self):
         """D-G74: a portal record that names the other selector (the login session came or went since) is undone by
         file_portal.register now, not by preflight, which only reads (install.py --check); the result is byte for

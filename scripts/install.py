@@ -169,6 +169,10 @@ T = {
     "hyprland1": {"nl": "Hyprland/Omarchy-integratie staat in {config}.", "en": "Hyprland/Omarchy integration is saved in {config}."},
     "hyprland2": {"nl": "Start of wissel WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) of voeg toe aan ~/.config/hypr/hyprland.conf: source = {omarchy}",
                   "en": "Start or toggle WinPoint in Hyprland via {launcher} (--toggle, --on, --off, --status) or add to ~/.config/hypr/hyprland.conf: source = {omarchy}"},
+    "hyprPluginNeeds": {"nl": "Let op, de optionele plug-in voor glas en titelbalken is overgeslagen. Hiervoor zijn de WinPoint-broncode, CMake, pkg-config, een C++23-compiler en de ontwikkelbestanden van Hyprland 0.57 of hoger, PangoCairo en GLES nodig.",
+                        "en": "Warning, skipped the optional glass and title bar plugin. It needs the WinPoint source, CMake, pkg-config, a C++23 compiler and development files for Hyprland 0.57 or newer, PangoCairo and GLES."},
+    "hyprPluginFailed": {"nl": "Let op, de optionele plug-in voor glas en titelbalken kon niet worden geïnstalleerd ({error}). Een eerdere versie blijft behouden.",
+                         "en": "Warning, could not install the optional glass and title bar plugin ({error}). Any previous version is unchanged."},
     "session1": {"nl": "WinPoint is een eigen keuze bij het inloggen. Je gewone Ubuntu-sessie blijft zoals hij was.", "en": "WinPoint is its own choice at the login screen. Your normal Ubuntu session stays as it was."},
     "session2": {"nl": "Meld je af en kies WinPoint bij het inloggen: klik op je naam en daarna op het tandwiel rechtsonder.", "en": "Sign out and choose WinPoint at the login screen: click your name, then the gear at the bottom right."},
     # 0.9.1 (Robin, 16-11): the terminal install's one password, its refusals and the choice at the next sign-in
@@ -1719,6 +1723,37 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
     )
 
 
+def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
+    """Build against this machine's Hyprland headers. Never ship a plugin compiled for another compositor ABI."""
+    src = plan.root/"host/data/hyprland/acrylic-plugin"
+    if (not (src/"CMakeLists.txt").is_file() or not shutil.which("cmake") or not shutil.which("pkg-config")
+            or not any(shutil.which(cxx) for cxx in ("c++", "g++", "clang++"))):
+        print(t("hyprPluginNeeds"), file=sys.stderr)
+        return
+    try:
+        subprocess.run(["pkg-config", "--exists", "hyprland >= 0.57", "pangocairo"],
+                       stdin=subprocess.DEVNULL, check=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        print(t("hyprPluginNeeds"), file=sys.stderr)
+        return
+    dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
+    build = tx.dir/"acrylic"
+    try:
+        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+            raise FileExistsError(str(dest))
+        subprocess.run(["cmake", "-S", str(src), "-B", str(build)],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True, timeout=60)
+        subprocess.run(["cmake", "--build", str(build), "--target", "winpoint-acrylic", "--parallel", "1"],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True, timeout=240)
+        plugin = build/dest.name
+        if plugin.is_symlink() or not plugin.is_file() or not plugin.stat().st_size:
+            raise FileNotFoundError(str(plugin))
+        tx.makedirs(dest.parent)
+        tx.binary(plugin, dest)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(t("hyprPluginFailed", error=error), file=sys.stderr)
+
+
 def write_hyprland(plan: Plan, tx: Transaction) -> None:
     src = plan.root/"host/data/hyprland"
     if not src.is_dir():
@@ -1744,6 +1779,7 @@ def write_hyprland(plan: Plan, tx: Transaction) -> None:
     tx.save(launcher)
     launcher.write_text(hyprland_launcher_text(plan.prefix, plan.config), encoding="utf-8")
     launcher.chmod(0o755)
+    install_hyprland_plugin(plan, tx)
     hypr_lua = plan.config/"hypr/hyprland.lua"
     if session_lua.is_file() and hypr_lua.is_file() and not hypr_lua.is_symlink():
         text = hypr_lua.read_text(encoding="utf-8")
@@ -1752,11 +1788,13 @@ def write_hyprland(plan: Plan, tx: Transaction) -> None:
             hypr_lua.write_text(SESSION_SWITCH + text, encoding="utf-8")
     gtk4_css = plan.config/"gtk-4.0/gtk.css"
     tx.makedirs(gtk4_css.parent)
-    old = gtk4_css.read_text(encoding="utf-8") if gtk4_css.is_file() and not gtk4_css.is_symlink() else ""
-    if HYPR_GLASS_CSS_BEGIN not in old and not gtk4_css.is_symlink():
+    if gtk4_css.is_symlink():
+        return
+    old = gtk4_css.read_bytes() if gtk4_css.is_file() else b""
+    updated = hypr_glass_css(old)
+    if updated != old:
         tx.save(gtk4_css)
-        sep = "" if (not old or old.endswith("\n")) else "\n"
-        gtk4_css.write_text(old + sep + HYPR_GLASS_CSS, encoding="utf-8")
+        gtk4_css.write_bytes(updated)
 
 
 # GTK 4.24 binds ext_background_effect_manager_v1 and asks Hyprland for blur only on widgets that set
@@ -1766,11 +1804,13 @@ HYPR_GLASS_CSS_END = "/* <<< win11shell hyprland-glass <<< */"
 HYPR_GLASS_CSS = (
     f"{HYPR_GLASS_CSS_BEGIN}\n"
     "window.w11-app-window.w11-glass .w11-frame,\n"
+    "window.cal-window.cal-glass .cal-root,\n"
     ".w11-taskbar.w11-glass,\n"
     ".w11-start.w11-glass,\n"
     ".w11-flyout-glass .w11-glass-card,\n"
     "popover.w11-tb-menu > contents,\n"
     "popover.w11-tb-preview > contents,\n"
+    "popover.w11-strip-menu .w11-mn,\n"
     "popover.w11-menu > contents,\n"
     "popover.q-menu > contents,\n"
     "popover.dt-menu > contents,\n"
@@ -1787,6 +1827,19 @@ HYPR_GLASS_CSS = (
     "popover.w11-tb-menu > contents { animation: none; }\n"
     f"{HYPR_GLASS_CSS_END}\n"
 )
+
+
+def hypr_glass_css(old: bytes) -> bytes:
+    """Refresh only our block in place, keeping user rules and their line endings byte for byte."""
+    begin, end = HYPR_GLASS_CSS_BEGIN.encode(), HYPR_GLASS_CSS_END.encode()
+    block = HYPR_GLASS_CSS.encode()
+    start, stop = old.find(begin), old.find(end)
+    if start == stop == -1:
+        sep = b"" if not old or old.endswith(b"\n") else b"\n"
+        return old + sep + block
+    if not 0 <= start < stop or old.count(begin) != 1 or old.count(end) != 1:
+        return old  # Incomplete or ambiguous markers could enclose user CSS.
+    return old[:start] + block.removesuffix(b"\n") + old[stop + len(end):]
 
 
 # The WinPoint session switch at the top of the user's Lua Hyprland config: with ~/.config/winpoint/session present

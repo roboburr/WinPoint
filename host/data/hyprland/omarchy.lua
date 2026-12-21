@@ -28,7 +28,7 @@ hl.config({
       vibrancy_darkness = 0.0,
       ignore_opacity = true,
       popups = true,
-      popups_ignorealpha = 0.5,
+      popups_ignorealpha = 0.05,
     },
   },
 })
@@ -39,18 +39,22 @@ hl.config({
 hl.layer_rule({
   match = { namespace = "^win11-(panel|panel-strip|flyout)$" },
   blur = true,
+  blur_popups = true,
   ignore_alpha = 0.05,
   no_anim = true,
 })
 hl.layer_rule({
   match = { namespace = "^win11-start$" },
   blur = true,
+  blur_popups = true,
   ignore_alpha = 0.05,
   no_anim = false,
 })
 hl.layer_rule({
   match = { namespace = "^win11-desktop$" },
   blur = false,
+  blur_popups = true,
+  ignore_alpha = 0.05,
   no_anim = true,
 })
 
@@ -181,11 +185,16 @@ if not _G.winpoint_start_dismiss_bound then
   hl.bind("mouse:273", dispatch, { click = true, non_consuming = true, description = "Sluit Start bij rechtsklik buiten Start" })
 end
 
--- Disable Omarchy's hyprbars title bars globally while WinPoint is active so windows show only their own
--- or WinPoint's title bar. Restored automatically when `winpoint-hyprland --off` reloads Hyprland.
--- The hyprbars fields only exist while that plugin is loaded (not in the WinPoint session).
+-- WinPoint supplies the default title bars when its plug-in is loaded. Keep Omarchy's
+-- existing external-app decorations as a fallback if building or loading the plug-in failed.
 local hyprbars = hl.plugin and hl.plugin.hyprbars
-if hyprbars then
+local winpoint_acrylic_loaded = false
+if hl.get_loaded_plugins then
+  for _, plugin in pairs(hl.get_loaded_plugins()) do
+    if plugin.name == "winpoint-acrylic" then winpoint_acrylic_loaded = true; break end
+  end
+end
+if hyprbars and winpoint_acrylic_loaded then
   hl.config({
     plugin = {
       hyprbars = {

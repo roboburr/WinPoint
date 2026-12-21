@@ -42,10 +42,33 @@ window.cal-window, window.cal-window.background {
 window.w11-reduce-motion .cal-root { transition: none; }
 window.w11-hc .cal-root { border: 1px solid var(--stroke-window); box-shadow: none; }
 window.cal-square .cal-root { border-radius: 0; border-width: 0; box-shadow: none; }
-/* The extension's blur behind the focused window (backdrop.rs): Mica at 90 % over it, as the kit's apps
-   (and the HTML apps at 6ebf169f:vendor/ui/css/native-backdrop.css, D-G60). */
+/* The extension's blur behind the focused window (backdrop.rs): match the kit's Acrylic Liquid Glass. */
 window.cal-window.cal-glass .cal-root { background-color: rgba(32, 32, 32, 0.90); box-shadow: none; }
 window.cal-window.w11-light.cal-glass .cal-root { background-color: rgba(243, 243, 243, 0.90); box-shadow: none; }
+window.cal-window.cal-glass:not(.w11-hc) .cal-root {
+  background-color: rgba(30, 32, 38, 0.56);
+  background-image:
+    radial-gradient(ellipse at 2% 0%, rgba(255, 255, 255, 0.14), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, rgba(255, 255, 255, 0.06), transparent 55%);
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.09);
+}
+window.cal-window.w11-light.cal-glass:not(.w11-hc) .cal-root {
+  background-color: rgba(246, 247, 250, 0.64);
+  background-image:
+    radial-gradient(ellipse at 2% 0%, rgba(255, 255, 255, 0.55), transparent 49%),
+    radial-gradient(ellipse at 97% 100%, rgba(255, 255, 255, 0.18), transparent 55%);
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+window.cal-window.cal-hypr.cal-glass:backdrop:not(.w11-hc):not(.cal-moving) .cal-root {
+  background-color: var(--bg-mica-solid);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px var(--stroke-window);
+}
+window.cal-window.cal-glass.cal-square:not(.w11-hc) .cal-root,
+window.cal-window.w11-light.cal-glass.cal-square:not(.w11-hc) .cal-root,
+window.cal-window.cal-hypr.cal-glass.cal-square:backdrop:not(.w11-hc):not(.cal-moving) .cal-root { box-shadow: none; }
 .cal-edge { background-color: transparent; }
 
 /* ---- Title bar (appframe.css) ------------------------------------------------------------------------ */
@@ -133,6 +156,17 @@ button.cal-mini-day.is-today.is-selected { border-color: var(--accent-text); box
   border-top-left-radius: 8px;
 }
 window.w11-light .cal-main { border-color: rgba(0, 0, 0, 0.0578); }
+window.cal-window.cal-hypr.cal-glass:not(.w11-hc) .cal-main {
+  background-color: rgba(40, 40, 40, 0.35);
+  transition: background-color 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+window.cal-window.cal-hypr.w11-light.cal-glass:not(.w11-hc) .cal-main {
+  background-color: rgba(249, 249, 249, 0.35);
+}
+window.cal-window.cal-hypr.cal-glass:backdrop:not(.w11-hc):not(.cal-moving) .cal-main {
+  background-color: var(--cal-layer);
+}
+window.cal-window.cal-hypr.w11-reduce-motion .cal-main { transition: none; }
 .cal-toolbar { min-height: 48px; padding: 4px 12px 4px 12px; border-bottom: 1px solid var(--cal-hairline); }
 button.cal-tool { min-height: 30px; }
 button.cal-icon-button { min-width: 32px; min-height: 32px; }

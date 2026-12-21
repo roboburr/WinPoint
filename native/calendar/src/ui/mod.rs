@@ -300,6 +300,11 @@ impl App {
         overlay.set_child(Some(&content));
 
         let (titlebar, max_button, max_glyph) = self.title_bar();
+        // Calendar owns its title bar on both compositors, including when the Hyprland
+        // acrylic plugin is unavailable. The shared caption bridge handles its buttons.
+        if hypr_caption::enabled() {
+            self.window.add_css_class("cal-hypr");
+        }
         content.append(&titlebar);
 
         let body = gtk::Box::new(gtk::Orientation::Horizontal, 0);
