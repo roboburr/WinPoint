@@ -287,14 +287,18 @@ popover.w11-tb-preview > contents { animation: w11-tb-fade-in 140ms linear; }
 popover.w11-tb-menu > contents { animation: w11-tb-pop-in 167ms cubic-bezier(0, 0, 0, 1); }
 window.w11-transparent:not(.w11-high-contrast) popover.w11-tb-preview > contents,
 window.w11-transparent:not(.w11-high-contrast) popover.w11-tb-menu > contents {
+  /* GtkPopover reserves space around contents even for inset shadows. Paint the same rim inside
+     the 6px padding so the 8px corners align with the compositor's glass at every scale. */
+  padding: 5px;
+  border: 1px solid var(--frosted-inner-edge);
+  box-shadow: none;
+  background-clip: border-box;
+  background-origin: border-box;
   background-color: var(--frosted-tint);
   background-image:
+    linear-gradient(to bottom, var(--frosted-highlight) 1px, transparent 1px),
     linear-gradient(155deg, var(--frosted-glint), transparent 52%),
     linear-gradient(0deg, var(--frosted-bloom), transparent 44%);
-  border: none;
-  box-shadow:
-    inset 0 1px 0 var(--frosted-highlight),
-    inset 0 0 0 1px var(--frosted-inner-edge);
 }
 .w11-tb-pv { min-width: 204px; }
 .w11-tb-pv-cards { padding: 2px; }
