@@ -13,7 +13,7 @@ pub(super) struct Env {
 }
 impl Env {
     pub fn actual() -> Self {
-        let mut hostname = [0i8; 256];
+        let mut hostname = [0 as libc::c_char; 256];
         unsafe {
             libc::gethostname(hostname.as_mut_ptr(), 255);
         }

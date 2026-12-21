@@ -101,6 +101,7 @@ const TOOLS: &[(Tool, &str, &str)] = &[
 const OS_RELEASE: &str = "/etc/os-release";
 const PROC: &str = "/proc";
 const SONAME_DIR: &str = "/usr/lib/x86_64-linux-gnu";
+const ARM64_SONAME_DIR: &str = "/usr/lib/aarch64-linux-gnu";
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
 // table:end
 
@@ -1115,7 +1116,12 @@ fn check(setup: Setup) {
         Some(finding) => findings.push(finding),
         None => {}
     }
-    findings.extend(missing_parts(&check.setup.at(SONAME_DIR)));
+    let sonames = if !check.setup.test && cfg!(target_arch = "aarch64") {
+        ARM64_SONAME_DIR
+    } else {
+        SONAME_DIR
+    };
+    findings.extend(missing_parts(&check.setup.at(sonames)));
     linger_cleanup(&check.setup);
     check.notify_and_wait(findings);
     write_json(&record_path, &now);

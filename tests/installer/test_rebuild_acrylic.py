@@ -1,10 +1,12 @@
 """Private, mocked compositor and compiler. Never calls system tools or posts a notification."""
 import hashlib
 import importlib.util
+import io
 import os
 from pathlib import Path
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -15,7 +17,11 @@ repair = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(repair)
 NEW = "a" * 64
 OLD = "b" * 64
-FAKE_ELF = b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00\x3e\x00" + bytes(90)
+def fake_elf(machine):
+    return b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00" + machine.to_bytes(2, "little") + bytes(90)
+
+
+FAKE_ELF = fake_elf({"x86_64": 62, "aarch64": 183}[os.uname().machine])
 
 
 class Recovery(unittest.TestCase):
@@ -58,6 +64,17 @@ class Recovery(unittest.TestCase):
 
     def originals(self):
         return self.plugin.read_bytes(), self.fp.read_bytes(), self.block.read_bytes()
+
+    def test_verifies_native_machine_before_inspecting_plugin(self):
+        for arch, native, foreign in (("x86_64", 62, 183), ("aarch64", 183, 62)):
+            with self.subTest(arch=arch), patch.object(repair.os, "uname", return_value=SimpleNamespace(machine=arch)):
+                self.plugin.write_bytes(fake_elf(native))
+                self.assertEqual(repair.verify(self.plugin, io.StringIO()), repair.digest(self.plugin))
+                self.command.reset_mock()
+                self.plugin.write_bytes(fake_elf(foreign))
+                with self.assertRaisesRegex(ValueError, f"native {arch}"):
+                    repair.verify(self.plugin, io.StringIO())
+                self.command.assert_not_called()
 
     def test_build_verifies_and_pairs_then_waits_for_new_session(self):
         self.assertEqual(self.recover(), 0)

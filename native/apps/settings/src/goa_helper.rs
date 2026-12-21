@@ -249,7 +249,14 @@ mod tests {
     #[test]
     fn the_goa_libraries_have_every_symbol_when_installed() {
         // GOA 3.50's API (the parent widget, asynchronous add and refresh): a GOA without it is "not installed"
-        if std::path::Path::new("/usr/lib/x86_64-linux-gnu/libgoa-backend-1.0.so.2").exists() {
+        let multiarch = if cfg!(target_arch = "aarch64") {
+            "/usr/lib/aarch64-linux-gnu/libgoa-backend-1.0.so.2"
+        } else {
+            "/usr/lib/x86_64-linux-gnu/libgoa-backend-1.0.so.2"
+        };
+        if [multiarch, "/usr/lib/libgoa-backend-1.0.so.2"]
+            .iter().any(|path| std::path::Path::new(path).exists())
+        {
             assert!(load().is_some());
         }
     }

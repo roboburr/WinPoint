@@ -1843,7 +1843,7 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
 
 
 def validated_prebuilt_plugin(directory: Path, version: str) -> tuple[Path, dict] | None:
-    """Validate an Arch x86-64 plugin bundle without executing it or inspecting the packaging machine."""
+    """Validate a native 64-bit Arch plugin bundle without executing it or inspecting the packaging machine."""
     metadata, plugin = directory/"metadata.json", directory/"winpoint-acrylic.so"
     if directory.is_symlink() or metadata.is_symlink() or plugin.is_symlink() or not metadata.is_file() or not plugin.is_file():
         return None
@@ -1851,7 +1851,8 @@ def validated_prebuilt_plugin(directory: Path, version: str) -> tuple[Path, dict
         info = json.loads(metadata.read_bytes())
         if not isinstance(info, dict) or type(info.get("schema")) is not int or info["schema"] != 1:
             return None
-        if not version or info["plugin_version"] != version or info["arch"] != "x86_64":
+        machine = {"x86_64": 62, "aarch64": 183}.get(info["arch"])
+        if not version or info["plugin_version"] != version or machine is None:
             return None
         commit = info["hyprland_commit"]
         if not re.fullmatch(r"[a-f0-9]{40}", commit) or not re.fullmatch(r"\d+\.\d+\.\d+-\d+(?:\.\d+)?", info["hyprland_version"]):
@@ -1862,7 +1863,9 @@ def validated_prebuilt_plugin(directory: Path, version: str) -> tuple[Path, dict
         if not re.fullmatch(r"[a-f0-9]{64}", info["hyprland_executable_sha256"]):
             return None
         blob = plugin.read_bytes()
-        if len(blob) < 64 or blob[:6] != b"\x7fELF\x02\x01" or blob[16:20] != b"\x03\x00\x3e\x00":
+        if len(blob) < 64 or blob[:6] != b"\x7fELF\x02\x01" or blob[16:18] != b"\x03\x00":
+            return None
+        if int.from_bytes(blob[18:20], "little") != machine:
             return None
         return (plugin, info) if hashlib.sha256(blob).hexdigest() == info["plugin_sha256"] else None
     except (OSError, ValueError, TypeError, KeyError, RuntimeError):

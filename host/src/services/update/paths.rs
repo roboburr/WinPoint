@@ -77,13 +77,16 @@ const SYSTEM_TOOLS: &[(Tool, &str, &str)] = &[
 ];
 /// The soname directory (compat, post-upgrade check); re-rooted in test mode.
 const SONAME_DIR: &str = "/usr/lib/x86_64-linux-gnu";
+const ARM64_SONAME_DIR: &str = "/usr/lib/aarch64-linux-gnu";
 /// Deleted mappings in the running gnome-shell that need a reboot (design §4.8 `gnome` list).
 pub(crate) const GNOME_MAPS: &[&str] = &[
     "/usr/bin/gnome-shell",
     "/usr/lib/gnome-shell/",
     "/usr/lib/x86_64-linux-gnu/gnome-shell/",
+    "/usr/lib/aarch64-linux-gnu/gnome-shell/",
     "libmutter-",
     "/usr/lib/x86_64-linux-gnu/mutter-",
+    "/usr/lib/aarch64-linux-gnu/mutter-",
 ];
 /// Deleted mappings in our own processes that need a Win11 restart (design §4.8 `shell` list), by the component
 /// code the page reads in `restart.shellParts` (native/apps/settings/src/pages/update.rs `part_name`: gtk4, glib,
@@ -297,7 +300,12 @@ impl Paths {
             apt_archives_lock: at("/var/cache/apt/archives/lock"),
             dpkg_status: at("/var/lib/dpkg/status"),
             apt_extended_states: at("/var/lib/apt/extended_states"),
-            soname_dir: at(SONAME_DIR),
+            // Recorded test roots use the original amd64 layout on every build architecture.
+            soname_dir: at(if root.is_none() && cfg!(target_arch = "aarch64") {
+                ARM64_SONAME_DIR
+            } else {
+                SONAME_DIR
+            }),
             fixture: root.is_some(),
             // GW4
             gsettings_schemas: root.map(|root| root.join("usr/share/glib-2.0/schemas")),

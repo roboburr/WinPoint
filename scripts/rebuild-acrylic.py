@@ -87,8 +87,11 @@ def verify(plugin, log):
         raise ValueError("Missing or linked build artifact")
     with plugin.open("rb") as stream:
         header = stream.read(64)
-    if len(header) != 64 or header[:6] != b"\x7fELF\x02\x01" or header[16:20] != b"\x03\x00\x3e\x00":
-        raise ValueError("Expected an x86-64 ELF shared object")
+    architecture = os.uname().machine
+    machine = {"x86_64": 62, "aarch64": 183}.get(architecture)
+    if (machine is None or len(header) != 64 or header[:6] != b"\x7fELF\x02\x01"
+            or header[16:18] != b"\x03\x00" or int.from_bytes(header[18:20], "little") != machine):
+        raise ValueError(f"Expected a native {architecture} ELF shared object")
     symbols = run(["nm", "-D", "--defined-only", plugin], log, capture=True)
     for symbol in ("pluginInit", "pluginExit", "pluginAPIVersion"):
         if not re.search(r"^[0-9a-fA-F]+ [TW] " + symbol + "$", symbols, re.M):

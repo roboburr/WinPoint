@@ -256,9 +256,15 @@ fn native_shell_switch(kind: &str) {
     let mut command = std::process::Command::new(&shell);
     // gtk4-layer-shell must interpose Wayland symbols before GTK starts.
     // Scope it to the shell. Apps launched through its backend must not inherit it.
+    let multiarch_layer_shell = if cfg!(target_arch = "aarch64") {
+        "/usr/lib/aarch64-linux-gnu/libgtk4-layer-shell.so.0"
+    } else {
+        "/usr/lib/x86_64-linux-gnu/libgtk4-layer-shell.so.0"
+    };
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty())
-        && let Some(library) = ["/usr/lib/libgtk4-layer-shell.so.0",
-            "/usr/lib/x86_64-linux-gnu/libgtk4-layer-shell.so.0"].iter().find(|p| std::path::Path::new(p).is_file())
+        && let Some(library) = ["/usr/lib/libgtk4-layer-shell.so.0", multiarch_layer_shell]
+            .iter()
+            .find(|p| std::path::Path::new(p).is_file())
     {
         let old = std::env::var("LD_PRELOAD").unwrap_or_default();
         command.env("WINPOINT_PREVIOUS_PRELOAD", &old);

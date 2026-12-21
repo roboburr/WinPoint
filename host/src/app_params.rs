@@ -115,7 +115,7 @@ fn classify(uri: &str) -> Option<(bool, String)> {
     } else if scheme == "file" {
         let url = url::Url::parse(uri).ok()?;
         let host = url.host_str().unwrap_or("");
-        let mut hostname = [0_i8; 256];
+    let mut hostname = [0 as libc::c_char; 256];
         unsafe {
             libc::gethostname(hostname.as_mut_ptr(), hostname.len());
         }

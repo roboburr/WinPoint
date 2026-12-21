@@ -1843,6 +1843,14 @@ fn shell_parts_use_the_page_codes() {
     }
 }
 
+#[test]
+fn arm64_gnome_mappings_are_detected_after_an_update() {
+    let path = ["", "usr", "lib", "aarch64-linux-gnu", "gnome-shell", "libshell.so"].join("/");
+    let mapping = format!("7f00-7f01 r-xp 00000000 08:02 11 {path}");
+    assert!(!restart::gnome_in(&mapping));
+    assert!(restart::gnome_in(&format!("{mapping} (deleted)")));
+}
+
 /// GW3 D1 / D-G41: the job fields the page reads. `job.simulating` (also from a job file), `job.lockHolder`
 /// ('unattended' while unattended-upgrades holds the lock we wait for), `job.foreignOwn` (a foreign transaction
 /// that is our own Software job, with a job object of its own), and `totals.downloadSize` from the running job.

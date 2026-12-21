@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one WinPoint acrylic variant against the installed x86-64 Hyprland SDK.
+"""Build one WinPoint acrylic variant against the installed x86-64 or ARM64 Hyprland SDK.
 
 Use the same WinPoint checkout in two clean, signed package environments with
 base-devel, cmake, pkgconf, hyprland, pango, libei, libglvnd and python installed.

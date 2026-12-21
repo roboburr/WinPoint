@@ -378,6 +378,13 @@ pub(crate) fn apt_conf(tree: &Path, paths: &Paths, proxy: Option<&str>) -> io::R
     let t = quoted(tree)?;
     let status = quoted(&paths.dpkg_status)?;
     let extended = quoted(&paths.apt_extended_states)?;
+    // Recorded update fixtures use an amd64 archive; real checks use the native Debian architecture.
+    let machine = if paths.fixture {
+        "x86_64"
+    } else {
+        std::env::consts::ARCH
+    };
+    let architecture = debian_architecture(machine)?;
     let mut conf = format!(
         "Dir \"{t}/\";\nDir::Etc \"{t}/etc/apt/\";\nDir::Etc::Main \"{t}/etc/apt/apt.conf\";\n\
          Dir::Etc::Parts \"{t}/etc/apt/apt.conf.d/\";\nDir::Etc::SourceList \"{t}/etc/apt/sources.list\";\n\
@@ -386,7 +393,7 @@ pub(crate) fn apt_conf(tree: &Path, paths: &Paths, proxy: Option<&str>) -> io::R
          Dir::Etc::TrustedParts \"{t}/etc/apt/trusted.gpg.d/\";\nDir::State \"{t}/var/lib/apt/\";\n\
          Dir::State::Lists \"{t}/var/lib/apt/lists/\";\nDir::State::status \"{status}\";\n\
          Dir::State::extended_states \"{extended}\";\nDir::Cache \"{t}/var/cache/apt/\";\nDir::Log \"{t}/var/log/apt/\";\n\
-         Debug::NoLocking \"1\";\nAPT::Architectures {{ \"amd64\"; }};\nAcquire::Languages \"none\";\n\
+         Debug::NoLocking \"1\";\nAPT::Architecture \"{architecture}\";\nAPT::Architectures {{ \"{architecture}\"; }};\nAcquire::Languages \"none\";\n\
          Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled \"false\";\n\
          Acquire::IndexTargets::deb::DEP-11::DefaultEnabled \"false\";\n\
          Acquire::IndexTargets::deb::CNF::DefaultEnabled \"false\";\n"
@@ -395,6 +402,13 @@ pub(crate) fn apt_conf(tree: &Path, paths: &Paths, proxy: Option<&str>) -> io::R
         conf.push_str(&format!("Acquire::http::Proxy \"{proxy}\";\n"));
     }
     Ok(conf)
+}
+fn debian_architecture(machine: &str) -> io::Result<&'static str> {
+    match machine {
+        "x86_64" => Ok("amd64"),
+        "aarch64" => Ok("arm64"),
+        _ => Err(io::Error::other("unsupported package architecture")),
+    }
 }
 /// The tree's sources (deb822), `Signed-By` forced to the archive keyring.
 pub(crate) fn sources(stanzas: &[Stanza], keyring: &Path) -> io::Result<String> {
@@ -1415,6 +1429,13 @@ mod tests {
     };
     use std::os::unix::fs::PermissionsExt;
 
+    #[test]
+    fn maps_native_debian_architectures() {
+        assert_eq!(debian_architecture("x86_64").unwrap(), "amd64");
+        assert_eq!(debian_architecture("aarch64").unwrap(), "arm64");
+        assert!(debian_architecture("arm").is_err());
+    }
+
     const TESTED: &str = r#"{"version":1,"extension":"win11-gnome@win11shell.local","releases":{
         "stonking":{"version":"26.10","gnomeShell":"50","status":"tested","allowAnyway":false}}}"#;
 
@@ -1631,6 +1652,7 @@ mod tests {
                 f.root.join("var/lib/dpkg/status").display()
             ),
             "Debug::NoLocking \"1\";".into(),
+            "APT::Architecture \"amd64\";".into(),
             "APT::Architectures { \"amd64\"; };".into(),
             "Acquire::Languages \"none\";".into(),
             "Acquire::http::Proxy \"http://proxy.example:3128/\";".into(),
