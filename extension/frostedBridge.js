@@ -17,6 +17,7 @@ import St from 'gi://St';
 // The taskbars of the other monitors (win11-shell's io.github.win11shell.SecondaryTaskbar.Monitor<N> windows): one
 // identity for all of them, a surface of the native shell like the panel.
 const STRIP = 'io.github.win11shell.SecondaryTaskbar';
+const DESKTOP = 'io.github.win11shell.Desktop';
 const STRIP_ID = /^io\.github\.win11shell\.SecondaryTaskbar\.Monitor\d{1,2}$/;
 // A transient Picker retains its parent's GTK application ID but has its own
 // Wayland protocol role. Prefer that role so it never inherits the main app effect.
@@ -29,7 +30,7 @@ const windowIdentity = window => {
         return STRIP;
     // the desktop windows of the other monitors are the desktop's (desktopBridge.js)
     if (/^io\.github\.win11shell\.SecondaryDesktop\.Monitor\d{1,2}$/.test(protocol))
-        return 'io.github.win11shell.Desktop';
+        return DESKTOP;
     return protocol || gtk;
 };
 // i18n: pairs (tools/i18n/check_pairs.py): texts in Win11's language (contracts C1, C3).
@@ -48,7 +49,7 @@ const START = 'io.github.win11shell.Start';
 const PANEL = 'io.github.win11shell.Panel';
 const DESKTOP_DIALOG = 'io.github.win11shell.DesktopDialog';
 // The surfaces one native shell process draws (D-G63): each may share the pid of the others.
-const SHELL_SURFACES = new Set([PANEL, START, 'io.github.win11shell.Desktop', STRIP, DESKTOP_DIALOG]);
+const SHELL_SURFACES = new Set([PANEL, START, DESKTOP, STRIP, DESKTOP_DIALOG]);
 const isPopupType = wt => wt === Meta.WindowType.POPUP_MENU || wt === Meta.WindowType.DROPDOWN_MENU ||
     wt === Meta.WindowType.MENU;
 const rootWindow = window => {
@@ -906,7 +907,11 @@ export class NativeFrostedBridge {
                 const owner = popup ? rootWindow(window) : window;
                 const id = windowIdentity(owner);
                 const allowedOwner = OWN_APPS.has(id) || (popup && SHELL_SURFACES.has(id));
-                if (!allowedOwner || (this._registeredOnly && !this._has(window.get_pid(), id)) ||
+                // The secondary desktop and taskbar share the Panel registration. Only
+                // accept a popup when its root owner belongs to the same shell process.
+                const registration = popup && (id === DESKTOP || id === STRIP) ? PANEL : id;
+                if (!allowedOwner || (popup && window.get_pid() !== owner.get_pid()) ||
+                    (this._registeredOnly && !this._has(window.get_pid(), registration)) ||
                     window.minimized || window.is_fullscreen() ||
                     (!popup && wt !== Meta.WindowType.NORMAL && wt !== Meta.WindowType.DIALOG && wt !== Meta.WindowType.MODAL_DIALOG) ||
                     !window.showing_on_its_workspace()) {
@@ -927,8 +932,12 @@ export class NativeFrostedBridge {
                 const held = Boolean(!active && deadline && deadline > nowUs);
                 if (deadline && !held) this._blurHold.delete(window);
                 const wantBlur = this._options.blur && this._options.windowBlur && (active || held);
+                // Mutter marks side-by-side tiles as vertically maximized. Either maximized
+                // axis sets xdg-toplevel tiled edges, which GTK's w11-square and cal-square follow.
+                const squareFrame = !popup && (window.is_maximized() ||
+                    window.maximized_vertically === true || window.maximized_horizontally === true);
                 // The existing UI intentionally makes inactive Mica opaque once its fade settles.
-                if (!wantBlur && (!this._options.shadows || (!popup && window.is_maximized()))) continue;
+                if (!wantBlur && (!this._options.shadows || squareFrame)) continue;
                 const actor = window.get_compositor_private();
                 if (!actor?.mapped || !actor.visible) {
                     this._blurHold.delete(window);
@@ -943,7 +952,10 @@ export class NativeFrostedBridge {
                 }
                 const rect = this._rect(window, actor);
                 if (popup ? (rect.w < 48 || rect.h < 24) : (rect.w <= 1 || rect.h <= 1)) continue;
-                desired.set(window, { window, actor, kind: popup ? 'popup' : 'window', rect, wantBlur });
+                desired.set(window, {
+                    window, actor, kind: popup ? 'popup' : 'window', rect, wantBlur,
+                    squareFrame, desktopPopup: popup && id === DESKTOP,
+                });
             }
         } else {
             this._clearBlurHold();
@@ -1128,7 +1140,7 @@ export class NativeFrostedBridge {
      * inhibit culling; a covered client still supplies its complete pixels. Sibling glass and this client's
      * own pixels are never captured, so hover/dropdown redraws cannot feed back into their own blur. */
     _scene(entry, item, parent) {
-        const desktops = this._windows().filter(w => windowIdentity(w) === 'io.github.win11shell.Desktop' &&
+        const desktops = this._windows().filter(w => windowIdentity(w) === DESKTOP &&
             w.get_compositor_private()?.mapped &&
             w.get_compositor_private().width > 0 && w.get_compositor_private().height > 0);
         const desktop = desktops.find(w => w.get_monitor() === item.window.get_monitor()) ?? desktops[0];
@@ -1165,7 +1177,7 @@ export class NativeFrostedBridge {
             if (!w || desktopActors.has(actor) || w === item.window || !actor.mapped || !actor.visible ||
                 !actor.opacity || w.minimized || !w.showing_on_its_workspace()) continue;
             const id = windowIdentity(w);
-            if (id === 'io.github.win11shell.Desktop') continue;
+            if (id === DESKTOP) continue;
             if (startUnstacked && i > target &&
                 (w.is_above() || w.get_window_type() === Meta.WindowType.DOCK || SHELL_SURFACES.has(id))) continue;
             const [x, y] = actor.get_transformed_position();
@@ -1251,10 +1263,11 @@ export class NativeFrostedBridge {
             const squareFlyout = item.kind === 'flyout' && item.name === 'taskview';
             const roundFlyout = item.kind === 'flyout' && ROUND_FLYOUTS.has(item.name);
             const popup = item.kind === 'popup';
-            const shadowOn = this._options.shadows && (popup || (item.kind === 'window' && !item.window.is_maximized()));
-            const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout ||
-                (item.kind === 'window' && item.window.is_maximized()) ? 0
-                : (item.kind === 'start' || popup || roundFlyout) ? 8 : 2;
+            const shadowOn = this._options.shadows && (popup || (item.kind === 'window' && !item.squareFrame));
+            // The primary desktop uses the 8 px context flyout. Its secondary-monitor
+            // fallback is a distinct 2 px GTK popover (desktop.css, popover.dt-menu).
+            const radius = item.kind === 'taskbar' || item.kind === 'strip' || squareFlyout || item.squareFrame ? 0
+                : (item.kind === 'start' || (popup && !item.desktopPopup) || roundFlyout) ? 8 : 2;
             if (entry.focused !== focused || entry.shadowOption !== shadowOn || entry.square !== squareFlyout || entry.radius !== radius) {
                 const shadow = shadowOn
                     ? (focused ? '0 8px 26px 0 rgba(0,0,0,0.34)' : '0 4px 14px 0 rgba(0,0,0,0.20)') : 'none';
@@ -1275,13 +1288,14 @@ export class NativeFrostedBridge {
                     mode: Shell.BlurMode.ACTOR,
                     radius: targetRadius, brightness: 1
                 });
-                entry.backdrop.add_effect_with_name('win11-frosted-backdrop', entry.effect);
-                // Light bends at the edges of all glass and gets subtle Acrylic grain across the whole surface.
+                // Clutter paints the first effect around the following effects. Mask the
+                // blurred image last, or the blur smears the rounded corners, rim and grain.
                 // Full-screen Task View keeps win11_edges zeroed (grain without edge bending).
                 entry.refraction = edgeRefraction();
                 entry.refractionKey = null;
                 entry.refractionOn = (item.kind !== 'taskbar' && item.kind !== 'strip') ? entry.backdrop : entry.outer;
                 if (entry.refraction) entry.refractionOn.add_effect_with_name(REFRACTION, entry.refraction);
+                entry.backdrop.add_effect_with_name('win11-frosted-backdrop', entry.effect);
                 if (item.kind === 'start') {
                     // When the host leaves motion to the compositor, _riseStart/_dropStart move outer + actor together.
                     // An older host without startMotion falls back to rising the backdrop inside its outer box.
@@ -1360,7 +1374,7 @@ export class NativeFrostedBridge {
     /** Position and size an entry's backdrop for item.rect (stage coordinates) inside its window's parent. */
     _place(entry, item, parent) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        // Keep backdrop flush to every frame (inset 0); REFRACTION_GLSL rounds the corners via win11_radius.
+        // Keep backdrop flush to every frame (inset 0); REFRACTION_GLSL rounds the corners via win11_corner.
         const inset = 0;
         const blurRect = { x: inset, y: inset, w: item.rect.w - inset * 2, h: item.rect.h - inset * 2 };
         const canBind = item.kind === 'window' &&

@@ -23,7 +23,9 @@ GLib.Source = {remove: id => world.timers.delete(id)};
 GLib.get_monotonic_time = () => world.now;
 const parent = {};
 Object.assign(Actor.prototype, {
-    get_parent: () => parent, connectObject() {}, set_style() {}, add_effect_with_name() {}, ease() {},
+    get_parent: () => parent, connectObject() {}, set_style(style) { this.style = style; }, ease() {},
+    add_effect_with_name(name, effect) { (this.effects ??= new Map()).set(effect, name); },
+    remove_effect(effect) { this.effects.delete(effect); },
 });
 const {NativeFrostedBridge} = await import('../../../extension/frostedBridge.js');
 const makeWindow = (pid, name) => {
@@ -34,7 +36,7 @@ const makeWindow = (pid, name) => {
     });
     return {
         get_pid: () => pid, get_wm_class: () => 'io.github.win11shell.' + name,
-        get_gtk_application_id: () => null, get_window_type: () => Meta.WindowType.NORMAL,
+        get_gtk_application_id: () => null, get_window_type: () => Meta.WindowType.NORMAL, get_transient_for: () => null,
         get_compositor_private: () => actor, is_fullscreen: () => false, is_maximized: () => false,
         showing_on_its_workspace: () => true, get_frame_rect: () => rect, get_buffer_rect: () => rect,
     };
@@ -52,12 +54,21 @@ const register = (w, kind, dark) => glass.register({pid: w.get_pid(), kind, dark
 const focus = w => { global.display.focus_window = w; glass.sync(); };
 const entry = w => glass._entries.get(w);
 const visible = w => glass.capabilities().windows.find(v => v.pid === w.get_pid()).blur;
-const checkGlass = (w, radius, dimming) => {
+const checkGlass = (w, radius, dimming, corner = 2) => {
     const {effect, refraction} = entry(w);
     assert.equal(effect.radius, radius);
     assert.equal(effect.brightness, 1, 'Do not dim twice');
     assert.deepEqual(refraction.uniforms.win11_dimming, [dimming]);
-    assert.notDeepEqual(refraction.uniforms.win11_strength, [0, 0]);
+    const e = entry(w);
+    const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+    assert.equal(e.radius, corner);
+    assert.ok(e.outer.style.includes(`border-radius: ${corner}px;`));
+    assert.deepEqual(refraction.uniforms.win11_corner, [corner, scale]);
+    assert.deepEqual(JSON.parse(e.refractionKey).win11_corner, [corner, scale]);
+    assert.deepEqual([...e.backdrop.effects.values()], ['win11-edge-refraction', 'win11-frosted-backdrop'],
+        'Clutter must apply the corner mask to the final blurred image');
+    if (w === 'flyout:taskview:0') assert.deepEqual(refraction.uniforms.win11_strength, [0, 0]);
+    else assert.notDeepEqual(refraction.uniforms.win11_strength, [0, 0]);
 };
 glass.configure({enabled: true});
 register(explorer, 'explorer', true);
@@ -68,6 +79,16 @@ focus(explorer);
 const effect = entry(explorer).effect;
 checkGlass(explorer, 40, 0.3);
 assert.equal(visible(explorer), true);
+for (const state of ['maximized_vertically', 'maximized_horizontally', 'is_maximized']) {
+    explorer[state] = state === 'is_maximized' ? () => true : true;
+    glass.sync();
+    checkGlass(explorer, 40, 0.3, 0);
+    assert.equal(entry(explorer).shadowOption, false);
+    explorer[state] = state === 'is_maximized' ? () => false : false;
+    glass.sync();
+    checkGlass(explorer, 40, 0.3);
+    assert.equal(entry(explorer).shadowOption, true);
+}
 focus(settings);
 assert.equal(visible(explorer), false, 'Signal GTK to fade its tint immediately');
 checkGlass(settings, 40, 0);
@@ -88,14 +109,18 @@ assert.equal(entry(explorer).effect, effect, 'Switching theme updates the live s
 St.ThemeContext.get_for_stage(global.stage).scale_factor = 2;
 glass.sync();
 checkGlass(explorer, 80, 0.3);
-checkGlass(panel, 64, 0);
+checkGlass(panel, 64, 0, 0);
 
 // Opening Start must also allow the losing application's 340 ms GTK transition to finish.
 glass.start({pid: 3, phase: 'open', motion: false});
 focus(start);
-glass.flyout({pid: 3, name: 'quick', size: {w: 1440, h: 900}, rects: [{x: 800, y: 400, w: 320, h: 400}]});
-checkGlass(start, 64, 0);
-checkGlass('flyout:quick:0', 64, 0);
+checkGlass(start, 64, 0, 8);
+for (const [name, corner] of Object.entries({
+    quick: 2, notifications: 2, toasts: 2, context: 8, jumplist: 8, winx: 8, tray: 8, taskview: 0,
+})) {
+    glass.flyout({pid: 3, name, size: {w: 1440, h: 900}, rects: [{x: 800, y: 400, w: 320, h: 400}]});
+    checkGlass(`flyout:${name}:0`, 64, 0, corner);
+}
 assert.equal(visible(explorer), false);
 world.now += 340000;
 glass.sync();
@@ -110,10 +135,26 @@ Meta.WindowType.POPUP_MENU = 42;
 const menu = makeWindow(1, 'Explorer');
 menu.get_window_type = () => Meta.WindowType.POPUP_MENU;
 menu.get_transient_for = () => explorer;
-explorer.get_transient_for = () => null;
 clients.push(menu);
 glass.sync();
-checkGlass(menu, 64, 0);
+checkGlass(menu, 64, 0, 8);
+// Exclude GTK's external shadow by using the reported content frame.
+menu.get_frame_rect = () => ({x: 28, y: 20, width: 1384, height: 844});
+glass.sync();
+assert.deepEqual(entry(menu).rect, {x: 28, y: 20, w: 1384, h: 844});
+for (const [owner, corner] of [['SecondaryDesktop.Monitor1', 2], ['SecondaryTaskbar.Monitor1', 8]]) {
+    const secondary = makeWindow(3, owner);
+    menu.get_pid = () => 3;
+    menu.get_transient_for = () => secondary;
+    glass.sync();
+    checkGlass(menu, 64, 0, corner);
+    menu.get_pid = () => 1;
+    glass.sync();
+    assert.equal(entry(menu), undefined, 'Never borrow a different process’s Panel registration');
+    menu.get_pid = secondary.get_pid = () => 4;
+    glass.sync();
+    assert.equal(entry(menu), undefined, 'Unregistered shell identity');
+}
 clients.pop();
 clients.shift();
 glass.forget(1);
