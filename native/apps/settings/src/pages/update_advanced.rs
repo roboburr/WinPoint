@@ -209,6 +209,12 @@ fn update_advanced(p: Page) -> PageFuture {
             "update.notifyRestart",
             false,
         );
+        if super::update::omarchy_updates() {
+            let group = SettingsGroup::new("", "");
+            group.add(winpoint.widget());
+            group.add(metered.widget());
+            return vec![group.widget().clone().upcast()];
+        }
         let auto_title = t("Software-updater van Ubuntu automatisch openen voor gewone updates", "Open Ubuntu’s Software Updater automatically for regular updates");
         let auto_sw = ToggleSwitch::new(false);
         auto_sw.switch().set_widget_name("advanced-autoopen");

@@ -188,14 +188,20 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
     });
 
     sys_btn.connect_clicked(|_| {
+        crate::start::dismiss();
         super::before_flyout();
         crate::core::shell().flyouts().toggle("quick");
     });
     clock_btn.connect_clicked(|_| {
+        crate::start::dismiss();
         super::before_flyout();
         crate::core::shell().flyouts().toggle("notifications");
     });
     desktop_btn.connect_clicked(|_| {
+        crate::start::dismiss();
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+            host.close();
+        }
         super::before_flyout();
         crate::core::shell().gnome.send("windows.showDesktop", json!({}));
     });
@@ -204,6 +210,10 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
     let right = gtk::GestureClick::new();
     right.set_button(gdk::BUTTON_SECONDARY);
     right.connect_pressed(|g, _, x, y| {
+        crate::start::dismiss();
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+            host.close();
+        }
         g.set_state(gtk::EventSequenceState::Claimed);
         with(|s| s.sys_menu(x, y));
     });

@@ -1,7 +1,7 @@
 //! Per-window Wayland application ID and optional runtime-loaded `gtk4-layer-shell` integration.
 //! On GNOME, Mutter places our surfaces by application ID (`io.github.win11shell.*`). Under Hyprland
 //! (`HYPRLAND_INSTANCE_SIGNATURE`), loading `libgtk4-layer-shell.so.0` at run time (zero link-time dependency so
-//! Ubuntu GNOME builds keep their minimal library set) places Desktop on Background, Panel/Strips on Top, and
+//! Ubuntu GNOME builds keep their minimal library set) places Desktop above the compositor wallpaper, Panel/Strips on Top, and
 //! Start on Overlay cleanly.
 use gtk::glib::translate::ToGlibPtr;
 use gtk::prelude::*;
@@ -226,7 +226,7 @@ pub fn init_layer(
                 (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
             }
             LayerRole::Desktop => {
-                (fns.set_layer)(w, Layer::Background as libc::c_int);
+                (fns.set_layer)(w, Layer::Bottom as libc::c_int);
                 for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
                     (fns.set_anchor)(w, e as libc::c_int, 1);
                 }

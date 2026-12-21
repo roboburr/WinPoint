@@ -129,6 +129,10 @@ impl Spawner {
         let _ = std::fs::remove_file(note_path(&self.instance));
         let mut command = Command::new(&self.host);
         command.arg("--http-only").env("WIN11_NATIVE_INSTANCE", &self.instance).env_remove("WIN11_NATIVE_SHELL");
+        if let Some(old) = std::env::var_os("WINPOINT_PREVIOUS_PRELOAD") {
+            command.env_remove("WINPOINT_PREVIOUS_PRELOAD");
+            if old.is_empty() { command.env_remove("LD_PRELOAD"); } else { command.env("LD_PRELOAD", old); }
+        }
         let parent = std::process::id();
         unsafe {
             use std::os::unix::process::CommandExt;

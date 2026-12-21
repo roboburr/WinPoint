@@ -109,6 +109,38 @@ def _hypr_source_kind(line, config):
     return own.get(norm)
 
 
+def drop_managed_block(path, begin, end):
+    """Remove a managed marker block (and its trailing newlines) from a text file."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+    start = text.find(begin)
+    stop = text.find(end, start)
+    if start < 0 or stop < 0:
+        return False
+    stop += len(end)
+    while stop < len(text) and text[stop] == "\n":
+        stop += 1
+    temporary = path.with_name(f".{path.name}.win11-gnome-{os.getpid()}.tmp")
+    try:
+        temporary.write_text(text[:start] + text[stop:], encoding="utf-8")
+        temporary.chmod(path.stat().st_mode & 0o7777)
+        temporary.replace(path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        return False
+    return True
+
+
+def drop_session_switch(config):
+    """Remove WinPoint's session switch block from hypr/hyprland.lua and its Hyprland glass block from gtk-4.0/gtk.css."""
+    drop_managed_block(config/"gtk-4.0/gtk.css", "/* >>> win11shell hyprland-glass >>> */", "/* <<< win11shell hyprland-glass <<< */")
+    return drop_managed_block(config/"hypr/hyprland.lua", "-- >>> WinPoint session switch", "-- <<< WinPoint session switch")
+
+
 def drop_hypr_sources(config):
     """Remove only source lines pointing to WinPoint's own Hyprland/Omarchy configs from hypr/hyprland.conf."""
     path = config/"hypr/hyprland.conf"
@@ -212,7 +244,20 @@ def stop_winpoint_processes(prefix):
 def restore_hyprland_live(removed_sources, had_omarchy_conf, data):
     """Reset Hyprland reserved struts, reload rules/binds, and restart Omarchy bar/notifications if appropriate."""
     hyprctl = shutil.which("hyprctl")
+    plugin = Path.home()/".local/lib/winpoint/winpoint-acrylic.so"
+    is_lua = False
     if hyprctl:
+        if plugin.is_file():
+            try:
+                subprocess.run([hyprctl, "plugin", "unload", str(plugin)], stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
+        try:
+            is_lua = subprocess.run([hyprctl, "eval", "return 1"], stdin=subprocess.DEVNULL, capture_output=True,
+                                    text=True, timeout=3, check=False).stdout.strip() == "ok"
+        except (OSError, subprocess.SubprocessError):
+            pass
         try:
             out = subprocess.run([hyprctl, "-j", "monitors"], stdin=subprocess.DEVNULL, capture_output=True,
                                  text=True, timeout=5, check=False).stdout
@@ -221,9 +266,14 @@ def restore_hyprland_live(removed_sources, had_omarchy_conf, data):
                 for monitor in monitors:
                     name = monitor.get("name") if isinstance(monitor, dict) else None
                     if isinstance(name, str) and name:
-                        subprocess.run([hyprctl, "keyword", "monitor", f"{name},addreserved,0,0,0,0"],
-                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                       timeout=5, check=False)
+                        if is_lua:
+                            code = f"hl.monitor({{ output = {json.dumps(name)}, reserved = {{ top = 0, bottom = 0, left = 0, right = 0 }} }})"
+                            subprocess.run([hyprctl, "eval", code], stdin=subprocess.DEVNULL,
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+                        else:
+                            subprocess.run([hyprctl, "keyword", "monitor", f"{name},addreserved,0,0,0,0"],
+                                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                           timeout=5, check=False)
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
         try:
@@ -232,10 +282,33 @@ def restore_hyprland_live(removed_sources, had_omarchy_conf, data):
         except (OSError, subprocess.SubprocessError):
             pass
         print(t("hyprReloaded"))
-    omarchy_present = (data/"omarchy").is_dir() or (Path.home()/".local/share/omarchy").is_dir()
+    omarchy_present = (data/"omarchy").is_dir() or (Path.home()/".local/share/omarchy").is_dir() or Path("/usr/share/omarchy").is_dir()
     if ("omarchy" in removed_sources or had_omarchy_conf) and omarchy_present:
-        running = _own_process_comms()
         restarted = False
+        omarchy_launcher = Path("/usr/share/omarchy/bin/omarchy-launch-shell")
+        quickshell = shutil.which("quickshell")
+        if omarchy_launcher.is_file() and os.access(omarchy_launcher, os.X_OK):
+            qs_running = False
+            if quickshell:
+                try:
+                    qs_out = subprocess.run([quickshell, "list", "-a", "-j"], stdin=subprocess.DEVNULL,
+                                            capture_output=True, text=True, timeout=5, check=False).stdout
+                    qs_running = "/shell/shell.qml" in qs_out
+                except (OSError, subprocess.SubprocessError):
+                    pass
+            if not qs_running:
+                try:
+                    if is_lua and hyprctl:
+                        subprocess.run([hyprctl, "dispatch", 'hl.dsp.exec_cmd("omarchy-launch-shell")'],
+                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       timeout=5, check=False)
+                    else:
+                        subprocess.Popen([str(omarchy_launcher)], stdin=subprocess.DEVNULL,
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                    restarted = True
+                except (OSError, subprocess.SubprocessError):
+                    pass
+        running = _own_process_comms()
         for tool in ("waybar", "mako"):
             binary = shutil.which(tool)
             if binary and tool not in running:
@@ -353,6 +426,8 @@ if not files_only and has_gnome_shell:
 # without a payload that was all, but the wrapper of this prefix (it names a release's uninstall.sh)
 if rest_only:
     removed_sources = drop_hypr_sources(config) if not files_only else set()
+    if not files_only:
+        drop_session_switch(config)
     if not files_only and in_hyprland:
         restore_hyprland_live(removed_sources, False, data)
     if install.own_uninstaller(wrapper):
@@ -414,10 +489,12 @@ if schema and schema.has_key("task-view-restore"):
 icon_bundle.unregister_aliases(payload, data)
 file_portal.unregister(payload, prefix, data, config)
 removed_sources = drop_hypr_sources(config) if not files_only else set()
+if not files_only:
+    drop_session_switch(config)
 had_omarchy_conf = (config/"winpoint/omarchy.conf").is_file()
 for binary in (*BINS, *LEGACY_BINS, "winpoint-hyprland"):  # D-G70: an earlier version's WebKit Start and desktop as well
     (prefix/"bin"/binary).unlink(missing_ok=True)
-for name in ("hyprland.conf", "omarchy.conf"):
+for name in ("hyprland.conf", "omarchy.conf", "omarchy.lua", "session.lua", "session"):
     (config/"winpoint"/name).unlink(missing_ok=True)
 try:
     (config/"winpoint").rmdir()

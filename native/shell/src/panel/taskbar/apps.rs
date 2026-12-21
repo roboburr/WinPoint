@@ -386,7 +386,8 @@ pub(crate) fn desktop_in_use(windows: &[Value], reported: Option<i64>, recent: &
 /// Whether a window shows on desktop `active`: one on it, on every desktop (`pinned`, GNOME's sticky window) or on
 /// none known; every window when the desktop is not known (None).
 pub(crate) fn shows_on_desktop(w: &Value, active: Option<i64>) -> bool {
-    active.is_none_or(|a| w["pinned"] == true || w["workspace"].as_i64().is_none_or(|n| n < 0 || n == a))
+    active.is_none_or(|a| w["pinned"] == true || w["onActiveOutputWorkspace"].as_bool()
+        .unwrap_or_else(|| w["workspace"].as_i64().is_none_or(|n| n < 0 || n == a)))
 }
 
 /// The desktop whose windows the taskbars show: None (every window) with taskbar.allDesktops on, else the desktop
@@ -1158,6 +1159,10 @@ impl Apps {
         press.set_propagation_phase(gtk::PropagationPhase::Capture);
         let weak = me.clone();
         press.connect_pressed(move |g, _, _, _| {
+            crate::start::dismiss();
+            if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+                host.close();
+            }
             let shift = g.current_event_state().contains(gdk::ModifierType::SHIFT_MASK);
             if let Some(a) = weak.upgrade() {
                 a.shift.set(shift);
@@ -1169,6 +1174,10 @@ impl Apps {
         middle.set_button(gdk::BUTTON_MIDDLE);
         let (k, weak) = (key.to_owned(), me.clone());
         middle.connect_released(move |g, _, _, _| {
+            crate::start::dismiss();
+            if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+                host.close();
+            }
             g.set_state(gtk::EventSequenceState::Claimed);
             if let Some(a) = weak.upgrade()
                 && let Some(id) = a.group(&k).and_then(|g| g.app_id)
@@ -1182,6 +1191,10 @@ impl Apps {
         right.set_button(gdk::BUTTON_SECONDARY);
         let (k, weak) = (key.to_owned(), me.clone());
         right.connect_pressed(move |g, _, _, _| {
+            crate::start::dismiss();
+            if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+                host.close();
+            }
             g.set_state(gtk::EventSequenceState::Claimed);
             if let Some(a) = weak.upgrade() {
                 a.open_jump_list(&k);
@@ -1884,30 +1897,36 @@ impl Apps {
 
             let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
             frame.add_css_class("w11-tb-pv-thumb");
-            frame.set_size_request(196, 110);
             frame.set_halign(gtk::Align::Fill);
             frame.set_valign(gtk::Align::Fill);
             frame.set_overflow(gtk::Overflow::Hidden);
+            // Keep the fallback texture out of size negotiation so hiding it for Clutter.Clone never shifts the popover.
+            let overlay = gtk::Overlay::new();
+            overlay.set_overflow(gtk::Overflow::Hidden);
+            overlay.set_halign(gtk::Align::Fill);
+            overlay.set_valign(gtk::Align::Fill);
+            let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            spacer.set_size_request(196, 110);
+            overlay.set_child(Some(&spacer));
             let fallback: gtk::Widget = if let Some((_, tex)) = thumbs.get(&wid) {
                 let pic = gtk::Picture::for_paintable(tex);
                 pic.add_css_class("w11-tb-pv-pic");
                 pic.set_content_fit(gtk::ContentFit::Contain);
                 pic.set_can_shrink(true);
-                pic.set_hexpand(true);
-                pic.set_vexpand(true);
+                pic.set_halign(gtk::Align::Fill);
+                pic.set_valign(gtk::Align::Fill);
                 pic.upcast()
             } else {
                 let empty = gtk::Image::new();
                 empty.add_css_class("w11-tb-pv-empty");
                 util::set_icon(&self.shell, &empty, &g.icon, 40, true);
-                empty.set_hexpand(true);
-                empty.set_vexpand(true);
                 empty.set_halign(gtk::Align::Center);
                 empty.set_valign(gtk::Align::Center);
                 empty.upcast()
             };
             fallback.set_visible(!cloned.contains(&wid));
-            frame.append(&fallback);
+            overlay.add_overlay(&fallback);
+            frame.append(&overlay);
             new_slots.push((wid.clone(), frame.clone(), fallback));
             card.append(&frame);
 
@@ -2075,6 +2094,15 @@ mod tests {
         assert!(shows_pins(main, Mode::Window) && shows_pins(main, Mode::MainAndWindow));
         assert!(!shows_pins(m1, Mode::Window) && !shows_pins(m1, Mode::MainAndWindow));
         assert!(shows_pins(m1, Mode::All));
+    }
+
+    #[test]
+    fn visibility_tracks_each_hyprland_output_independently() {
+        let other = serde_json::json!({"workspace":10,"onActiveOutputWorkspace":true});
+        assert!(shows_on_desktop(&other, Some(0)));
+        let away = serde_json::json!({"workspace":2,"onActiveOutputWorkspace":false});
+        assert!(!shows_on_desktop(&away, Some(0)));
+        assert!(shows_on_desktop(&away, None));
     }
 
     #[test]

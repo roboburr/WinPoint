@@ -57,12 +57,3 @@ pub(crate) fn dispatch(args: &str) -> Result<(), String> {
         Err(trimmed.to_owned())
     }
 }
-
-/// Run a `[[BATCH]]` of Hyprland commands joined by `;`.
-pub(crate) fn batch(commands: &[String]) -> Option<String> {
-    if commands.is_empty() {
-        return Some("ok".into());
-    }
-    request(&format!("[[BATCH]]{}", commands.join(";")))
-}
-

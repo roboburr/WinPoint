@@ -49,7 +49,23 @@ pub fn install(shell: &Rc<Shell>) {
     crate::wayland::set_app_id(&window, crate::PANEL_ID);
     let primary_mon = primary_monitor(shell);
     PRIMARY_CONNECTOR.with(|c| *c.borrow_mut() = crate::wayland::monitor_connector(primary_mon.as_ref()));
-    crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelPrimary, primary_mon.as_ref(), "win11-panel");
+    let layered = crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelPrimary, primary_mon.as_ref(), "win11-panel");
+    // The full-screen panel also hosts flyouts and cannot reserve an edge.
+    // A transparent, input-empty bottom strip owns only the primary strut.
+    // It follows output changes and vanishes with the shell, without editing
+    // monitor settings or needing a hard-coded connector in Hyprland.
+    let strut = if layered {
+        let zone = gtk::Window::builder().decorated(false).focusable(false).build();
+        zone.add_css_class("w11-strip-window");
+        crate::wayland::init_layer(&zone, crate::wayland::LayerRole::PanelStrip, primary_mon.as_ref(), "win11-strut");
+        zone.set_default_size(1, 1);
+        zone.connect_map(|w| {
+            if let Some(s) = w.surface() { s.set_input_region(Some(&Region::create())); }
+        });
+        let visible = zone.clone();
+        window.connect_visible_notify(move |w| visible.set_visible(w.is_visible()));
+        Some(zone)
+    } else { None };
     // The extension closes this window when it is disabled (the lock screen does that; a full-monitor transparent
     // client must not outlive it) and asks for the taskbar again when it comes back (open_new_window, an activate
     // of this GApplication). GTK would destroy the window and the taskbar stayed away after every unlock: hide it,
@@ -122,6 +138,7 @@ pub fn install(shell: &Rc<Shell>) {
                 if conn != primary_connector() {
                     PRIMARY_CONNECTOR.with(|c| *c.borrow_mut() = conn);
                     crate::wayland::bind_monitor(&w, m);
+                    if let Some(zone) = &strut { crate::wayland::bind_monitor(zone, m); }
                 }
             }
             let (width, height) = monitor_size(&shell);
@@ -303,7 +320,14 @@ fn apply_backdrop(strip: &gtk::Widget, state: &Value) {
 /// The extension's GActions on the panel (panelBridge.js): panel-taskview, panel-search, panel-power(action).
 fn install_actions(shell: &Rc<Shell>) {
     let taskview = gio::SimpleAction::new("panel-taskview", None);
-    taskview.connect_activate(|_, _| crate::core::shell().flyouts().open("taskview"));
+    taskview.connect_activate(|_, _| {
+        let shell = crate::core::shell();
+        if crate::wayland::is_hyprland() {
+            shell.flyouts().toggle("taskview");
+        } else {
+            shell.flyouts().open("taskview");
+        }
+    });
     shell.app.add_action(&taskview);
     let search = gio::SimpleAction::new("panel-search", None);
     search.connect_activate(|_, _| crate::start::open_search(""));
@@ -315,4 +339,12 @@ fn install_actions(shell: &Rc<Shell>) {
         }
     });
     shell.app.add_action(&power);
+    let dismiss_flyout = gio::SimpleAction::new("panel-dismiss-flyout", None);
+    dismiss_flyout.connect_activate(|_, _| {
+        let host = crate::core::shell().flyouts.borrow().clone();
+        if let Some(host) = host.filter(|h| h.current().is_some()) {
+            host.close();
+        }
+    });
+    shell.app.add_action(&dismiss_flyout);
 }

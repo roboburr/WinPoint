@@ -395,12 +395,34 @@ pub(crate) fn relogin_pending(cache_dir: &Path) -> bool {
     })
 }
 
+pub(super) fn hypr_session() -> bool {
+    std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty())
+}
+
+fn needs_relogin(extension_changed: bool, hypr: bool) -> bool {
+    // The GNOME extension is not loaded by Hyprland.
+    extension_changed && !hypr
+}
+
+#[test]
+fn extension_changes_only_need_a_gnome_logout() {
+    assert!(!needs_relogin(true, true));
+    assert!(needs_relogin(true, false));
+    assert!(!needs_relogin(false, false));
+}
+
 /// This login session: the boot id and the start of our uid's GNOME Shell (`-` when none runs). A sign-out and
 /// sign-in changes it, a restart of WinPoint does not.
 pub(crate) fn session_key() -> Option<String> {
     use crate::services::update::paths;
     let setup = paths::resolve(&paths::Env::default()).ok()?;
     let boot = store::boot_id(&setup.paths)?;
+    // A previous updater used boot-id:- here. It never noticed a new
+    // Hyprland login until the entire PC rebooted.
+    if let Ok(instance) = std::env::var("HYPRLAND_INSTANCE_SIGNATURE")
+        && !instance.is_empty() {
+        return Some(format!("{boot}:hyprland:{instance}"));
+    }
     let shell = restart::gnome_shell_start(&setup.paths, unsafe { libc::geteuid() });
     Some(format!("{boot}:{}", shell.as_deref().unwrap_or("-")))
 }
@@ -722,7 +744,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
         return Err(job.stopped_or(End::Cancelled));
     }
     let verdict = run_check(job, &bundle)?;
-    job.record["restart"] = json!(if verdict.extension_changed {
+    job.record["restart"] = json!(if needs_relogin(verdict.extension_changed, hypr_session()) {
         "relogin"
     } else {
         "restart"
@@ -1203,7 +1225,9 @@ fn run_check(job: &mut Job, bundle: &Path) -> Result<Verdict, End> {
         .args(PYTHON_FLAGS)
         .arg(bundle.join("scripts/install.py"))
         .arg(bundle)
-        .args(["--lang", job.lang.code(), "--no-session", "--check"])
+        .args(["--lang", job.lang.code(), "--no-session"])
+        .args(hypr_session().then_some("--hyprland"))
+        .arg("--check")
         .current_dir(&job.work);
     let log_path = job.work.join("check.log");
     let log = File::create(&log_path).map_err(|e| io_end("io", &log_path, &e))?;
@@ -1366,7 +1390,9 @@ fn run_install(job: &mut Job, bundle: &Path) -> Result<u32, String> {
         .args(PYTHON_FLAGS)
         .arg(bundle.join("scripts/install.py"))
         .arg(bundle)
-        .args(["--lang", job.lang.code(), "--no-session", "--status"])
+        .args(["--lang", job.lang.code(), "--no-session"])
+        .args(hypr_session().then_some("--hyprland"))
+        .arg("--status")
         .arg(&status)
         .arg("--log")
         .arg(&log)

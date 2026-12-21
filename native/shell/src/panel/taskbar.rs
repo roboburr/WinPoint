@@ -102,6 +102,9 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     start_btn.set_child(Some(&logo));
     start_btn.connect_clicked(|_| {
         before_flyout();
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+            host.close();
+        }
         crate::start::toggle();
     });
     let right = gtk::GestureClick::new();
@@ -134,6 +137,7 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     tv.set_draw_func(draw_taskview);
     taskview_btn.set_child(Some(&tv));
     taskview_btn.connect_clicked(|_| {
+        crate::start::dismiss();
         before_flyout();
         crate::core::shell().flyouts().toggle("taskview");
     });
@@ -150,6 +154,7 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
             slot.borrow_mut().take();
             let shell = crate::core::shell();
             if !shell.flyouts().is_open("taskview") {
+                crate::start::dismiss();
                 before_flyout();
                 shell.flyouts().open("taskview");
             }

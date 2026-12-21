@@ -468,6 +468,7 @@ impl Tray {
 
     fn toggle_overflow(&self, chevron: &gtk::Button) {
         let Some(f) = self.shell.flyouts.borrow().clone() else { return };
+        crate::start::dismiss();
         if f.is_open("tray") {
             f.close();
             return;
@@ -482,6 +483,7 @@ impl Tray {
     }
 
     fn on_click(&self, id: &str, button: &gtk::Button) {
+        crate::start::dismiss();
         let Some(x) = self.item(id) else { return };
         let (px, py) = util::window_point(button, button.width() as f64 / 2.0, button.height() as f64 / 2.0);
         if x["itemIsMenu"] == true {

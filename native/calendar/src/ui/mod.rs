@@ -6,6 +6,9 @@
 //! timeline.rs). Event dialogs (editor.rs) are in-window like WinUI's ContentDialog.
 //!
 //! One App per process (`app()`); a second launch reaches it through GApplication (main.rs).
+#[path = "../../../hypr_caption.rs"]
+mod hypr_caption;
+
 pub mod editor;
 pub mod mini;
 pub mod month;
@@ -240,6 +243,9 @@ impl App {
         });
         self.start_clock();
         crate::backdrop::start(&self.window, &self.cfg.borrow());
+        hypr_caption::watch(&self.window, || {
+            if let Some(a) = app() { a.update_square(); }
+        });
         self.window.connect_maximized_notify(|_| {
             if let Some(a) = app() {
                 a.update_square();
@@ -522,14 +528,14 @@ impl App {
         let (min, _) = caption("cap-min", t("Minimaliseren", "Minimise"), false);
         min.set_widget_name("cal-minimize");
         min.connect_clicked(|_| {
-            if let Some(a) = app() {
+            if let Some(a) = app() && !hypr_caption::action(&a.window, "windows.minimize") {
                 a.window.minimize();
             }
         });
         let (max, max_glyph) = caption("cap-max", t("Maximaliseren", "Maximise"), false);
         max.set_widget_name("cal-maximize");
         max.connect_clicked(|_| {
-            if let Some(a) = app() {
+            if let Some(a) = app() && !hypr_caption::action(&a.window, "windows.toggleMaximize") {
                 if a.window.is_maximized() {
                     a.window.unmaximize();
                 } else {
@@ -554,7 +560,7 @@ impl App {
     /// Square corners and no resize edges while maximized, fullscreen or tiled; the caption button follows.
     fn update_square(&self) {
         let w = &self.window;
-        let mut square = w.is_maximized() || w.is_fullscreen();
+        let mut square = hypr_caption::maximized(w) || w.is_fullscreen();
         let mut fixed = square;
         if let Some(surface) = w.surface()
             && let Ok(top) = surface.downcast::<gdk::Toplevel>()
@@ -568,7 +574,7 @@ impl App {
             if s.intersects(tiled) {
                 square = true;
             }
-            if s.intersects(gdk::ToplevelState::MAXIMIZED | gdk::ToplevelState::FULLSCREEN) {
+            if !hypr_caption::enabled() && s.intersects(gdk::ToplevelState::MAXIMIZED | gdk::ToplevelState::FULLSCREEN) {
                 square = true;
                 fixed = true;
             }
@@ -582,7 +588,7 @@ impl App {
         for e in &widgets.edges {
             e.set_visible(!fixed);
         }
-        let maximized = w.is_maximized();
+        let maximized = hypr_caption::maximized(w);
         glyphs::set(&widgets.max_glyph, if maximized { "cap-restore" } else { "cap-max" });
         widgets.max_button.set_tooltip_text(Some(if maximized {
             t("Vorige grootte", "Restore down")

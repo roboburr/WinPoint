@@ -1415,7 +1415,7 @@ impl Quick {
         let fallback = truthy(&sh().setting("nightLight.enabled"));
         sh().call("display.nightLight.status", json!({}), move |res| {
             let Some(q) = q() else { return };
-            if let Ok(status) = res && status["supported"].is_boolean() {
+            if let Ok(status) = res && status["supported"] == true {
                 let mut st = q.st.borrow_mut();
                 st.night_gnome = true;
                 st.night_status = status;

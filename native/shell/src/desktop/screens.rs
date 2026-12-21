@@ -50,6 +50,10 @@ pub fn sync(desk: &Rc<Desk>, geo: &serde_json::Value) {
         });
         match existing {
             Some((cell, window, wall)) => {
+                // A reconnected output can reuse a numeric monitor index.
+                if let Some(mon) = area.name.as_deref().and_then(crate::wayland::monitor_by_name) {
+                    crate::wayland::bind_monitor(&window, &mon);
+                }
                 let moved = wall.set_span(span);
                 let resized = cell.replace(size) != size;
                 if resized {
@@ -145,6 +149,10 @@ fn create(desk: &Rc<Desk>, index: i64, name: Option<&str>, pos: (i32, i32), size
     click.set_button(gdk::BUTTON_SECONDARY);
     let (weak, target) = (Rc::downgrade(desk), layer.downgrade());
     click.connect_pressed(move |g, _, x, y| {
+        crate::start::dismiss();
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+            host.close();
+        }
         g.set_state(gtk::EventSequenceState::Claimed);
         if let (Some(desk), Some(layer)) = (weak.upgrade(), target.upgrade()) {
             super::menus::open_background_on(&desk, layer.upcast_ref(), x, y);
@@ -156,6 +164,10 @@ fn create(desk: &Rc<Desk>, index: i64, name: Option<&str>, pos: (i32, i32), size
     press.set_button(gdk::BUTTON_PRIMARY);
     let weak = Rc::downgrade(desk);
     press.connect_pressed(move |_, _, _, _| {
+        crate::start::dismiss();
+        if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+            host.close();
+        }
         if let Some(desk) = weak.upgrade() {
             desk.clear_selection();
         }

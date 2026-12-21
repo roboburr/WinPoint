@@ -157,6 +157,36 @@ fn parse_workspaces(v: &Value) -> (i64, Vec<Workspace>) {
     (active, list)
 }
 
+// Window coordinates span all outputs. A workspace preview is relative
+// to one logical monitor, which may have a nonzero or negative origin.
+fn preview_geometry(w: &Value, monitors: &[crate::panel::strips::Monitor], fallback: (f64, f64)) -> (f64, f64, f64, f64, bool) {
+    let (ox, oy, width, height) = monitors.iter()
+        .find(|m| Some(m.index) == w["monitor"].as_i64() && m.w > 0 && m.h > 0)
+        .map(|m| (m.x as f64, m.y as f64, m.w as f64, m.h as f64))
+        .unwrap_or((0.0, 0.0, fallback.0.max(1.0), fallback.1.max(1.0)));
+    (
+        (w["x"].as_f64().unwrap_or(ox) - ox) / width,
+        (w["y"].as_f64().unwrap_or(oy) - oy) / height,
+        w["w"].as_f64().unwrap_or(width * 0.5) / width,
+        w["h"].as_f64().unwrap_or(height * 0.5) / height,
+        w["focused"] == true,
+    )
+}
+
+// Even while a preview is shrinking or a window crosses an output edge,
+// never give f64::clamp inverted bounds in a GTK draw callback.
+fn preview_axis(pos: f64, size: f64, extent: i32, minimum: f64) -> Option<(f64, f64)> {
+    const INSET: f64 = 2.0;
+    let room = extent as f64 - 2.0 * INSET;
+    if room <= 0.0 || !pos.is_finite() || !size.is_finite() {
+        return None;
+    }
+    let minimum = minimum.min(room);
+    let offset = (pos * extent as f64).clamp(0.0, room - minimum);
+    let length = (size * extent as f64).max(minimum).min(room - offset);
+    Some((INSET + offset, length))
+}
+
 fn thumb_ratio(w: &Value) -> f64 {
     let ww = w["w"].as_f64().unwrap_or(0.0);
     let wh = w["h"].as_f64().unwrap_or(0.0);
@@ -213,6 +243,9 @@ pub fn register(shell: &Rc<Shell>) {
     strip_scroller.set_valign(gtk::Align::End);
     strip_scroller.set_propagate_natural_width(true);
     strip_scroller.set_propagate_natural_height(true);
+    // Reserve the strip's exact height (22 px strip padding/border + 14 px pill padding/border + 22 px head + 6 px gap + 86 px preview)
+    // so the centered window cards never jump upward when render_desktops() populates the strip.
+    strip_scroller.set_size_request(-1, 150);
 
     let strip_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     strip_row.add_css_class("w11-tv-strip");
@@ -375,8 +408,9 @@ impl TaskView {
             *self.workspaces.borrow_mut() = list;
         }
         *self.wins.borrow_mut() = self.gather();
-        self.render();
+        // Populate the bottom desktop strip before rendering cards so layout heights are final on the first frame.
         self.render_desktops();
+        self.render();
     }
 
     fn ensure_wallpaper(self: &Rc<Self>) {
@@ -461,9 +495,40 @@ impl TaskView {
                 }
             }
             if changed && tv.shell.flyouts().is_open("taskview") {
-                tv.render();
+                tv.update_thumbnails();
             }
         });
+    }
+
+    /// Swap fresh thumbnail textures into existing cards in place without calling flow.remove_all(),
+    /// avoiding card flicker and live-clone resets.
+    fn update_thumbnails(self: &Rc<Self>) {
+        let thumbs = self.thumbs.borrow();
+        let cloned = self.cloned_ids.borrow();
+        let mut slots = self.thumb_slots.borrow_mut();
+        for (wid, thumb, fallback) in slots.iter_mut() {
+            let Some(t) = thumbs.get(wid) else { continue };
+            if let Some(pic) = fallback.downcast_ref::<gtk::Picture>() {
+                pic.set_paintable(Some(&t.texture));
+                pic.set_visible(!cloned.contains(wid));
+                continue;
+            }
+            let pic = gtk::Picture::for_paintable(&t.texture);
+            pic.add_css_class("w11-tv-thumb-pic");
+            pic.set_content_fit(gtk::ContentFit::Contain);
+            pic.set_can_shrink(true);
+            pic.set_halign(gtk::Align::Fill);
+            pic.set_valign(gtk::Align::Fill);
+            pic.set_visible(!cloned.contains(wid));
+            if let Some(overlay) = thumb.first_child().and_downcast::<gtk::Overlay>() {
+                overlay.remove_overlay(fallback);
+                overlay.add_overlay(&pic);
+            } else {
+                thumb.remove(fallback);
+                thumb.append(&pic);
+            }
+            *fallback = pic.upcast();
+        }
     }
 
     fn touch(&self, list: &[Value]) {
@@ -652,7 +717,7 @@ impl TaskView {
                 attempts.set(n);
                 return if n < 12 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
             };
-            if panel_win.width() <= 0 || panel_win.height() <= 0 || tv.scroller.height() <= 0 {
+            if panel_win.width() <= 0 || panel_win.height() <= 0 || tv.scroller.height() <= 0 || tv.strip_row.height() <= 0 {
                 let n = attempts.get().saturating_add(1);
                 attempts.set(n);
                 return if n < 15 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break };
@@ -762,6 +827,7 @@ impl TaskView {
         label.set_hexpand(true);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
         label.set_width_chars(1);
+        label.set_max_width_chars(1);
         head.append(&label);
         if pinned {
             let pin = gtk::Button::new();
@@ -802,10 +868,16 @@ impl TaskView {
         let ratio = thumb_ratio(win);
         let thumb = gtk::Box::new(gtk::Orientation::Vertical, 0);
         thumb.add_css_class("w11-tv-thumb");
-        thumb.set_size_request(thumb_w, thumb_h);
         thumb.set_overflow(gtk::Overflow::Hidden);
         thumb.set_valign(gtk::Align::Center);
         thumb.set_halign(gtk::Align::Center);
+        // Host fallback textures in an unmeasured Overlay over a fixed spacer so GTK4 Picture's natural size
+        // never inflates the card before Clutter.Clone hides it (causing clones to stay offset/oversized).
+        let overlay = gtk::Overlay::new();
+        overlay.set_overflow(gtk::Overflow::Hidden);
+        let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        spacer.set_size_request(thumb_w, thumb_h);
+        overlay.set_child(Some(&spacer));
 
         let cloned = self.cloned_ids.borrow().contains(&id);
         let fallback: gtk::Widget = if let Some(t) = self.thumbs.borrow().get(&id).cloned() {
@@ -813,14 +885,14 @@ impl TaskView {
             pic.add_css_class("w11-tv-thumb-pic");
             pic.set_content_fit(gtk::ContentFit::Contain);
             pic.set_can_shrink(true);
-            pic.set_hexpand(true);
-            pic.set_vexpand(true);
+            pic.set_halign(gtk::Align::Fill);
+            pic.set_valign(gtk::Align::Fill);
             let _ = (t.w, t.h, ratio);
             pic.upcast()
         } else {
             let placeholder = gtk::Box::new(gtk::Orientation::Vertical, 0);
-            placeholder.set_hexpand(true);
-            placeholder.set_vexpand(true);
+            placeholder.set_halign(gtk::Align::Fill);
+            placeholder.set_valign(gtk::Align::Fill);
             let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             bar.add_css_class("w11-tv-thumb-bar");
             bar.set_size_request(-1, 18);
@@ -850,7 +922,8 @@ impl TaskView {
             placeholder.upcast()
         };
         fallback.set_visible(!cloned);
-        thumb.append(&fallback);
+        overlay.add_overlay(&fallback);
+        thumb.append(&overlay);
         self.thumb_slots.borrow_mut().push((id.clone(), thumb.clone(), fallback));
         card.append(&thumb);
 
@@ -1038,6 +1111,7 @@ impl TaskView {
         let all_wins = self.all_wins.borrow().clone();
         let mon_w = util::monitor_width(&self.root).max(1) as f64;
         let mon_h = util::monitor_height(&self.root).max(1) as f64;
+        let monitors = crate::panel::strips::monitors();
 
         for ws in workspaces {
             let idx = ws.index;
@@ -1161,15 +1235,7 @@ impl TaskView {
             let ws_wins: Vec<(f64, f64, f64, f64, bool)> = all_wins
                 .iter()
                 .filter(|w| w["minimized"] != true && (w["pinned"] == true || w["workspace"].as_i64() == Some(idx)))
-                .map(|w| {
-                    (
-                        w["x"].as_f64().unwrap_or(0.0) / mon_w,
-                        w["y"].as_f64().unwrap_or(0.0) / mon_h,
-                        w["w"].as_f64().unwrap_or(mon_w * 0.5) / mon_w,
-                        w["h"].as_f64().unwrap_or(mon_h * 0.5) / mon_h,
-                        w["focused"] == true,
-                    )
-                })
+                .map(|w| preview_geometry(w, &monitors, (mon_w, mon_h)))
                 .collect();
             if !ws_wins.is_empty() {
                 let mini = gtk::DrawingArea::new();
@@ -1177,12 +1243,9 @@ impl TaskView {
                 mini.set_content_height(DESK_H);
                 let dark = self.shell.dark();
                 mini.set_draw_func(move |_, cr, w, h| {
-                    let (w, h) = (w as f64, h as f64);
                     for &(rx, ry, rw, rh, focused) in &ws_wins {
-                        let x = (rx * w).clamp(2.0, w - 10.0);
-                        let y = (ry * h).clamp(2.0, h - 8.0);
-                        let mw = (rw * w).clamp(12.0, w - x - 2.0);
-                        let mh = (rh * h).clamp(10.0, h - y - 2.0);
+                        let Some((x, mw)) = preview_axis(rx, rw, w, 12.0) else { continue };
+                        let Some((y, mh)) = preview_axis(ry, rh, h, 10.0) else { continue };
                         if dark {
                             cr.set_source_rgba(0.18, 0.21, 0.28, if focused { 0.92 } else { 0.72 });
                         } else {
@@ -1216,6 +1279,7 @@ impl TaskView {
                     tv.shell.flyouts().close();
                 } else {
                     tv.shell.gnome.send("workspaces.activate", json!({"index": idx}));
+                    if crate::wayland::is_hyprland() { tv.shell.flyouts().close(); }
                 }
             });
             pill.add_controller(click);
@@ -1753,6 +1817,42 @@ mod tests {
         assert_eq!(ids(on_desktop(list.clone(), Some(1))), ["2", "3", "4"]);
         assert_eq!(ids(on_desktop(list.clone(), Some(0))), ["1", "3"]);
         assert_eq!(ids(on_desktop(list, None)), ["1", "2", "3", "4"], "nothing to go by: every window");
+    }
+
+    #[test]
+    fn task_view_uses_each_outputs_origin_and_logical_size() {
+        let layout = crate::panel::strips::Layout::parse(&json!({"monitors":[
+            {"index": 3, "logical":{"x":1920, "y":0, "w":1920, "h":1080}},
+            {"index": 9, "logical":{"x":-1280, "y":-720, "w":1280, "h":720}}
+        ]})).unwrap();
+        let right = json!({"monitor":3, "x":2400, "y":270, "w":960, "h":540});
+        let left = json!({"monitor":9, "x":-960, "y":-540, "w":640, "h":360});
+        for w in [right, left] {
+            let rect = preview_geometry(&w, &layout.monitors, (1920.0, 1080.0));
+            assert_eq!(rect, (0.25, 0.25, 0.5, 0.5, false));
+        }
+    }
+
+    #[test]
+    fn task_view_handles_the_right_and_bottom_edges_without_panicking() {
+        // Old code clamped a width to [12, 8] when x >= width - 10.
+        assert_eq!(preview_axis(1.25, 0.5, 152, 12.0), Some((138.0, 12.0)));
+        assert_eq!(preview_axis(1.45, 0.7, 86, 10.0), Some((74.0, 10.0)));
+        for extent in 0..=160 {
+            for pos in [-2.0, 0.0, 0.5, 0.99, 1.0, 1.5, 3.0] {
+                for size in [0.0, 0.00001, 0.5, 1.0, 2.0] {
+                    let result = preview_axis(pos, size, extent, 12.0);
+                    if extent <= 4 {
+                        assert_eq!(result, None);
+                    } else {
+                        let (start, width) = result.unwrap();
+                        assert!(start >= 2.0 && width > 0.0);
+                        assert!(start + width <= extent as f64 - 2.0 + 1e-9);
+                    }
+                }
+            }
+        }
+        assert_eq!(preview_axis(f64::NAN, 1.0, 100, 12.0), None);
     }
 
     #[test]

@@ -1094,9 +1094,7 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
         .iter()
         .map(|a| a.as_str().unwrap().to_owned())
         .collect();
-    assert_eq!(
-        argv,
-        [
+    let mut expected = vec![
             bundle.join("scripts/install.py").display().to_string(),
             bundle.display().to_string(),
             "--lang".into(),
@@ -1106,8 +1104,9 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
             rig.work().join("install.status").display().to_string(),
             "--log".into(),
             rig.work().join("install.log").display().to_string(),
-        ]
-    );
+    ];
+    if job::hypr_session() { expected.insert(5, "--hyprland".into()); }
+    assert_eq!(argv, expected);
     assert_eq!(seen["flags"], json!([1, 1, 1]), "-E -s -B");
     assert_eq!(seen["link"], "./go-up.svg");
     let mut names: Vec<&str> = seen["env"]
@@ -1490,6 +1489,23 @@ fn a_compatibility_refusal_blocks_the_version_without_another_download() {
         &json!({"check": {"ok": true, "version": V, "extensionChanged": true, "systemFiles": []}}),
     );
     let relogin = rig.install();
+    if job::hypr_session() {
+        assert_eq!(relogin["state"], "installed");
+        assert_eq!(relogin["job"]["restart"], "restart");
+        assert!(!job::relogin_pending(&rig.root.0.join("cache")));
+        assert!(crate::services::update::guard::restart_all_blocked(&rig.panel).is_none());
+        let next = WinPoint::with(
+            rig.panel.clone(),
+            Ok(Seam::for_test(rig.github.origin.clone(), v("9.9.9"))),
+            notify::Target::Off,
+        );
+        rig.owner.shutdown();
+        next.shared().unwrap().hooks.lock().unwrap().own_version = Some(v(V));
+        assert!(next.take_over());
+        assert!(!rig.root.0.join("cache/winpoint/job.json").exists());
+        next.shutdown();
+        return;
+    }
     assert_eq!(
         (relogin["state"].clone(), relogin["job"]["restart"].clone()),
         (json!("installed"), json!("relogin")),

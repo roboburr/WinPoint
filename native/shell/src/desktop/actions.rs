@@ -687,6 +687,9 @@ impl Desk {
     pub fn on_geometry(self: &Rc<Self>, data: &Value) {
         // only a real change: set_default_size queues a resize and a desktop frame even for the same size
         let Some((w, h)) = super::size_of(data) else { return };
+        if let Some(mon) = data["name"].as_str().and_then(crate::wayland::monitor_by_name) {
+            crate::wayland::bind_monitor(&self.window, &mon);
+        }
         let monitor_changed = self.monitor_size.replace((w, h)) != (w, h);
         let shown = (self.window.width(), self.window.height());
         if self.window.default_size() != (w, h) || (self.window.is_mapped() && shown != (w, h)) {

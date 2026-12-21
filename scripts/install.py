@@ -364,9 +364,11 @@ def is_arch_system() -> bool:
 def hyprland_mode(explicit_hyprland: bool = False) -> bool:
     if explicit_hyprland:
         return True
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return True
     if Path(GNOME_SHELL).is_file():
         return False
-    return is_arch_system() or bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+    return is_arch_system()
 
 
 def terminal_install(check: bool = False, hyprland: bool = False) -> bool:
@@ -1519,6 +1521,9 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         f"BIN_SHELL={q(str(bindir/'win11-shell'))}\n"
         f"HYPR_CONF={q(str(winpoint_cfg/'hyprland.conf'))}\n"
         f"OMARCHY_CONF={q(str(winpoint_cfg/'omarchy.conf'))}\n"
+        f"OMARCHY_LUA={q(str(winpoint_cfg/'omarchy.lua'))}\n"
+        f"ACRYLIC_PLUGIN={q(str(prefix/'lib/winpoint/winpoint-acrylic.so'))}\n"
+        f"SESSION_MARK={q(str(winpoint_cfg/'session'))}\n"
         "find_pids() {\n"
         "    if command -v python3 >/dev/null 2>&1; then\n"
         "        python3 -c '\n"
@@ -1561,7 +1566,11 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "    return 1\n"
         "}\n"
         "is_omarchy() {\n"
-        "    [ -d \"${XDG_DATA_HOME:-$HOME/.local/share}/omarchy\" ] || [ -d \"$HOME/.local/share/omarchy\" ]\n"
+        "    [ -d \"${XDG_DATA_HOME:-$HOME/.local/share}/omarchy\" ] || [ -d \"$HOME/.local/share/omarchy\" ] || [ -d /usr/share/omarchy ]\n"
+        "}\n"
+        "omarchy_quickshell_running() {\n"
+        "    command -v quickshell >/dev/null 2>&1 || return 1\n"
+        "    quickshell list -a -j 2>/dev/null | grep -q '/shell/shell.qml'\n"
         "}\n"
         "start_live() {\n"
         "    detach=\"$1\"\n"
@@ -1571,11 +1580,22 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "        return 0\n"
         "    fi\n"
         "    if is_omarchy; then\n"
+        "        if [ -f /usr/share/omarchy/shell/shell.qml ] && command -v quickshell >/dev/null 2>&1; then\n"
+        "            timeout 15 quickshell kill -p /usr/share/omarchy/shell --any-display >/dev/null 2>&1 || true\n"
+        "        fi\n"
         "        pkill -x waybar >/dev/null 2>&1 || true\n"
         "        pkill -x mako >/dev/null 2>&1 || true\n"
         "    fi\n"
         "    if command -v hyprctl >/dev/null 2>&1; then\n"
-        "        hyprctl keyword source \"$HYPR_CONF\" >/dev/null 2>&1 || true\n"
+        "        if [ -f \"$ACRYLIC_PLUGIN\" ]; then\n"
+        "            hyprctl plugin load \"$ACRYLIC_PLUGIN\" >/dev/null 2>&1 || true\n"
+        "        fi\n"
+        "        if [ \"$(hyprctl eval 'return 1' 2>/dev/null)\" = \"ok\" ] && [ -f \"$OMARCHY_LUA\" ]; then\n"
+        "            hyprctl eval \"dofile('${OMARCHY_LUA}')\" >/dev/null 2>&1 || true\n"
+        "            hyprctl eval 'hl.exec_scheduled_prop_refresh_immediately()' >/dev/null 2>&1 || true\n"
+        "        else\n"
+        "            hyprctl keyword source \"$HYPR_CONF\" >/dev/null 2>&1 || true\n"
+        "        fi\n"
         "    fi\n"
         "    nohup \"$BIN_PANEL\" --hypr-bridge </dev/null >/dev/null 2>&1 &\n"
         "    sleep 0.2\n"
@@ -1603,9 +1623,12 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "        for pid in $pids; do kill -KILL \"$pid\" 2>/dev/null || true; done\n"
         "    fi\n"
         "    if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && command -v hyprctl >/dev/null 2>&1; then\n"
+        "        is_lua=0\n"
+        "        [ \"$(hyprctl eval 'return 1' 2>/dev/null)\" = \"ok\" ] && is_lua=1\n"
         "        if command -v python3 >/dev/null 2>&1; then\n"
-        "            hyprctl -j monitors 2>/dev/null | python3 -c '\n"
-        "import json, subprocess, sys\n"
+        "            hyprctl -j monitors 2>/dev/null | IS_LUA=\"$is_lua\" python3 -c '\n"
+        "import json, os, subprocess, sys\n"
+        "is_lua = os.environ.get(\"IS_LUA\") == \"1\"\n"
         "try:\n"
         "    mons = json.load(sys.stdin)\n"
         "except Exception:\n"
@@ -1613,13 +1636,27 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "for m in mons if isinstance(mons, list) else []:\n"
         "    n = m.get(\"name\") if isinstance(m, dict) else None\n"
         "    if isinstance(n, str) and n:\n"
-        "        subprocess.run([\"hyprctl\", \"keyword\", \"monitor\", f\"{n},addreserved,0,0,0,0\"],\n"
-        "                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        "        if is_lua:\n"
+        "            code = f\"hl.monitor({{ output = {json.dumps(n)}, reserved = {{ top = 0, bottom = 0, left = 0, right = 0 }} }})\"\n"
+        "            subprocess.run([\"hyprctl\", \"eval\", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        "        else:\n"
+        "            subprocess.run([\"hyprctl\", \"keyword\", \"monitor\", f\"{n},addreserved,0,0,0,0\"],\n"
+        "                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
         "' 2>/dev/null || true\n"
         "        fi\n"
         "        hyprctl reload >/dev/null 2>&1 || true\n"
+        "        if [ -f \"$ACRYLIC_PLUGIN\" ]; then\n"
+        "            hyprctl plugin unload \"$ACRYLIC_PLUGIN\" >/dev/null 2>&1 || true\n"
+        "        fi\n"
         "    fi\n"
         "    if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && is_omarchy; then\n"
+        "        if [ -x /usr/share/omarchy/bin/omarchy-launch-shell ] && ! omarchy_quickshell_running; then\n"
+        "            if command -v hyprctl >/dev/null 2>&1 && [ \"$(hyprctl eval 'return 1' 2>/dev/null)\" = \"ok\" ]; then\n"
+        "                hyprctl dispatch 'hl.dsp.exec_cmd(\"omarchy-launch-shell\")' >/dev/null 2>&1 || true\n"
+        "            else\n"
+        "                nohup /usr/share/omarchy/bin/omarchy-launch-shell </dev/null >/dev/null 2>&1 &\n"
+        "            fi\n"
+        "        fi\n"
         "        for tool in waybar mako; do\n"
         "            if command -v \"$tool\" >/dev/null 2>&1 && ! has_comm \"$tool\"; then\n"
         "                nohup \"$tool\" </dev/null >/dev/null 2>&1 &\n"
@@ -1641,6 +1678,19 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "        exec Hyprland -c \"$OMARCHY_CONF\" \"$@\"\n"
         "        ;;\n"
         "    --off)\n"
+        "        rm -f \"$SESSION_MARK\"\n"
+        "        stop_live\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "    --session-on)\n"
+        "        if [ -z \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]; then echo \"Not inside a Hyprland session.\" >&2; exit 1; fi\n"
+        "        mkdir -p \"$(dirname \"$SESSION_MARK\")\" && : > \"$SESSION_MARK\"\n"
+        "        hyprctl reload >/dev/null 2>&1 || true\n"
+        "        start_live 1\n"
+        "        exit 0\n"
+        "        ;;\n"
+        "    --session-off)\n"
+        "        rm -f \"$SESSION_MARK\"\n"
         "        stop_live\n"
         "        exit 0\n"
         "        ;;\n"
@@ -1658,7 +1708,7 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "        exit 1\n"
         "        ;;\n"
         "    -h|--help)\n"
-        "        printf 'Usage: %s [--on|--off|--toggle|--status]\\n' \"$0\"\n"
+        "        printf 'Usage: %s [--on|--off|--toggle|--status|--session-on|--session-off]\\n' \"$0\"\n"
         "        exit 0\n"
         "        ;;\n"
         "esac\n"
@@ -1678,7 +1728,10 @@ def write_hyprland(plan: Plan, tx: Transaction) -> None:
     bindir = str(plan.prefix/"bin")
     hypr_conf = winpoint_cfg/"hyprland.conf"
     omarchy_conf = winpoint_cfg/"omarchy.conf"
-    for name, dest in (("winpoint.conf", hypr_conf), ("omarchy.conf", omarchy_conf)):
+    omarchy_lua = winpoint_cfg/"omarchy.lua"
+    session_lua = winpoint_cfg/"session.lua"
+    for name, dest in (("winpoint.conf", hypr_conf), ("omarchy.conf", omarchy_conf), ("omarchy.lua", omarchy_lua),
+                       ("session.lua", session_lua)):
         template = src/name
         if not template.is_file():
             continue
@@ -1691,6 +1744,71 @@ def write_hyprland(plan: Plan, tx: Transaction) -> None:
     tx.save(launcher)
     launcher.write_text(hyprland_launcher_text(plan.prefix, plan.config), encoding="utf-8")
     launcher.chmod(0o755)
+    hypr_lua = plan.config/"hypr/hyprland.lua"
+    if session_lua.is_file() and hypr_lua.is_file() and not hypr_lua.is_symlink():
+        text = hypr_lua.read_text(encoding="utf-8")
+        if SESSION_SWITCH_BEGIN not in text:
+            tx.save(hypr_lua)
+            hypr_lua.write_text(SESSION_SWITCH + text, encoding="utf-8")
+    gtk4_css = plan.config/"gtk-4.0/gtk.css"
+    tx.makedirs(gtk4_css.parent)
+    old = gtk4_css.read_text(encoding="utf-8") if gtk4_css.is_file() and not gtk4_css.is_symlink() else ""
+    if HYPR_GLASS_CSS_BEGIN not in old and not gtk4_css.is_symlink():
+        tx.save(gtk4_css)
+        sep = "" if (not old or old.endswith("\n")) else "\n"
+        gtk4_css.write_text(old + sep + HYPR_GLASS_CSS, encoding="utf-8")
+
+
+# GTK 4.24 binds ext_background_effect_manager_v1 and asks Hyprland for blur only on widgets that set
+# backdrop-filter; uninstall.py removes exactly this block.
+HYPR_GLASS_CSS_BEGIN = "/* >>> win11shell hyprland-glass >>> */"
+HYPR_GLASS_CSS_END = "/* <<< win11shell hyprland-glass <<< */"
+HYPR_GLASS_CSS = (
+    f"{HYPR_GLASS_CSS_BEGIN}\n"
+    "window.w11-app-window.w11-glass .w11-frame,\n"
+    ".w11-taskbar.w11-glass,\n"
+    ".w11-start.w11-glass,\n"
+    ".w11-flyout-glass .w11-glass-card,\n"
+    "popover.w11-tb-menu > contents,\n"
+    "popover.w11-tb-preview > contents,\n"
+    "popover.w11-menu > contents,\n"
+    "popover.q-menu > contents,\n"
+    "popover.dt-menu > contents,\n"
+    "window.dt-dialog.w11-glass .dt-dialog__frame { backdrop-filter: blur(16px); }\n"
+    ".w11-start-window .w11-start.w11-rise-a,\n"
+    ".w11-start-window .w11-start.w11-rise-b,\n"
+    ".w11-start-window .w11-start.w11-drop-a,\n"
+    ".w11-start-window .w11-start.w11-drop-b,\n"
+    ".fo-qs-wrap.is-opening,\n"
+    ".w11-mn,\n"
+    ".w11-tray-flyout,\n"
+    ".w11-taskview,\n"
+    "popover.w11-tb-preview > contents,\n"
+    "popover.w11-tb-menu > contents { animation: none; }\n"
+    f"{HYPR_GLASS_CSS_END}\n"
+)
+
+
+# The WinPoint session switch at the top of the user's Lua Hyprland config: with ~/.config/winpoint/session present
+# Hyprland loads WinPoint's session.lua instead of the rest of the file (Omarchy's desktop layer). uninstall.py
+# removes exactly this block.
+SESSION_SWITCH_BEGIN = "-- >>> WinPoint session switch"
+SESSION_SWITCH_END = "-- <<< WinPoint session switch"
+SESSION_SWITCH = (
+    f"{SESSION_SWITCH_BEGIN}\n"
+    "do\n"
+    "  local home = os.getenv(\"HOME\")\n"
+    "  local on = io.open(home .. \"/.config/winpoint/session\", \"r\")\n"
+    "  local cfg = io.open(home .. \"/.config/winpoint/session.lua\", \"r\")\n"
+    "  if on then on:close() end\n"
+    "  if cfg then cfg:close() end\n"
+    "  if on and cfg then\n"
+    "    dofile(home .. \"/.config/winpoint/session.lua\")\n"
+    "    return\n"
+    "  end\n"
+    "end\n"
+    f"{SESSION_SWITCH_END}\n\n"
+)
 
 
 def locate(root: Path, options: Options) -> Plan:
@@ -1981,7 +2099,7 @@ def check(root: Path, options: Options) -> int:
         killed = repair(plan.payload, plan.prefix) if plan.payload.parent.is_dir() else False
         prepare(plan, check=True)
         answer = {"ok": True, "version": bundle_version(root),
-                  "extensionChanged": killed or extension_changed(root, plan.extension),
+                  "extensionChanged": not plan.hyprland and (killed or extension_changed(root, plan.extension)),
                   "systemFiles": system_files(root)}
     except BaseException as error:              # every refusal and error, also a signal, is the answer
         answer = answer_of(error)

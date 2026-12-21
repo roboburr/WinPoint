@@ -5,6 +5,44 @@ section here.
 
 ## Unreleased
 
+## 0.9.42
+
+2026-12-21
+
+- **Fix Task View and taskbar hover preview jumping/misalignment on GNOME and Hyprland, and add major Omarchy / Hyprland 0.57+ (Lua) desktop support.**
+  - Fixed live window preview jumping and oversized clones in Task View (`native/shell/src/flyouts/menus/taskview.rs`)
+    and taskbar hover previews (`native/shell/src/panel/taskbar/apps.rs`): fallback `gtk::Picture` thumbnails now live
+    inside an unmeasured `gtk::Overlay` over a fixed spacer (`thumb_w x thumb_h` / `196 x 110`) so their natural size
+    (and height-for-width on portrait windows) never inflates cards before `Clutter.Clone` hides the fallback.
+  - Added `max_width_chars(1)` to Task View card titles so long titles no longer widen every card in the homogeneous
+    grid, reserved the bottom virtual-desktop strip's exact `150 px` height, ran `render_desktops()` before `render()`,
+    and updated thumbnails in place (`update_thumbnails()`) without `flow.remove_all()`.
+  - Added the native WinPoint Hyprland 0.57+ plugin source in `host/data/hyprland/acrylic-plugin/`:
+    - Exact Acrylic Liquid Glass finish pass (`main.cpp`) mirroring `extension/frostedBridge.js` (bevel refraction,
+      9-tap smoothing, saturation, rim light, grain), plus Start entrance/exit motion matching Ubuntu/GNOME and a
+      duplicate-load guard.
+    - Native `32 px` per-app titlebars (`titlebar.hpp`) for `windows.forceTitlebar` with drag, hover highlights,
+      maximize/restore, close, floating open clamp (`y >= 32`), and Hyprland 0.57 Lua minimize dispatch
+      (`hl.dsp.window.tag` + `hl.dsp.window.move`).
+    - Live compositor window previews (`clones.hpp`) rendering real Wayland surfaces and video subsurfaces in
+      `RENDER_LAST_MOMENT` via `CTexPassElement`, including minimized (`special:minimized`) and off-workspace windows.
+  - Updated the Hyprland bridge (`host/src/hypr/bridge.rs`, `host/src/hypr/dispatch.rs`, `host/src/hypr/ipc.rs`):
+    Lua dispatch helpers, `windows.clones` slot sync with `clones-ready` detection, monotonic `seq` on the `grim`
+    thumbnail fallback, and `startMotion` / `startCloseImmediate` flags for exact Start animation and immediate close.
+  - Added instant dismissal for Start, Quick Settings, and Notifications (`start-close`, `panel-dismiss-flyout`, direct
+    native clicks on taskbar/desktop, and `on_app_window` + window/workspace event guards in `host/data/hyprland/omarchy.lua`
+    so desktop right-click menus stay open).
+  - Fixed Quick Settings Night Light fallback (`hyprsunset`) under Hyprland (`native/shell/src/flyouts/quick.rs`),
+    added immediate blur (`animation: none`) and taskbar right-click popover blur in `HYPR_GLASS_CSS`
+    (`scripts/install.py`), and updated Hyprland session switching (`host/data/hyprland/session.lua`), `gtk4-layer-shell`
+    scoping (`host/src/lib.rs`, `native/shell/src/wayland.rs`), display/update integration (`host/src/services/display.rs`,
+    `native/apps/settings/src/pages/update.rs`, `update_advanced.rs`), Hyprland caption routing (`native/hypr_caption.rs`,
+    `native/kit/src/frame.rs`, `native/calendar/src/ui/mod.rs`), updater session checks (`host/src/services/winpoint/`),
+    and uninstall cleanup (`scripts/uninstall.py`).
+  - Notes: No GNOME extension JavaScript changed in 0.9.42 (only `version-name` in `extension/metadata.json`). On
+    Ubuntu, restart WinPoint after updating. On Omarchy / Hyprland 0.57+, `winpoint-acrylic.so` is built from
+    `host/data/hyprland/acrylic-plugin/` via CMake and loaded on login.
+
 ## 0.9.41
 
 2026-12-19

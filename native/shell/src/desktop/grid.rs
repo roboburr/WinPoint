@@ -969,6 +969,10 @@ impl Desk {
         click.set_button(0);
         let weak = Rc::downgrade(self);
         click.connect_pressed(move |g, n, x, y| {
+            crate::start::dismiss();
+            if let Some(host) = crate::core::shell().flyouts.borrow().clone().filter(|h| h.current().is_some()) {
+                host.close();
+            }
             let Some(d) = weak.upgrade() else { return };
             if d.in_rename(x, y) || d.in_overflow(x, y) {
                 return;

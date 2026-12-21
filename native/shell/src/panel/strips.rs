@@ -127,6 +127,11 @@ pub struct Ctx {
     pub strips: Vec<i64>,
 }
 
+/// Snapshot of the logical output rectangles already received from the bridge.
+pub(crate) fn monitors() -> Vec<Monitor> {
+    LAYOUT.with(|layout| layout.borrow().monitors.clone())
+}
+
 pub fn context() -> Ctx {
     let shell = crate::core::shell();
     Ctx {
@@ -227,6 +232,10 @@ fn reconcile() {
         let existing = STRIPS.with(|s| s.borrow().iter().find(|st| st.monitor == monitor.index).map(|st| (st.size.clone(), st.window.clone())));
         match existing {
             Some((cell, window)) => {
+                // A reconnected output can reuse a numeric monitor index.
+                if let Some(mon) = monitor.name.as_deref().and_then(crate::wayland::monitor_by_name) {
+                    crate::wayland::bind_monitor(&window, &mon);
+                }
                 if cell.get() != size {
                     cell.set(size);
                     window.set_default_size(size.0, size.1);

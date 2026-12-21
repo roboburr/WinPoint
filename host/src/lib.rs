@@ -253,9 +253,18 @@ fn native_shell_switch(kind: &str) {
         .unwrap_or_default()
         .with_file_name("win11-shell");
     use std::os::unix::process::CommandExt;
-    let error = std::process::Command::new(&shell)
-        .args(std::env::args_os().skip(1))
-        .exec();
+    let mut command = std::process::Command::new(&shell);
+    // gtk4-layer-shell must interpose Wayland symbols before GTK starts.
+    // Scope it to the shell. Apps launched through its backend must not inherit it.
+    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty())
+        && let Some(library) = ["/usr/lib/libgtk4-layer-shell.so.0",
+            "/usr/lib/x86_64-linux-gnu/libgtk4-layer-shell.so.0"].iter().find(|p| std::path::Path::new(p).is_file())
+    {
+        let old = std::env::var("LD_PRELOAD").unwrap_or_default();
+        command.env("WINPOINT_PREVIOUS_PRELOAD", &old);
+        command.env("LD_PRELOAD", if old.is_empty() { library.to_string() } else { format!("{library}:{old}") });
+    }
+    let error = command.args(std::env::args_os().skip(1)).exec();
     eprintln!("Win11 voor GNOME: {}: {error}", shell.display());
     std::process::exit(1);
 }

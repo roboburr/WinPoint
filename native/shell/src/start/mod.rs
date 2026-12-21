@@ -136,6 +136,7 @@ pub struct Start {
     view: Cell<View>,
     dedicated_search: Cell<bool>,
     taskbar_search: Cell<bool>,
+    syncing_query: Cell<bool>,
     texts: Texts,
     lang: RefCell<String>,
     // home
@@ -177,6 +178,9 @@ pub struct Start {
     /// The extension moves Start (window and glass together) as it opens and closes (its state's startMotion):
     /// the panel does not rise or drop itself then, so the two never part (Robin, 17-12: "start hapert").
     shell_motion: Cell<bool>,
+    /// On Hyprland the compositor animates unmapped layer fadeouts (CLayerFadeout), so hiding immediately starts
+    /// the 167 ms drop without a dead wait first.
+    shell_close_immediate: Cell<bool>,
     wheel_at: Cell<Option<Instant>>,
     // a setting Start shows changed while it was open: the footer renders when it opens next (the pins and the
     // recommendations render on every open)
@@ -337,6 +341,11 @@ fn export_bus() {
         group.add_action(&a);
     };
     add("start-toggle", toggle);
+    add("start-close", || {
+        if let Some(s) = get() && s.open.get() {
+            s.dismiss();
+        }
+    });
     add("start-dismiss", || {
         if let Some(s) = get() {
             s.dismiss_after_focus_loss();
@@ -603,6 +612,13 @@ impl Start {
         window.set_widget_name("start-window");
         window.add_css_class("w11-start-window");
         crate::wayland::set_app_id(&window, crate::START_ID);
+        let weak_start = window.downgrade();
+        shell.on("panel.geometry", move |_, data| {
+            if let Some(w) = weak_start.upgrade()
+                && let Some(mon) = data["name"].as_str().and_then(crate::wayland::monitor_by_name) {
+                crate::wayland::bind_monitor(&w, &mon);
+            }
+        });
         let start_mon = crate::panel::primary_monitor(shell);
         crate::wayland::init_layer(&window, crate::wayland::LayerRole::Start, start_mon.as_ref(), "win11-start");
 
@@ -798,6 +814,7 @@ impl Start {
             view: Cell::new(View::Home),
             dedicated_search: Cell::new(false),
             taskbar_search: Cell::new(false),
+            syncing_query: Cell::new(false),
             texts,
             lang: RefCell::new(shell.lang().to_owned()),
             pin_grid,
@@ -835,6 +852,7 @@ impl Start {
             focus_hide_at: Cell::new(None),
             glass_known: Cell::new(false),
             shell_motion: Cell::new(false),
+            shell_close_immediate: Cell::new(false),
             wheel_at: Cell::new(None),
             stale: Cell::new(false),
         });
@@ -1012,8 +1030,13 @@ impl Start {
         if let Some(q) = query {
             self.dedicated_search.set(true);
             self.menu.close();
-            self.text.set_text(q);
-            // GtkEditable::changed is not emitted if the empty query did not change.
+            // GtkText emits changed during deletion as well as insertion. Never
+            // mirror an intermediate empty query back into the active edit.
+            if self.text.text() != q {
+                self.syncing_query.set(true);
+                self.text.set_text(q);
+                self.syncing_query.set(false);
+            }
             self.on_query();
         }
         self.pending_search_focus.set(!preserve_taskbar && self.top.is_visible());
@@ -1091,6 +1114,21 @@ impl Start {
         stop(&self.panel, "w11-rise");
         if !self.shell_motion.get() {
             play(&self.panel, "w11-drop");
+        }
+        if self.shell_close_immediate.get() {
+            self.window.set_visible(false);
+            crate::wayland::set_keyboard_mode(&self.window, false, false);
+            self.glass_phase("hidden");
+            let w = Rc::downgrade(self);
+            glib::timeout_add_local_once(Duration::from_millis(200), move || {
+                if let Some(s) = w.upgrade()
+                    && !s.open.get()
+                    && s.epoch.get() == epoch
+                {
+                    s.reset();
+                }
+            });
+            return;
         }
         let w = Rc::downgrade(self);
         glib::timeout_add_local_once(Duration::from_millis(170), move || {
@@ -1212,6 +1250,7 @@ impl Start {
 
     fn apply_backdrop(&self, state: &Value) {
         self.shell_motion.set(state["startMotion"] == true);
+        self.shell_close_immediate.set(state["startCloseImmediate"] == true);
         let pid = std::process::id() as u64;
         let blur = state["available"] == true
             && state["windows"]
@@ -1451,6 +1490,7 @@ impl Start {
     }
 
     fn on_query(self: &Rc<Self>) {
+        if self.syncing_query.get() { return; }
         let q = self.text.text().to_string();
         if self.taskbar_search.get() {
             crate::panel::taskbar::mirror_search_query(&q);

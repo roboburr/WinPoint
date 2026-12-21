@@ -9,6 +9,9 @@
 //!
 //! Widget names for the dev channel: "<kind>-window", "<kind>-minimize", "<kind>-maximize", "<kind>-close",
 //! "<kind>-back".
+#[path = "../../hypr_caption.rs"]
+mod hypr_caption;
+
 use crate::i18n::{self, t};
 use crate::icons;
 use gtk::prelude::*;
@@ -112,7 +115,7 @@ impl AppWindow {
         crate::theme::style_window(window.upcast_ref());
         let (w, h, maximized) = load_size(&key_of(spec.kind, &opts.key)).unwrap_or((opts.width, opts.height, false));
         window.set_default_size(w.max(opts.min_width), h.max(opts.min_height));
-        if maximized {
+        if maximized && !hypr_caption::enabled() {
             window.maximize();
         }
         crate::wayland::set_app_id(&window, spec.id);
@@ -270,7 +273,9 @@ impl AppWindow {
         // ---- behaviour
         let weak = me.downgrade();
         min.connect_clicked(move |_| {
-            if let Some(w) = weak.upgrade() {
+            if let Some(w) = weak.upgrade()
+                && !hypr_caption::action(&w.inner.window, "windows.minimize")
+            {
                 w.inner.window.minimize();
             }
         });
@@ -301,6 +306,7 @@ impl AppWindow {
                 w.update_square();
             }
         };
+        hypr_caption::watch(&window, relabel.clone());
         i18n::on_change(relabel.clone());
         let r = relabel.clone();
         window.connect_maximized_notify(move |_| r());
@@ -546,6 +552,7 @@ impl AppWindow {
 
     /// Maximize or restore.
     pub fn toggle_maximize(&self) {
+        if hypr_caption::action(&self.inner.window, "windows.toggleMaximize") { return; }
         if self.inner.window.is_maximized() {
             self.inner.window.unmaximize();
         } else {
@@ -559,7 +566,7 @@ impl AppWindow {
             return;
         }
         let (w, h) = self.inner.window.default_size();
-        let maximized = self.inner.window.is_maximized();
+        let maximized = hypr_caption::maximized(&self.inner.window);
         if w > 0 && h > 0 {
             save_size(&self.inner.key, w, h, maximized);
         }
@@ -602,7 +609,7 @@ impl AppWindow {
     /// Square corners and no resize edges while maximized, fullscreen or tiled; the caption button follows.
     fn update_square(&self) {
         let w = &self.inner.window;
-        let mut square = w.is_maximized() || w.is_fullscreen();
+        let mut square = hypr_caption::maximized(w) || w.is_fullscreen();
         let mut fixed = square;
         if let Some(surface) = w.surface()
             && let Ok(top) = surface.downcast::<gdk::Toplevel>()
@@ -616,7 +623,7 @@ impl AppWindow {
             if s.intersects(tiled) {
                 square = true;
             }
-            if s.intersects(gdk::ToplevelState::MAXIMIZED | gdk::ToplevelState::FULLSCREEN) {
+            if !hypr_caption::enabled() && s.intersects(gdk::ToplevelState::MAXIMIZED | gdk::ToplevelState::FULLSCREEN) {
                 square = true;
                 fixed = true;
             }
@@ -629,7 +636,7 @@ impl AppWindow {
         for e in &self.inner.edges {
             e.set_visible(!fixed);
         }
-        let maximized = w.is_maximized();
+        let maximized = hypr_caption::maximized(w);
         icons::set_glyph(&self.inner.max_glyph, if maximized { "cap-restore" } else { "cap-max" });
         self.inner.max_button.set_tooltip_text(Some(if maximized {
             t("Vorige grootte", "Restore down")

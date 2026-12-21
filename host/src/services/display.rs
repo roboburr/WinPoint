@@ -368,6 +368,23 @@ impl Display {
             .trim_end_matches('.')
             .to_owned();
         let applied = format!("{name},{mode},{}x{},{scale}", current["x"], current["y"]);
+        // Omarchy tracks monitor identities and reflows neighbouring outputs.
+        // Reuse its CLI on Lua Hyprland instead of sending a legacy keyword.
+        if crate::hypr::dispatch::lua() && std::path::Path::new("/usr/bin/omarchy").is_file() {
+            let choose_mode = args["mode"].as_str().is_some_and(|s| !s.is_empty());
+            let choose_scale = !args["scale"].is_null() && args["scale"] != "";
+            let mut ok = true;
+            if choose_mode && mode != current["mode"].as_str().unwrap_or_default() {
+                ok = omarchy_monitor("resolution", name, &mode);
+            }
+            if choose_scale && ok && number(&current["scale"]) != number(&args["scale"]) {
+                ok = omarchy_monitor("scaling", name, &scale);
+            }
+            if !ok {
+                return Err(ApiError::tr("failed", self.ctx.lang(), "display.failed", crate::i18n::NO_PARAMS));
+            }
+            return Ok(json!({"ok":true,"previous":{"mode":current["mode"],"scale":current["scale"]},"applied":applied}));
+        }
         let reply = hypr(&format!("[[BATCH]]keyword monitor {applied}"));
         if reply
             .as_ref()
@@ -469,6 +486,12 @@ fn watch_gnome(weak: Weak<Display>) {
         });
     });
 }
+fn omarchy_monitor(setting: &str, name: &str, value: &str) -> bool {
+    std::process::Command::new("/usr/bin/omarchy")
+        .args(["hyprland", "monitor", setting, "--monitor", name, value])
+        .output().is_ok_and(|r| r.status.success())
+}
+
 fn hypr_available() -> bool {
     crate::hypr::ipc::available()
 }

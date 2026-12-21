@@ -1750,6 +1750,12 @@ fn scroll_into_view(w: &gtk::Widget) {
     });
 }
 
+pub(super) fn omarchy_updates() -> bool {
+    std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty())
+        && std::path::Path::new("/usr/bin/omarchy-launch-floating-terminal-with-presentation").is_file()
+        && std::path::Path::new("/usr/bin/omarchy-update").is_file()
+}
+
 fn update(p: Page) -> PageFuture {
     Box::pin(async move {
         let upd = Upd::new(&p);
@@ -1768,8 +1774,11 @@ fn update(p: Page) -> PageFuture {
         }
         winpoint.listen();
         let winpoint_load = winpoint.load();
-        upd.listen();
-        upd.load().await;
+        let omarchy = omarchy_updates();
+        if !omarchy {
+            upd.listen();
+            upd.load().await;
+        }
         winpoint_load.await;
         let sh = sh.await.unwrap_or_else(common::shell_info);
         if !p.alive() {
@@ -1789,18 +1798,38 @@ fn update(p: Page) -> PageFuture {
 
         // ---- Meer opties
         let more = SettingsGroup::new(t("Meer opties", "More options"), "");
-        more.add(upd.prompt.widget());
+        if omarchy {
+            // Same interactive action as Omarchy's own update widget. No -y.
+            let card = SettingsCard::new("update", t("Systeemupdates van Omarchy", "Omarchy system updates"),
+                t("Open de updater in een terminal. Je bevestigt daar de installatie.",
+                  "Open the updater in a terminal. You confirm installation there."));
+            let open = c::button(t("Updater openen", "Open updater"), Variant::Standard);
+            open.set_widget_name("update-omarchy");
+            let pp = p.clone();
+            open.connect_clicked(move |_| {
+                match std::process::Command::new("/usr/bin/omarchy-launch-floating-terminal-with-presentation")
+                    .arg("omarchy-update").spawn() {
+                    Ok(mut child) => { std::thread::spawn(move || { let _ = child.wait(); }); }
+                    Err(_) => pp.toast(Toast::new(t("Kan de Omarchy-updater niet openen.", "Could not open the Omarchy updater."))),
+                }
+            });
+            card.set_control(&open);
+            more.add(card.widget());
+        } else {
+            more.add(upd.prompt.widget());
+        }
         let hist = SettingsCard::clickable("history", t("Updategeschiedenis", "Update history"), "", Chevron::Right);
         if let Some(b) = hist.button() {
             b.set_widget_name("update-more-history");
         }
         let pp = p.clone();
         hist.connect_clicked(move || pp.go("update-history"));
-        more.add(hist.widget());
+        if !omarchy { more.add(hist.widget()); }
         let adv = SettingsCard::clickable(
             "settings",
             t("Geavanceerde opties", "Advanced options"),
-            t("Melding bij opnieuw opstarten, datalimiet, Software-updater van Ubuntu", "Restart notifications, metered connections, Ubuntu Software Updater"),
+            if omarchy { t("WinPoint automatisch controleren en downloads via een datalimiet", "Automatic WinPoint checks and metered downloads") }
+            else { t("Melding bij opnieuw opstarten, datalimiet, Software-updater van Ubuntu", "Restart notifications, metered connections, Ubuntu Software Updater") },
             Chevron::Right,
         );
         if let Some(b) = adv.button() {
@@ -1860,6 +1889,10 @@ fn update(p: Page) -> PageFuture {
             scroll_into_view(backup.widget().upcast_ref());
         }
 
+        if omarchy {
+            return vec![winpoint.widget().clone().upcast(), more.widget().clone().upcast(),
+                backup.widget().clone().upcast(), about_group(&sh)];
+        }
         let out: Content = vec![
             winpoint.widget().clone().upcast(),
             upd.hero.clone().upcast(),

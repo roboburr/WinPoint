@@ -1,7 +1,7 @@
 //! D-Bus `io.github.win11shell.GnomeBridge` server backed by Hyprland IPC.
 //! Keeps WinPoint's shell, apps, backdrop, taskbar, Start, Task View and desktop working identically alongside
 //! the GNOME Shell extension when running inside a Hyprland / Omarchy session.
-use super::ipc;
+use super::{dispatch, ipc};
 use crate::gnome::{INTERFACE, OBJECT_PATH, SERVICE};
 use gio::prelude::*;
 use serde_json::{Value, json};
@@ -27,8 +27,8 @@ const BRIDGE_XML: &str = r#"<node>
       <arg type="s" name="resultJson" direction="out"/>
     </method>
     <signal name="Event">
-      <arg type="s" name="name" direction="signal"/>
-      <arg type="s" name="dataJson" direction="signal"/>
+      <arg type="s" name="name"/>
+      <arg type="s" name="dataJson"/>
     </signal>
   </interface>
 </node>"#;
@@ -44,6 +44,8 @@ struct Monitor {
     h: i64,
     scale: f64,
     transform: i64,
+    active: i64,
+    reserved: [i64; 4],
 }
 
 impl Monitor {
@@ -74,9 +76,17 @@ struct State {
     minimized_from: HashMap<String, i64>,
     show_desktop_hidden: Vec<(String, i64)>,
     workspace_names: HashMap<i64, String>,
+    // Hyprland materializes empty workspaces only on activation or first use.
+    pending_workspaces: HashSet<i64>,
+    last_workspaces: Value,
     snapped: HashMap<String, String>,
     backdrop_options: Value,
     backdrop_pids: HashSet<u64>,
+    app_backdrop_pids: HashSet<u64>,
+    backdrop_serial: i64,
+    flyout_rects: BTreeMap<String, Vec<[i64; 4]>>,
+    clone_surfaces: BTreeMap<String, (i64, f64, f64, Vec<(String, f64, f64, f64, f64)>)>,
+    thumb_seq: u64,
     desktop_ready: bool,
     panel_focused: bool,
     panel_search: bool,
@@ -85,7 +95,6 @@ struct State {
     last_focused: Option<String>,
     last_windows_fp: String,
     last_monitors_fp: String,
-    reserved_applied: HashMap<String, i64>,
 }
 
 struct Bridge {
@@ -112,6 +121,8 @@ fn is_shell_surface(class: &str) -> bool {
 
 fn desktop_id_for(app_id: &str) -> Option<&'static str> {
     Some(match app_id {
+        "steam" | "Steam" => "steam.desktop",
+        id if id.starts_with("chrome-discord.com__channels_@me-") => "Discord.desktop",
         "io.github.win11shell.Explorer" => "win11shell-explorer.desktop",
         "io.github.win11shell.Settings" => "win11shell-settings.desktop",
         "io.github.win11shell.TaskManager" => "win11shell-taskmgr.desktop",
@@ -125,6 +136,10 @@ fn desktop_id_for(app_id: &str) -> Option<&'static str> {
 }
 
 fn parse_monitors(raw: &[Value]) -> Vec<Monitor> {
+    parse_layout(raw, std::env::var("WINPOINT_PRIMARY_OUTPUT").ok().as_deref())
+}
+
+fn parse_layout(raw: &[Value], preferred: Option<&str>) -> Vec<Monitor> {
     let mut monitors: Vec<Monitor> = raw
         .iter()
         .enumerate()
@@ -141,11 +156,14 @@ fn parse_monitors(raw: &[Value]) -> Vec<Monitor> {
             let h = obj.get("height").and_then(Value::as_i64).unwrap_or(1080);
             let scale = obj.get("scale").and_then(Value::as_f64).unwrap_or(1.0);
             let transform = obj.get("transform").and_then(Value::as_i64).unwrap_or(0);
-            let focused = obj.get("focused").and_then(Value::as_bool).unwrap_or(false);
+            let active = m["activeWorkspace"]["id"].as_i64().unwrap_or(0);
+            let reserved = std::array::from_fn(|i| m["reserved"][i].as_i64().unwrap_or(0).max(0));
             Some(Monitor {
                 index,
                 name,
-                primary: focused,
+                primary: false,
+                active,
+                reserved,
                 x,
                 y,
                 w,
@@ -156,10 +174,9 @@ fn parse_monitors(raw: &[Value]) -> Vec<Monitor> {
         })
         .collect();
     if !monitors.is_empty() {
-        // Choose monitor at (0,0) as stable primary, else leftmost/topmost.
-        let primary_pos = monitors
-            .iter()
-            .position(|m| m.x == 0 && m.y == 0)
+        // Keep the user's output stable when the pointer or focused workspace changes.
+        let primary_pos = monitors.iter().position(|m| Some(m.name.as_str()) == preferred)
+            .or_else(|| monitors.iter().position(|m| m.x == 0 && m.y == 0))
             .or_else(|| monitors.iter().enumerate().min_by_key(|(_, m)| (m.x, m.y)).map(|(i, _)| i))
             .unwrap_or(0);
         for (i, m) in monitors.iter_mut().enumerate() {
@@ -197,9 +214,14 @@ fn normalize_client(
     let ws_name = c["workspace"]["name"].as_str().unwrap_or("");
     let ws_id = c["workspace"]["id"].as_i64().unwrap_or(1);
     let minimized = ws_name.starts_with("special:minimized") || ws_name.starts_with("special:desktop");
+    if (ws_name.starts_with("special:") && !minimized)
+        || (class == "steam" && c["title"].as_str().unwrap_or("").starts_with("notificationtoasts_")) {
+        return None;
+    }
     let workspace = if minimized {
         minimized_from
             .get(addr)
+            .copied().or_else(|| original_workspace(c))
             .map(|id| (id - 1).max(0))
             .unwrap_or(fallback_ws_idx)
     } else if ws_id > 0 {
@@ -228,6 +250,7 @@ fn normalize_client(
     let fullscreen = fs_mode == 2;
     let title = c["title"].as_str().unwrap_or("");
     let mut icon = app_id.to_ascii_lowercase();
+    if app_id.starts_with("chrome-discord.com__channels_@me-") { icon = "omarchy-discord".into(); }
     if app_id == "io.github.win11shell.DesktopDialog" {
         let lower = title.to_ascii_lowercase();
         icon = if lower.contains("recycle") || lower.contains("prullenbak") || lower.contains("trash") {
@@ -273,7 +296,37 @@ fn active_workspace_index() -> i64 {
         .unwrap_or(0)
 }
 
-fn windows_snapshot(state: &State) -> (Vec<Value>, i64, Option<String>) {
+// Keep the origin across a bridge restart. Omarchy uses the same tags
+// for its dock, even if the original workspace is not currently visible.
+fn minimize(addr: &str, workspace: i64, old: Option<i64>) -> Result<(), String> {
+    if dispatch::lua() && std::path::Path::new("/usr/bin/omarchy").is_file() {
+        if let Some(previous) = old.filter(|n| *n != workspace) {
+            dispatch::origin_tag(addr, previous, false)?;
+        }
+        dispatch::origin_tag(addr, workspace, true)?;
+    }
+    dispatch::move_to(addr, "special:minimized")
+}
+
+fn original_workspace(c: &Value) -> Option<i64> {
+    c["tags"].as_array()?.iter().find_map(|tag|
+        tag.as_str()?.strip_prefix("omarchy-minimized-from-")?.parse::<i64>().ok().filter(|n| *n > 0))
+}
+
+// Hyprland has a current workspace per monitor. GNOME has a single global one.
+// Preserve the real ID for Task View and add an explicit flag for the taskbar.
+fn assign_output(w: &mut Value, monitors: &[Monitor]) {
+    let ws = w["workspace"].as_i64().unwrap_or(-1) + 1;
+    let visible = monitors.iter().find(|m| m.active > 0 && m.active == ws);
+    if w["minimized"] == true && let Some(m) = visible {
+        w["monitor"] = json!(m.index);
+    }
+    if monitors.iter().any(|m| m.active > 0) {
+        w["onActiveOutputWorkspace"] = json!(visible.is_some() || w["pinned"] == true);
+    }
+}
+
+fn windows_snapshot(state: &State, monitors: &[Monitor]) -> (Vec<Value>, i64, Option<String>) {
     let active_ws_idx = active_workspace_index();
     let active_addr = ipc::json("j/activewindow")
         .and_then(|v| v["address"].as_str().map(str::to_owned))
@@ -283,14 +336,17 @@ fn windows_snapshot(state: &State) -> (Vec<Value>, i64, Option<String>) {
         .unwrap_or_default();
     let mut windows = Vec::with_capacity(clients.len());
     for c in &clients {
-        if let Some(w) = normalize_client(
+        let local = monitors.iter().find(|m| Some(m.index) == c["monitor"].as_i64())
+            .map(|m| m.active).filter(|id| *id > 0).map(|id| id - 1).unwrap_or(active_ws_idx);
+        if let Some(mut w) = normalize_client(
             c,
             active_addr.as_deref(),
             &state.minimized_from,
             &state.snapped,
             &state.workspace_names,
-            active_ws_idx,
+            local,
         ) {
+            assign_output(&mut w, monitors);
             windows.push(w);
         }
     }
@@ -404,44 +460,43 @@ fn desktop_geometry_json(monitors: &[Monitor]) -> Value {
     })
 }
 
-fn workspaces_json(state: &State) -> Value {
-    let active_idx = active_workspace_index();
-    let raw = ipc::json("j/workspaces")
-        .and_then(|v| v.as_array().cloned())
-        .unwrap_or_default();
-    let mut by_idx: BTreeMap<i64, String> = BTreeMap::new();
-    let mut max_idx = active_idx;
-    for ws in &raw {
-        let Some(id) = ws["id"].as_i64() else { continue };
-        if id < 1 {
-            continue;
+fn workspaces_json(state: &mut State, active_idx: i64) -> Value {
+    let raw = ipc::json("j/workspaces");
+    let list = raw.as_ref().and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    workspace_snapshot(state, active_idx, list)
+}
+
+// Output assignments can be sparse (e.g. 1 on DP and 11 on HDMI).
+// Preserve these IDs for dispatch, without inventing every desktop in between.
+fn workspace_snapshot(state: &mut State, active_idx: i64, raw: &[Value]) -> Value {
+    let mut names = BTreeMap::new();
+    for ws in raw {
+        let Some(id) = ws["id"].as_i64().filter(|id| *id > 0) else { continue };
+        names.insert(id, ws["name"].as_str().unwrap_or("").to_owned());
+        state.pending_workspaces.remove(&id);
+    }
+    names.entry(active_idx + 1).or_default();
+    for id in &state.pending_workspaces {
+        names.entry(*id).or_default();
+    }
+    let list: Vec<_> = names.into_iter().map(|(id, name)| {
+        let name = state.workspace_names.get(&id).cloned().unwrap_or(name);
+        let label = if name.is_empty() || name == id.to_string() { id.to_string() } else { name };
+        json!({"index": id - 1, "active": id - 1 == active_idx, "name": label})
+    }).collect();
+    json!({"workspaces": list, "active": active_idx, "count": list.len()})
+}
+
+fn free_workspace(snapshot: &Value) -> i64 {
+    let mut candidate = snapshot["active"].as_i64().unwrap_or(0) + 2;
+    if let Some(spaces) = snapshot["workspaces"].as_array() {
+        for ws in spaces {
+            if ws["index"].as_i64() == Some(candidate - 1) {
+                candidate += 1;
+            }
         }
-        let idx = id - 1;
-        max_idx = max_idx.max(idx);
-        let name = state
-            .workspace_names
-            .get(&id)
-            .cloned()
-            .unwrap_or_else(|| ws["name"].as_str().unwrap_or(&id.to_string()).to_owned());
-        by_idx.insert(idx, name);
     }
-    let count = (max_idx + 1).max(1);
-    let mut list = Vec::with_capacity(count as usize);
-    for idx in 0..count {
-        let name = by_idx.remove(&idx).unwrap_or_else(|| {
-            state
-                .workspace_names
-                .get(&(idx + 1))
-                .cloned()
-                .unwrap_or_else(|| (idx + 1).to_string())
-        });
-        list.push(json!({
-            "index": idx,
-            "active": idx == active_idx,
-            "name": name,
-        }));
-    }
-    json!({"workspaces": list, "active": active_idx, "count": count})
+    candidate
 }
 
 fn activate_panel_action(bus: &gio::DBusConnection, action: &str) {
@@ -463,9 +518,9 @@ fn activate_start(bus: &gio::DBusConnection) {
     let _ = bus.call(
         Some(START_ID),
         "/io/github/win11shell/Start",
-        "org.freedesktop.Application",
+        "org.gtk.Actions",
         "Activate",
-        Some(&(HashMap::<String, glib::Variant>::new(),).to_variant()),
+        Some(&("start-toggle", Vec::<glib::Variant>::new(), HashMap::<String, glib::Variant>::new()).to_variant()),
         None,
         gio::DBusCallFlags::NO_AUTO_START,
         1500,
@@ -475,9 +530,9 @@ fn activate_start(bus: &gio::DBusConnection) {
 }
 
 fn backdrop_windows(pids: &HashSet<u64>, monitors: &[Monitor]) -> Vec<Value> {
-    let mut out = Vec::with_capacity(pids.len() * (4 + monitors.len()));
+    let mut out = Vec::with_capacity(pids.len() * (3 + monitors.len()));
     for &pid in pids {
-        for kind in ["taskbar", "start", "flyout", "window"] {
+        for kind in ["taskbar", "start", "flyout"] {
             out.push(json!({"pid": pid, "kind": kind, "blur": true}));
         }
         for m in monitors.iter().filter(|m| !m.primary) {
@@ -487,21 +542,137 @@ fn backdrop_windows(pids: &HashSet<u64>, monitors: &[Monitor]) -> Vec<Value> {
     out
 }
 
-fn ensure_strut(monitors: &[Monitor], state: &mut State) {
-    // Fullscreen panel layer surface spans all 4 edges so Hyprland addreserved reserves the 48 px bar cleanly.
-    for m in monitors {
-        let want = if m.primary { BAR_HEIGHT } else { 0 };
-        if state.reserved_applied.get(&m.name).copied() != Some(want) {
-            let _ = ipc::request(&format!("keyword monitor {},addreserved,0,{want},0,0", m.name));
-            state.reserved_applied.insert(m.name.clone(), want);
+fn win11_runtime_dir() -> std::path::PathBuf {
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .map(std::path::PathBuf::from)
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| std::path::PathBuf::from(format!("/run/user/{}", unsafe { libc::geteuid() })))
+        .join("win11-gnome")
+}
+
+fn write_flyout_rects(rects: &BTreeMap<String, Vec<[i64; 4]>>) {
+    let dir = win11_runtime_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let mut body = String::new();
+    for list in rects.values() {
+        for &[x, y, w, h] in list {
+            use std::fmt::Write;
+            let _ = writeln!(body, "{x} {y} {w} {h}");
         }
+    }
+    let tmp = dir.join(format!("flyout-rects.txt.{}.tmp", std::process::id()));
+    let dest = dir.join("flyout-rects.txt");
+    if std::fs::write(&tmp, body).is_ok() {
+        let _ = std::fs::rename(&tmp, &dest);
     }
 }
 
-fn capture_thumbnails(args: &Value, state: &State) -> Value {
+fn clones_ready() -> bool {
+    let path = win11_runtime_dir().join("clones-ready");
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    let Ok(pid) = raw.trim().parse::<u32>() else {
+        return false;
+    };
+    pid > 0 && std::path::Path::new(&format!("/proc/{pid}")).exists()
+}
+
+fn write_clone_slots(surfaces: &BTreeMap<String, (i64, f64, f64, Vec<(String, f64, f64, f64, f64)>)>) {
+    let dir = win11_runtime_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let dest = dir.join("clone-slots.txt");
+    if surfaces.is_empty() {
+        let _ = std::fs::remove_file(&dest);
+        return;
+    }
+    let mut body = String::new();
+    for (name, (mon_idx, pw, ph, slots)) in surfaces {
+        if slots.is_empty() {
+            continue;
+        }
+        use std::fmt::Write;
+        let _ = writeln!(body, "surface {name} {mon_idx} {pw:.2} {ph:.2}");
+        for (id, x, y, w, h) in slots {
+            let _ = writeln!(body, "{id} {x:.2} {y:.2} {w:.2} {h:.2}");
+        }
+    }
+    if body.is_empty() {
+        let _ = std::fs::remove_file(&dest);
+        return;
+    }
+    let tmp = dir.join(format!("clone-slots.txt.{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, body).is_ok() {
+        let _ = std::fs::rename(&tmp, &dest);
+    }
+}
+
+fn set_clones(args: &Value, state: &mut State) -> Value {
+    if !clones_ready() {
+        return json!({"supported": false, "cloned": []});
+    }
+    let surface = match args["surface"].as_str() {
+        Some("taskbar") => "taskbar",
+        Some("taskview") => "taskview",
+        _ => return json!({"supported": false, "cloned": []}),
+    };
+    let raw = match args["slots"].as_array() {
+        Some(arr) if !arr.is_empty() => arr,
+        _ => {
+            state.clone_surfaces.remove(surface);
+            write_clone_slots(&state.clone_surfaces);
+            return json!({"supported": true, "cloned": []});
+        }
+    };
+    let (windows, _, _) = windows_snapshot(state, &query_monitors());
+    let valid_ids: HashSet<&str> = windows.iter().filter_map(|w| w["id"].as_str()).collect();
+    let mut slots = Vec::new();
+    let mut cloned = Vec::new();
+    for s in raw.iter().take(64) {
+        let Some(id) = s["id"].as_str() else { continue };
+        let (x, y, w, h) = (
+            s["x"].as_f64().unwrap_or(f64::NAN),
+            s["y"].as_f64().unwrap_or(f64::NAN),
+            s["w"].as_f64().unwrap_or(f64::NAN),
+            s["h"].as_f64().unwrap_or(f64::NAN),
+        );
+        if ![x, y, w, h].iter().all(|v| v.is_finite()) || w < 16.0 || h < 12.0 {
+            continue;
+        }
+        if !valid_ids.contains(id) {
+            continue;
+        }
+        slots.push((id.to_owned(), x, y, w, h));
+        cloned.push(id.to_owned());
+    }
+    if slots.is_empty() {
+        state.clone_surfaces.remove(surface);
+    } else {
+        let mon_idx = args["monitor"].as_i64().unwrap_or(-1);
+        let pw = args["size"]["w"].as_f64().unwrap_or(0.0);
+        let ph = args["size"]["h"].as_f64().unwrap_or(0.0);
+        state.clone_surfaces.insert(surface.to_owned(), (mon_idx, pw, ph, slots));
+    }
+    write_clone_slots(&state.clone_surfaces);
+    json!({"supported": true, "cloned": cloned})
+}
+
+fn backdrop_windows_with_apps(shell_pids: &HashSet<u64>, app_pids: &HashSet<u64>, monitors: &[Monitor]) -> Vec<Value> {
+    let mut out = backdrop_windows(shell_pids, monitors);
+    for &pid in app_pids {
+        out.push(json!({"pid": pid, "kind": "window", "blur": true}));
+    }
+    out
+}
+
+
+
+fn capture_thumbnails(args: &Value, state: &mut State) -> Value {
     let Some(grim) = crate::tools::system_tool("grim").filter(|p| p.is_file()) else {
         return json!({"supported": false, "thumbnails": {}});
     };
+    state.thumb_seq = state.thumb_seq.wrapping_add(1).max(1);
+    let seq = state.thumb_seq;
     let max_w = args["width"].as_i64().unwrap_or(320).clamp(80, 640);
     let max_h = args["height"].as_i64().unwrap_or(200).clamp(60, 480);
     let filter: Option<HashSet<String>> = args["ids"].as_array().map(|arr| {
@@ -516,7 +687,7 @@ fn capture_thumbnails(args: &Value, state: &State) -> Value {
     if std::fs::create_dir_all(&dir).is_err() {
         return json!({"supported": false, "thumbnails": {}});
     }
-    let (windows, active_ws, _) = windows_snapshot(state);
+    let (windows, active_ws, _) = windows_snapshot(state, &query_monitors());
     let mut out = serde_json::Map::new();
     for w in &windows {
         let Some(id) = w["id"].as_str() else { continue };
@@ -525,7 +696,7 @@ fn capture_thumbnails(args: &Value, state: &State) -> Value {
         {
             continue;
         }
-        if w["minimized"] == true || w["workspace"].as_i64() != Some(active_ws) {
+        if w["minimized"] == true || !w["onActiveOutputWorkspace"].as_bool().unwrap_or(w["workspace"].as_i64() == Some(active_ws)) {
             continue;
         }
         let (x, y, ww, wh) = (
@@ -560,7 +731,7 @@ fn capture_thumbnails(args: &Value, state: &State) -> Value {
                 let _ = scaled.savev(&path, "png", &[]);
                 out.insert(
                     id.to_owned(),
-                    json!({"path": path, "width": tw, "height": th, "seq": 1}),
+                    json!({"path": path, "width": tw, "height": th, "seq": seq}),
                 );
             }
         }
@@ -575,34 +746,32 @@ fn snap_window(addr: &str, edge: &str, monitors: &[Monitor], client: Option<&Val
         .find(|m| m.index == mon_id)
         .or_else(|| monitors.first())
         .ok_or_else(|| "Geen monitor gevonden".to_owned())?;
-    let work_h = m.h - if m.primary { BAR_HEIGHT } else { 0 };
-    let half_w = (m.w / 2).max(100);
+    let [left, top, right, bottom] = m.reserved;
+    let (mx, my) = (m.x + left, m.y + top);
+    let work_w = (m.logical_w() - left - right).max(200);
+    let work_h = (m.logical_h() - top - bottom).max(200);
+    let half_w = work_w / 2;
     let half_h = (work_h / 2).max(100);
     let (x, y, w, h) = match edge {
-        "left" => (m.x, m.y, half_w, work_h),
-        "right" => (m.x + half_w, m.y, m.w - half_w, work_h),
-        "top" => (m.x, m.y, m.w, half_h),
-        "bottom" => (m.x, m.y + half_h, m.w, work_h - half_h),
-        "top-left" => (m.x, m.y, half_w, half_h),
-        "top-right" => (m.x + half_w, m.y, m.w - half_w, half_h),
-        "bottom-left" => (m.x, m.y + half_h, half_w, work_h - half_h),
-        "bottom-right" => (m.x + half_w, m.y + half_h, m.w - half_w, work_h - half_h),
-        "maximize" => {
-            ipc::dispatch(&format!("focuswindow address:{addr}"))?;
-            return ipc::dispatch("fullscreen 1");
-        }
+        "left" => (mx, my, half_w, work_h),
+        "right" => (mx + half_w, my, work_w - half_w, work_h),
+        "top" => (mx, my, work_w, half_h),
+        "bottom" => (mx, my + half_h, work_w, work_h - half_h),
+        "top-left" => (mx, my, half_w, half_h),
+        "top-right" => (mx + half_w, my, work_w - half_w, half_h),
+        "bottom-left" => (mx, my + half_h, half_w, work_h - half_h),
+        "bottom-right" => (mx + half_w, my + half_h, work_w - half_w, work_h - half_h),
+        "maximize" => return dispatch::action(addr, "maximize"),
         _ => return Err(format!("Onbekende snap-richting: {edge}")),
     };
-    let is_floating = client.and_then(|c| c["floating"].as_bool()).unwrap_or(false);
-    let mut cmds = Vec::new();
-    if !is_floating {
-        cmds.push(format!("dispatch togglefloating address:{addr}"));
+    if client.is_some_and(|c| c["fullscreen"].as_i64().unwrap_or(0) != 0) {
+        dispatch::action(addr, "restore")?;
     }
-    cmds.push(format!("dispatch movewindowpixel exact {x} {y},address:{addr}"));
-    cmds.push(format!("dispatch resizewindowpixel exact {w} {h},address:{addr}"));
-    cmds.push(format!("dispatch focuswindow address:{addr}"));
-    ipc::batch(&cmds).ok_or_else(|| "Hyprland batch mislukt".to_owned())?;
-    Ok(())
+    if !client.is_some_and(|c| c["floating"] == true) {
+        dispatch::action(addr, "float")?;
+    }
+    dispatch::rect(addr, x, y, w, h)?;
+    dispatch::focus(addr)
 }
 
 fn find_client<'a>(clients: &'a [Value], id: &str) -> Option<&'a Value> {
@@ -631,10 +800,15 @@ impl Bridge {
 
     fn sync_and_emit(&self) {
         let monitors = query_monitors();
-        let (win_fp, win_payload, focus_id, focus_changed, mon_fp, panel_geo, mons_json, desk_geo) = {
+        let (win_fp, win_payload, focus_id, focus_changed, mon_fp, panel_geo, mons_json, desk_geo, desktops) = {
             let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            ensure_strut(&monitors, &mut st);
-            let (windows, active_workspace, active_addr) = windows_snapshot(&st);
+            // Do not retain an old output after another tool restored or moved a window.
+            let (windows, active_workspace, active_addr) = windows_snapshot(&st, &monitors);
+            st.minimized_from.retain(|id, _| windows.iter().any(|w| w["id"] == *id && w["minimized"] == true));
+            st.show_desktop_hidden.retain(|(id, _)| windows.iter().any(|w| w["id"] == *id && w["minimized"] == true));
+            let desktops = workspaces_json(&mut st, active_workspace);
+            let changed = desktops != st.last_workspaces;
+            if changed { st.last_workspaces = desktops.clone(); }
             let win_payload = json!({"windows": windows, "activeWorkspace": active_workspace});
             let win_fp = win_payload.to_string();
             let focus_changed = st.last_focused != active_addr;
@@ -665,8 +839,12 @@ impl Bridge {
                 panel_geo,
                 mons_json,
                 desk_geo,
+                changed.then_some(desktops),
             )
         };
+        if let Some(list) = desktops {
+            self.emit("workspaces.changed", &list);
+        }
         if win_fp {
             self.emit("windows.changed", &win_payload);
         }
@@ -740,23 +918,39 @@ impl Bridge {
             "panel.stopRecording" => ok(json!({"ok": true})),
             "nativeBackdrop.configure" => {
                 let pid = args["pid"].as_u64().unwrap_or(0);
-                let windows = {
+                let (windows, serial) = {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     if args["layerShell"].as_bool() == Some(true) {
                         st.layer_shell = true;
                     }
+                    if pid > 0 {
+                        let is_shell = args["layerShell"] == true
+                            && matches!(args["kind"].as_str(), Some("panel" | "start" | "flyout"));
+                        if is_shell {
+                            st.backdrop_pids.insert(pid);
+                        } else if args["transparency"].as_bool() != Some(false)
+                            && args["highContrast"].as_bool() != Some(true)
+                        {
+                            // Apps get Acrylic Liquid Glass via Hyprland's built-in BLUR_ACRYLIC + omarchy.lua window rules.
+                            st.app_backdrop_pids.insert(pid);
+                        } else {
+                            st.app_backdrop_pids.remove(&pid);
+                        }
+                    }
                     if args.get("blur").is_some() {
                         st.backdrop_options = args;
                     }
-                    if pid > 0 {
-                        st.backdrop_pids.insert(pid);
-                    }
-                    backdrop_windows(&st.backdrop_pids, &query_monitors())
+                    st.backdrop_serial += 1;
+                    (backdrop_windows_with_apps(&st.backdrop_pids, &st.app_backdrop_pids, &query_monitors()), st.backdrop_serial)
                 };
                 ok(json!({
                     "available": true,
                     "enabled": true,
                     "blur": true,
+                    "startMotion": true,
+                    "startCloseImmediate": true,
+                    "generation": "hyprland",
+                    "serial": serial,
                     "compositor": "hyprland",
                     "windows": windows,
                 }))
@@ -766,24 +960,63 @@ impl Bridge {
                     Some(b) => b,
                     None => args["phase"].as_str() == Some("open"),
                 };
-                let windows = {
+                let (windows, serial) = {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     st.start_open = open;
-                    backdrop_windows(&st.backdrop_pids, &query_monitors())
+                    st.backdrop_serial += 1;
+                    (backdrop_windows_with_apps(&st.backdrop_pids, &st.app_backdrop_pids, &query_monitors()), st.backdrop_serial)
                 };
-                self.emit("nativeBackdrop.changed", &json!({"available": true, "enabled": true, "blur": true, "windows": windows}));
+                self.emit("nativeBackdrop.changed", &json!({
+                    "available": true,
+                    "enabled": true,
+                    "blur": true,
+                    "startMotion": true,
+                    "startCloseImmediate": true,
+                    "generation": "hyprland",
+                    "serial": serial,
+                    "windows": windows,
+                }));
                 ok(json!({"ok": true}))
             }
-            "nativeBackdrop.flyout" => ok(json!({"ok": true})),
+            "nativeBackdrop.flyout" => {
+                let name = args["name"].as_str().unwrap_or("").to_owned();
+                if !name.is_empty() {
+                    let parsed: Vec<[i64; 4]> = args["rects"]
+                        .as_array()
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|r| {
+                                    let x = r["x"].as_i64()?;
+                                    let y = r["y"].as_i64()?;
+                                    let w = r["w"].as_i64()?;
+                                    let h = r["h"].as_i64()?;
+                                    (w > 1 && h > 1).then_some([x, y, w, h])
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    if parsed.is_empty() {
+                        st.flyout_rects.remove(&name);
+                    } else {
+                        st.flyout_rects.insert(name, parsed);
+                    }
+                    write_flyout_rects(&st.flyout_rects);
+                }
+                ok(json!({"ok": true}))
+            }
             "windows.list" => {
                 let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                let (windows, active_workspace, _) = windows_snapshot(&st);
+                let (windows, active_workspace, _) = windows_snapshot(&st, &query_monitors());
                 ok(json!({"supported": true, "windows": windows, "activeWorkspace": active_workspace}))
             }
-            "windows.clones" => ok(json!({"supported": false, "cloned": []})),
+            "windows.clones" => {
+                let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                ok(set_clones(&args, &mut st))
+            }
             "windows.thumbnails" => {
-                let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                ok(capture_thumbnails(&args, &st))
+                let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                ok(capture_thumbnails(&args, &mut st))
             }
             "windows.focus" | "windows.restore" => {
                 let Some(id) = args["id"].as_str() else {
@@ -806,23 +1039,21 @@ impl Bridge {
                         .map(|(_, v)| *v)
                         .filter(|ws| *ws > 0)
                 };
-                let active_ws = active_workspace_index() + 1;
-                let ws_dest = stored_ws.unwrap_or(active_ws);
-                if is_special || stored_ws.is_some() {
-                    let moved = ipc::dispatch(&format!("movetoworkspace {ws_dest},address:{addr}"));
-                    if moved.is_err() {
-                        let _ = ipc::dispatch(&format!("movetoworkspacesilent {ws_dest},address:{addr}"));
-                        let _ = ipc::dispatch(&format!("workspace {ws_dest}"));
+                if is_special {
+                    let ws_dest = stored_ws.or_else(|| client.and_then(original_workspace))
+                        .or_else(|| query_monitors().iter().find(|m| Some(m.index) == client.and_then(|c| c["monitor"].as_i64()))
+                            .map(|m| m.active).filter(|id| *id > 0))
+                        .unwrap_or_else(|| active_workspace_index() + 1);
+                    if let Err(e) = dispatch::move_to(&addr, &ws_dest.to_string()) {
+                        return err("error", &e);
                     }
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                    st.minimized_from.retain(|k, _| !k.eq_ignore_ascii_case(&addr));
-                    st.show_desktop_hidden.retain(|(k, _)| !k.eq_ignore_ascii_case(&addr));
+                    st.minimized_from.remove(&addr);
+                    st.show_desktop_hidden.retain(|(k, _)| k != &addr);
                 }
-                if let Err(e) = ipc::dispatch(&format!("focuswindow address:{addr}")) {
-                    self.sync_and_emit();
+                if let Err(e) = dispatch::focus(&addr) {
                     return err("not_found", &e);
                 }
-                let _ = ipc::dispatch("bringactivetotop");
                 self.sync_and_emit();
                 ok(json!({"ok": true}))
             }
@@ -842,7 +1073,10 @@ impl Bridge {
                     .and_then(|c| c["workspace"]["id"].as_i64())
                     .filter(|ws| *ws > 0)
                     .unwrap_or_else(|| active_workspace_index() + 1);
-                if let Err(e) = ipc::dispatch(&format!("movetoworkspacesilent special:minimized,address:{addr}")) {
+                if client.is_some_and(is_special_minimized) {
+                    return ok(json!({"ok": true}));
+                }
+                if let Err(e) = minimize(&addr, current_ws, client.and_then(original_workspace)) {
                     return err("error", &e);
                 }
                 {
@@ -857,7 +1091,7 @@ impl Bridge {
                 let Some(id) = args["id"].as_str() else {
                     return err("bad_args", "Venster-id ontbreekt.");
                 };
-                if let Err(e) = ipc::dispatch(&format!("closewindow address:{id}")) {
+                if let Err(e) = dispatch::action(id, "close") {
                     return err("error", &e);
                 }
                 ok(json!({"ok": true}))
@@ -866,15 +1100,15 @@ impl Bridge {
                 let Some(id) = args["id"].as_str() else {
                     return err("bad_args", "Venster-id ontbreekt.");
                 };
-                let _ = ipc::dispatch(&format!("focuswindow address:{id}"));
-                let _ = ipc::dispatch("fullscreen 1");
+                let op = if method == "windows.maximize" { "maximize" } else { "toggle" };
+                if let Err(e) = dispatch::action(id, op) { return err("error", &e); }
                 ok(json!({"ok": true}))
             }
             "windows.setPinned" => {
                 let Some(id) = args["id"].as_str() else {
                     return err("bad_args", "Venster-id ontbreekt.");
                 };
-                if let Err(e) = ipc::dispatch(&format!("pin address:{id}")) {
+                if let Err(e) = dispatch::action(id, "pin") {
                     return err("error", &e);
                 }
                 ok(json!({"ok": true}))
@@ -888,7 +1122,7 @@ impl Bridge {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     st.minimized_from.remove(id);
                 }
-                if let Err(e) = ipc::dispatch(&format!("movetoworkspacesilent {ws_idx},address:{id}")) {
+                if let Err(e) = dispatch::move_to(id, &ws_idx.to_string()) {
                     return err("error", &e);
                 }
                 ok(json!({"ok": true}))
@@ -915,104 +1149,105 @@ impl Bridge {
             "windows.showDesktop" => {
                 let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 let prev = std::mem::take(&mut st.show_desktop_hidden);
+                let mut failure = None;
                 if prev.is_empty() {
-                    let active_ws = active_workspace_index() + 1;
-                    let clients = ipc::json("j/clients")
-                        .and_then(|v| v.as_array().cloned())
-                        .unwrap_or_default();
-                    let mut moved = Vec::new();
-                    let mut cmds = Vec::new();
-                    for c in &clients {
-                        let class = c["class"].as_str().unwrap_or("");
-                        let init = c["initialClass"].as_str().unwrap_or(class);
-                        if is_shell_surface(class) || is_shell_surface(init) {
-                            continue;
-                        }
-                        if c["workspace"]["id"].as_i64() == Some(active_ws)
-                            && let Some(addr) = c["address"].as_str()
-                        {
-                            moved.push((addr.to_owned(), active_ws));
-                            st.minimized_from.insert(addr.to_owned(), active_ws);
-                            cmds.push(format!("dispatch movetoworkspacesilent special:desktop,address:{addr}"));
+                    let monitors = query_monitors();
+                    let (windows, active, _) = windows_snapshot(&st, &monitors);
+                    let clients = ipc::json("j/clients").and_then(|v| v.as_array().cloned()).unwrap_or_default();
+                    for w in windows {
+                        if w["minimized"] == true || !w["onActiveOutputWorkspace"].as_bool()
+                            .unwrap_or(w["workspace"] == active) { continue; }
+                        let Some(id) = w["id"].as_str() else { continue };
+                        let ws = w["workspace"].as_i64().unwrap_or(active) + 1;
+                        match minimize(id, ws, find_client(&clients, id).and_then(original_workspace)) {
+                            Ok(()) => {
+                                st.show_desktop_hidden.push((id.to_owned(), ws));
+                                st.minimized_from.insert(id.to_owned(), ws);
+                            }
+                            Err(e) => failure = Some(e),
                         }
                     }
-                    if !cmds.is_empty() {
-                        let _ = ipc::batch(&cmds);
-                    }
-                    st.show_desktop_hidden = moved;
                 } else {
-                    let mut cmds = Vec::new();
                     for (addr, ws) in prev {
-                        st.minimized_from.remove(&addr);
-                        cmds.push(format!("dispatch movetoworkspacesilent {ws},address:{addr}"));
-                    }
-                    if !cmds.is_empty() {
-                        let _ = ipc::batch(&cmds);
+                        if let Err(e) = dispatch::move_to(&addr, &ws.to_string()) {
+                            st.show_desktop_hidden.push((addr, ws));
+                            failure = Some(e);
+                        } else {
+                            st.minimized_from.remove(&addr);
+                        }
                     }
                 }
+                // sync_and_emit locks the same mutex. Never hold it across that call.
+                drop(st);
                 self.sync_and_emit();
+                if let Some(e) = failure { return err("error", &e); }
                 ok(json!({"ok": true}))
             }
             "workspaces.list" => {
-                let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                ok(workspaces_json(&st))
+                let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                ok(workspaces_json(&mut st, active_workspace_index()))
             }
             "workspaces.activate" => {
                 let ws_id = args["index"].as_i64().unwrap_or(0).max(0) + 1;
-                if let Err(e) = ipc::dispatch(&format!("workspace {ws_id}")) {
+                if let Err(e) = dispatch::workspace(ws_id) {
                     return err("error", &e);
                 }
                 ok(json!({"ok": true}))
             }
             "workspaces.create" => {
                 let next_id = {
-                    let raw = ipc::json("j/workspaces")
-                        .and_then(|v| v.as_array().cloned())
-                        .unwrap_or_default();
-                    let max_id = raw
-                        .iter()
-                        .filter_map(|w| w["id"].as_i64())
-                        .filter(|id| *id > 0)
-                        .max()
-                        .unwrap_or(1);
-                    max_id + 1
+                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    let snapshot = workspaces_json(&mut st, active_workspace_index());
+                    let next_id = free_workspace(&snapshot);
+                    if args["activate"] != true {
+                        st.pending_workspaces.insert(next_id);
+                    }
+                    next_id
                 };
-                if args["activate"] == true {
-                    let _ = ipc::dispatch(&format!("workspace {next_id}"));
+                if args["activate"] == true && let Err(e) = dispatch::workspace(next_id) {
+                    return err("error", &e);
                 }
-                ok(json!({"ok": true, "index": next_id - 1}))
+                self.sync_and_emit();
+                ok(json!({"ok": true, "index": next_id - 1, "createdIndex": next_id - 1}))
             }
             "workspaces.close" => {
                 let idx = args["index"].as_i64().unwrap_or(0).max(0) + 1;
+                let pending = {
+                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    st.workspace_names.remove(&idx);
+                    st.pending_workspaces.remove(&idx)
+                };
+                if pending {
+                    self.sync_and_emit();
+                    return ok(json!({"ok": true}));
+                }
                 let fallback = if idx > 1 { idx - 1 } else { 2 };
                 let clients = ipc::json("j/clients")
                     .and_then(|v| v.as_array().cloned())
                     .unwrap_or_default();
-                let mut cmds = Vec::new();
                 for c in &clients {
                     if c["workspace"]["id"].as_i64() == Some(idx)
                         && let Some(addr) = c["address"].as_str()
                     {
-                        cmds.push(format!("dispatch movetoworkspacesilent {fallback},address:{addr}"));
+                        if let Err(e) = dispatch::move_to(addr, &fallback.to_string()) {
+                            return err("error", &e);
+                        }
                     }
                 }
-                if !cmds.is_empty() {
-                    let _ = ipc::batch(&cmds);
-                }
                 if active_workspace_index() + 1 == idx {
-                    let _ = ipc::dispatch(&format!("workspace {fallback}"));
+                    let _ = dispatch::workspace(fallback);
                 }
-                let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                st.workspace_names.remove(&idx);
+                self.sync_and_emit();
                 ok(json!({"ok": true}))
             }
             "workspaces.rename" => {
                 let idx = args["index"].as_i64().unwrap_or(0).max(0) + 1;
                 let name = args["name"].as_str().unwrap_or("").trim().to_owned();
                 if !name.is_empty() {
-                    let _ = ipc::dispatch(&format!("renameworkspace {idx} {name}"));
-                    let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                    st.workspace_names.insert(idx, name);
+                    let pending = self.state.lock().unwrap_or_else(|e| e.into_inner()).pending_workspaces.contains(&idx);
+                    if !pending && let Err(e) = dispatch::rename(idx, &name) { return err("error", &e); }
+                    self.state.lock().unwrap_or_else(|e| e.into_inner()).workspace_names.insert(idx, name);
+                    self.sync_and_emit();
                 }
                 ok(json!({"ok": true}))
             }
@@ -1043,6 +1278,9 @@ fn interesting_event(line: &str) -> bool {
             | "changefloatingmode"
             | "fullscreen"
             | "pin"
+            | "focusedmon"
+            | "focusedmonv2"
+            | "configreloaded"
             | "monitoradded"
             | "monitoraddedv2"
             | "monitorremoved"
@@ -1151,14 +1389,14 @@ pub(crate) fn run() -> Result<(), String> {
 mod tests {
     use super::*;
 
-            #[test]
+    #[test]
     fn parses_hypr_monitors_with_scale_and_primary() {
         let raw = vec![
             json!({"id": 0, "name": "DP-1", "x": 0, "y": 0, "width": 3840, "height": 2160, "scale": 2.0, "focused": true}),
             json!({"id": 1, "name": "HDMI-A-1", "x": 1920, "y": 0, "width": 1920, "height": 1080, "scale": 2.0, "focused": false, "transform": 1}),
             json!({"id": 2, "name": "eDP-1", "x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1.0, "disabled": true}),
         ];
-        let mons = parse_monitors(&raw);
+        let mons = parse_layout(&raw, None);
         assert_eq!(mons.len(), 2);
         assert!(mons[0].primary);
         assert_eq!(mons[0].logical_w(), 1920);
@@ -1177,6 +1415,44 @@ mod tests {
         let dj = desktop_geometry_json(&mons);
         assert_eq!(dj["areas"][1]["name"], "HDMI-A-1");
         assert_eq!(dj["areas"][1]["w"], 540);
+    }
+
+    #[test]
+    fn task_view_preserves_sparse_ids_and_only_adds_requested_workspaces() {
+        let mut st = State::default();
+        let mut live = vec![json!({"id":11}), json!({"id":1}), json!({"id":-5})];
+        let first = workspace_snapshot(&mut st, 0, &live);
+        assert_eq!(first["count"], 2);
+        assert_eq!(first["workspaces"][1]["index"], 10);
+        assert_eq!(free_workspace(&first), 2);
+        st.pending_workspaces.insert(2);
+        let next = workspace_snapshot(&mut st, 0, &live);
+        assert_eq!(next["count"], 3);
+        assert_eq!(free_workspace(&next), 3);
+        live.push(json!({"id":2}));
+        assert_eq!(workspace_snapshot(&mut st, 1, &live)["count"], 3);
+        assert!(st.pending_workspaces.is_empty());
+        live.pop();
+        let last = workspace_snapshot(&mut st, 10, &live);
+        assert_eq!(last["count"], 2);
+        assert_eq!(free_workspace(&last), 12);
+    }
+
+    #[test]
+    fn preferred_monitor_can_disappear_and_return() {
+        let left = json!({"id": 4, "name":"HDMI-A-2", "x":0, "y":0});
+        let right = json!({"id": 9, "name":"DP-1", "x":1920, "y":0});
+        let mut layout = vec![left, right.clone()];
+        for (len, expected) in [(2,9), (1,4), (2,9)] {
+            layout.resize(len, right.clone());
+            let monitors = parse_layout(&layout, Some("DP-1"));
+            assert_eq!(geometry_for_panel(&monitors)["monitor"], expected);
+            assert_eq!(desktop_geometry_json(&monitors)["monitor"], expected);
+            assert_eq!(monitors.iter().filter(|m| m.primary).count(), 1);
+            let surfaces = backdrop_windows(&HashSet::from([5]), &monitors);
+            assert!(!surfaces.iter().any(|w| w["kind"] == "window"));
+            assert_eq!(surfaces.iter().filter(|w| w["kind"] == "taskbar-secondary").count(), len - 1);
+        }
     }
 
     #[test]
@@ -1215,5 +1491,28 @@ mod tests {
         assert!(interesting_event("activewindowv2>>0xabc"));
         assert!(interesting_event("workspacev2>>2,2"));
         assert!(!interesting_event("bell>>0x1"));
+    }
+
+    #[test]
+    fn bridge_xml_is_accepted_by_gio() {
+        gio::DBusNodeInfo::for_xml(BRIDGE_XML).unwrap();
+    }
+
+    #[test]
+    fn two_visible_workspaces_and_a_minimized_window() {
+        let raw = [
+            json!({"id":4,"name":"Left","x":0,"focused":true,"activeWorkspace":{"id":11}}),
+            json!({"id":9,"name":"Right","x":1920,"activeWorkspace":{"id":1}}),
+        ];
+        let layout = parse_layout(&raw, Some("Right"));
+        assert_eq!(geometry_for_panel(&layout)["monitor"], 9);
+        assert_eq!(geometry_for_panel(&parse_layout(&raw, Some("Absent")))["monitor"], 4);
+        for (workspace, shown) in [(0, true), (10, true), (1, false)] {
+            let mut w = json!({"workspace":workspace,"monitor":9,"minimized":true});
+            assign_output(&mut w, &layout);
+            assert_eq!(w["onActiveOutputWorkspace"], shown);
+            if workspace == 10 { assert_eq!(w["monitor"], 4); }
+        }
+        assert_eq!(original_workspace(&json!({"tags":["x","omarchy-minimized-from-11"]})), Some(11));
     }
 }
