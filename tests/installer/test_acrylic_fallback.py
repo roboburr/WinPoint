@@ -199,6 +199,10 @@ assert(not exists("acrylic-loading") and loads == 0)
             run = subprocess.run([self.launcher, flag], env=self.env, capture_output=True)
             self.assertEqual(run.returncode, 1)
             self.assertIn(b"session switch", run.stderr)
+        run = subprocess.run([self.launcher, "--session-on"], env={**self.env, "HYPRLAND_INSTANCE_SIGNATURE":"test"},
+                             capture_output=True, timeout=5)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b"session switch", run.stderr)
         self.assertFalse(marker.exists())
         main.write_text(install.SESSION_SWITCH + "-- original\n")
         for flag, expected in (("status", "off"), ("on", "on"), ("on", "on"), ("status", "on"),
