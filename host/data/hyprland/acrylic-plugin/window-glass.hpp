@@ -11,6 +11,12 @@ using Clock = std::chrono::steady_clock;
 constexpr auto kHold = std::chrono::milliseconds(380);
 constexpr float kStrength = 1.25F;
 
+// Hyprland normally supplies the window alpha as the blur strength. Keep
+// compositor opacity rules out of the radius of a WinPoint app's backdrop.
+constexpr float strengthFor(bool app, float incoming) {
+    return app ? kStrength : incoming;
+}
+
 // The outermost shader tap is 12.5 logical pixels from the refracted
 // centre, which shifts by up to 15. Include linear filtering and round out.
 inline int sampleMargin(float scale) {

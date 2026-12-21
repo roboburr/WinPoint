@@ -482,7 +482,7 @@ class CWinPointBlurProvider final : public IGLBlurProvider {
             expanded.expand(wp_glass::sampleMargin(scale));
             if (app)
                 m_inner->expandDamage(expanded, wp_glass::kStrength - 1.F);
-            out = m_inner->blurGL(ctx, source, app ? strength * wp_glass::kStrength : strength, expanded, context);
+            out = m_inner->blurGL(ctx, source, wp_glass::strengthFor(app, strength), expanded, context);
         } else {
             out = m_inner->blurGL(ctx, source, strength, damage, context);
         }

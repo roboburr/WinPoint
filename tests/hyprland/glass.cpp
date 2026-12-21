@@ -25,7 +25,10 @@ int main() {
     assert(sampleMargin(1.25F) == 36);
     assert(sampleMargin(1.5F) == 43);
     assert(sampleMargin(2.F) == 56);
-    static_assert(5.F * kStrength == 6.25F);
+    for (float opacity : {0.F, .1F, .5F, .94F, 1.F}) {
+        assert(5.F * strengthFor(true, opacity) == 6.25F);
+        assert(strengthFor(false, opacity) == opacity);
+    }
     const auto now = Clock::time_point{} + 1s;
     Focus focus;
     assert(focus.gain(false, now) == 0.F);
