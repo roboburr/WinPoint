@@ -326,10 +326,10 @@ fn preview_sig(g: &Group) -> String {
     out
 }
 
-/// How many buttons (with the "..." one) fit in a strip `width` wide next to a tray `tray` wide, the group's fixed
-/// part (Start, search, Task View) `fixed`: the same clearance on both sides, 16 px from the tray.
+/// How many buttons (including "...") fit after reserving the fixed controls and the actual tray on the right.
+/// CenterBox keeps a small group centered and shifts a wider group left before it needs overflow.
 fn fits(width: i32, tray: i32, fixed: i32) -> usize {
-    ((PITCH.max(width - 2 * (tray + 16)) - fixed + 4) / PITCH).max(1) as usize
+    ((width - tray - 8 - 16 - fixed + 4) / PITCH).max(1) as usize
 }
 
 /// The cap after a layout: fewer at once when `old` no longer fits (`now`: next to the tray as it is), more only
@@ -1062,7 +1062,7 @@ impl Apps {
         });
     }
 
-    /// How many buttons fit: the same clearance on both sides, so the group never leaves the screen's centre.
+    /// How many buttons fit between the left edge and the tray; large groups can move away from the screen's centre.
     /// The tray and the group's fixed part (Start, search, Task View) are measured, so a tray that just changed
     /// counts before GTK has allocated it (its last allocation lagged, and the cap with it until an unrelated
     /// render). Fewer buttons the moment they no longer fit; more only when they would fit next to the widest tray
@@ -2038,9 +2038,9 @@ mod tests {
 
     #[test]
     fn a_tray_icon_that_comes_and_goes_keeps_the_cap() {
-        // stutter run C: 1440 px, the tray 322 px with a passive icon and 354 px with it active
+        // A tray icon crossing the app capacity boundary must not make the group oscillate.
         let fixed = 92;
-        let (narrow, wide) = (fits(1440, 322, fixed), fits(1440, 354, fixed));
+        let (narrow, wide) = (fits(1456, 322, fixed), fits(1456, 354, fixed));
         assert!(narrow > wide);
         let mut cap = next_cap(usize::MAX, wide, wide);
         assert_eq!(cap, wide);
@@ -2055,6 +2055,18 @@ mod tests {
         cap = next_cap(cap, narrow, narrow);
         assert_eq!(cap, narrow);
         assert_eq!(next_cap(cap, wide, wide), wide);
+    }
+
+    #[test]
+    fn app_capacity_uses_the_space_beside_the_only_tray() {
+        // A logical 1440 px monitor with a wide system tray still has room for many app buttons.
+        assert_eq!(fits(1440, 354, 92), 22);
+        // Expanded search and the task view reduce the app capacity only by their own width.
+        assert_eq!(fits(1440, 354, 224), 19);
+        // A second monitor has no system tray, so it gets almost the entire strip.
+        assert_eq!(fits(900, 0, 0), 20);
+        // Leave at least one overflow control reachable on a very narrow strip.
+        assert_eq!(fits(320, 400, 92), 1);
     }
 
     #[test]

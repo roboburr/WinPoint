@@ -196,6 +196,9 @@ pub fn build(shell: &Rc<Shell>) -> gtk::Widget {
     tray_box.append(&sys.desktop_btn);
     // the tray's size once GTK has allocated it (an icon, the clock, the bell's count) decides the room too
     let tray_slot = gtk::Overlay::new();
+    // Keep an actual gap when CenterBox shifts a wide centre group left to make room for the tray.
+    // apps::layout measures tray_box itself and budgets this margin separately.
+    tray_slot.set_margin_start(16);
     tray_slot.set_child(Some(&tray_box));
     let tray_sizer = gtk::DrawingArea::new();
     tray_sizer.set_can_target(false);
