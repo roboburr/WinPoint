@@ -570,6 +570,7 @@ install.remove_webkit_state(data, cache, install.runtime_dir(cache))
 # D-G74a: WinPoint's update check (last result, owner lock, the update's download); also with --files-only, and not
 # while job.json says an update's installer still runs (D-G74)
 install.remove_winpoint_cache(cache)
+install.remove_source_build_cache(cache)
 install.rescue_calendar(payload, data)
 # its own running scripts last: the wrapper (only ours), then the payload with its scripts/, renamed aside first
 # (D-G74), as everywhere: a Ctrl+C or a closed terminal halfway leaves a Transaction folder, which the next install or

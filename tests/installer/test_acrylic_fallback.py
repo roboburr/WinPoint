@@ -79,12 +79,22 @@ class AcrylicFallback(unittest.TestCase):
                                  prefix/"share/win11-gnome", hyprland=True)
         self.tx = install.Transaction(home)
         self.tx.begin()
-        self.plan.prebuilt_plugin = b"fixture"
         self.digest = hashlib.sha256(Path(LUA or sys.executable).read_bytes()).hexdigest()
         self.plan.hyprland_sha256 = self.digest
-        with mock.patch.object(install, "hyprland_digest", return_value=self.digest):
+        with mock.patch.object(install, "hyprland_digest", return_value=self.digest), \
+                mock.patch.object(install, "install_hyprland_plugin", side_effect=self.local_plugin(b"fixture")):
             install.write_hyprland(self.plan, self.tx)
         self.env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "OMARCHY_PATH": str(home/"empty")}
+
+    def local_plugin(self, filename_bytes):
+        def compile_plugin(plan, tx):
+            source = tx.dir/"compiled-acrylic.so"
+            source.write_bytes(filename_bytes)
+            source.chmod(0o755)
+            tx.makedirs(self.plugin.parent)
+            tx.binary(source, self.plugin)
+            plan.acrylic_problem = None
+        return compile_plugin
 
     def cli(self, option, **env):
         return subprocess.check_output([self.launcher, option], env={**self.env, **env}, text=True, timeout=5)
@@ -166,8 +176,9 @@ assert(not exists("acrylic-loading") and loads == 0)
         self.tx.commit()
         self.tx = install.Transaction(self.home)
         self.tx.begin()
-        self.plan.prebuilt_plugin = b"different"
-        with mock.patch.object(install, "hyprland_digest", return_value="9"*64), contextlib.redirect_stderr(io.StringIO()):
+        with mock.patch.object(install, "hyprland_digest", return_value="9"*64), \
+                mock.patch.object(install, "install_hyprland_plugin", side_effect=self.local_plugin(b"different")), \
+                contextlib.redirect_stderr(io.StringIO()):
             install.install_acrylic_pair(self.plan, self.tx)
         self.assertTrue((self.cfg/"acrylic.sha256").read_text().startswith("unavailable "))
         self.assertTrue(self.tx.rollback())
@@ -179,13 +190,10 @@ assert(not exists("acrylic-loading") and loads == 0)
             with self.subTest(args=args), mock.patch.object(install, "locate", return_value=self.plan), \
                     mock.patch.object(install, "lock_share"), mock.patch.object(install, "prepare", return_value=self.plan), \
                     mock.patch.object(install, "root_step"), mock.patch.object(install, "hyprland_digest", return_value=self.digest), \
-                    mock.patch.object(install, "verified_hyprland_plugin", return_value=b"fixture") as prebuilt, \
                     mock.patch.object(install, "install_arch_plugin_packages") as packages, \
                     mock.patch.object(install, "apply", return_value=0), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(install.main(ROOT, args), 0)
                 packages.assert_called_once_with(self.plan)
-                self.assertEqual(prebuilt.called, "--rebuild-acrylic" not in args)
-                self.assertEqual(self.plan.prebuilt_plugin is None, "--rebuild-acrylic" in args)
         with mock.patch.object(install, "check", return_value=0), mock.patch.object(install, "locate") as locate:
             self.assertEqual(install.main(ROOT, ["--check", "--rebuild-acrylic"]), 0)
             locate.assert_not_called()

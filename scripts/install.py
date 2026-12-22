@@ -130,6 +130,8 @@ T = {
     "missingBinary": {"nl": "Ontbreekt: {source}. Bouw eerst met scripts/build.sh.", "en": "Missing: {source}. Build it first with scripts/build.sh."},
     "missingSource": {"nl": "Ontbrekende interfacebron: {directory}", "en": "Missing interface source: {directory}"},
     "badTable": {"nl": "Ontbrekend of ongeldig projectbestand: {file}", "en": "Missing or invalid project file: {file}"},
+    "localBuildRequired": {"nl": "De lokale build ontbreekt of is beschadigd. Open de WinPoint-installer opnieuw om deze versie op je computer te bouwen.",
+                           "en": "The local build is missing or damaged. Open the WinPoint installer again to build this version on your computer."},
     "packageVersion": {"nl": "{file} heeft version-name {found}, maar Cargo.toml versie {version}. Gebruik tools/release.py bump.", "en": "{file} has version-name {found}, but Cargo.toml has version {version}. Use tools/release.py bump."},
     "packageMarker": {"nl": "{binary} is niet gebouwd voor versie {version}. Bouw eerst opnieuw met scripts/build.sh.", "en": "{binary} wasn’t built for version {version}. Build it again first with scripts/build.sh."},
     "notOwned": {"nl": "Niet overschreven: {payload} bevat geen installatiemarker van dit project.", "en": "Not overwritten: {payload} has no installation marker of this project."},
@@ -173,16 +175,14 @@ T = {
                   "en": "Open WinPoint startup in the Omarchy app menu or go to Settings › Apps › Startup. Choose whether WinPoint starts at sign-in, then sign out and back in."},
     "hyprReadiness": {"nl": "Acrylic is geïnstalleerd. Er ontbreken bouwbestanden of hulpmiddelen ({missing}). Na een Hyprland-update kan automatisch opnieuw bouwen daardoor mislukken.",
                       "en": "Acrylic is installed. Some build files or tools are missing ({missing}). This may prevent automatic recovery after a Hyprland update."},
-    "hyprPrebuilt": {"nl": "De meegeleverde Acrylic-plug-in past precies bij deze Hyprland-versie. WinPoint gebruikt deze plug-in.",
-                     "en": "The bundled Acrylic plugin matches this exact Hyprland build. WinPoint will use it."},
     "hyprPackages": {"nl": "WinPoint vraagt toestemming voor de ontbrekende bouwpakketten ({packages}). Hiermee kan WinPoint Acrylic na een Hyprland-update automatisch opnieuw bouwen. Deze systeempakketten blijven na verwijdering van WinPoint geïnstalleerd.",
                      "en": "WinPoint is requesting permission for the missing build packages ({packages}). These let WinPoint rebuild Acrylic automatically after a Hyprland update. They remain installed after removing WinPoint."},
     "hyprPackagesUpgrade": {"nl": "WinPoint slaat de pakketinstallatie over omdat pacman bestaande pakketten zou wijzigen ({packages}). Automatisch opnieuw bouwen kan daardoor mislukken.",
                             "en": "WinPoint skipped package installation because pacman would change installed packages ({packages}). Automatic rebuilds may fail."},
     "hyprPackagesFailed": {"nl": "De installatie van bouwpakketten is geannuleerd of mislukt ({packages}). Automatisch opnieuw bouwen kan daardoor mislukken.",
                            "en": "Build package installation was cancelled or failed ({packages}). Automatic rebuilds may fail."},
-    "hyprPluginLocal": {"nl": "Geen meegeleverde Acrylic-plug-in past bij deze Hyprland-versie. WinPoint bouwt de plug-in op deze computer.",
-                        "en": "No bundled Acrylic plugin matches this Hyprland build. WinPoint will build the plugin on this computer."},
+    "hyprPluginLocal": {"nl": "WinPoint bouwt de Acrylic-plug-in op deze computer voor de geïnstalleerde Hyprland-versie.",
+                        "en": "WinPoint builds the Acrylic plugin on this computer for your installed Hyprland version."},
     "hyprBuilding": {"nl": "WinPoint bouwt Acrylic voor de geïnstalleerde Hyprland-versie. Dit kan enkele minuten duren.",
                      "en": "WinPoint is building Acrylic for your installed Hyprland version. This can take a few minutes."},
     "hyprBuilt": {"nl": "Acrylic is op deze computer gebouwd en geïnstalleerd.",
@@ -755,6 +755,13 @@ def choose_build(root: Path) -> Path:
     checkout's bin/ is stale; a package has only bin/): WIN11_NATIVE_BUILD_DIR never makes an incomplete directory
     the choice, so the old binaries of a checkout's bin/ are never installed. All 19 binaries are required; every
     missing one is named."""
+    if os.path.lexists(root/"SOURCE.json"):
+        # A release is built locally from the verified source before the install transaction.
+        os.environ.pop("WIN11_NATIVE_BUILD_DIR", None)
+        os.environ.pop("WIN11_BUILD_DIR", None)
+        if not valid_local_build(root):
+            refuse("localBuildRequired")
+        return root/"bin"
     if os.environ.get("WIN11_BUILD_DIR"):
         build = Path(os.environ["WIN11_BUILD_DIR"])
         missing = missing_binaries(build)
@@ -842,6 +849,21 @@ def known_libraries() -> set[str]:
     return names
 
 
+def missing_runtime_tools(arch: bool) -> list[tuple[str, str]]:
+    """Python/GLib components needed by the installer, independently of the binaries."""
+    missing = []
+    try:
+        import gi
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio  # noqa: F401
+    except (ImportError, ValueError):
+        package = "python-gobject" if arch else "python3-gi"
+        missing.append((package, package))
+    if not shutil.which("glib-compile-schemas"):
+        missing.append(("glib-compile-schemas", "glib2" if arch else "libglib2.0-bin"))
+    return missing
+
+
 def preflight_runtime(build: Path) -> None:
     """The system parts the installed apps and this installer need (gnome-map §6 NucBox; plan-critique F21)."""
     arch = is_arch_system()
@@ -855,16 +877,9 @@ def preflight_runtime(build: Path) -> None:
     needed += [library for library in DLOPENED if library not in needed]
     missing = [library for library in needed if library not in known]
     packages = [pkg_map[library] for library in missing if library in pkg_map]
-    try:
-        import gi
-        gi.require_version("Gio", "2.0")
-        from gi.repository import Gio  # noqa: F401
-    except (ImportError, ValueError):
-        missing.append("python-gobject" if arch else "python3-gi")
-        packages.append("python-gobject" if arch else "python3-gi")
-    if not shutil.which("glib-compile-schemas"):
-        missing.append("glib-compile-schemas")
-        packages.append("glib2" if arch else "libglib2.0-bin")
+    for name, package in missing_runtime_tools(arch):
+        missing.append(name)
+        packages.append(package)
     if missing:
         packages = " ".join(dict.fromkeys(packages))
         lines = [t("missingParts", missing=", ".join(missing))]
@@ -1067,6 +1082,55 @@ def bundle_version(root: Path) -> str | None:
     return version if isinstance(version, str) and VERSION_RE.fullmatch(version) else None
 
 
+LOCAL_BUILD_MARKER = ".winpoint-local-build.json"
+
+
+def source_identity(root: Path) -> dict:
+    """The version and commit in a release archive; a checkout has only the version."""
+    version = bundle_version(root)
+    if not version:
+        raise ValueError("Invalid workspace version")
+    extension = json.loads((root/"extension/metadata.json").read_text(encoding="utf-8"))
+    if extension["version-name"] != version:
+        raise ValueError("Workspace and GNOME extension versions differ")
+    marker = root/"SOURCE.json"
+    if not os.path.lexists(marker):
+        return {"version": version, "commit": None}
+    if marker.is_symlink() or not marker.is_file():
+        raise ValueError("Invalid source release marker")
+    source = json.loads(marker.read_text(encoding="utf-8"))
+    if (not isinstance(source, dict) or set(source) != {"version", "commit"}
+            or source["version"] != version or not isinstance(source["commit"], str)
+            or not re.fullmatch(r"[0-9a-f]{40}", source["commit"])):
+        raise ValueError("Invalid source release identity")
+    return source
+
+
+def valid_local_build(root: Path) -> bool:
+    """Only a complete generation made for this source release and native architecture is accepted."""
+    build = root/"bin"
+    marker = build/LOCAL_BUILD_MARKER
+    try:
+        if build.is_symlink() or marker.is_symlink() or not marker.is_file():
+            return False
+        identity = source_identity(root)
+        info = json.loads(marker.read_text(encoding="utf-8"))
+        hashes = info["sha256"]
+        if (info["source"] != identity or info["arch"] != os.uname().machine
+                or not isinstance(hashes, dict) or set(hashes) != set(BINS)):
+            return False
+        for name in BINS:
+            path = build/name
+            if path.is_symlink() or not executable(path):
+                return False
+            with path.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != hashes[name]:
+                    return False
+        return True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def process_start(pid: int, proc: Path = Path("/proc")) -> str | None:
     """Field 22 of /proc/<pid>/stat (the start time), as the host's update::store::process_start reads it."""
     try:
@@ -1095,6 +1159,26 @@ def remove_winpoint_cache(cache: Path) -> None:
     folder = cache/"win11-gnome/winpoint"
     if own_entry(cache/"win11-gnome", stat.S_ISDIR) and own_entry(folder, stat.S_ISDIR) and not installer_running(folder):
         shutil.rmtree(folder, ignore_errors=True)
+
+
+def remove_source_build_cache(cache: Path) -> None:
+    """Remove only WinPoint's own caches, and never while a local build holds the lock."""
+    folder = cache/"win11-gnome/source-build"
+    lock_path = folder/"build.lock"
+    if not (own_entry(folder.parent, stat.S_ISDIR) and own_entry(folder, stat.S_ISDIR)
+            and own_entry(lock_path, stat.S_ISREG)):
+        return
+    try:
+        fd = os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        with os.fdopen(fd, "rb") as lock:
+            if os.fstat(lock.fileno()).st_uid != os.getuid():
+                return
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Rename first: a new build can create a fresh cache without racing rmtree.
+            with tempfile.TemporaryDirectory(prefix=".source-build-removed-", dir=folder.parent) as stage:
+                os.replace(folder, Path(stage)/folder.name)
+    except OSError:
+        pass
 
 
 def cache_home() -> Path:
@@ -1540,7 +1624,6 @@ class Plan:
     root_changed: bool = False      # root_step ran install-session.py: a rollback leaves its files (rolledBackRoot)
     uninstaller: bool = True        # <prefix>/bin/winpoint-uninstall is written (not over another one on an update)
     hyprland: bool = False          # install Hyprland/Omarchy config & launcher
-    prebuilt_plugin: bytes | None = None  # verified bytes, kept until the atomic installation
     hyprland_sha256: str | None = None
     acrylic_problem: str | None = None
 
@@ -1842,45 +1925,6 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
     )
 
 
-def validated_prebuilt_plugin(directory: Path, version: str) -> tuple[Path, dict] | None:
-    """Validate a native 64-bit Arch plugin bundle without executing it or inspecting the packaging machine."""
-    metadata, plugin = directory/"metadata.json", directory/"winpoint-acrylic.so"
-    if directory.is_symlink() or metadata.is_symlink() or plugin.is_symlink() or not metadata.is_file() or not plugin.is_file():
-        return None
-    try:
-        info = json.loads(metadata.read_bytes())
-        if not isinstance(info, dict) or type(info.get("schema")) is not int or info["schema"] != 1:
-            return None
-        machine = {"x86_64": 62, "aarch64": 183}.get(info["arch"])
-        if not version or info["plugin_version"] != version or machine is None:
-            return None
-        commit = info["hyprland_commit"]
-        if not re.fullmatch(r"[a-f0-9]{40}", commit) or not re.fullmatch(r"\d+\.\d+\.\d+-\d+(?:\.\d+)?", info["hyprland_version"]):
-            return None
-        # The plugin also checks this ABI string against the running server in PLUGIN_INIT.
-        if not re.fullmatch(commit + r"_aq_\d+\.\d+_hu_\d+\.\d+_hg_\d+\.\d+_hc_\d+\.\d+_hlg_\d+\.\d+", info["api_hash"]):
-            return None
-        if not re.fullmatch(r"[a-f0-9]{64}", info["hyprland_executable_sha256"]):
-            return None
-        blob = plugin.read_bytes()
-        if len(blob) < 64 or blob[:6] != b"\x7fELF\x02\x01" or blob[16:18] != b"\x03\x00":
-            return None
-        if int.from_bytes(blob[18:20], "little") != machine:
-            return None
-        return (plugin, info) if hashlib.sha256(blob).hexdigest() == info["plugin_sha256"] else None
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-        return None
-
-
-def hyprland_plugin_directories(directory: Path) -> list[Path]:
-    """The original flat pair, or one directory per compositor build. Never follow variant links."""
-    if directory.is_symlink() or not directory.is_dir():
-        return []
-    if any((directory/name).exists() for name in ("metadata.json", "winpoint-acrylic.so")):
-        return [directory]
-    return sorted(child for child in directory.iterdir() if child.is_dir() or child.is_symlink())
-
-
 def hyprland_digest() -> str | None:
     binary = shutil.which("Hyprland") or shutil.which("hyprland")
     if binary:
@@ -1890,32 +1934,6 @@ def hyprland_digest() -> str | None:
         except (OSError, RuntimeError):
             pass
     return None
-
-
-def verified_hyprland_plugin(root: Path, digest: str | None = None) -> bytes | None:
-    """Match the exact installed compositor build without loading code or requiring a running session."""
-    version = bundle_version(root)
-    if not version:
-        return None
-    try:
-        directories = hyprland_plugin_directories(root/"host/data/hyprland/prebuilt")
-        digest = digest or hyprland_digest()
-        if not directories or not digest:
-            return None
-        # Labels such as arch and omarchy are for humans only. A second valid match
-        # is ambiguous, so use the existing local build fallback instead.
-        matches = []
-        for directory in directories:
-            candidate = validated_prebuilt_plugin(directory, version)
-            if candidate and candidate[1]["arch"] == os.uname().machine and candidate[1]["hyprland_executable_sha256"] == digest:
-                matches.append(candidate)
-        if len(matches) != 1:
-            return None
-        plugin, info = matches[0]
-        blob = plugin.read_bytes()
-        return blob if hashlib.sha256(blob).hexdigest() == info["plugin_sha256"] else None
-    except (OSError, RuntimeError):
-        return None
 
 
 def missing_arch_plugin_packages() -> list[str]:
@@ -1986,7 +2004,7 @@ def install_arch_plugin_packages(plan: Plan) -> None:
 
 
 def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
-    """Atomically install the verified bundle plugin or build against this machine's Hyprland headers."""
+    """Build locally against this machine's Hyprland headers and install atomically."""
     def failed(reason: str) -> None:
         plan.acrylic_problem = reason
         acrylic_message(reason, warning=True)
@@ -1995,16 +2013,6 @@ def install_hyprland_plugin(plan: Plan, tx: Transaction) -> None:
     dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
     if dest.is_symlink() or (dest.exists() and not dest.is_file()):
         failed(t("hyprPluginFailed", error=dest))
-        return
-    if plan.prebuilt_plugin is not None:
-        try:
-            plugin = tx.dir/dest.name
-            plugin.write_bytes(plan.prebuilt_plugin)
-            plugin.chmod(0o755)
-            tx.makedirs(dest.parent)
-            tx.binary(plugin, dest)
-        except OSError as error:
-            failed(t("hyprPluginFailed", error=error))
         return
     src = plan.root/"host/data/hyprland/acrylic-plugin"
     if (not (src/"CMakeLists.txt").is_file() or not shutil.which("cmake") or not shutil.which("pkg-config")
@@ -2047,8 +2055,7 @@ def install_acrylic_pair(plan: Plan, tx: Transaction) -> None:
     else:
         with plugin.open("rb") as stream:
             line = plan.hyprland_sha256 + " " + hashlib.file_digest(stream, "sha256").hexdigest()
-        if plan.prebuilt_plugin is None:
-            acrylic_message(t("hyprBuilt"))
+        acrylic_message(t("hyprBuilt"))
     # ~/.config and the payload may live on different filesystems.
     fp = cfg/"acrylic.sha256"
     tx.save(fp)
@@ -2538,17 +2545,8 @@ def main(root: Path, argv: list[str] | None = None) -> int:
     root_step(plan)
     if plan.hyprland:
         plan.hyprland_sha256 = hyprland_digest()
-        plan.prebuilt_plugin = None
-        if plan.hyprland_sha256 and not options.rebuild_acrylic:
-            plan.prebuilt_plugin = verified_hyprland_plugin(plan.root, plan.hyprland_sha256)
-        if plan.prebuilt_plugin is not None:
-            acrylic_message(t("hyprPrebuilt"))
-        elif not options.rebuild_acrylic:
-            acrylic_message(t("hyprPluginLocal"))
-        # Provision missing tools even for an exact match, so an unattended
-        # rebuild after a compositor update will never need root privileges.
-        if plan.prebuilt_plugin is None or (plan.root/"host/data/hyprland/acrylic-plugin/CMakeLists.txt").is_file():
-            install_arch_plugin_packages(plan)
+        acrylic_message(t("hyprPluginLocal"))
+        install_arch_plugin_packages(plan)
     return apply(plan)
 
 

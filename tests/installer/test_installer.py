@@ -446,15 +446,16 @@ class Installer(unittest.TestCase):
         self.assertEqual(case.tree(), before)
 
     def test_install_sh_passes_arguments(self):
-        """0.9.1: install.sh and uninstall.sh run Ubuntu's own python3 as the updater does (-E -s -B), not PATH's, and
-        their comments give no --no-session or --lang advice."""
+        """The wrappers use system Python; the source installer runs the local build before the installer."""
         text = (SCRIPTS/"install.sh").read_text()
-        self.assertIn('exec /usr/bin/python3 -E -s -B "$ROOT/scripts/install.py" "$ROOT" "$@"', text)
+        self.assertIn('PYTHON=(/usr/bin/python3 -E -s -B)', text)
+        self.assertIn('exec "${PYTHON[@]}" "$ROOT/scripts/install.py" "$ROOT" "$@"', text)
+        self.assertIn('"$ROOT/scripts/build-source.py" --source-root "$ROOT" --output "$ROOT/bin"', text)
         uninstall = (SCRIPTS/"uninstall.sh").read_text()
         self.assertIn('exec /usr/bin/python3 -E -s -B "$ROOT/scripts/uninstall.py" "$@"', uninstall)
-        for script in (text, uninstall):
-            self.assertNotIn("--no-session", script)
-            self.assertNotIn("--lang", script)
+        self.assertNotIn("--no-session", text)
+        self.assertNotIn("--no-session", uninstall)
+        self.assertNotIn("--lang", uninstall)
         self.assertIn('"$ROOT/scripts/package.py" "$ROOT" "$@"', (SCRIPTS/"package.sh").read_text())
 
     def test_config_folder_must_be_own(self):
@@ -2892,144 +2893,68 @@ class Units(unittest.TestCase):
                 self.assertTrue(tx.rollback())
                 self.assertEqual(css.read_bytes(), initial)
 
-    def test_hyprland_prebuilt_requires_exact_build(self):
-        """A matching bundle bypasses both package installation and compilation, with normal rollback."""
-        here = RUN/"units/hypr-prebuilt"
+    def test_source_bundle_requires_complete_local_generation(self):
+        here = RUN/"units/source-generation"
         shutil.rmtree(here, ignore_errors=True)
-        plan = install.Plan(here, None, here/"prefix", here/"data", here/"config", here/"cache", here/"payload", hyprland=True)
-        prebuilt = here/"host/data/hyprland/prebuilt"
-        prebuilt.mkdir(parents=True)
-        (here/"Cargo.toml").write_text('[workspace.package]\nversion = "0.9.45"\n')
-        binary = here/"Hyprland"
-        binary.write_bytes(b"fixture compositor")
-        plugin = prebuilt/"winpoint-acrylic.so"
-        machine = {"x86_64": 62, "aarch64": 183}[os.uname().machine]
-        blob = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00" + machine.to_bytes(2, "little") + bytes(44)
-        plugin.write_bytes(blob)
-        meta = {"schema": 1, "arch": os.uname().machine, "hyprland_version": "0.57.2-5",
-                "hyprland_commit": "a"*40, "api_hash": "a"*40 + "_aq_0.16_hu_0.14_hg_0.8_hc_0.1_hlg_0.6",
-                "hyprland_executable_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
-                "plugin_version": "0.9.45", "plugin_sha256": hashlib.sha256(blob).hexdigest()}
-        metadata = prebuilt/"metadata.json"
-        with mock.patch.object(shutil, "which", return_value=str(binary)), \
-                mock.patch.object(install, "locate", return_value=plan), mock.patch.object(install, "lock_share"), \
-                mock.patch.object(install, "prepare", return_value=plan), mock.patch.object(install, "root_step"), \
-                mock.patch.object(install, "install_arch_plugin_packages") as packages, \
-                mock.patch.object(install, "apply", return_value=0), mock.patch.object(subprocess, "run") as process:
-            for key, invalid in (("schema", True), ("arch", "other"), ("plugin_version", "0.9.44"),
-                                 ("api_hash", "bad"), ("hyprland_commit", "b"*40), ("hyprland_version", None),
-                                 ("hyprland_executable_sha256", "0"*64), ("plugin_sha256", "0"*64)):
-                with self.subTest(key=key):
-                    metadata.write_text(json.dumps({**meta, key: invalid}))
-                    self.assertIsNone(install.verified_hyprland_plugin(here))
-            metadata.write_text(json.dumps(meta))
-            self.assertEqual(install.validated_prebuilt_plugin(prebuilt, "0.9.45"), (plugin, meta))
-            self.assertEqual(install.main(here, ["--hyprland"]), 0)
-            packages.assert_not_called()
-            plugin.write_bytes(b"replaced after verification")
-            dest = plan.prefix/"lib/winpoint/winpoint-acrylic.so"
-            dest.parent.mkdir(parents=True)
-            dest.write_bytes(b"previous")
-            tx = install.Transaction(here)
-            tx.begin()
-            install.install_hyprland_plugin(plan, tx)
-            self.assertEqual(dest.read_bytes(), blob)
-            self.assertTrue(tx.rollback())
-            self.assertEqual(dest.read_bytes(), b"previous")
-            self.assertIsNone(install.verified_hyprland_plugin(here))
-            plugin.write_bytes(blob)
-            binary.write_bytes(b"another compositor build")
-            with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(install.main(here, ["--hyprland"]), 0)
-            packages.assert_called_once_with(plan)
-            self.assertIsNone(plan.prebuilt_plugin)
-            process.assert_not_called()
+        (here/"extension").mkdir(parents=True)
+        (here/"bin").mkdir()
+        (here/"Cargo.toml").write_text('[workspace.package]\nversion = "0.9.50"\n')
+        (here/"extension/metadata.json").write_text('{"version-name":"0.9.50"}')
+        identity = {"version": "0.9.50", "commit": "a" * 40}
+        (here/"SOURCE.json").write_text(json.dumps(identity))
+        hashes = {}
+        for name in install.BINS:
+            path = here/"bin"/name
+            path.write_bytes(name.encode())
+            path.chmod(0o755)
+            hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        marker = here/"bin"/install.LOCAL_BUILD_MARKER
+        with mock.patch.dict(os.environ, {"WIN11_BUILD_DIR": "/elsewhere", "WIN11_NATIVE_BUILD_DIR": "/elsewhere"}):
+            with self.assertRaises(install.Refusal):
+                install.choose_build(here)
+            marker.write_text(json.dumps({"source": identity, "arch": os.uname().machine, "sha256": hashes}))
+            self.assertEqual(install.choose_build(here), here/"bin")
+            self.assertNotIn("WIN11_NATIVE_BUILD_DIR", os.environ)
+            (here/"bin"/install.BINS[0]).write_bytes(b"corrupt")
+            with self.assertRaises(install.Refusal):
+                install.choose_build(here)
 
-    def test_hyprland_plugin_variants_round_trip(self):
-        """Package flat and multi-build fixtures, then select by the actual compositor bytes."""
-        import runpy
-        import tarfile
-        here = RUN/"units/hypr-variants"
+    def test_source_sync_reuses_unchanged_files_and_notices_new_contents(self):
+        spec = importlib.util.spec_from_file_location("build_source", SCRIPTS/"build-source.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        here = RUN/"units/source-cache"
         shutil.rmtree(here, ignore_errors=True)
-        root, variants = here/"source", here/"variants"
-        rel = Path("host/data/hyprland/prebuilt")
-        for folder in ("scripts", "extension", rel, "native", "vendor", "LICENSES", "tools", "bin"):
-            (root/folder).mkdir(parents=True)
-        (root/rel/"stale.so").touch()
-        (root/"Cargo.toml").write_text('[workspace.package]\nversion = "0.9.46"\n')
-        (root/"extension/metadata.json").write_text('{"version-name":"0.9.46"}')
-        for name in ("Cargo.lock", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "README.nl.md",
-                     "RELEASE_PLAN.md", "tools/h-remnants.sh"):
-            (root/name).touch()
-        for path in install.SYSTEM_FILES:
-            (root/"host/data"/Path(path).name).touch()
-        def programs(machine):
-            header = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00" + machine.to_bytes(2, "little") + bytes(44)
-            for name in install.BINS:
-                (root/"bin"/name).write_bytes(header + b"WinPoint 0.9.46\n")
-                (root/"bin"/name).chmod(0o755)
-        binary = here/"Hyprland"
-        plugin = "winpoint-acrylic.so"
-        blobs = {}
-        for name, pkgrel, graphics in (("arch", "5", "0.8"), ("omarchy", "12.1", "0.7")):
-            folder = variants/name
-            folder.mkdir(parents=True)
-            (folder/"build.log").touch()
-            blobs[name] = b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00\x3e\x00" + bytes(44) + name.encode()
-            (folder/plugin).write_bytes(blobs[name])
-            (folder/"metadata.json").write_text(json.dumps({
-                "schema": 1, "arch": "x86_64", "hyprland_version": f"0.57.2-{pkgrel}",
-                "hyprland_commit": "a"*40, "api_hash": "a"*40 + f"_aq_0.16_hu_0.14_hg_{graphics}_hc_0.1_hlg_0.6",
-                "hyprland_executable_sha256": hashlib.sha256(name.encode()).hexdigest(),
-                "plugin_version": "0.9.46", "plugin_sha256": hashlib.sha256(blobs[name]).hexdigest(),
-            }))
+        source, cached = here/"release", here/"cached"
+        source.mkdir(parents=True)
+        file = source/"lib.rs"
+        file.write_text("first")
+        os.utime(file, (10, 10))
+        helper.sync_path(source, cached)
+        path = cached/"lib.rs"
+        os.utime(path, (20, 20))
+        helper.sync_path(source, cached)
+        self.assertEqual(path.stat().st_mtime, 20)
+        (cached/"removed.rs").touch()
+        file.write_text("second")
+        os.utime(file, (10, 10))
+        helper.sync_path(source, cached)
+        self.assertEqual(path.read_text(), "second")
+        self.assertGreater(path.stat().st_mtime, 20)
+        self.assertFalse((cached/"removed.rs").exists())
 
-        def package(directory, arch="x86_64"):
-            env = {"WIN11_BUILD_DIR": str(root/"bin"), "WIN11_NATIVE_BUILD_DIR": "", "WIN11_PACKAGE_DIR": str(here/"out"),
-                   "WINPOINT_HYPR_PLUGIN_DIR": str(directory) if directory else ""}
-            with mock.patch.dict(os.environ, env), mock.patch.object(sys, "argv", ["package.py", str(root)]), \
-                    mock.patch.object(install.icon_bundle, "validate"), mock.patch.object(subprocess, "run"), \
-                    contextlib.redirect_stdout(io.StringIO()):
-                archive = runpy.run_path(str(SCRIPTS/"package.py"))["archive"]
-            self.assertEqual(archive.name, f"winpoint-0.9.46-linux-{arch}.tar.gz")
-            self.assertEqual(Path(str(archive)+".sha256").read_text(),
-                             f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
-            unpacked = here/"unpacked"
-            shutil.rmtree(unpacked, ignore_errors=True)
-            with tarfile.open(archive) as bundle:
-                bundle.extractall(unpacked, filter="data")
-            return unpacked/"winpoint-0.9.46"
-
-        programs(183)
-        self.assertFalse((package(None, "aarch64")/rel).exists())
-        with self.assertRaises(SystemExit):
-            package(variants, "aarch64")  # x86_64 plugin in an ARM64 bundle
-        programs(62)
-        self.assertFalse((package(None)/rel).exists())
-        self.assertEqual((package(variants/"arch")/rel/plugin).read_bytes(), blobs["arch"])
-        bundled = package(variants)
-        self.assertEqual({p.relative_to(bundled/rel) for p in (bundled/rel).rglob("*") if p.is_file()},
-                         {Path(name)/file for name in blobs for file in ("metadata.json", plugin)})
-        with mock.patch.object(shutil, "which", return_value=str(binary)), \
-                mock.patch.object(os, "uname", return_value=mock.Mock(machine="x86_64")):
-            for name in ("arch", "omarchy", "unknown"):
-                binary.write_bytes(name.encode())
-                self.assertEqual(install.verified_hyprland_plugin(bundled), blobs.get(name))
-            binary.write_bytes(b"omarchy")
-            shutil.copytree(bundled/rel/"omarchy", bundled/rel/"duplicate")
-            self.assertIsNone(install.verified_hyprland_plugin(bundled))
-            shutil.rmtree(bundled/rel/"duplicate")
-            (bundled/rel/"arch"/plugin).write_bytes(b"corrupt")
-            self.assertEqual(install.verified_hyprland_plugin(bundled), blobs["omarchy"])
-            binary.write_bytes(b"arch")
-            self.assertIsNone(install.verified_hyprland_plugin(bundled))
-        shutil.copytree(variants/"arch", variants/"duplicate")
-        with self.assertRaises(SystemExit):
-            package(variants)
-        shutil.rmtree(variants/"duplicate")
-        (variants/"omarchy"/plugin).write_bytes(b"corrupt")
-        with self.assertRaises(SystemExit):
-            package(variants)
+    def test_uninstall_preserves_cache_during_build(self):
+        here = RUN/"units/source-build-uninstall"
+        shutil.rmtree(here, ignore_errors=True)
+        cache = here/"win11-gnome/source-build"
+        cache.mkdir(parents=True)
+        (cache/"cargo").mkdir()
+        with (cache/"build.lock").open("w") as lock:
+            install.fcntl.flock(lock, install.fcntl.LOCK_EX)
+            install.remove_source_build_cache(here)
+            self.assertTrue(cache.is_dir())
+        install.remove_source_build_cache(here)
+        self.assertFalse(cache.exists())
 
     def test_arch_plugin_package_detection(self):
         """Only missing build tools for a compatible, already installed Arch compositor."""
