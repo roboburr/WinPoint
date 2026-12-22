@@ -260,7 +260,7 @@ pub(crate) struct Paths {
     pub user_cache: PathBuf,
     pub user_home: PathBuf,
     // GW6: the compatibility check's inputs (design §6.2). `user_data` ($XDG_DATA_HOME, where the installed extension's
-    // gnome-shell/extensions/<uuid>/metadata.json lives); `bin_dir` (our win11-* binaries for the NEEDED scan: the
+    // gnome-shell/extensions/<uuid>/metadata.json lives); `bin_dir` (our winp-* binaries for the NEEDED scan: the
     // running program's directory, " (deleted)" stripped); `releases` (None: the embedded host/data/releases.json;
     // `<root>/releases.json` with a fixture root, read when it exists); `locale_dirs` (ubuntu-release-upgrader's Dutch
     // catalogue, the start dialog's relEnglishFirst). With a fixture root: `<root>/home/.local/share`, `<root>/bin` and

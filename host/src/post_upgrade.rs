@@ -105,7 +105,7 @@ const ARM64_SONAME_DIR: &str = "/usr/lib/aarch64-linux-gnu";
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
 // table:end
 
-/// The blocking libraries of design §6.2 (the NEEDED sonames of the win11-* binaries of scripts/install.py `BINS`
+/// The blocking libraries of design §6.2 (the NEEDED sonames of the winp-* binaries of scripts/install.py `BINS`
 /// plus libarchive, loaded at run time; libc, libm, libgcc_s and ld-linux are not counted): soname, its 26.04
 /// package, the part's label row. Graphene and Pango come with GTK 4 (the native shell and apps), so they carry its
 /// label.
@@ -1380,7 +1380,7 @@ mod tests {
             .step_by(2)
             .map(str::to_owned)
             .collect();
-        assert!(names.iter().all(|n| n.starts_with("win11-")), "{names:?}");
+        assert!(names.iter().all(|n| n.starts_with("winp-")), "{names:?}");
         names
     }
     /// A build directory with every `BINS` binary: `W11_TEST_BUILD_DIR`, else tests/build/native-release. A missing

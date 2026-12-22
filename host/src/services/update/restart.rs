@@ -228,7 +228,7 @@ fn pids(proc: &Path) -> Vec<u32> {
 /// Own programs that `shell.restartAll` does not restart, so the scan leaves them out: the restart InfoBar could
 /// never go away while one of them runs. winp-calendar has no backend or event stream to hear the restart; it
 /// picks up replaced libraries when it is next started.
-const NOT_RESTARTED: &[&str] = &["winp-calendar"];
+const NOT_RESTARTED: &[&str] = &["winp-calendar", "win11-calendar"];
 
 /// D-G74: is this process's program, which the kernel calls " (deleted)", really replaced? Only when the file at its
 /// path now is another inode than the one running (`/proc/<pid>/exe` against the path, as device and inode). After
@@ -267,7 +267,7 @@ pub(crate) fn gnome_shell_start(paths: &Paths, uid: u32) -> Option<String> {
         .min_by_key(|start| (start.len(), start.clone()))
 }
 
-/// The scan (design §4.8 step 2): our processes (exe in `own_dir`, named `win11-*` and not [`NOT_RESTARTED`]: the
+/// The scan (design §4.8 step 2): our processes (exe in `own_dir`, named `winp-*` or a legacy `win11-*`, and not [`NOT_RESTARTED`]: the
 /// host binaries, the native shell and apps, and their `--http-only` backends) and gnome-shell (our uid, comm,
 /// `org.gnome.Shell@` cgroup). Our programs start no helper processes of their own whose maps would need a look.
 pub(crate) fn scan(paths: &Paths, uid: u32, own_dir: &Path) -> Scan {
@@ -280,7 +280,7 @@ pub(crate) fn scan(paths: &Paths, uid: u32, own_dir: &Path) -> Scan {
             && path
                 .file_name()
                 .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("win11-") && !NOT_RESTARTED.contains(&n))
+                .is_some_and(|n| (n.starts_with("winp-") || n.starts_with("win11-")) && !NOT_RESTARTED.contains(&n))
     };
     let ours: Vec<&Proc> = all.iter().filter(|p| mine(p) && p.exe.as_deref().is_some_and(own_exe)).collect();
     let gnome_shell: Vec<&Proc> = all

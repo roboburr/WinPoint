@@ -932,7 +932,7 @@ pub(crate) struct Raw {
     pub conf: String,
     pub sources: String,
 }
-/// Our win11-* binaries' NEEDED sonames (skips applied), plus libarchive.
+/// Our winp-* and legacy win11-* binaries' NEEDED sonames (skips applied), plus libarchive.
 pub(crate) fn sonames(paths: &Paths) -> Result<BTreeSet<String>, String> {
     let dir = paths.bin_dir.as_ref().ok_or("no program directory")?;
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
@@ -942,7 +942,7 @@ pub(crate) fn sonames(paths: &Paths) -> Result<BTreeSet<String>, String> {
         .filter(|p| {
             p.file_name()
                 .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("win11-"))
+                .is_some_and(|n| n.starts_with("winp-") || n.starts_with("win11-"))
         })
         .filter(|p| p.is_file())
         .collect();
@@ -956,7 +956,7 @@ pub(crate) fn sonames(paths: &Paths) -> Result<BTreeSet<String>, String> {
         }
     }
     if parsed == 0 {
-        return Err(format!("no win11-* program in {}", dir.display()));
+        return Err(format!("no WinPoint program in {}", dir.display()));
     }
     names.insert(ARCHIVE_SONAME.to_owned());
     Ok(names)
