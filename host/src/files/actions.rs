@@ -23,6 +23,9 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "programs.rs"]
+mod programs;
+
 pub(super) fn call(method: &str, args: &Value, ctx: &Context) -> Option<ApiResult> {
     match method {
         "files.open" => Some(open(args, ctx)),
@@ -82,7 +85,34 @@ fn open(args: &Value, ctx: &Context) -> ApiResult {
             crate::i18n::NO_PARAMS,
         ));
     }
+    if args["run"] == true {
+        return programs::run(args, ctx);
+    }
+    if args["install"] == true {
+        return programs::install(&path, ctx);
+    }
+    if args["document"] == true {
+        return open_as_document(&path, ctx);
+    }
+    if args["offerRun"] == true && let Some(result) = programs::offer(&path, ctx) {
+        return result;
+    }
     launch_file(&path, ctx)
+}
+/// Open a script through the user's plain-text editor association, independent
+/// of any shellscript MIME handler which could execute it instead.
+fn open_as_document(path: &Path, ctx: &Context) -> ApiResult {
+    let lang = ctx.lang();
+    if !path.is_file() {
+        return Err(ApiError::tr("bad_args", lang, "files.badPath", crate::i18n::NO_PARAMS));
+    }
+    if crate::backend::dry_run() {
+        return Ok(super::dry::result(json!({})));
+    }
+    let editor = gio::AppInfo::default_for_type("text/plain", false)
+        .and_then(|info| info.id())
+        .ok_or_else(|| ApiError::tr("no_app", lang, "files_launch.noAppForFile", crate::i18n::NO_PARAMS))?;
+    launch_app(editor.as_str(), &[path_uri(path)], ctx)
 }
 fn open_with(args: &Value, ctx: &Context) -> ApiResult {
     let lang = ctx.lang();
@@ -1192,6 +1222,28 @@ mod tests {
             .collect()
     }
     #[test]
+    fn explorer_open_requires_confirmation_and_fresh_identity_for_source_scripts() {
+        let temp = Temp::new();
+        let script = temp.0.join("WinPoint-Installer.sh");
+        fs::write(&script, "#!/bin/sh\ntouch should-not-run\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o600)).unwrap();
+        let ctx = temp.context();
+        let confirmation = open(&json!({"path":script,"offerRun":true}), &ctx).unwrap_err();
+        assert_eq!(confirmation.code, "run_confirmation");
+        let data = confirmation.data.unwrap();
+        assert_eq!(data["kind"], "shell");
+        assert_eq!(data["canRun"], true);
+        assert_eq!(data["needsExecutePermission"], false);
+        assert_eq!(fs::metadata(&script).unwrap().mode() & 0o777, 0o600);
+        let missing = open(&json!({"path":script,"run":true}), &ctx).unwrap_err();
+        assert_eq!(missing.code, "stale");
+        fs::write(&script, "#!/bin/sh\ntouch should-not-run-2\n").unwrap();
+        let stale = open(&json!({"path":script,"run":true,"identity":data["identity"]}), &ctx).unwrap_err();
+        assert_eq!(stale.code, "stale");
+        assert!(!temp.0.join("should-not-run").exists());
+        assert!(!temp.0.join("should-not-run-2").exists());
+    }
+    #[test]
     fn malformed_uri_authority_is_rejected_before_any_handler_launch() {
         let ctx = Context::new(
             PathBuf::from("/tmp"),
@@ -1709,6 +1761,19 @@ mod dry_tests {
                 .code,
             "untrusted"
         );
+        for name in ["test.DEB", "test.flatpak", "test.flatpakref", "test.snap", "invalid.AppImage"] {
+            let file = root.join(name);
+            fs::write(&file, "test package routed for inspection").unwrap();
+            assert_eq!(open(&json!({"path":file,"offerRun":true}), &context).unwrap(), expected);
+            assert_eq!(open(&json!({"path":file,"install":true}), &context).unwrap(), expected);
+        }
+        let script = root.join("setup.sh");
+        fs::write(&script, "#!/bin/sh\ntouch must-not-be-created\n").unwrap();
+        let confirmation = open(&json!({"path":script,"offerRun":true}), &context).unwrap_err();
+        let data = confirmation.data.unwrap();
+        assert_eq!(open(&json!({"path":script,"run":true,"identity":data["identity"]}), &context).unwrap(), expected);
+        assert_eq!(open(&json!({"path":script,"document":true}), &context).unwrap(), expected);
+        assert!(!root.join("must-not-be-created").exists());
         // If either final defense were missing, only this private fixture could be touched.
         let marker = root.join("must-not-be-created");
         let mut command = Command::new("/usr/bin/touch");

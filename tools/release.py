@@ -471,13 +471,18 @@ def release_notes(section: str, name: str, top: str, changes: list[str]) -> str:
               if changes else "For later source releases, check **Settings › Update & recovery**.")
     return (f"{section}\n"
             f"**Install from source**\n\n"
-            f"Ubuntu and Omarchy use the same files on x86-64 and ARM64. Download `{GRAPHICAL}`, open a "
-            f"terminal in its folder and run `sh ./{GRAPHICAL}` as your normal user. The wizard and WinPoint "
-            "compile on your computer. Allow internet access for build tools and dependencies. The initial build can take time and several GiB of disk space.\n\n"
-            "**Upgrading from 0.9.50 or earlier?** Close all WinPoint apps first. Sign in to the regular Ubuntu "
-            "session or stop WinPoint on Omarchy with `~/.local/bin/winpoint-hyprland --off`. "
-            "Run the source installer once to move your settings and calendar. "
-            f"Older updaters look for precompiled downloads. {update}\n\n"
+            f"Ubuntu and Omarchy use the same files on x86-64 and ARM64. Download `{GRAPHICAL}`. In WinPoint 1.0.0 "
+            f"or later, open it in File Explorer and choose **Run**. For a first installation, open a terminal in its folder "
+            f"and run `sh ./{GRAPHICAL}` as your normal user. The wizard and WinPoint compile on your computer. "
+            "Allow internet access for build tools and dependencies. The initial build can take time and several GiB of disk space.\n\n"
+            "**Upgrading from 0.9.50 or earlier?** Download the [WinPoint Setup shortcut](https://winpoint.nl/WinPoint-Installer.desktop) "
+            "and open it in File Explorer. Choose **Allow launching**. Close all other WinPoint apps, then choose "
+            "**Pause WinPoint and install** if the wizard offers it. Setup pauses the taskbar and restores it if cancelled or "
+            "if installation fails before migration completes. If WinPoint cannot safely be paused, sign in to the regular Ubuntu "
+            "session or stop WinPoint on Omarchy with `~/.local/bin/winpoint-hyprland --off` and retry. "
+            "Run the source installer once to move your settings and calendar, then sign out and back in. "
+            "Older updaters look for precompiled downloads.\n\n"
+            f"**Already using 0.9.51 or newer?** {update}\n\n"
             f"**Manual installation**\n\nDownload `{name}` into your Downloads folder. "
             "Use the named release asset. GitHub’s automatic source archives lack the release metadata.\n\n"
             "To verify the archive first, download its matching checksum and check for OK.\n\n"
@@ -498,6 +503,7 @@ def validate_tree(root: Path, version: str) -> None:
         "Cargo.toml", "Cargo.lock", "host/Cargo.toml", "native/Cargo.toml", "native/Cargo.lock",
         "extension/metadata.json", "extension/extension.js", "scripts/build-source.py",
         "scripts/build_arch.py", "scripts/install.py", "scripts/install-session.py", "scripts/install-system.py",
+        "scripts/upgrade_pause.py",
         "scripts/uninstall.py", "scripts/rebuild-acrylic.py", "scripts/icon_bundle.py",
         "scripts/verify-ui.py", "scripts/file_portal.py", "vendor/ICON_PROVENANCE.md",
         "vendor/ui-sha256.json", "vendor/icon-bundle.json", "host/data/hyprland/acrylic-plugin/CMakeLists.txt",

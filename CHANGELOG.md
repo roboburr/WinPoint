@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 1.0.0
+
+2026-12-22
+
+- **Open installers straight from File Explorer.** Double-click a recognised shell script, including WinPoint Setup, and choose Run or open it in your text editor. AppImages can be run once or opened in App Installer. WinPoint asks before making an AppImage executable and rechecks the file before starting it.
+- **Installation packages go to App Installer.** DEB, Flatpak, Flatpak reference and Snap files open in the built-in review window. Inspect the package and approve installation there. The system’s file associations can also offer WinPoint App Installer.
+- **Upgrade directly from 0.9.50.** The new graphical installer can temporarily pause an existing WinPoint desktop after you close its apps and confirm. If you cancel or setup fails before the migration completes, it restores the prior taskbar. Settings and calendar events move to the `winp-gnome` and `winp-gnome-calendar` folders. Sign out and back in after installation.
+- **One locally built release for x86-64 and ARM64.** The same installer and source archive serve Ubuntu and Omarchy. WinPoint and Acrylic are built on your computer, and future updates reuse the Cargo build cache. No precompiled WinPoint programs or plugins are distributed.
+
 ## 0.9.51
 
 2026-12-22

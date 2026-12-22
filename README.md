@@ -74,12 +74,12 @@ Download [the latest release](https://github.com/roboburr/WinPoint/releases/late
 
 Both processors use the same source files. Run setup as a regular user and approve any system package changes when prompted. The first local build can take considerable time and several GiB of disk space.
 
-- For **graphical setup**, download `WinPoint-Installer.sh`. In its folder run `sh ./WinPoint-Installer.sh`. The script builds the wizard locally. Select **Install** to download and build WinPoint.
+- For **graphical setup**, download `WinPoint-Installer.sh`. In WinPoint 1.0.0 or later, double-click the script in File Explorer and choose **Run**. In older WinPoint versions, download the source-only [WinPoint Setup shortcut](https://winpoint.nl/WinPoint-Installer.desktop), open it in File Explorer and choose **Allow launching**. For a first installation, run `sh ./WinPoint-Installer.sh` in its folder. The script builds the wizard locally. Select **Install** to download and build WinPoint.
 - For **terminal setup**, run `sh ./install.sh` in the folder containing the [standalone script](tools/quickinstall/install.sh). Both setup scripts verify the latest stable source archive against GitHub’s SHA-256 digest and the release checksum.
 - For **manual setup**, download the `winpoint-<version>-source.tar.gz` asset and its `.sha256` file. GitHub’s automatic archives lack `SOURCE.json`. Use `sha256sum -c` with the checksum file before extracting. The example below follows the version in this checkout. Use the command from the release notes for your download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.51-source.tar.gz && ./winpoint-0.9.51/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.0-source.tar.gz && ./winpoint-1.0.0/scripts/install.sh
 ```
 
 **On Omarchy**, choose **Start WinPoint** when setup finishes or open **WinPoint startup** in the app menu. In **Settings › Apps › Startup** you can change whether WinPoint starts at sign-in. Sign out and back in to apply that setting.
@@ -104,11 +104,11 @@ Check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For man
 
 ## Update
 
-**Upgrading from 0.9.50 or earlier?** The older updater expects a separate binary download for each processor. Close all WinPoint apps. On Ubuntu, sign out of WinPoint and select Ubuntu at sign-in. On Omarchy, stop the old shell with `~/.local/bin/winpoint-hyprland --off`. Run the new installer once over your existing installation.
+**Upgrading from 0.9.50 or earlier?** The older updater expects a separate binary download for each processor. Run the new graphical installer once over your existing installation. Close all other WinPoint apps and choose **Pause WinPoint and install** if setup offers it. Setup pauses the taskbar while installing, and restores it if installation is cancelled or fails before migration completes. If the desktop cannot safely be paused, sign out of WinPoint and select Ubuntu at sign-in, or stop WinPoint on Omarchy with `~/.local/bin/winpoint-hyprland --off`, then retry. Sign out and back in after successful installation.
 
 The installer moves your settings and Calendar events to the new `winp-gnome` and `winp-gnome-calendar` folders. If both old and new folders contain data, the installer stops and shows their paths. Keep both copies until you have checked their contents.
 
-After the switch, check **Settings › Update & recovery** for new versions. WinPoint verifies the source archive and builds the update locally. Follow the prompt to restart WinPoint or sign out and back in. When system files or build tools need attention, run the current installer. You can turn off daily checks under **Advanced options**.
+Starting with 0.9.51, check **Settings › Update & recovery** for new versions. WinPoint verifies the source archive and builds the update locally. Follow the prompt to restart WinPoint or sign out and back in. When system files or build tools need attention, run the current installer. You can turn off daily checks under **Advanced options**.
 
 See the [changelog](CHANGELOG.md) or browse [every published release](https://winpoint.nl/changelog.html).
 

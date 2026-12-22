@@ -437,12 +437,105 @@ pub fn undo(x: &Explorer) {
 
 // ============================================================================================ open, rename
 
-/// Open a file with its default app (files.open; untrusted launchers ask first, the kit does that).
+/// Open documents with their default app and installation packages in App Installer.
+/// A runnable file requires a separate, explicit choice before the backend executes it.
 pub fn open_file(x: &Explorer, item: &Item) {
-    op(x, "files.open", json!({ "path": st(item, "path") }), |x, r| {
+    let path = st(item, "path").to_owned();
+    op(x, "files.open", json!({ "path": path, "offerRun": !x.is_picker() }), move |x, r| {
+        match r {
+            Err(e) if e.code == "run_confirmation" => confirm_run(x, &path, &e),
+            Err(e) => show_err(x, &e),
+            Ok(_) => {}
+        }
+    });
+}
+
+/// View the package in the dedicated installer; the installer asks for approval before any installation.
+pub fn open_in_app_installer(x: &Explorer, item: &Item) {
+    op(x, "files.open", json!({ "path": st(item, "path"), "install": true }), |x, r| {
         if let Err(e) = r {
             show_err(x, &e);
         }
+    });
+}
+
+fn run_choice(result: DialogResult, can_run: bool, run: Value, alternative: Value) -> Option<Value> {
+    match result {
+        DialogResult::Primary if can_run => Some(run),
+        DialogResult::Primary | DialogResult::Secondary => Some(alternative),
+        DialogResult::Close => None,
+    }
+}
+
+fn confirm_run(x: &Explorer, path: &str, error: &CallError) {
+    let data = &error.data;
+    let appimage = match data["kind"].as_str() {
+        Some("appimage") => true,
+        Some("shell") => false,
+        _ => { show_err(x, error); return; }
+    };
+    let (Some(identity), Some(can_run), Some(needs_permission)) = (
+        data["identity"].as_str().filter(|value| !value.is_empty()),
+        data["canRun"].as_bool(),
+        data["needsExecutePermission"].as_bool(),
+    ) else {
+        show_err(x, error);
+        return;
+    };
+    if data["path"].as_str() != Some(path) {
+        show_err(x, error);
+        return;
+    }
+
+    let body = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let filename = kit::controls::label(&util::basename(path), "w11-dialog-text", true);
+    filename.set_selectable(true);
+    filename.set_max_width_chars(55);
+    body.append(&filename);
+    let location = kit::controls::label(path, "w11-caption w11-text-3", true);
+    location.set_selectable(true);
+    location.set_max_width_chars(55);
+    body.append(&location);
+    let explanation = if appimage { s("runAppImageExplain") } else { s("runScriptExplain") };
+    let message = kit::controls::label(explanation, "w11-dialog-text", true);
+    message.set_max_width_chars(55);
+    body.append(&message);
+    if can_run && needs_permission {
+        let permission = kit::controls::label(s("runPermissionExplain"), "w11-dialog-text", true);
+        permission.set_max_width_chars(55);
+        body.append(&permission);
+    }
+    if !can_run {
+        let reason = data["runBlockedReason"].as_str().unwrap_or(&error.message);
+        let blocked = kit::controls::label(reason, "w11-dialog-text", true);
+        blocked.set_max_width_chars(55);
+        body.append(&blocked);
+    }
+
+    let alternative_label = if appimage { s("reviewInstallation") } else { s("openAsDocument") };
+    let dialog = Dialog::new(s("runTitle"))
+        .body(&body)
+        .icon("shield")
+        .close_label(s("cancel"))
+        .default_button(DialogResult::Close);
+    let dialog = if can_run {
+        let run_label = if needs_permission { s("runExecutable") }
+            else if appimage { s("runOnce") } else { s("runScript") };
+        dialog.primary(run_label).secondary(alternative_label)
+    } else {
+        dialog.primary(alternative_label)
+    };
+    let run_args = json!({ "path": path, "run": true, "identity": identity, "allowExecute": needs_permission });
+    let alternative_args = if appimage { json!({ "path": path, "install": true }) } else { json!({ "path": path, "document": true }) };
+    let weak = x.weak();
+    dialog.show(x.window().window(), move |result| {
+        let Some(x) = weak.upgrade() else { return };
+        let Some(args) = run_choice(result, can_run, run_args, alternative_args) else { return };
+        op(&x, "files.open", args, |x, r| {
+            if let Err(e) = r {
+                show_err(x, &e);
+            }
+        });
     });
 }
 
@@ -943,6 +1036,16 @@ fn move_back(x: &Explorer, mut rest: Vec<(String, Vec<String>)>, done: StepDone)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_dialog_executes_only_an_allowed_primary_choice() {
+        let run = json!({"path": "/tmp/Test.AppImage", "run": true, "identity": "checked", "allowExecute": true});
+        let inspect = json!({"path": "/tmp/Test.AppImage", "install": true});
+        assert_eq!(run_choice(DialogResult::Close, true, run.clone(), inspect.clone()), None);
+        assert_eq!(run_choice(DialogResult::Secondary, true, run.clone(), inspect.clone()), Some(inspect.clone()));
+        assert_eq!(run_choice(DialogResult::Primary, false, run.clone(), inspect.clone()), Some(inspect));
+        assert_eq!(run_choice(DialogResult::Primary, true, run.clone(), json!({})), Some(run));
+    }
 
     #[test]
     fn failed_name_list() {

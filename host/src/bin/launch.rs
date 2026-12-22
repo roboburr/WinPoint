@@ -3,6 +3,9 @@
 #[allow(dead_code)]
 #[path = "../i18n.rs"]
 mod i18n;
+#[allow(dead_code)]
+#[path = "../downloaded_program.rs"]
+mod downloaded_program;
 #[path = "../launch_context.rs"]
 mod launch_context;
 #[path = "launch_wait.rs"]
@@ -67,6 +70,7 @@ fn launch(request: &Value, lang: i18n::Lang) -> Result<(), String> {
                 info.launch_uris_async(&uris, Some(&context), Some(cancellable), done);
             })?;
         }
+        Some("run-program") => downloaded_program::run(request, lang)?,
         Some("default") => {
             let uri = request["uri"]
                 .as_str()

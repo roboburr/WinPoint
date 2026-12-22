@@ -22,6 +22,11 @@ for arg in "$@"; do
         esac
     fi
 done
+# Check for the older desktop before spending time compiling. The supervisor can temporarily
+# pause its shell after explicit permission, and restore it if installation does not succeed.
+if [[ "${WINPOINT_LEGACY_PAUSE_SUPERVISED:-}" != 1 ]]; then
+    exec "${PYTHON[@]}" "$ROOT/scripts/upgrade_pause.py" --lang "${WIN11_LANG:-auto}" -- /bin/bash "$ROOT/scripts/install.sh" "$@"
+fi
 # A developer checkout may use its explicit local build directory. Official source releases always
 # pass through the local compiler and install.py checks the resulting generation before any changes.
 if [[ -e "$ROOT/SOURCE.json" || -L "$ROOT/SOURCE.json" || ( -z "${WIN11_BUILD_DIR:-}" && ! -x "$ROOT/target/release/winp-panel" ) ]]; then

@@ -699,3 +699,12 @@ key:files.transferGone	-	-	-	New localised file-transfer control/conflict/recove
 key:files.transferPartial	-	-	-	New localised file-transfer control/conflict/recovery error; Explorer displays the host message in the separate operation window.
 key:files.transferConflictGone	-	-	-	New localised file-transfer control/conflict/recovery error; Explorer displays the host message in the separate operation window.
 key:files.transferRecovery	-	-	-	New localised file-transfer control/conflict/recovery error; Explorer displays the host message in the separate operation window.
+key:files_launch.runConfirmation	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.scriptInterpreterMissing	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.appImageArchitecture	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.appImagePermissions	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.notInstallationPackage	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.notRunnableProgram	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.programChanged	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.executePermissionRequired	-	-	-	Explorer review and execution of downloaded scripts and programs
+key:files_launch.programFailed	-	-	-	Explorer review and execution of downloaded scripts and programs

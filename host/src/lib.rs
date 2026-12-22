@@ -14,6 +14,7 @@ mod app_params;
 mod apps;
 mod desktop_entries;
 mod dlib;
+mod downloaded_program;
 mod events;
 mod files;
 mod gnome;

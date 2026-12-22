@@ -202,7 +202,21 @@ pub fn item_menu(x: &Explorer, items: Vec<Item>, done: impl FnOnce(Vec<TopAction
         TopAction::new("delete", s("deleteMenu"), act(x, ops::trash)).enabled((fileish || kind == "gallery") && !is_vol),
     ];
     let top = if top.iter().all(|a| !a.enabled) { Vec::new() } else { top };
-    let mut list: Vec<MenuItem> = vec![MenuItem::new(s("open"), act(x, |x| x.open_selection())).glyph("open").accel("Enter").name("explorer-open")];
+    let extension = one.as_ref().filter(|o| !flag(o, "isDir") && !is_vol && !x.is_picker())
+        .map(|o| util::ext_of(st(o, "name")));
+    let open_label = match extension.as_deref() {
+        Some("sh" | "bash") => s("runFile"),
+        Some("appimage") => s("runOrInstall"),
+        Some("deb" | "flatpak" | "flatpakref" | "snap") => s("openAppInstaller"),
+        _ => s("open"),
+    };
+    let mut list: Vec<MenuItem> = vec![MenuItem::new(open_label, act(x, |x| x.open_selection())).glyph("open").accel("Enter").name("explorer-open")];
+    if extension.as_deref() == Some("appimage") {
+        if let Some(item) = &one {
+            let item = item.clone();
+            list.push(MenuItem::new(s("openAppInstaller"), act(x, move |x| ops::open_in_app_installer(x, &item))).glyph("apps"));
+        }
+    }
     if items.iter().all(|i| flag(i, "isDir")) {
         let its = items.clone();
         list.push(MenuItem::new(s("openNewTab"), act(x, move |x| x.open_new_tabs(&its))).glyph("window"));

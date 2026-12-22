@@ -85,3 +85,22 @@ files_launch.launchFailed	De app kon niet worden gestart.	The app couldn’t be 
 # launch_gio(): winp-launch did not answer within 12 s (data)
 #@ host/src/files/actions.rs 241 91724214c33cf07d plain
 files_launch.launcherNoReply	De zelfstandige appstarter reageerde niet.	The standalone app launcher didn’t respond.
+# Explicit review of downloaded executable files in Explorer.
+#@ new
+files_launch.runConfirmation	Wil je dit programma uitvoeren?	Do you want to run this program?
+#@ new
+files_launch.scriptInterpreterMissing	De shell die dit script nodig heeft ontbreekt. Installeer die shell of open het script als document.	This script’s shell is missing. Install the shell or open the script as a document.
+#@ new
+files_launch.appImageArchitecture	Deze AppImage is voor een andere processor gemaakt. Download de versie voor deze pc.	This AppImage was built for a different processor. Download the version for this PC.
+#@ new
+files_launch.appImagePermissions	Deze AppImage kan niet rechtstreeks worden uitgevoerd. Kopieer het bestand naar je eigen map of open het in het App-installatieprogramma.	This AppImage can’t be run directly. Copy it to your own folder or open it in App Installer.
+#@ new
+files_launch.notInstallationPackage	Kies een .deb-, Flatpak-, Snap- of AppImage-installatiebestand.	Choose a .deb, Flatpak, Snap or AppImage installation file.
+#@ new
+files_launch.notRunnableProgram	Dit bestand is geen uitvoerbaar shellscript of AppImage-programma.	This file isn’t a runnable shell script or AppImage program.
+#@ new
+files_launch.programChanged	Dit bestand is gewijzigd. Open het opnieuw om de verandering te controleren.	This file has changed. Open it again to review the change.
+#@ new
+files_launch.executePermissionRequired	Sta toe dat dit bestand uitvoerbaar wordt gemaakt voordat je het start.	Allow this file to be made executable before running it.
+#@ new
+files_launch.programFailed	Het programma kon niet worden gestart. Controleer of het geschikt is voor je systeem.	The program couldn’t be started. Check whether it is compatible with your system.

@@ -19,12 +19,15 @@
 typedef enum { PROBING, NEED_PYTHON, ADDING_PYTHON, READY, INSTALLING, DENIED, FAILED, DONE } Page;
 typedef enum { UNKNOWN, UBUNTU, HYPRLAND } System;
 typedef enum { CHECKING, DOWNLOADING, EXTRACTING, BUILDING, APPLYING, COMPLETED } Stage;
+typedef enum { MIGRATION_NONE, MIGRATION_PAUSE, MIGRATION_CLOSE_APPS, MIGRATION_CLOSE_SESSION } Migration;
 
 static gboolean nl, cancelling, structured_notice, session_starting;
 static char *backend, *icon, *reason, *release, *notice, *warning, *session_launcher;
 static Page page;
 static Stage stage;
 static System platform;
+static Migration migration;
+static char *migration_programs;
 #include "python-setup.h"
 static char *pending_python_plan;
 static pid_t child;
@@ -172,7 +175,8 @@ static void show_page(Page next) {
     gboolean busy = page == PROBING || page == INSTALLING || page == ADDING_PYTHON;
     gboolean error = page == FAILED || page == DENIED;
     gboolean hypr = platform == HYPRLAND;
-    gboolean advisory = page == NEED_PYTHON || (page == DONE && warning != NULL);
+    gboolean advisory = page == NEED_PYTHON || (page == DONE && warning != NULL) ||
+                        (page == READY && migration != MIGRATION_NONE);
     gboolean graphical_start = page == DONE && hypr && can_start_session();
     int current = page == DONE ? 2 : (page == INSTALLING || page == FAILED ? 1 : 0);
     const char *names[] = {T("Systeemcontrole", "System check"), T("Installatie", "Installation"), T("Voltooien", "Finish")};
@@ -187,7 +191,7 @@ static void show_page(Page next) {
         style(numbers[i], "current", current == i);
     }
     style(panel, "error", error);
-    style(panel, "success", page == READY || (page == DONE && !advisory));
+    style(panel, "success", (page == READY || page == DONE) && !advisory);
     style(panel, "warning", advisory);
     gtk_widget_set_visible(spinner, busy);
     gtk_spinner_set_spinning(GTK_SPINNER(spinner), busy);
@@ -205,7 +209,10 @@ static void show_page(Page next) {
                 page == NEED_PYTHON ? T("Python installeren", "Install Python") :
                 page == ADDING_PYTHON ? T("Bezig…", "Installing…") :
                 graphical_start ? T("WinPoint starten", "Start WinPoint") : page == DONE ? T("Voltooien", "Finish") :
-                page == INSTALLING ? T("Bezig…", "Installing…") : T("Installeren", "Install"));
+                page == INSTALLING ? T("Bezig…", "Installing…") :
+                page == READY && (migration == MIGRATION_CLOSE_APPS || migration == MIGRATION_CLOSE_SESSION) ? T("Opnieuw controleren", "Check again") :
+                page == READY && migration == MIGRATION_PAUSE ? T("WinPoint pauzeren en installeren", "Pause WinPoint and install") :
+                T("Installeren", "Install"));
     button_text(copy, T("Kopiëren", "Copy"));
     button_text(send_button, T("Bevestigen", "Submit"));
     button_text(skip_button, T("Annuleren", "Cancel"));
@@ -220,6 +227,21 @@ static void show_page(Page next) {
         if (page == PROBING) {
             text(summary, T("Je systeem wordt gecontroleerd…", "Checking your system…"));
             text(message, T("We controleren welke installatie bij dit systeem past.", "Checking which installation is available for this system."));
+        } else if (migration == MIGRATION_CLOSE_APPS) {
+            text(summary, T("Sluit eerst de WinPoint-apps", "First close the WinPoint apps"));
+            g_autofree char *open_apps = g_strdup_printf(
+                T("Sla je werk op en sluit deze apps: %s. Klik daarna op Opnieuw controleren.",
+                  "Save your work and close these apps: %s. Then select Check again."),
+                migration_programs && *migration_programs ? migration_programs : "WinPoint");
+            text(message, open_apps);
+        } else if (migration == MIGRATION_CLOSE_SESSION) {
+            text(summary, T("WinPoint moet eerst worden afgesloten", "WinPoint must be stopped first"));
+            text(message, T("WinPoint kan in deze sessie niet automatisch worden gepauzeerd. Meld je af en aan in Ubuntu of schakel WinPoint op Omarchy uit. Klik daarna op Opnieuw controleren.",
+                            "WinPoint cannot be paused automatically in this session. Sign out and into Ubuntu or stop WinPoint on Omarchy. Then select Check again."));
+        } else if (migration == MIGRATION_PAUSE) {
+            text(summary, T("WinPoint is nog actief", "WinPoint is still running"));
+            text(message, T("De taakbalk wordt tijdens de installatie tijdelijk gepauzeerd. Je bureaubladsessie blijft actief. Als de installatie mislukt of wordt geannuleerd, wordt de vorige taakbalk hersteld. Meld je na een geslaagde installatie af en weer aan.",
+                            "Your taskbar will be paused during installation. Your desktop session stays active. If setup is cancelled or fails, the previous taskbar will be restored. Sign out and back in after a successful installation."));
         } else {
             text(summary, hypr ? T("Klaar voor installatie op Hyprland", "Ready to install on Hyprland")
                                : T("Klaar voor installatie op Ubuntu", "Ready to install on Ubuntu"));
@@ -307,7 +329,18 @@ static void handle_line(void) {
         platform = UBUNTU;
     else if (page == PROBING && !strcmp(data, "WINPOINT_PROBE_OK hyprland"))
         platform = HYPRLAND;
-    else if (g_str_has_prefix(data, "WINPOINT_ERROR ")) {
+    else if (page == PROBING && g_str_has_prefix(data, "WINPOINT_MIGRATION ")) {
+        g_auto(GStrv) fields = g_strsplit(data + strlen("WINPOINT_MIGRATION "), " ", 2);
+        if (!fields[0]) return;
+        if (!strcmp(fields[0], "pause")) migration = MIGRATION_PAUSE;
+        else if (!strcmp(fields[0], "blocked")) migration = MIGRATION_CLOSE_APPS;
+        else if (!strcmp(fields[0], "session")) migration = MIGRATION_CLOSE_SESSION;
+        else return;
+        g_free(migration_programs);
+        migration_programs = g_strdup(fields[1]);
+    } else if (page == PROBING && g_str_has_prefix(data, "WINPOINT_MIGRATION_DETAILS ")) {
+        log_line(data + strlen("WINPOINT_MIGRATION_DETAILS "));
+    } else if (g_str_has_prefix(data, "WINPOINT_ERROR ")) {
         g_free(reason);
         reason = g_strdup(data + strlen("WINPOINT_ERROR "));
         log_line(reason);
@@ -437,7 +470,11 @@ static void run_backend(gboolean probe) {
     g_string_truncate(line, 0);
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(details), FALSE);
     gtk_text_buffer_set_text(log_buffer, "", 0);
-    if (probe) platform = UNKNOWN;
+    if (probe) {
+        platform = UNKNOWN;
+        migration = MIGRATION_NONE;
+        g_clear_pointer(&migration_programs, g_free);
+    }
     show_page(probe ? PROBING : INSTALLING);
     if (access(backend, R_OK)) {
         failure(T("Het installatiebestand ontbreekt. Download WinPoint Setup opnieuw.",
@@ -461,7 +498,8 @@ static void run_backend(gboolean probe) {
         }
         return;
     }
-    char *args[] = {PYTHON, "-I", "-B", backend, probe ? "probe" : "install", "--lang", T("nl", "en"), NULL};
+    char *args[] = {PYTHON, "-I", "-B", backend, probe ? "probe" : "install", "--lang", T("nl", "en"),
+                    !probe && migration == MIGRATION_PAUSE ? "--pause-winpoint" : NULL, NULL};
     struct winsize size = {.ws_row=30, .ws_col=95};
     child = forkpty(&terminal, NULL, NULL, &size);
     if (child == 0) {
@@ -612,7 +650,7 @@ static void action(GtkButton *button, gpointer unused) {
         start_session();
     } else if (GTK_WIDGET(button) == cancel_button || page == DONE) gtk_window_close(window);
     else if (page == NEED_PYTHON) request_python();
-    else run_backend(page != READY);
+    else run_backend(page != READY || migration == MIGRATION_CLOSE_APPS || migration == MIGRATION_CLOSE_SESSION);
 }
 
 static gboolean escape(GtkEventControllerKey *keys, guint key, guint code, GdkModifierType modifiers, gpointer unused) {

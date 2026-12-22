@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs test_installer.py, test_extension_text.py, test_release.py and test_source_package.py together (tests/installer/run.sh)."""
+"""Runs the installer, extension, release, source package and migration-pause tests together."""
 import sys
 import unittest
 from pathlib import Path
@@ -10,11 +10,12 @@ import test_installer  # noqa: E402
 import test_extension_text  # noqa: E402
 import test_release  # noqa: E402
 import test_source_package  # noqa: E402
+import test_upgrade_pause  # noqa: E402
 
 if __name__ == "__main__":
     loader = unittest.TestLoader()
     names = sys.argv[1:]
-    modules = (test_installer, test_extension_text, test_release, test_source_package)
+    modules = (test_installer, test_extension_text, test_release, test_source_package, test_upgrade_pause)
     if names:
         suite = unittest.TestSuite()
         for name in names:

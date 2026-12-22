@@ -19,8 +19,10 @@ def assemble():
     if "wp_plan()" not in shared or "wp_prepare()" in shared:
         raise ValueError("Invalid system check boundaries")
     sources = []
-    for name in ("setup.c", "python-setup.h", "bootstrap.py", "backend.py"):
-        body = (HERE / name).read_text(encoding="utf-8")
+    for path in (HERE / "setup.c", HERE / "python-setup.h", HERE / "bootstrap.py", HERE / "backend.py",
+                 PROJECT / "scripts" / "upgrade_pause.py"):
+        name = path.name
+        body = path.read_text(encoding="utf-8")
         marker = "WINPOINT_" + name.upper().replace(".", "_").replace("-", "_")
         if marker in body.splitlines() or not body.endswith("\n"):
             raise ValueError(f"Cannot encode {name} as a quoted shell here-document")

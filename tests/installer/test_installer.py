@@ -152,6 +152,10 @@ def historical_tree(case: Case, *, autostart=False) -> dict[str, str]:
             lines = (case.dir/name).read_text().splitlines(keepends=True)
             data = "".join(line + (current_names(line) if line.startswith("x-scheme-handler/win11-calendar=") else "")
                            for line in lines)
+            if name == "data/applications/mimeinfo.cache":
+                handlers = "".join(f"{mime}=io.github.win11shell.Installer.desktop;\n"
+                                   for mime in sorted(install.INSTALLER_MIME_TYPES))
+                data = data.replace("[MIME Cache]\n", "[MIME Cache]\n" + handlers, 1)
             value = value.rsplit(" ", 1)[0] + " " + hashlib.sha256(data.encode()).hexdigest()
         elif value.startswith("file ") and (name.endswith((".desktop", ".service", "/file-portal.json",
                                                            "/metadata.json")) or name.startswith("prefix/bin/")):
@@ -166,6 +170,9 @@ def historical_tree(case: Case, *, autostart=False) -> dict[str, str]:
                     if name.endswith(".Calendar.desktop"):
                         data = data.replace(b"MimeType=x-scheme-handler/winp-calendar;",
                                             b"MimeType=x-scheme-handler/winp-calendar;x-scheme-handler/win11-calendar;")
+                    elif name.endswith(".Installer.desktop"):
+                        data = data.replace(b"\nIcon=", b" %f\nIcon=", 1)
+                        data += ("MimeType=" + ";".join(install.INSTALLER_MIME_TYPES) + ";\n").encode()
                 digest = hashlib.sha256(data).hexdigest()
                 value = value.rsplit(" ", 1)[0] + " " + digest
         key = current_names(name)
@@ -589,6 +596,18 @@ class Installer(unittest.TestCase):
         self.assertOk(self.install(case, locale=NL_LOCALE))
         self.assertEqual({name: entries_in(case)[name]["Icon"] for name in install.BUNDLED_ICONS},
                          {name: Path(rel).stem for name, rel in install.BUNDLED_ICONS.items()})
+
+    def test_installer_registers_local_package_formats(self):
+        case = Case("installer-package-formats")
+        self.assertOk(self.install(case, locale=EN_LOCALE))
+        entry = entries_in(case)["Installer"]
+        self.assertEqual(entry["Exec"], f"/usr/bin/env -- {install.desktop_exec(case.prefix/'bin/winp-installer')} %f")
+        self.assertEqual(set(entry["MimeType"].rstrip(";").split(";")), {
+            "application/vnd.debian.binary-package", "application/vnd.flatpak", "application/vnd.flatpak.ref",
+            "application/vnd.snap", "application/vnd.appimage", "application/x-iso9660-appimage",
+        })
+        defaults = (case.config/"mimeapps.list").read_text()
+        self.assertNotIn("io.github.win11shell.Installer.desktop", defaults)
 
     def test_build_directory_choice(self):
         """WIN11_BUILD_DIR unset: target/release wins over a stale bin/; a package (bin/ only) uses bin/; a directory

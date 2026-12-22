@@ -7,6 +7,8 @@ on:
       - .github/workflows/arm64-installer.yml
       - tools/appimage-installer/**
       - tools/quickinstall/**
+      - scripts/upgrade_pause.py
+      - tests/installer/test_upgrade_pause.py
       - logo-circle.png
       - LICENSE
       - Cargo.toml
@@ -40,6 +42,8 @@ jobs:
           sparse-checkout: |
             tools/appimage-installer
             tools/quickinstall
+            scripts
+            tests/installer
           persist-credentials: false
       - name: Require native Ubuntu 26.04 and install build dependencies
         run: |
@@ -56,6 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 -B -m unittest discover -s tools/quickinstall -v
+          /usr/bin/python3 -B tests/installer/test_upgrade_pause.py
           cd "$GITHUB_WORKSPACE/tools/appimage-installer"
           /usr/bin/python3 -I -B test_backend.py
           export WORK="$GITHUB_WORKSPACE/work"

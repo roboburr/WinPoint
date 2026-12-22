@@ -74,12 +74,12 @@ Download [de nieuwste versie](https://github.com/roboburr/WinPoint/releases/late
 
 Beide processortypen gebruiken dezelfde bestanden. Start de installatie als gewone gebruiker en geef desgevraagd toestemming om systeempakketten toe te voegen. Je computer bouwt WinPoint zelf. De eerste keer kan dat lang duren en enkele GiB aan schijfruimte kosten.
 
-- Voor de **grafische installatie** download je `WinPoint-Installer.sh`. Voer in de downloadmap `sh ./WinPoint-Installer.sh` uit. Het script bouwt de wizard op je computer. Kies **Installeren** om WinPoint te downloaden en te bouwen.
+- Voor de **grafische installatie** download je `WinPoint-Installer.sh`. In WinPoint 1.0.0 of nieuwer dubbelklik je op het script in Verkenner en kies je **Uitvoeren**. Download in oudere versies van WinPoint de [installatiesnelkoppeling](https://winpoint.nl/WinPoint-Installer.desktop), open deze in Verkenner en kies **Starten toestaan**. Gebruik bij een eerste installatie de opdracht `sh ./WinPoint-Installer.sh` in de downloadmap. Het script bouwt de wizard op je computer. Kies **Installeren** om WinPoint te downloaden en te bouwen.
 - Wil je **via de terminal** installeren? Voer `sh ./install.sh` uit in de map met het [losse installatiescript](tools/quickinstall/install.sh). Beide scripts controleren het nieuwste stabiele bronpakket aan de hand van de SHA-256-waarde op GitHub en het bijgeleverde controlebestand.
 - Voor een **handmatige installatie** download je `winpoint-<versie>-source.tar.gz` en het bijbehorende `.sha256`-bestand. In de automatisch aangemaakte archieven van GitHub ontbreekt `SOURCE.json`. Controleer het archief vóór het uitpakken met `sha256sum -c` en de naam van het controlebestand. Het voorbeeld hieronder volgt de versie van deze broncode. De uitgavenotities geven de opdracht voor jouw download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.51-source.tar.gz && ./winpoint-0.9.51/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.0-source.tar.gz && ./winpoint-1.0.0/scripts/install.sh
 ```
 
 **Op Omarchy** kies je na de installatie **WinPoint starten** of open je **WinPoint opstarten** in het appmenu. Via **Instellingen › Apps › Opstarten** kies je of WinPoint automatisch start. Meld je af en weer aan om de wijziging toe te passen.
@@ -104,11 +104,11 @@ Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanui
 
 ## Bijwerken
 
-**Gebruik je 0.9.50 of een oudere versie?** Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Sluit alle WinPoint-apps. Meld je op Ubuntu af bij WinPoint en kies Ubuntu bij het inloggen. Stop op Omarchy de oude werkbalk met `~/.local/bin/winpoint-hyprland --off`. Voer het nieuwe installatieprogramma één keer uit over je bestaande installatie.
+**Gebruik je 0.9.50 of een oudere versie?** Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Voer het nieuwe grafische installatieprogramma één keer uit over je bestaande installatie. Sluit alle andere WinPoint-apps en kies **WinPoint pauzeren en installeren** als de wizard dat aanbiedt. De werkbalk wordt tijdens de installatie gepauzeerd en keert terug als je de installatie annuleert of als de installatie mislukt voordat de overstap is afgerond. Kan WinPoint niet veilig worden gepauzeerd, meld je dan af en kies Ubuntu bij het inloggen, of stop op Omarchy WinPoint met `~/.local/bin/winpoint-hyprland --off`. Probeer het daarna opnieuw. Meld je na een geslaagde installatie af en weer aan.
 
 Het installatieprogramma verplaatst je instellingen en afspraken naar de nieuwe mappen `winp-gnome` en `winp-gnome-calendar`. Als de oude en de nieuwe map allebei gegevens bevatten, stopt het en toont het de paden. Bewaar beide exemplaren totdat je de inhoud hebt gecontroleerd.
 
-Na de overstap vind je nieuwe versies via **Instellingen › Update en herstel**. WinPoint controleert het bronpakket en bouwt de update op je computer. Volg de melding om WinPoint opnieuw te starten of om je af en weer aan te melden. Zijn er wijzigingen aan systeembestanden of ontbreken er bouwpakketten, voer dan het nieuwste installatieprogramma uit. Je kunt de dagelijkse controle uitzetten onder **Geavanceerde opties**.
+Vanaf 0.9.51 vind je nieuwe versies via **Instellingen › Update en herstel**. WinPoint controleert het bronpakket en bouwt de update op je computer. Volg de melding om WinPoint opnieuw te starten of om je af en weer aan te melden. Zijn er wijzigingen aan systeembestanden of ontbreken er bouwpakketten, voer dan het nieuwste installatieprogramma uit. Je kunt de dagelijkse controle uitzetten onder **Geavanceerde opties**.
 
 Bekijk de [changelog](CHANGELOG.md) of [alle gepubliceerde versies](https://winpoint.nl/changelog.html).
 

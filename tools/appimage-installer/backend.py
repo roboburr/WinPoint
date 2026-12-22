@@ -23,6 +23,22 @@ bootstrap = load_bootstrap()
 tr = bootstrap.tr
 
 
+def load_upgrade_pause():
+    # The source launcher embeds this shared module next to the backend. A
+    # direct developer run can load the same helper from the source checkout.
+    path = Path(__file__).resolve().with_name("upgrade_pause.py")
+    if not path.is_file():
+        path = Path(__file__).resolve().parents[2] / "scripts" / "upgrade_pause.py"
+    spec = importlib.util.spec_from_file_location("winpoint_upgrade_pause", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+upgrade_pause = load_upgrade_pause()
+
+
 def stage(name):
     print("WINPOINT_STAGE", name, flush=True)
 
@@ -92,10 +108,20 @@ def explain(reason):
     return reason + " " + tr("Bekijk de details en probeer het opnieuw.", "Review the details and try again.")
 
 
-def install(lang):
+def check_migration(approved, lang):
+    migration = upgrade_pause.inspect()
+    if migration.state == "blocked":
+        raise upgrade_pause.PauseError(upgrade_pause.blocked_message(migration, lang))
+    if migration.state == "pause" and not approved:
+        raise upgrade_pause.PauseError(tr("WinPoint is nog actief. Controleer het systeem opnieuw en kies WinPoint tijdelijk pauzeren.",
+                                         "WinPoint is still running. Check the system again and choose to pause WinPoint temporarily."))
+
+
+def install(lang, approved=False):
     signal.signal(signal.SIGINT, signal.default_int_handler)
     stage("checking")
     options = bootstrap.environment()
+    check_migration(approved, lang)
     top, archive = bootstrap.release()
     print("WINPOINT_RELEASE", top.removeprefix("winpoint-"), archive[1], flush=True)
     stage("downloading")
@@ -125,10 +151,15 @@ def install(lang):
                 os.write(2, f"WINPOINT_NOTICE {message}\n".encode())
 
         signal.signal(signal.SIGINT, request_cancel)
+        signal.signal(signal.SIGTERM, request_cancel)
         # install.sh sends building and installing as the two phases begin.
         # No pipes or copied input. pkexec/sudo interact directly through the inherited session.
-        status = subprocess.run([installer, *options, "--lang", lang], cwd=root, env=env).returncode
-        print(flush=True)  # Ensure the next protocol marker starts on its own line after a prompt.
+        with upgrade_pause.paused(approved, lang) as pause:
+            env["WINPOINT_LEGACY_PAUSE_SUPERVISED"] = "1"
+            status = subprocess.run([installer, *options, "--lang", lang], cwd=root, env=env).returncode
+            print(flush=True)  # Ensure pause notices and the next marker start on their own line after a prompt.
+            if status == 0:
+                pause.commit()
         if status == 130 and cancel.is_file():
             raise KeyboardInterrupt
     if status:
@@ -140,6 +171,9 @@ def install(lang):
 
 
 def main(args):
+    approved = len(args) == 4 and args[0] == "install" and args[-1] == "--pause-winpoint"
+    if approved:
+        args = args[:-1]
     if len(args) != 3 or args[1] != "--lang" or args[2] not in ("nl", "en") or args[0] not in ("probe", "install"):
         return error(tr("De installer kon niet goed starten. Open WinPoint Setup opnieuw.", "Setup could not start correctly. Open WinPoint Setup again."), 2)
     command, _, lang = args
@@ -147,9 +181,17 @@ def main(args):
     try:
         if command == "probe":
             options = bootstrap.environment()
+            migration = upgrade_pause.inspect()
+            if migration.state == "pause":
+                print("WINPOINT_MIGRATION pause", flush=True)
+            elif migration.state == "blocked":
+                mode = "blocked" if migration.reason == "apps" else "session"
+                print("WINPOINT_MIGRATION", mode, ", ".join(upgrade_pause.program_labels(migration.programs, lang)), flush=True)
+            if migration.programs:
+                print("WINPOINT_MIGRATION_DETAILS", ", ".join(migration.programs), flush=True)
             print("WINPOINT_PROBE_OK", "hyprland" if "--hyprland" in options else "ubuntu", flush=True)
             return 0
-        return install(lang)
+        return install(lang, approved)
     except KeyboardInterrupt:
         return error(tr("Installatie geannuleerd. Je kunt later opnieuw proberen.", "Installation cancelled. You can try again later."), 130)
     except urllib.error.HTTPError as exc:
@@ -162,6 +204,8 @@ def main(args):
         return error(tr("WinPoint kon geen geldige downloadgegevens ophalen. Probeer het later opnieuw.", "WinPoint could not obtain valid download information. Please try again later."))
     except ValueError as exc:
         return error(explain(str(exc)))
+    except upgrade_pause.PauseError as exc:
+        return error(str(exc))
     except (bootstrap.tarfile.TarError, EOFError):
         return error(tr("Het installatiepakket is beschadigd of kan niet worden uitgepakt. Klik op Opnieuw proberen.", "The installation package is damaged or could not be unpacked. Select Try again."))
     except OSError as exc:

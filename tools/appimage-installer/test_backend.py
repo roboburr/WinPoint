@@ -23,6 +23,7 @@ set -eu
 test -t 0 && test -t 1 && test -t 2 || exit 98
 test -z "${WIN11_NO_SESSION:-}${WIN11_BUILD_DIR:-}${WIN11_NATIVE_BUILD_DIR:-}" || exit 97
 test "$WINPOINT_SETUP_GUI" = 1 || exit 94
+test "$WINPOINT_LEGACY_PAUSE_SUPERVISED" = 1 || exit 90
 test "$PWD" = "$HOME"/.winpoint-*/winpoint-1.0.0 || exit 96
 echo WINPOINT_STAGE building
 test "$WINPOINT_SETUP_CANCEL_FILE" = "${PWD%/*}/cancel" || exit 91
@@ -112,6 +113,40 @@ class Offline:
 urllib.request.build_opener = lambda *a: Offline()
 '''
 
+# Keep the graphical protocol test independent of the installed desktop. The
+# subprocess pause/restore behavior itself is exercised by the shared helper's tests.
+PAUSE_MOCK = r'''
+import os
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+def inspect():
+    mode = os.environ.get("MIGRATION_MODE", "none")
+    names = {"pause": ("win11-panel", "win11-shell"), "blocked": ("win11-gtk-explorer",), "session": ("win11-shell",)}
+    state = "blocked" if mode == "session" else mode
+    reason = "apps" if mode == "blocked" else "session" if mode == "session" else ""
+    return SimpleNamespace(state=state, programs=names.get(mode, ()), reason=reason)
+
+class TestPause:
+    committed = False
+    def commit(self):
+        self.committed = True
+
+@contextmanager
+def paused(approved, lang):
+    state = inspect().state
+    if state == "blocked" or (state == "pause" and not approved):
+        raise PauseError("Fixture refused migration pause without consent")
+    pause = TestPause()
+    if state == "pause":
+        print("WINPOINT_NOTICE fixture pause", flush=True)
+    try:
+        yield pause
+    finally:
+        if state == "pause":
+            print("WINPOINT_NOTICE fixture " + ("commit" if pause.committed else "restore"), flush=True)
+'''
+
 
 class Protocol(unittest.TestCase):
     def setUp(self):
@@ -121,16 +156,18 @@ class Protocol(unittest.TestCase):
         self.home = root / "home"
         self.home.mkdir()
         (root / "bootstrap.py").write_bytes(CORE + MOCKS.encode())
+        helper = HERE.parents[1] / "scripts" / "upgrade_pause.py"
+        (root / "upgrade_pause.py").write_bytes(helper.read_bytes() + b"\n" + PAUSE_MOCK.encode())
         self.backend = shutil.copy(HERE/"backend.py", root)
         raw = package()
         (root / "archive").write_bytes(raw)
         self.events = STAGES[:1] + [f"WINPOINT_RELEASE 1.0.0 {len(raw)}"] + STAGES[1:]
 
-    def run_backend(self, command, lang="en", dist="ubuntu", arch="x86_64", mode="ok", status=0, session="wayland", uid=1000, abi=None, asset_kind="source"):
+    def run_backend(self, command, lang="en", dist="ubuntu", arch="x86_64", mode="ok", status=0, session="wayland", uid=1000, abi=None, asset_kind="source", migration="none", approve_pause=False):
         env = dict(HOME=str(self.home), PATH="/usr/bin:/bin", XDG_SESSION_TYPE=session, USER_ID=str(uid),
                    WAYLAND_DISPLAY="wayland-0", XDG_CURRENT_DESKTOP="ubuntu:GNOME",
                    ARCH=arch, MODE=mode, DIST=dist, STATUS=str(status),
-                   ABI=abi or arch, ASSET_KIND=asset_kind,
+                   ABI=abi or arch, ASSET_KIND=asset_kind, MIGRATION_MODE=migration,
                    WIN11_NO_SESSION="1", WIN11_BUILD_DIR="/ignored", WIN11_NATIVE_BUILD_DIR="/ignored")
         if dist == "arch":
             env["HYPRLAND_INSTANCE_SIGNATURE"] = "mock"
@@ -138,7 +175,8 @@ class Protocol(unittest.TestCase):
         try:
             try:
                 # The command gets a real controlling terminal, without connecting to any desktop.
-                result = subprocess.run(["/usr/bin/python3", "-I", "-B", self.backend, command, "--lang", lang],
+                flags = ["--pause-winpoint"] if approve_pause else []
+                result = subprocess.run(["/usr/bin/python3", "-I", "-B", self.backend, command, "--lang", lang, *flags],
                                         cwd=self.home, env=env, pass_fds=(slave,), preexec_fn=lambda: os.login_tty(slave),
                                         timeout=8)
             finally:
@@ -261,6 +299,36 @@ for package; do echo "Inst $package (1.0 Ubuntu [arm64])"; done
     def test_supported_probe_does_not_download(self):
         for dist, target in [("ubuntu", "ubuntu"), ("arch", "hyprland")]:
             self.assertEqual(self.run_backend("probe", dist=dist, mode="offline"), (0, ["WINPOINT_PROBE_OK "+target]))
+
+    def test_migration_probe_reports_taskbar_or_open_apps_without_downloading(self):
+        self.assertEqual(self.run_backend("probe", migration="pause", mode="offline"),
+                         (0, ["WINPOINT_MIGRATION pause", "WINPOINT_MIGRATION_DETAILS win11-panel, win11-shell", "WINPOINT_PROBE_OK ubuntu"]))
+        self.assertEqual(self.run_backend("probe", migration="blocked", mode="offline"),
+                         (0, ["WINPOINT_MIGRATION blocked File Explorer", "WINPOINT_MIGRATION_DETAILS win11-gtk-explorer", "WINPOINT_PROBE_OK ubuntu"]))
+        self.assertEqual(self.run_backend("probe", migration="session", mode="offline"),
+                         (0, ["WINPOINT_MIGRATION session Desktop", "WINPOINT_MIGRATION_DETAILS win11-shell", "WINPOINT_PROBE_OK ubuntu"]))
+
+    def test_install_checks_migration_before_network_and_requires_consent(self):
+        for state, approved, message in (("blocked", True, "Close all open WinPoint apps"),
+                                         ("pause", False, "WinPoint is still running")):
+            code, lines = self.run_backend("install", migration=state, approve_pause=approved, mode="offline")
+            self.assertEqual(code, 1)
+            self.assertEqual(lines[:-1], STAGES[:1])
+            self.assertIn(message, lines[-1])
+
+    def test_approved_migration_commits_only_on_success_and_restores_on_failure(self):
+        code, lines = self.run_backend("install", migration="pause", approve_pause=True)
+        self.assertEqual(code, 0)
+        self.assertLess(lines.index("WINPOINT_NOTICE fixture pause"), lines.index("WINPOINT_STAGE building"))
+        self.assertIn("WINPOINT_NOTICE fixture commit", lines)
+        self.assertNotIn("WINPOINT_NOTICE fixture restore", lines)
+        code, lines = self.run_backend("install", migration="pause", approve_pause=True, status=37)
+        self.assertEqual(code, 37)
+        self.assertIn("WINPOINT_NOTICE fixture restore", lines)
+        self.assertNotIn("WINPOINT_NOTICE fixture commit", lines)
+        code, lines = self.run_backend("install", migration="pause", approve_pause=True, mode="build-cancel")
+        self.assertEqual(code, 130)
+        self.assertIn("WINPOINT_NOTICE fixture restore", lines)
 
     def test_refusal_precedes_network(self):
         self.assertEqual(self.run_backend("probe", "nl", arch="armv7l", mode="offline"),

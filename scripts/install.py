@@ -124,6 +124,14 @@ BUNDLED_ICONS = {
 CALENDAR_SCHEME = "x-scheme-handler/winp-calendar"
 OLD_CALENDAR_SCHEME = "x-scheme-handler/win11-calendar"
 CALENDAR_DESKTOP = "io.github.win11shell.Calendar.desktop"
+INSTALLER_MIME_TYPES = (
+    "application/vnd.debian.binary-package",
+    "application/vnd.flatpak",
+    "application/vnd.flatpak.ref",
+    "application/vnd.snap",
+    "application/vnd.appimage",
+    "application/x-iso9660-appimage",
+)
 LANGUAGES = ("nl", "en")
 
 # i18n: pairs (tools/i18n/check_pairs.py). Inline on purpose: these texts appear when something is broken
@@ -2473,7 +2481,8 @@ def write_entries(plan: Plan, tx: Transaction) -> None:
         ("Panel", "winp-panel", "view-app-grid-symbolic", "NoDisplay=true\nCategories=Utility;\n"),
         ("Settings", "winp-app", str(payload/"ui/assets/icons/settings.svg"), "NoDisplay=true\nCategories=Settings;\n"),
         ("DefaultApps", "winp-default-apps", str(payload/"ui/assets/icons/settings.svg"), "Categories=Settings;System;\n"),
-        ("Installer", "winp-installer", bundled("Installer", "system-software-install"), "Categories=System;PackageManager;\n"),
+        ("Installer", "winp-installer", bundled("Installer", "system-software-install"),
+         "Categories=System;PackageManager;\nMimeType=" + ";".join(INSTALLER_MIME_TYPES) + ";\n"),
         ("Search", "winp-app", bundled("Search", "system-search"), "NoDisplay=true\nCategories=Utility;\n"),
         ("Disks", "winp-app", bundled("Disks", "drive-harddisk"), "NoDisplay=true\nCategories=System;\n"),
         ("TaskManager", "winp-app", bundled("TaskManager", "utilities-system-monitor"), "NoDisplay=true\nCategories=System;Monitor;\n"),
@@ -2486,7 +2495,7 @@ def write_entries(plan: Plan, tx: Transaction) -> None:
         title = plan.entries["entries"][name][language]
         text = f"[Desktop Entry]\nType=Application\nName={title}\n"
         text += f"Comment={comment}\n"
-        arguments = " %U" if name == "Explorer" else {"TaskManager": " --app taskmgr", "Settings": " --app settings", "Search": " --app alles", "Disks": " --app disks", "Calendar": " %u"}.get(name, "")
+        arguments = " %U" if name == "Explorer" else {"TaskManager": " --app taskmgr", "Settings": " --app settings", "Search": " --app alles", "Disks": " --app disks", "Calendar": " %u", "Installer": " %f"}.get(name, "")
         text += f"Exec=/usr/bin/env -- {desktop_exec(plan.prefix/'bin'/binary)}{arguments}\n"
         text += f"Icon={icon}\n" + common + f"StartupWMClass=io.github.win11shell.{name}\n" + extra
         path = applications/f"io.github.win11shell.{name}.desktop"
