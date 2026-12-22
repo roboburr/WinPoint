@@ -3,7 +3,7 @@
 
 Usage: scripts/uninstall.sh [--files-only] [--keep-session] [--lang nl|en], or after an install
 <prefix>/bin/winpoint-uninstall with the same options (it runs the payload's own copy: uninstall.py PAYLOAD [...];
-PAYLOAD, <prefix>/share/win11-gnome, names the prefix, so WIN11_INSTALL_PREFIX is needed only without it).
+PAYLOAD, <prefix>/share/winp-gnome, names the prefix, so WIN11_INSTALL_PREFIX is needed only without it).
 Messages: --lang, else Win11's language (C1).
 
 0.9.1 (Robin, 16-11: one command, one password): not in the WinPoint session itself (sign in to Ubuntu first) unless
@@ -12,7 +12,7 @@ install-session.py --remove takes the login session's four files and install-sys
 those that are there; none: no password). A cancelled or wrong password is exit 1 with nothing removed;
 --keep-session leaves those eight, --files-only (as before) everything but the user's own files. Then this user's
 AccountsService Session goes back to "" (GDM's default) when it is "winpoint", WinPoint's UUID leaves enabled-extensions
-and disabled-extensions (GSettings, as host/src/gnome_look.rs), win11-app --gnome-look gives GNOME its own look back
+and disabled-extensions (GSettings, as host/src/gnome_look.rs), winp-app --gnome-look gives GNOME its own look back
 (also after an install inside the normal GNOME session), and the files go; its own running scripts (the wrapper, the
 payload with its scripts/) last. One closing line; on a terminal, a hint before it when root files stay.
 Without a payload (0.9.0's uninstall.sh removed it and knows nothing of the rest) but with this prefix's own
@@ -78,12 +78,12 @@ def drop_scheme_default(config):
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     except (OSError, UnicodeError):
         return
-    key = install.CALENDAR_SCHEME + "="
+    keys = (install.CALENDAR_SCHEME + "=", install.OLD_CALENDAR_SCHEME + "=")
     own = (install.CALENDAR_DESKTOP, install.CALENDAR_DESKTOP + ";")
-    kept = [line for line in lines if not (line.startswith(key) and line[len(key):].strip() in own)]
+    kept = [line for line in lines if not (line.startswith(keys) and line.partition("=")[2].strip() in own)]
     if len(kept) == len(lines):
         return
-    temporary = path.with_name(f".mimeapps.list.win11-gnome-{os.getpid()}.tmp")
+    temporary = path.with_name(f".mimeapps.list.winp-gnome-{os.getpid()}.tmp")
     try:
         temporary.write_text("".join(kept), encoding="utf-8")
         temporary.chmod(path.stat().st_mode & 0o7777)
@@ -127,7 +127,7 @@ def drop_managed_block(path, begin, end):
     stop += len(end)
     while stop < len(text) and text[stop] == "\n":
         stop += 1
-    temporary = path.with_name(f".{path.name}.win11-gnome-{os.getpid()}.tmp")
+    temporary = path.with_name(f".{path.name}.winp-gnome-{os.getpid()}.tmp")
     try:
         temporary.write_text(text[:start] + text[stop:], encoding="utf-8")
         temporary.chmod(path.stat().st_mode & 0o7777)
@@ -162,7 +162,7 @@ def drop_hypr_sources(config):
             kept.append(line)
     if not removed:
         return set()
-    temporary = path.with_name(f".hyprland.conf.win11-gnome-{os.getpid()}.tmp")
+    temporary = path.with_name(f".hyprland.conf.winp-gnome-{os.getpid()}.tmp")
     try:
         temporary.write_text("".join(kept), encoding="utf-8")
         temporary.chmod(path.stat().st_mode & 0o7777)
@@ -214,9 +214,9 @@ def _own_process_comms():
 
 
 def stop_winpoint_processes(prefix):
-    """Stop this prefix's running win11-panel and win11-shell processes cleanly before clearing Hyprland struts."""
+    """Stop this prefix's running winp-panel and winp-shell processes cleanly before clearing Hyprland struts."""
     exes = set()
-    for name in ("win11-panel", "win11-shell"):
+    for name in ("winp-panel", "winp-shell", "win11-panel", "win11-shell"):
         path = prefix/"bin"/name
         exes.add(str(path))
         try:
@@ -383,17 +383,20 @@ while index < len(sys.argv):
 # The tree these scripts belong to: PAYLOAD from winpoint-uninstall (install.uninstaller_text), else this file's own
 given = Path(arguments.pop(0)) if arguments and arguments[0].startswith("/") else None
 tree = given or Path(__file__).resolve().parents[1]
-# PAYLOAD is <prefix>/share/win11-gnome: the wrapper finds its own install without WIN11_INSTALL_PREFIX, also in
+# PAYLOAD is <prefix>/share/winp-gnome: the wrapper finds its own install without WIN11_INSTALL_PREFIX, also in
 # another prefix (by hand, or WinPoint's updater, which passes that variable only for a prefix other than ~/.local)
-if given is not None and given.parts[-2:] == ("share", "win11-gnome"):
+if given is not None and given.parts[-2:] in (("share", "winp-gnome"), ("share", install.OLD_ROOT)):
     prefix = absolute_path(str(given.parent.parent), install.t("labelPrefix"))
 else:
     prefix = absolute_path(os.environ.get("WIN11_INSTALL_PREFIX", str(Path.home()/".local")), install.t("labelPrefix"))
 data = absolute_path(os.environ.get("XDG_DATA_HOME", str(Path.home()/".local/share")), "XDG_DATA_HOME")
 config = absolute_path(os.environ.get("XDG_CONFIG_HOME", str(Path.home()/".config")), "XDG_CONFIG_HOME")
 cache = install.cache_home()
-set_language(explicit or language_of_file(config/"win11-gnome/settings.json"))
-payload = prefix/"share/win11-gnome"
+payload = prefix/"share/winp-gnome"
+legacy = payload.with_name(install.OLD_ROOT)
+if not os.path.lexists(payload) and install.owned(legacy):
+    payload = legacy
+set_language(explicit or language_of_file(config/payload.name/"settings.json"))
 if not set(arguments) <= {"--files-only", "--keep-session"} or len(arguments) != len(set(arguments)):
     raise SystemExit(t("usage"))
 files_only = "--files-only" in arguments
@@ -412,7 +415,7 @@ if not os.path.lexists(payload) and payload.parent.is_dir():
 # 0.9.1: what 0.9.0's uninstall.sh leaves of a 0.9.1 install: no payload, this prefix's own wrapper (module docstring)
 wrapper = prefix/"bin"/install.UNINSTALLER
 rest_only = not os.path.lexists(payload) and install.own_uninstaller(wrapper)
-if not rest_only and (not (payload/MARKER).is_file() or (payload/MARKER).read_text() != MAGIC):
+if not rest_only and not install.owned(payload):
     if not os.path.lexists(payload):
         hint = root_hint(install.session_script(), install.system_root())
         if hint and sys.stdout.isatty():
@@ -459,14 +462,16 @@ if rest_only:
     closing(session, system)
     raise SystemExit(0)
 # GNOME's own look back (host/src/gnome_look.rs: only keys that still hold WinPoint's value, only its own CSS blocks),
-# while win11-app is still there: for WinPoint's own login session and for an install inside the normal GNOME session
+# while winp-app is still there: for WinPoint's own login session and for an install inside the normal GNOME session
 # (--no-session, 0.9.0's mode: no GnomeLook entry, and the extension ran there), after the UUID left
 # enabled-extensions, so an extension running in this session no longer writes its values
-if not files_only and (has_gnome_shell or not in_hyprland) and (prefix/"bin/win11-app").is_file():
-    subprocess.run([str(prefix/"bin/win11-app"), "--gnome-look"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+app = prefix/"bin"/("win11-app" if payload == legacy else "winp-app")
+if not files_only and (has_gnome_shell or not in_hyprland) and app.is_file() and not app.is_symlink():
+    subprocess.run([str(app), "--gnome-look"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 # A previous Shell crash or an unavailable extension service can leave the owned
 # logout value behind. Recover before removing the extension's local schema.
-schema_dir = data/"gnome-shell/extensions"/UUID/"schemas"
+extension = data/"gnome-shell/extensions"/(install.OLD_UUID if payload == legacy else UUID)
+schema_dir = extension/"schemas"
 schema = None
 if Gio and (schema_dir/"gschemas.compiled").is_file():
     source = Gio.SettingsSchemaSource.new_from_directory(str(schema_dir), Gio.SettingsSchemaSource.get_default(), False)
@@ -516,7 +521,8 @@ removed_sources = drop_hypr_sources(config) if not files_only else set()
 if not files_only:
     drop_session_switch(config)
 had_omarchy_conf = (config/"winpoint/omarchy.conf").is_file()
-for binary in (*BINS, *LEGACY_BINS, "winpoint-hyprland"):  # D-G70: an earlier version's WebKit Start and desktop as well
+installed_bins = install.OLD_BINS if payload == legacy else BINS
+for binary in (*installed_bins, *LEGACY_BINS, "winpoint-hyprland"):  # D-G70: WebKit Start and desktop as well
     (prefix/"bin"/binary).unlink(missing_ok=True)
 for name in ("hyprland.conf", "omarchy.conf", "omarchy.lua", "session.lua", "session", "acrylic.lua",
              "acrylic.sha256", "acrylic-safe-mode", "acrylic-disabled", "acrylic-loading", "acrylic-attempt",
@@ -539,7 +545,6 @@ for name in (install.AUTOSTART, install.GNOME_LOOK):
     autostart = config/"autostart"/name
     if autostart.is_symlink() or autostart.is_file():
         autostart.unlink()
-extension = data/"gnome-shell/extensions"/UUID
 # Every top-level file of the own extension folder. A file that this version does not ship (the listing of
 # extension/ next to this script, minus the schemas, contracts C7) and that 3b898e6 did not remove either is
 # named as it goes (ge1c-review m3: nothing goes without a trace). From the payload (winpoint-uninstall), which has no
@@ -555,8 +560,10 @@ if extension.is_dir() and not extension.is_symlink():
             entry.unlink()
             if entry.name not in SHIPPED:
                 print(install.t("staleRemoved", path=entry))
-for name in ("org.gnome.shell.extensions.win11-gnome.gschema.xml", "gschemas.compiled"):
-    (extension/"schemas"/name).unlink(missing_ok=True)
+if not extension.is_symlink() and not schema_dir.is_symlink():
+    for name in ("org.gnome.shell.extensions.winp-gnome.gschema.xml",
+                 "org.gnome.shell.extensions.win11-gnome.gschema.xml", "gschemas.compiled"):
+        (schema_dir/name).unlink(missing_ok=True)
 try:
     (extension/"schemas").rmdir()
 except OSError:

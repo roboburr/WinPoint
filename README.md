@@ -94,7 +94,7 @@ The source installer chooses one to six parallel jobs based on the CPUs availabl
 
 Local compilation uses the optimized release profile with link-time optimization disabled to reduce repeated linking work during updates. Compiled programs still use release optimizations and stripped symbols.
 
-WinPoint keeps the Cargo registry, sources at stable paths and native build outputs under `$XDG_CACHE_HOME/win11-gnome/source-build` (normally `~/.cache/win11-gnome/source-build`). Updates and retries can reuse them. A full uninstall removes this dedicated cache when no build is active.
+WinPoint keeps the Cargo registry, sources at stable paths and native build outputs under `$XDG_CACHE_HOME/winp-gnome/source-build` (normally `~/.cache/winp-gnome/source-build`). Updates and retries can reuse them. A full uninstall removes this dedicated cache when no build is active.
 
 ### Acrylic recovery on Omarchy
 
@@ -104,7 +104,9 @@ Check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For man
 
 ## Update
 
-**Coming from 0.9.50 or earlier?** Once the first source release is available, run its installer once over your existing installation. Older updaters look for architecture-specific binary archives. Your settings and Calendar events stay in place.
+**Coming from 0.9.50 or earlier?** Older updaters look for architecture-specific binary archives. Once the first source release is available, close all WinPoint apps. On Ubuntu, sign out of WinPoint and select Ubuntu at sign-in. On Omarchy, stop the old shell with `~/.local/bin/winpoint-hyprland --off`. Run the new installer once over your existing installation.
+
+The installer moves your settings and Calendar events to the new `winp-gnome` and `winp-gnome-calendar` folders. If both old and new folders contain data, the installer stops and shows their paths. Keep both copies until you have checked their contents.
 
 After the switch, check **Settings › Update & recovery** for new versions. WinPoint verifies the source archive and builds the update locally. Follow the prompt to restart WinPoint or sign out and back in. When system files or build tools need attention, run the current installer. You can turn off daily checks under **Advanced options**.
 
@@ -122,7 +124,7 @@ Open a terminal and run this command.
 
 Enter an administrator’s password if prompted. The uninstaller removes WinPoint’s files and desktop integration. If the bar or notifications do not return on Omarchy, sign out and back in.
 
-Your settings (`~/.config/win11-gnome`) and Calendar events (`~/.local/share/win11-gnome-calendar`) stay. To remove your personal data too, delete those folders and `~/.cache/win11-gnome`.
+Your settings (`~/.config/winp-gnome`) and Calendar events (`~/.local/share/winp-gnome-calendar`) stay. To remove your personal data too, delete those folders and `~/.cache/winp-gnome`.
 
 WinPoint 0.9.0 has no `winpoint-uninstall`. Update it first or run `./scripts/uninstall.sh` from an unpacked newer release.
 
@@ -148,11 +150,11 @@ cargo fetch --locked --manifest-path native/Cargo.toml
 
 ## How it works
 
-A GNOME Shell extension starts `win11-shell`, one GTK 4 process for the taskbar, Start, the flyouts and the desktop, and handles window placement, blur and shortcuts. A Rust backend gives it apps, settings, tray icons, notifications, sound, network, power and files over a local JSON API; every app is its own GTK 4 process. The extension runs only in the WinPoint session; your Ubuntu session doesn't load it.
+A GNOME Shell extension starts `winp-shell`, one GTK 4 process for the taskbar, Start, the flyouts and the desktop, and handles window placement, blur and shortcuts. A Rust backend gives it apps, settings, tray icons, notifications, sound, network, power and files over a local JSON API; every app is its own GTK 4 process. The extension runs only in the WinPoint session; your Ubuntu session doesn't load it.
 
 Explorer's transfer engine is original Rust code under MIT, using Linux's file-descriptor-based `copy_file_range` API in bounded chunks and reusing one fallback buffer per job. It incorporates no transfer code from GPL/LGPL projects. The caller retains the existing file-ownership, conflict, cancellation and rollback checks around these operations.
 
-Settings live in `~/.config/win11-gnome/settings.json` (defaults in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Contributors: start with [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) and [tests/gnome/README.md](https://github.com/roboburr/WinPoint/blob/main/tests/gnome/README.md), and before a pull request run `python3 -B tools/i18n/check.py` (every UI text is a Dutch/English pair) and `tests/rust-sandbox/run-tests.sh`.
+Settings live in `~/.config/winp-gnome/settings.json` (defaults in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Contributors: start with [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) and [tests/gnome/README.md](https://github.com/roboburr/WinPoint/blob/main/tests/gnome/README.md), and before a pull request run `python3 -B tools/i18n/check.py` (every UI text is a Dutch/English pair) and `tests/rust-sandbox/run-tests.sh`.
 
 ## Known limitations
 

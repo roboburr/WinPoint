@@ -146,7 +146,7 @@ def publish(candidate, plugin, cfg, fingerprint, ready, instance):
 
 def english(cfg):
     try:
-        return json.loads(read(cfg.parent / "win11-gnome/settings.json")).get("language") == "en"
+        return json.loads(read(cfg.parent / "winp-gnome/settings.json")).get("language") == "en"
     except (OSError, ValueError, AttributeError):
         return False
 

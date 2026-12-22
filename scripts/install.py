@@ -30,7 +30,7 @@ that copy: one command removes WinPoint, the root files with one password includ
 that copy (0.9.0's uninstall.sh removed the payload, or 0.9.0's installer replaced it) it names a release's
 uninstall.sh in nl and en.
 
-Win11's language (notes/claude/contracts.md C1, C6): an existing win11-gnome settings.json always decides; without
+Win11's language (notes/claude/contracts.md C1, C6): an existing winp-gnome settings.json always decides; without
 one, --lang; on an update of an existing install without a stored choice, nl (H D13); on a first install, the
 language of Win11 Shell for Hyprland (~/.config/win11shell/settings.json), else one guess from the locale (H D4).
 A first install stores that choice in a complete settings.json (the defaults of host/src/settings-defaults.json).
@@ -86,23 +86,27 @@ import file_portal
 
 MARKER = ".win11-gnome-owned"
 MAGIC = "win11-gnome-rust-host-v1\n"
-UUID = "win11-gnome@win11shell.local"
-BINS = ("win11-explorer", "win11-panel", "win11-app", "win11-launch", "win11-index-worker", "win11-image-worker", "win11-default-apps", "win11-file-portal", "win11-installer", "win11-software-worker", "win11-shell", "win11-calendar",
-        "win11-gtk-explorer", "win11-gtk-settings", "win11-gtk-taskmgr", "win11-gtk-alles", "win11-gtk-disks", "win11-gtk-defaultapps", "win11-gtk-installer")
-# D-G70: the native GTK 4 shell (native/shell: taskbar, flyouts, Start, desktop) is the shell; win11-panel execs it.
-# win11-calendar (Robin 2026-11-13): the native Calendar app (native/calendar), opened on a day by the taskbar calendar.
-# win11-gtk-<kind> (Robin 2026-11-13, native/APPS.md): the native GTK 4 apps (native/apps). The host binaries that
-# launch an app (win11-app --app <kind>, win11-explorer, win11-default-apps, win11-installer) exec them from their own
+UUID = "winp-gnome@win11shell.local"
+OLD_UUID = "win11-gnome@win11shell.local"
+OLD_ROOT = "win11-gnome"
+MIGRATING = ".winp-migrating"  # only present while replacing a marked installation
+BINS = ("winp-explorer", "winp-panel", "winp-app", "winp-launch", "winp-index-worker", "winp-image-worker", "winp-default-apps", "winp-file-portal", "winp-installer", "winp-software-worker", "winp-shell", "winp-calendar",
+        "winp-gtk-explorer", "winp-gtk-settings", "winp-gtk-taskmgr", "winp-gtk-alles", "winp-gtk-disks", "winp-gtk-defaultapps", "winp-gtk-installer")
+# D-G70: the native GTK 4 shell (native/shell: taskbar, flyouts, Start, desktop) is the shell; winp-panel execs it.
+# winp-calendar (Robin 2026-11-13): the native Calendar app (native/calendar), opened on a day by the taskbar calendar.
+# winp-gtk-<kind> (Robin 2026-11-13, native/APPS.md): the native GTK 4 apps (native/apps). The host binaries that
+# launch an app (winp-app --app <kind>, winp-explorer, winp-default-apps, winp-installer) exec them from their own
 # directory; a missing one is an error that names it (exit 127), never a fallback.
 # All are built in their own workspace (native/; scripts/build.sh puts them next to the others), so they are looked
 # up in WIN11_NATIVE_BUILD_DIR first, then in the build directory.
-NATIVE_BINS = ("win11-shell", "win11-calendar",
-               "win11-gtk-explorer", "win11-gtk-settings", "win11-gtk-taskmgr", "win11-gtk-alles", "win11-gtk-disks", "win11-gtk-defaultapps", "win11-gtk-installer")
+NATIVE_BINS = ("winp-shell", "winp-calendar",
+               "winp-gtk-explorer", "winp-gtk-settings", "winp-gtk-taskmgr", "winp-gtk-alles", "winp-gtk-disks", "winp-gtk-defaultapps", "winp-gtk-installer")
 HYPRLAND_STARTUP = "io.github.win11shell.WinPointStartup.desktop"
 ENTRIES = ("Explorer", "Panel", "TaskManager", "Settings", "Search", "Disks", "DefaultApps", "Installer", "Calendar")
 # D-G70: the WebKit Start and desktop hosts of earlier versions. An install over an own payload removes them (they are
 # no longer built); they are not conflicts of a fresh install.
 LEGACY_BINS = ("win11-start", "win11-desktop")
+OLD_BINS = tuple("win11-" + name.removeprefix("winp-") for name in BINS)
 LEGACY_ENTRIES = ("Start", "Desktop")
 # Icon= of these entries: a file of the bundled Win11 icon theme in the payload (icons/Win11/<path>), the icons the
 # apps show under Win11Shell, so that GNOME's own UI (Alt+Tab, the overview) finds them under any icon theme; the
@@ -116,8 +120,9 @@ BUNDLED_ICONS = {
     "TaskManager": "apps/scalable/utilities-system-monitor.svg",
     "Explorer": "apps/scalable/system-file-manager.svg",
 }
-# The Calendar's own URI scheme: win11-calendar:YYYY-MM-DD opens that day. Only this scheme gets a default here.
-CALENDAR_SCHEME = "x-scheme-handler/win11-calendar"
+# The Calendar's own URI scheme: winp-calendar:YYYY-MM-DD opens that day. Only this scheme gets a default here.
+CALENDAR_SCHEME = "x-scheme-handler/winp-calendar"
+OLD_CALENDAR_SCHEME = "x-scheme-handler/win11-calendar"
 CALENDAR_DESKTOP = "io.github.win11shell.Calendar.desktop"
 LANGUAGES = ("nl", "en")
 
@@ -139,6 +144,9 @@ T = {
     "packageVersion": {"nl": "{file} heeft version-name {found}, maar Cargo.toml versie {version}. Gebruik tools/release.py bump.", "en": "{file} has version-name {found}, but Cargo.toml has version {version}. Use tools/release.py bump."},
     "packageMarker": {"nl": "{binary} is niet gebouwd voor versie {version}. Bouw eerst opnieuw met scripts/build.sh.", "en": "{binary} wasn’t built for version {version}. Build it again first with scripts/build.sh."},
     "notOwned": {"nl": "Niet overschreven: {payload} bevat geen installatiemarker van dit project.", "en": "Not overwritten: {payload} has no installation marker of this project."},
+    "legacyRunning": {
+        "nl": "De vorige versie van WinPoint is nog actief ({programs}). Sluit alle WinPoint-apps. Meld je op Ubuntu aan bij de gewone Ubuntu-sessie. Stop op Omarchy de oude werkbalk met {command}. Voer daarna het installatieprogramma opnieuw uit om je instellingen en agenda veilig over te zetten.",
+        "en": "The previous WinPoint version is still running ({programs}). Close all WinPoint apps. On Ubuntu, sign in to the regular Ubuntu session. On Omarchy, stop the old shell with {command}. Then run the installer again to move your settings and calendar safely."},
     "conflicts": {"nl": "Niet overschreven: bestaande bestanden zonder installatiemarker:", "en": "Not overwritten: existing files without an installation marker:"},
     "previousCopy": {"nl": "Eerdere installatiekopie bestaat nog: {backup}", "en": "A previous installation copy still exists: {backup}"},
     "missingParts": {"nl": "Ontbrekende systeemonderdelen: {missing}.", "en": "Missing system components: {missing}."},
@@ -303,7 +311,7 @@ def desktop_exec(path: Path) -> str:
 # and uninstall.py removes all eight in one; install-system.py still does it on its own. Without that step (--no-session)
 # this installer names the command in one line, only on a terminal: the line is advice for the person at the
 # keyboard, so captured output (the installer tests' byte-for-byte comparison with 3b898e6) stays as it was.
-SYSTEM_FILES = ("usr/libexec/win11-gnome/release-upgrades-helper", "usr/libexec/win11-gnome/release-upgrade-attach",
+SYSTEM_FILES = ("usr/libexec/winp-gnome/release-upgrades-helper", "usr/libexec/winp-gnome/release-upgrade-attach",
                 "usr/share/polkit-1/actions/io.github.win11shell.gnome.release-upgrades.policy",
                 "usr/share/polkit-1/actions/io.github.win11shell.gnome.release-upgrade-attach.policy")
 
@@ -318,7 +326,7 @@ def autostart_entry(prefix: Path, language: str) -> str:
     generator ignores it; the check waits up to 30 s for GNOME Shell itself)."""
     return ("[Desktop Entry]\nType=Application\n"
             f"Name={t('postUpgradeName', language)}\n"
-            f"Exec=/usr/bin/env -- {desktop_exec(prefix/'bin'/'win11-launch')} --post-upgrade-check\n"
+            f"Exec=/usr/bin/env -- {desktop_exec(prefix/'bin'/'winp-launch')} --post-upgrade-check\n"
             "OnlyShowIn=GNOME;\nNoDisplay=true\n")
 
 
@@ -326,10 +334,10 @@ GNOME_LOOK = "io.github.win11shell.GnomeLook.desktop"
 
 
 def gnome_look_entry(prefix: Path, language: str) -> str:
-    """Every session but WinPoint's: GNOME's own look again (host/src/gnome_look.rs, win11-app --gnome-look)."""
+    """Every session but WinPoint's: GNOME's own look again (host/src/gnome_look.rs, winp-app --gnome-look)."""
     return ("[Desktop Entry]\nType=Application\n"
             f"Name={t('gnomeLookName', language)}\n"
-            f"Exec=/usr/bin/env -- {desktop_exec(prefix/'bin'/'win11-app')} --gnome-look\n"
+            f"Exec=/usr/bin/env -- {desktop_exec(prefix/'bin'/'winp-app')} --gnome-look\n"
             "NotShowIn=WinPoint;\nNoDisplay=true\n")
 
 
@@ -441,7 +449,7 @@ def root_step(plan: Plan) -> None:
     sys.stdout.flush()
     subprocess.run([sys.executable, "-E", "-s", "-B", str(Path(__file__).with_name("install-session.py")),
                     "--lang", LANGUAGE, *(["--system"] if sources else [])])
-    if not session.installed(system):
+    if not session.compatible(system):
         refuse("sessionNeeded")
     # from here on apply()'s rollback leaves root files behind: its last line says so (rolledBackRoot)
     plan.root_changed = True
@@ -516,8 +524,8 @@ def drop_uuid(keys: tuple[str, ...], settings=None) -> None:
         return
     changed = False
     for key in keys:
-        if settings.props.settings_schema.has_key(key) and UUID in settings.get_strv(key):
-            settings.set_strv(key, [uuid for uuid in settings.get_strv(key) if uuid != UUID])
+        if settings.props.settings_schema.has_key(key) and set(settings.get_strv(key)) & {UUID, OLD_UUID}:
+            settings.set_strv(key, [uuid for uuid in settings.get_strv(key) if uuid not in (UUID, OLD_UUID)])
             changed = True
     if changed:
         from gi.repository import Gio
@@ -534,7 +542,7 @@ def allow_mode_extension() -> bool:
     it was in enabled-extensions (sessionMoved)."""
     try:
         settings = shell_settings()
-        moved = settings is not None and UUID in settings.get_strv("enabled-extensions")
+        moved = settings is not None and bool({UUID, OLD_UUID} & set(settings.get_strv("enabled-extensions")))
         drop_uuid(("enabled-extensions", "disabled-extensions"), settings)
         return moved
     except Exception:                   # after the commit: a GSettings failure is no failed install
@@ -639,7 +647,9 @@ def guess_language(env, timezone_file: str = "/etc/timezone",
 def resolve_language(explicit: str | None, config: Path, data: Path, payload: Path, env=os.environ,
                      timezone_file: str = "/etc/timezone", localtime: str = "/etc/localtime") -> dict:
     """{"lang", "source", "detail", "store"}; source: settings | arg | existing | hyprland | locale | default."""
-    settings = config/"win11-gnome/settings.json"
+    settings = config/"winp-gnome/settings.json"
+    if not os.path.lexists(settings) and own_entry(config/OLD_ROOT, stat.S_ISDIR):
+        settings = config/OLD_ROOT/"settings.json"
     if os.path.lexists(settings):
         return {"lang": language_of_file(settings), "source": "settings", "detail": str(settings), "store": False}
     if explicit:
@@ -784,8 +794,8 @@ PACKAGES = {   # the Ubuntu 26.04 package of each library the binaries need (dpk
     "libgdk_pixbuf-2.0.so.0": "libgdk-pixbuf-2.0-0", "libcairo.so.2": "libcairo2", "libz.so.1": "zlib1g",
     "libglib-2.0.so.0": "libglib2.0-0t64", "libgio-2.0.so.0": "libglib2.0-0t64", "libgobject-2.0.so.0": "libglib2.0-0t64",
     "libarchive.so.13": "libarchive13t64", "libgcc_s.so.1": "libgcc-s1",
-    "libgtk-4.so.1": "libgtk-4-1", "libgraphene-1.0.so.0": "libgraphene-1.0-0",   # win11-shell, win11-calendar, win11-gtk-*
-    "libpango-1.0.so.0": "libpango-1.0-0",   # win11-gtk-{explorer,settings,taskmgr,alles} (dpkg -S, 2026-11-13)
+    "libgtk-4.so.1": "libgtk-4-1", "libgraphene-1.0.so.0": "libgraphene-1.0-0",   # winp-shell, winp-calendar, winp-gtk-*
+    "libpango-1.0.so.0": "libpango-1.0-0",   # winp-gtk-{explorer,settings,taskmgr,alles} (dpkg -S, 2026-11-13)
 }
 ARCH_PACKAGES = {
     "libgdk_pixbuf-2.0.so.0": "gdk-pixbuf2", "libcairo.so.2": "cairo", "libz.so.1": "zlib",
@@ -1000,16 +1010,21 @@ def install_extension(root: Path, extension: Path, tx: Transaction | None = None
             print(t("staleRemoved", path=stale))
     schemas = extension/"schemas"
     schemas.mkdir(exist_ok=True)
-    shutil.copy2(root/"extension/schemas/org.gnome.shell.extensions.win11-gnome.gschema.xml", schemas)
+    # Both files declare the same stable schema ID. Loading both would fail strict compilation.
+    (schemas/"org.gnome.shell.extensions.win11-gnome.gschema.xml").unlink(missing_ok=True)
+    shutil.copy2(root/"extension/schemas/org.gnome.shell.extensions.winp-gnome.gschema.xml", schemas)
     subprocess.run(["glib-compile-schemas", "--strict", str(schemas)], check=True)
 
 
 def rescue_calendar(payload: Path, data: Path) -> None:
-    """The Calendar's events: $XDG_DATA_HOME/win11-gnome/calendar until 13-11, which is this payload with the default
-    prefix, so a payload swap or an uninstall removed them. Move them to win11-gnome-calendar, the Calendar's folder
+    """The Calendar's events: $XDG_DATA_HOME/winp-gnome/calendar until 13-11, which is this payload with the default
+    prefix, so a payload swap or an uninstall removed them. Move them to winp-gnome-calendar, the Calendar's folder
     now (native/calendar/src/config.rs data_dir, which also moves them itself when it starts first)."""
-    old, new = payload/"calendar", data/"win11-gnome-calendar"
-    if payload == data/"win11-gnome" and old.is_dir() and not old.is_symlink() and not new.exists():
+    old, new = payload/"calendar", data/(payload.name + "-calendar")
+    if own_entry(old, stat.S_ISDIR):
+        if os.path.lexists(new):
+            raise FileExistsError(new)
+        new.parent.mkdir(parents=True, exist_ok=True)
         old.rename(new)
 
 
@@ -1045,22 +1060,23 @@ def webkit_only(folder: Path) -> bool:
 def remove_webkit_state(data: Path, cache: Path, runtime: Path) -> None:
     """The WebKit apps' storage (WEBKIT_APPS, WEBKIT_PORTAL and win11-explorer, above) and the WebKit Explorer's
     restart lock, by this exact list only: a folder only when it is a real folder of this user holding nothing but
-    WebKit's own entries, the two caches in win11-gnome only as real folders of this user, the lock only as a file of
+    WebKit's own entries, the two caches in winp-gnome only as real folders of this user, the lock only as a file of
     this user. Each removed path is named (ge1c-review m3). Win11 Shell for Hyprland's win11shell* folders, the
     w11gpuprobe-* probes and webkit.py are never on the list. window-state.json and .window-state.lock stay: the
     native Explorer keeps its session there (native/apps/explorer/src/transfer.rs)."""
     folders = [base/f"io.github.win11shell.{name}" for base in (data, cache) for name in WEBKIT_APPS]
     folders += [data/WEBKIT_PORTAL, cache/WEBKIT_PORTAL, cache/"win11-explorer"]
     doomed = [folder for folder in folders if own_entry(folder, stat.S_ISDIR) and webkit_only(folder)]
-    if own_entry(cache/"win11-gnome", stat.S_ISDIR):
-        doomed += [cache/"win11-gnome"/name for name in ("WebKitCache", "CacheStorage")
-                   if own_entry(cache/"win11-gnome"/name, stat.S_ISDIR)]
-    lock = runtime/"win11-gnome/explorer-restart.lock"
-    if own_entry(lock.parent, stat.S_ISDIR) and own_entry(lock, stat.S_ISREG):
-        doomed.append(lock)
+    for folder in (OLD_ROOT, "winp-gnome"):
+        if own_entry(cache/folder, stat.S_ISDIR):
+            doomed += [cache/folder/name for name in ("WebKitCache", "CacheStorage")
+                       if own_entry(cache/folder/name, stat.S_ISDIR)]
+        lock = runtime/folder/"explorer-restart.lock"
+        if own_entry(lock.parent, stat.S_ISDIR) and own_entry(lock, stat.S_ISREG):
+            doomed.append(lock)
     for path in doomed:
         try:
-            if path == lock:
+            if path.name == "explorer-restart.lock":
                 path.unlink()
             else:
                 shutil.rmtree(path)
@@ -1157,17 +1173,22 @@ def installer_running(folder: Path, proc: Path = Path("/proc")) -> bool:
 
 
 def remove_winpoint_cache(cache: Path) -> None:
-    """The update check's state (D-G74a: $XDG_CACHE_HOME/win11-gnome/winpoint, the host's 0700 folder of this
-    user), on uninstall. Only that real folder of this user, never a link; nothing else of win11-gnome/ goes. It stays
+    """The update check's state (D-G74a: $XDG_CACHE_HOME/winp-gnome/winpoint, the host's 0700 folder of this
+    user), on uninstall. Only that real folder of this user, never a link; nothing else of winp-gnome/ goes. It stays
     while job.json says an update's installer is still running (D-G74): that installer writes there."""
-    folder = cache/"win11-gnome/winpoint"
-    if own_entry(cache/"win11-gnome", stat.S_ISDIR) and own_entry(folder, stat.S_ISDIR) and not installer_running(folder):
-        shutil.rmtree(folder, ignore_errors=True)
+    for name in ("winp-gnome", OLD_ROOT):
+        folder = cache/name/"winpoint"
+        if own_entry(folder.parent, stat.S_ISDIR) and own_entry(folder, stat.S_ISDIR) and not installer_running(folder):
+            shutil.rmtree(folder, ignore_errors=True)
 
 
 def remove_source_build_cache(cache: Path) -> None:
     """Remove only WinPoint's own caches, and never while a local build holds the lock."""
-    folder = cache/"win11-gnome/source-build"
+    for name in ("winp-gnome", OLD_ROOT):
+        _remove_build_cache(cache/name/"source-build")
+
+
+def _remove_build_cache(folder: Path) -> None:
     lock_path = folder/"build.lock"
     if not (own_entry(folder.parent, stat.S_ISDIR) and own_entry(folder, stat.S_ISDIR)
             and own_entry(lock_path, stat.S_ISREG)):
@@ -1213,15 +1234,16 @@ def remove_legacy(prefix: Path, applications: Path) -> None:
 # The lock, the repair of a killed install, and the checks of D-G74
 # ---------------------------------------------------------------------------------------------------------------
 
-PREVIOUS = ".win11-gnome-previous"           # the old payload until the commit
-STAGE = ".win11-gnome-install-"              # the new payload while it is built
-TX = ".win11-gnome-tx-"                      # Transaction's copies until the commit
+PREVIOUS = ".winp-gnome-previous"           # the old payload until the commit
+STAGE = ".winp-gnome-install-"              # the new payload while it is built
+TX = ".winp-gnome-tx-"                      # Transaction's copies until the commit
 LOCKED: list[tuple[Path, int]] = []          # (folder, fd) of the installer's flocks, held until the process ends
 
 
 def owned(payload: Path) -> bool:
     try:
-        return (payload/MARKER).is_file() and (payload/MARKER).read_text() == MAGIC
+        return (own_entry(payload, stat.S_ISDIR) and own_entry(payload/MARKER, stat.S_ISREG)
+                and (payload/MARKER).read_text() == MAGIC)
     except (OSError, UnicodeError):
         return False
 
@@ -1261,7 +1283,8 @@ def leftovers(share: Path) -> list[Path]:
     except OSError:
         return []
     return [share/name for name in names
-            if name.startswith((STAGE, TX)) and own_entry(share/name, stat.S_ISDIR)]
+            if name.startswith((STAGE, TX, ".win11-gnome-install-", ".win11-gnome-tx-"))
+            and own_entry(share/name, stat.S_ISDIR)]
 
 
 def repair(payload: Path, prefix: Path) -> bool:
@@ -1271,14 +1294,15 @@ def repair(payload: Path, prefix: Path) -> bool:
     was killed after its first visible change (a previous payload or a Transaction folder), so --check cannot tell
     which extension GNOME Shell runs."""
     share = payload.parent
-    previous = share/PREVIOUS
     killed = False
-    if own_entry(previous, stat.S_ISDIR) and owned(previous):
-        killed = True
-        if owned(payload):
-            discard(previous)
-        elif not os.path.lexists(payload):
-            previous.rename(payload)
+    for name, backup in (("winp-gnome", PREVIOUS), (OLD_ROOT, ".win11-gnome-previous")):
+        current, previous = share/name, share/backup
+        if own_entry(previous, stat.S_ISDIR) and owned(previous):
+            killed = True
+            if owned(current):
+                discard(previous)
+            elif not os.path.lexists(current):
+                previous.rename(current)
     for folder in leftovers(share):
         killed = killed or folder.name.startswith(TX)
         shutil.rmtree(folder, ignore_errors=True)
@@ -1289,7 +1313,7 @@ def repair(payload: Path, prefix: Path) -> bool:
 def remove_new_copies(prefix: Path) -> None:
     """The binaries' and the uninstaller wrapper's temporary copies (apply()) that a killed install left, only plain
     files of this user (repair(), uninstall.py)."""
-    for name in (*(f".{name}.new" for name in BINS), UNINSTALLER_NEW):
+    for name in (*(f".{name}.new" for name in (*BINS, *OLD_BINS)), UNINSTALLER_NEW):
         temporary = prefix/"bin"/name
         if own_entry(temporary, stat.S_ISREG):
             temporary.unlink()
@@ -1386,7 +1410,8 @@ def system_files(root: Path, system: Path | None = None) -> list[str]:
     system = system_root() if system is None else system
     if session.installed(system) and session.stale(system):
         found.append("session")
-    if any((system/rel).is_file() and read_bytes(system/rel) != read_bytes(root/"host/data"/Path(rel).name)
+    if session.legacy_helpers(system) or any(
+           (system/rel).is_file() and read_bytes(system/rel) != read_bytes(root/"host/data"/Path(rel).name)
            for rel in SYSTEM_FILES):
         found.append("system")
     return found
@@ -1456,8 +1481,8 @@ def remove(path: Path) -> None:
 
 class Transaction:
     """Every change of apply(), undone in reverse order after an error or a signal (D-G74). Before a file, link or
-    folder is written, save() copies it into <prefix>/share/.win11-gnome-tx-*/ (or notes that it is new, with the
-    folders that do not exist yet); the old payload waits as .win11-gnome-previous; a replaced binary keeps its
+    folder is written, save() copies it into <prefix>/share/.winp-gnome-tx-*/ (or notes that it is new, with the
+    folders that do not exist yet); the old payload waits as .winp-gnome-previous; a replaced binary keeps its
     original inode as a hard link there, so rolling back renames that very file back (running programs and the
     host's restart check see their own inode again). The commit removes the copies and the old payload. Not rolled
     back, on purpose: store_language (it only adds a missing settings.json), rescue_calendar (a one-way move of the
@@ -1488,6 +1513,13 @@ class Transaction:
         """A new folder or file of this install (the stage, a .new copy): removed on a rollback."""
         self.log.append(("new", path))
         return path
+
+    def move(self, old: Path, new: Path) -> None:
+        """A reversible rename. Never merge two generations of personal files."""
+        if os.path.lexists(new):
+            raise FileExistsError(new)
+        self.log.append(("move", old, new))
+        old.rename(new)
 
     def save(self, path: Path) -> None:
         path = Path(path)
@@ -1543,6 +1575,12 @@ class Transaction:
                 pass                                    # gone already, or it holds something else: it stays
         elif kind == "new":
             remove(path)
+        elif kind == "move":
+            new = entry[2]
+            if os.path.lexists(new):
+                if os.path.lexists(path):
+                    raise FileExistsError(path)
+                new.rename(path)
         elif kind == "copy":
             remove(path)
             shutil.move(entry[2], path)
@@ -1630,6 +1668,8 @@ class Plan:
     hyprland: bool = False          # install Hyprland/Omarchy config & launcher
     hyprland_sha256: str | None = None
     acrylic_problem: str | None = None
+    old_payload: Path | None = None
+    moves: tuple[tuple[Path, Path], ...] = ()
 
 
 def hyprland_launcher_text(prefix: Path, config: Path) -> str:
@@ -1638,8 +1678,8 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
     q = shlex.quote
     return (
         "#!/bin/sh\n"
-        f"BIN_PANEL={q(str(bindir/'win11-panel'))}\n"
-        f"BIN_SHELL={q(str(bindir/'win11-shell'))}\n"
+        f"BIN_PANEL={q(str(bindir/'winp-panel'))}\n"
+        f"BIN_SHELL={q(str(bindir/'winp-shell'))}\n"
         f"HYPR_CONF={q(str(winpoint_cfg/'hyprland.conf'))}\n"
         f"OMARCHY_CONF={q(str(winpoint_cfg/'omarchy.conf'))}\n"
         f"OMARCHY_LUA={q(str(winpoint_cfg/'omarchy.lua'))}\n"
@@ -1735,7 +1775,7 @@ def hyprland_launcher_text(prefix: Path, config: Path) -> str:
         "            hyprctl keyword source \"$HYPR_CONF\" >/dev/null 2>&1 || true\n"
         "        fi\n"
         "    fi\n"
-        # win11-shell's ensure_hypr_bridge reuses a live bridge or replaces a stale one.
+        # winp-shell's ensure_hypr_bridge reuses a live bridge or replaces a stale one.
         # Starting a second detached bridge here can leave an orphan across logins.
         "    if [ \"$detach\" = \"1\" ]; then\n"
         "        nohup \"$BIN_PANEL\" \"$@\" </dev/null >/dev/null 2>&1 &\n"
@@ -2205,7 +2245,7 @@ def locate(root: Path, options: Options) -> Plan:
     prefix = absolute_path(os.environ.get("WIN11_INSTALL_PREFIX", str(Path.home()/".local")), t("labelPrefix"))
     data = absolute_path(os.environ.get("XDG_DATA_HOME", str(Path.home()/".local/share")), "XDG_DATA_HOME")
     config = absolute_path(os.environ.get("XDG_CONFIG_HOME", str(Path.home()/".config")), "XDG_CONFIG_HOME")
-    payload = prefix/"share/win11-gnome"
+    payload = prefix/"share/winp-gnome"
     if options.explicit is None:
         set_language(resolve_language(None, config, data, payload)["lang"])
     return Plan(root, options.explicit, prefix, data, config, cache_home(), payload, hyprland=hyprland_mode(options.hyprland))
@@ -2216,16 +2256,122 @@ def own_startup_entry(path: Path) -> bool:
             and "X-WinPoint-Startup=true" in path.read_text(errors="replace").splitlines())
 
 
+def check_old_programs(plan: Plan, retired: Path | None = None, proc: Path = Path("/proc")) -> None:
+    """Keep the old writers out during the one-time directory move. Never signal other processes.
+
+    An execute-only portal service can stay alive for the entire desktop session. It stores
+    no personal data. Names alone are insufficient, check the exact executable of this user.
+    """
+    if not (plan.old_payload or plan.moves):
+        return
+    bindir = plan.prefix/"bin"
+    folders = {bindir, bindir.resolve()}
+    if retired:
+        # /proc/PID/exe follows the rename when we move a still running executable.
+        folders.add(retired.resolve())
+    paths = {str(folder/name): name for folder in folders for name in OLD_BINS if name != "win11-file-portal"}
+    active = set()
+    for pid in proc.iterdir():
+        if not pid.name.isdigit():
+            continue
+        try:
+            if pid.stat().st_uid != os.getuid():
+                continue
+            exe = os.readlink(pid/"exe").removesuffix(" (deleted)")
+        except OSError:
+            continue
+        if exe in paths:
+            active.add(paths[exe])
+    if active:
+        refuse("legacyRunning", programs=", ".join(sorted(active)),
+               command=shlex.quote(str(bindir/"winpoint-hyprland")) + " --off")
+
+
+def migration_plan(plan: Plan) -> Path:
+    """Check both layouts before writing anything, including during updater --check.
+
+    A new payload marked MIGRATING alongside an old one is an interrupted migration.
+    Its registration records describe the last files written. Retire the old programs
+    before the moves so a newly started legacy process cannot split the personal data.
+    """
+    payload = plan.payload
+    legacy = payload.with_name(OLD_ROOT)
+    if os.path.lexists(payload) and not owned(payload):
+        refuse("notOwned", payload=payload)
+    if os.path.lexists(legacy):
+        if not owned(legacy):
+            refuse("notOwned", payload=legacy)
+        plan.old_payload = legacy
+    current = payload if payload.exists() else plan.old_payload or payload
+    conflicts = []
+    moves = []
+    if plan.old_payload:
+        if payload.exists() and not own_entry(payload/MIGRATING, stat.S_ISREG):
+            conflicts.extend((legacy, payload))
+        if not payload.exists():
+            conflicts.extend(plan.prefix/"bin"/name for name in BINS if os.path.lexists(plan.prefix/"bin"/name))
+            if os.path.lexists(plan.extension):
+                conflicts.append(plan.extension)
+        for name in OLD_BINS:
+            path = plan.prefix/"bin"/name
+            if os.path.lexists(path) and not own_entry(path, stat.S_ISREG):
+                conflicts.append(path)
+        old_extension = plan.extension.with_name(OLD_UUID)
+        if os.path.lexists(old_extension):
+            try:
+                metadata = old_extension/"metadata.json"
+                if (not own_entry(old_extension, stat.S_ISDIR) or not own_entry(metadata, stat.S_ISREG)
+                        or json.loads(metadata.read_bytes()).get("uuid") != OLD_UUID
+                        or os.path.lexists(plan.extension)):
+                    conflicts.append(old_extension)
+                else:
+                    moves.append((old_extension, plan.extension))
+            except (OSError, ValueError, AttributeError):
+                conflicts.append(old_extension)
+    # Older installs and uninstalls can leave personal data without a payload.
+    # Each destination has exactly one source or the installer stops before making changes.
+    personal = [(plan.config/OLD_ROOT, plan.config/"winp-gnome"),
+                (plan.data/(OLD_ROOT+"-calendar"), plan.data/"winp-gnome-calendar")]
+    for folder in dict.fromkeys((plan.data/OLD_ROOT, legacy)):
+        if own_entry(folder, stat.S_ISDIR):
+            personal.append((folder/"calendar", plan.data/"winp-gnome-calendar"))
+    for source, target in personal:
+        if os.path.lexists(source):
+            if not own_entry(source, stat.S_ISDIR) or os.path.lexists(target) or any(t == target for _, t in moves):
+                conflicts.extend((source, target))
+            else:
+                moves.append((source, target))
+    for extension in (plan.extension, *(old for old, new in moves if new == plan.extension)):
+        if not os.path.lexists(extension):
+            continue
+        if not own_entry(extension, stat.S_ISDIR):
+            conflicts.append(extension)
+            continue
+        schemas = extension/"schemas"
+        if os.path.lexists(schemas) and not own_entry(schemas, stat.S_ISDIR):
+            conflicts.append(schemas)
+            continue
+        conflicts.extend(p for p in (*extension.iterdir(), *schemas.glob("*")) if p.is_symlink())
+    if conflicts:
+        paths = list(dict.fromkeys(str(path) for path in conflicts))
+        raise Refusal("conflicts", {"paths": paths}, t("conflicts") + "\n" + "\n".join(paths))
+    plan.moves = tuple(moves)
+    return current
+
+
 def prepare(plan: Plan, check: bool = False) -> Plan:
     """Every check of an install, nothing written; the order and messages of 3b898e6's are kept, the new checks
     (GNOME, ABI, previousCopy) sit where they refuse least surprisingly. The terminal path's own checks come last
     (terminal_install); its one password follows in root_step(), before apply(). check: --check (never that path)."""
     root, payload, data, config = plan.root, plan.payload, plan.data, plan.config
-    plan.choice = resolve_language(plan.explicit, config, data, payload)
+    plan.extension = data/"gnome-shell/extensions"/UUID
+    current = migration_plan(plan)
+    plan.choice = resolve_language(plan.explicit, config, data, current)
     plan.language = plan.choice["lang"]
     set_language(plan.explicit or plan.language)
+    if not check:
+        check_old_programs(plan)
     plan.build = choose_build(root)
-    plan.extension = data/"gnome-shell/extensions"/UUID
     plan.applications = data/"applications"
     # The wallpapers and icons the native shell and apps fetch (/ui/assets/). vendor/host, the Python reference, is
     # not installed since D-G72 and left the tree with D-G73 (git show 6ebf169f:vendor/host).
@@ -2236,9 +2382,7 @@ def prepare(plan: Plan, check: bool = False) -> Plan:
     check_gnome(root)
     preflight_runtime(plan.build)
     check_abi(plan.build)
-    if payload.exists() and (not (payload/MARKER).is_file() or (payload/MARKER).read_text() != MAGIC):
-        refuse("notOwned", payload=payload)
-    plan.updating = payload.exists()
+    plan.updating = current.exists()
     if plan.updating and os.path.lexists(payload.with_name(PREVIOUS)):
         refuse("previousCopy", backup=payload.with_name(PREVIOUS))
     uninstaller = plan.prefix/"bin"/UNINSTALLER
@@ -2259,12 +2403,12 @@ def prepare(plan: Plan, check: bool = False) -> Plan:
         if existing:
             raise Refusal("conflicts", {"paths": existing}, t("conflicts") + "\n" + "\n".join(existing))
     if plan.choice["store"]:
-        check_config_dir(config/"win11-gnome")
+        check_config_dir(config/"winp-gnome")
     icon_bundle.validate(root/"vendor")
-    plan.previous_icons = icon_bundle.preflight_aliases(payload, data)
+    plan.previous_icons = icon_bundle.preflight_aliases(current, data, plan.old_payload)
     plan.terminal = terminal_install(check, plan.hyprland)
     plan.session = False if plan.hyprland else (plan.terminal or session_script().installed(system_root()))
-    plan.portal = file_portal.preflight(payload, plan.prefix, data, config, plan.session)
+    plan.portal = file_portal.preflight(current, plan.prefix, data, config, plan.session)
     return plan
 
 
@@ -2273,6 +2417,10 @@ def stage_payload(plan: Plan, stage: Path) -> None:
     aliases') go along until register_aliases and file_portal.register rewrite them, so a killed install still finds
     them when it is run again (repair)."""
     root, payload = plan.root, plan.payload
+    if plan.old_payload:
+        (stage/MIGRATING).touch(mode=0o600)
+        if not payload.exists():
+            payload = plan.old_payload
     # ui/: only vendor/ui/assets (wallpapers, the Settings icon), whatever else vendor/ui still holds: the HTML
     # apps are gone (git show 6ebf169f:vendor/ui). config/: the Windows 11 caption buttons for other GTK apps
     # (D-G65), imported from gtk.css by the panel host.
@@ -2312,7 +2460,7 @@ def write_entries(plan: Plan, tx: Transaction) -> None:
     payload, applications, language = plan.payload, plan.applications, plan.language
     tx.makedirs(applications)
     common = "Terminal=false\nStartupNotify=true\n"
-    # Name= and Comment= in Win11's language (C6); win11-panel later rewrites only these two lines after a switch.
+    # Name= and Comment= in Win11's language (C6); winp-panel later rewrites only these two lines after a switch.
     comment = plan.entries["comment"][language]
     # The Windows 11 calendar of the bundled Win11 icon theme (vendor/icons, icon_bundle.py), else the theme's own
     calendar_icon = payload/"icons/Win11/apps/scalable/office-calendar.svg"
@@ -2322,17 +2470,17 @@ def write_entries(plan: Plan, tx: Transaction) -> None:
         return str(path) if path.is_file() else fallback
 
     rows = [
-        ("Panel", "win11-panel", "view-app-grid-symbolic", "NoDisplay=true\nCategories=Utility;\n"),
-        ("Settings", "win11-app", str(payload/"ui/assets/icons/settings.svg"), "NoDisplay=true\nCategories=Settings;\n"),
-        ("DefaultApps", "win11-default-apps", str(payload/"ui/assets/icons/settings.svg"), "Categories=Settings;System;\n"),
-        ("Installer", "win11-installer", bundled("Installer", "system-software-install"), "Categories=System;PackageManager;\n"),
-        ("Search", "win11-app", bundled("Search", "system-search"), "NoDisplay=true\nCategories=Utility;\n"),
-        ("Disks", "win11-app", bundled("Disks", "drive-harddisk"), "NoDisplay=true\nCategories=System;\n"),
-        ("TaskManager", "win11-app", bundled("TaskManager", "utilities-system-monitor"), "NoDisplay=true\nCategories=System;Monitor;\n"),
-        ("Explorer", "win11-explorer", bundled("Explorer", "system-file-manager"),
+        ("Panel", "winp-panel", "view-app-grid-symbolic", "NoDisplay=true\nCategories=Utility;\n"),
+        ("Settings", "winp-app", str(payload/"ui/assets/icons/settings.svg"), "NoDisplay=true\nCategories=Settings;\n"),
+        ("DefaultApps", "winp-default-apps", str(payload/"ui/assets/icons/settings.svg"), "Categories=Settings;System;\n"),
+        ("Installer", "winp-installer", bundled("Installer", "system-software-install"), "Categories=System;PackageManager;\n"),
+        ("Search", "winp-app", bundled("Search", "system-search"), "NoDisplay=true\nCategories=Utility;\n"),
+        ("Disks", "winp-app", bundled("Disks", "drive-harddisk"), "NoDisplay=true\nCategories=System;\n"),
+        ("TaskManager", "winp-app", bundled("TaskManager", "utilities-system-monitor"), "NoDisplay=true\nCategories=System;Monitor;\n"),
+        ("Explorer", "winp-explorer", bundled("Explorer", "system-file-manager"),
          "Categories=System;FileTools;FileManager;\nMimeType=inode/directory;\n"),
-        ("Calendar", "win11-calendar", str(calendar_icon) if calendar_icon.is_file() else "x-office-calendar",
-         f"Categories=Office;Calendar;\nMimeType={CALENDAR_SCHEME};\n"),
+        ("Calendar", "winp-calendar", str(calendar_icon) if calendar_icon.is_file() else "x-office-calendar",
+         f"Categories=Office;Calendar;\nMimeType={CALENDAR_SCHEME};{OLD_CALENDAR_SCHEME};\n"),
     ]
     for name, binary, icon, extra in rows:
         title = plan.entries["entries"][name][language]
@@ -2351,7 +2499,7 @@ def write_entries(plan: Plan, tx: Transaction) -> None:
         title = "WinPoint opstarten" if language == "nl" else "WinPoint startup"
         path.write_text(
             f"[Desktop Entry]\nType=Application\nName={title}\nName[nl]=WinPoint opstarten\nName[en]=WinPoint startup\n"
-            f"Exec=/usr/bin/env -- {desktop_exec(plan.prefix/'bin/win11-gtk-settings')} --page startup\n"
+            f"Exec=/usr/bin/env -- {desktop_exec(plan.prefix/'bin/winp-gtk-settings')} --page startup\n"
             f"Icon={payload/'ui/assets/icons/settings.svg'}\n{common}Categories=Settings;System;\n"
             "StartupWMClass=io.github.win11shell.Settings\nX-WinPoint-Startup=true\n")
 
@@ -2367,7 +2515,8 @@ def apply(plan: Plan) -> int:
         # path (nl, H D13). It never replaces an existing file. The language line goes out with it, as the first
         # line, as before.
         if plan.choice["store"]:
-            store_language(config/"win11-gnome", plan.defaults, plan.language)
+            folder = config/OLD_ROOT if own_entry(config/OLD_ROOT, stat.S_ISDIR) else config/"winp-gnome"
+            store_language(folder, plan.defaults, plan.language)
         for line in language_lines(plan.choice, plan.explicit):
             print(line)
         rescue_calendar(payload, data)
@@ -2386,6 +2535,17 @@ def apply(plan: Plan) -> int:
             temporary.chmod(0o755)
         tx.swap(stage, payload)
         test_point("payload")
+        if plan.old_payload:
+            for name in OLD_BINS:
+                old = bindir/name
+                if own_entry(old, stat.S_ISREG):
+                    tx.move(old, tx.dir/name)
+        check_old_programs(plan, tx.dir)
+        for old, new in plan.moves:
+            tx.makedirs(new.parent)
+            tx.move(old, new)
+        if plan.moves:
+            test_point("paths")
         for index, binary in enumerate(BINS):
             tx.binary(bindir/f".{binary}.new", bindir/binary)
             if index == 0:
@@ -2398,7 +2558,7 @@ def apply(plan: Plan) -> int:
             tx.save(uninstaller)
             os.replace(temporary, uninstaller)
         test_point("binaries")
-        icon_bundle.register_aliases(payload, data, plan.previous_icons, tx)
+        icon_bundle.register_aliases(payload, data, plan.previous_icons, tx, plan.old_payload)
         test_point("aliases")
         file_portal.register(payload, plan.portal, tx)
         test_point("portal")
@@ -2421,6 +2581,9 @@ def apply(plan: Plan) -> int:
         if shutil.which("update-desktop-database"):
             tx.save(plan.applications/"mimeinfo.cache")
             subprocess.run(["update-desktop-database", str(plan.applications)], check=True)
+        if plan.old_payload:
+            tx.move(plan.old_payload, tx.dir/"old-payload")
+            test_point("migration")
         set_scheme_default(config, CALENDAR_DESKTOP, CALENDAR_SCHEME)
         # the last statement of the try: a signal until all three are ignored still rolls back; once they are,
         # CPython drops any that is pending, so the commit below cannot be interrupted any more
@@ -2457,6 +2620,7 @@ def apply(plan: Plan) -> int:
         return 3 if complete else 4
     hold_signals()                      # installed: nothing left to put back, so nothing may stop the rest
     tx.commit()
+    (payload/MIGRATING).unlink(missing_ok=True)
     if plan.updating:
         # D-G70: an earlier version's WebKit Start and desktop (the payload is ours, so these files are too); only
         # now, so a rollback finds that version's own files still there
@@ -2522,9 +2686,14 @@ def check(root: Path, options: Options) -> int:
         lock_share(plan.payload.parent)
         killed = repair(plan.payload, plan.prefix) if plan.payload.parent.is_dir() else False
         prepare(plan, check=True)
+        system = system_files(root)
+        # Older updaters understand a nonempty systemFiles list as a manual update.
+        # Where that signal does not apply (e.g. Omarchy), return an actionable refusal.
+        if not system:
+            check_old_programs(plan)
         answer = {"ok": True, "version": bundle_version(root),
                   "extensionChanged": not plan.hyprland and (killed or extension_changed(root, plan.extension)),
-                  "systemFiles": system_files(root)}
+                  "systemFiles": system}
     except BaseException as error:              # every refusal and error, also a signal, is the answer
         answer = answer_of(error)
     finally:

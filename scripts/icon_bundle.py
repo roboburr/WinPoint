@@ -88,12 +88,14 @@ def _previous_state(payload):
     user=settings.get_user_value('icon-theme')
     return {'schema':1,'previous':{'effective':settings.get_string('icon-theme'),'user':user.unpack() if user else None}}
 
-def preflight_aliases(payload,data):
+def preflight_aliases(payload,data,old_payload=None):
     payload=Path(payload);data=Path(data)
     for alias,theme in ALIASES.items():
         path=data/'icons'/alias;target=payload/'icons'/theme
         if path.exists() or path.is_symlink():
-            if not (_owned(payload) and _same_target(path,target)):
+            old = (old_payload is not None and _owned(old_payload)
+                   and _same_target(path,Path(old_payload)/'icons'/theme))
+            if not old and not (_owned(payload) and _same_target(path,target)):
                 raise _error('aliasForeign',alias=alias)
     return _previous_state(payload)
 
@@ -111,10 +113,10 @@ def copy_into_payload(root,stage):
             subprocess.run([tool,'-q','-f','-t',str(stage/'icons'/theme)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
     return stats
 
-def register_aliases(payload,data,previous_state=None,tx=None):
+def register_aliases(payload,data,previous_state=None,tx=None,old_payload=None):
     payload=Path(payload);data=Path(data)
     if not _owned(payload):raise _error('markerMissing')
-    fallback_state=preflight_aliases(payload,data)
+    fallback_state=preflight_aliases(payload,data,old_payload)
     previous_state=previous_state or fallback_state
     icons=data/'icons'
     added=[alias for alias,theme in ALIASES.items() if not _same_target(icons/alias,payload/'icons'/theme)]
@@ -123,6 +125,8 @@ def register_aliases(payload,data,previous_state=None,tx=None):
     icons.mkdir(parents=True,exist_ok=True)
     for alias in added:
         destination=icons/alias;target=payload/'icons'/ALIASES[alias]
+        if old_payload and _same_target(destination,Path(old_payload)/'icons'/ALIASES[alias]):
+            destination.unlink()
         os.symlink(os.path.relpath(target,icons),destination,target_is_directory=True)
     (payload/TRACKER).write_text(json.dumps({'schema':1,'aliases':ALIASES},indent=2)+'\n')
     if previous_state is not None:(payload/STATE).write_text(json.dumps(previous_state,indent=2)+'\n')

@@ -79,7 +79,7 @@ ACRYLIC_VERSION = re.compile(r'(^[ \t]*return\s*\{\s*"winpoint-acrylic"\s*,\s*"[
                              r'([^"\n]*)("\s*\}\s*;)', re.M)
 PLACES = (
     ("Cargo.toml", re.compile(r'(\[workspace\.package\]\n(?:[^\[\n][^\n]*\n|\n)*?version = ")([^"]*)(")')),
-    ("Cargo.lock", re.compile(r'(\[\[package\]\]\nname = "win11-host"\nversion = ")([^"]*)(")')),
+    ("Cargo.lock", re.compile(r'(\[\[package\]\]\nname = "winp-host"\nversion = ")([^"]*)(")')),
     ("extension/metadata.json", re.compile(r'("version-name": ")([^"]*)(")')),
     (ACRYLIC_SOURCE, ACRYLIC_VERSION),
     ("README.md", README_LINE),
@@ -297,8 +297,8 @@ def check_build(build: Path, version: str, host_target: Path, native_target: Pat
             changed = stale[0][1].resolve()
             changed = changed.relative_to(root) if changed.is_relative_to(root) else changed
             fail(f"{listed} in {target} are older than {changed} (or it is gone): build again and copy the programs")
-    if f"WinPoint {version}\n".encode() not in (build / "win11-panel").read_bytes():
-        fail(f"{build / 'win11-panel'} has no 'WinPoint {version}' marker: it was built for another version")
+    if f"WinPoint {version}\n".encode() not in (build / "winp-panel").read_bytes():
+        fail(f"{build / 'winp-panel'} has no 'WinPoint {version}' marker: it was built for another version")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     from build_arch import payload_arch
     return payload_arch(build / name for name in bins)
@@ -474,7 +474,9 @@ def release_notes(section: str, name: str, top: str, changes: list[str]) -> str:
             f"Ubuntu and Omarchy use the same files on x86-64 and ARM64. Download `{GRAPHICAL}`, open a "
             f"terminal in its folder and run `sh ./{GRAPHICAL}` as your normal user. The wizard and WinPoint "
             "compile on your computer. Allow internet access for build tools and dependencies. The initial build can take time and several GiB of disk space.\n\n"
-            "**Upgrading from 0.9.50 or earlier?** Run a source installer once and keep your settings. "
+            "**Upgrading from 0.9.50 or earlier?** Close all WinPoint apps first. Sign in to the regular Ubuntu "
+            "session or stop WinPoint on Omarchy with `~/.local/bin/winpoint-hyprland --off`. "
+            "Run the source installer once to move your settings and calendar. "
             f"Older updaters look for precompiled downloads. {update}\n\n"
             f"**Manual installation**\n\nDownload `{name}` into your Downloads folder. "
             "Use the named release asset. GitHub’s automatic source archives lack the release metadata.\n\n"

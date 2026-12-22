@@ -24,7 +24,7 @@ for arg in "$@"; do
 done
 # A developer checkout may use its explicit local build directory. Official source releases always
 # pass through the local compiler and install.py checks the resulting generation before any changes.
-if [[ -e "$ROOT/SOURCE.json" || -L "$ROOT/SOURCE.json" || ( -z "${WIN11_BUILD_DIR:-}" && ! -x "$ROOT/target/release/win11-panel" ) ]]; then
+if [[ -e "$ROOT/SOURCE.json" || -L "$ROOT/SOURCE.json" || ( -z "${WIN11_BUILD_DIR:-}" && ! -x "$ROOT/target/release/winp-panel" ) ]]; then
     if [[ "${WINPOINT_SETUP_GUI:-}" = 1 ]]; then printf '%s\n' 'WINPOINT_STAGE building'; fi
     "${PYTHON[@]}" "$ROOT/scripts/build-source.py" --source-root "$ROOT" --output "$ROOT/bin" --install-dependencies
     export WIN11_BUILD_DIR="$ROOT/bin"

@@ -28,6 +28,6 @@ fi
 cargo build --release --offline --locked -j "${WIN11_BUILD_JOBS:-2}"
 # D-G70: the native GTK 4 shell, Calendar and apps (native/, its own workspace: gtk4-rs needs another glib than the
 # host; native/APPS.md), into the same target directory, so target/release holds all 19 binaries scripts/install.py
-# installs: the host's 10, win11-shell and win11-calendar, and the seven win11-gtk-<kind> apps (10 + 2 + 7).
+# installs: the host's 10, winp-shell and winp-calendar, and the seven winp-gtk-<kind> apps (10 + 2 + 7).
 cargo build --release --offline --locked -j "${WIN11_BUILD_JOBS:-2}" --manifest-path native/Cargo.toml \
     --target-dir "${CARGO_TARGET_DIR:-$ROOT/target}"

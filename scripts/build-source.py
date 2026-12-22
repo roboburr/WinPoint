@@ -311,7 +311,7 @@ def publish_binaries(target: Path, destination: Path, identity: dict) -> None:
         if build_arch.payload_arch(paths) != os.uname().machine:
             raise BuildError("The compiled programs do not match this computer's architecture")
         marker = f"WinPoint {identity['version']}\n".encode()
-        if marker not in (target/"release/win11-panel").read_bytes():
+        if marker not in (target/"release/winp-panel").read_bytes():
             raise BuildError("Cargo produced a different WinPoint version")
         hashes = {}
         for source in paths:
@@ -321,14 +321,20 @@ def publish_binaries(target: Path, destination: Path, identity: dict) -> None:
             path.chmod(0o755)
             with path.open("rb") as stream:
                 hashes[path.name] = hashlib.file_digest(stream, "sha256").hexdigest()
+        # A previous source updater reads this exact path after a local build. Its
+        # compatibility link stays inside the temporary bundle, outside install.BINS.
+        os.link(stage/"winp-panel", stage/"win11-panel")
         (stage/install.LOCAL_BUILD_MARKER).write_text(json.dumps({"source": identity, "arch": os.uname().machine,
                                                                  "sha256": hashes}) + "\n")
         check_cancelled()
         if os.path.lexists(destination):
-            allowed = set(install.BINS) | {install.LOCAL_BUILD_MARKER}
+            allowed = set(install.BINS) | {install.LOCAL_BUILD_MARKER, "win11-panel"}
+            alias = destination/"win11-panel"
+            program = destination/"winp-panel"
             if (destination.is_symlink() or not destination.is_dir()
                     or set(path.name for path in destination.iterdir()) - allowed
-                    or any(path.is_symlink() or not path.is_file() for path in destination.iterdir())):
+                    or any(path.is_symlink() or not path.is_file() for path in destination.iterdir())
+                    or (alias.exists() and (not program.exists() or not alias.samefile(program)))):
                 raise BuildError(f"Cannot replace unknown files in {destination}")
             os.replace(destination, backup)
         try:
@@ -344,6 +350,23 @@ def publish_binaries(target: Path, destination: Path, identity: dict) -> None:
             shutil.rmtree(stage)
 
 
+def reuse_legacy_cache(cache: Path) -> None:
+    """Move only an idle, owned compiler cache. Older updater jobs keep their own paths."""
+    old = cache.parent.parent/install.OLD_ROOT/"source-build"
+    if (os.path.lexists(cache) or not install.own_entry(old.parent, stat.S_ISDIR)
+            or not install.own_entry(old, stat.S_ISDIR)
+            or not install.own_entry(old/"build.lock", stat.S_ISREG)):
+        return
+    with os.fdopen(os.open(old/"build.lock", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC), "r") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise BuildError(localized("WinPoint wordt al gebouwd. Wacht tot de andere installatie klaar is.",
+                                       "WinPoint is already building. Wait for the other installation to finish.")) from None
+        if not os.path.lexists(cache) and os.path.samefile(lock.fileno(), old/"build.lock"):
+            old.rename(cache)
+
+
 def build(root: Path, destination: Path, allow_install: bool) -> None:
     if os.geteuid() == 0:
         raise BuildError(localized("Open de WinPoint-installer als gewone gebruiker.", "Open the WinPoint installer as a regular user."))
@@ -355,8 +378,9 @@ def build(root: Path, destination: Path, allow_install: bool) -> None:
     for name in ("Cargo.lock", "native/Cargo.toml", "native/Cargo.lock", "scripts/build.sh"):
         if not (root/name).is_file() or (root/name).is_symlink():
             raise BuildError(f"Missing source release input: {name}")
-    cache = install.cache_home()/"win11-gnome/source-build"
+    cache = install.cache_home()/"winp-gnome/source-build"
     private_directory(cache.parent)
+    reuse_legacy_cache(cache)
     private_directory(cache)
     lock_path = cache/"build.lock"
     fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)

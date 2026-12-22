@@ -17,7 +17,8 @@ import tempfile
 
 NAME = 'org.freedesktop.impl.portal.desktop.win11shell'
 IFACE = 'org.freedesktop.impl.portal.FileChooser'
-UNIT = 'app-win11-file-portal.service'
+UNIT = 'app-winp-file-portal.service'
+OLD_UNIT = 'app-win11-file-portal.service'
 MAGIC = 'win11-file-portal-v1'
 MANIFEST = 'file-portal.json'
 OWNED = 'win11shell'
@@ -179,8 +180,8 @@ def _paths(prefix: Path, data: Path, config: Path, selector: Path):
 def _contents(prefix: Path):
     # D-Bus service Exec uses key-file unescaping followed by shell-like argv
     # tokenization, without executing a shell or expanding shell substitutions.
-    dbus = shlex.quote(str(prefix/'bin/win11-file-portal')).replace('\\','\\\\')
-    executable = str(prefix/'bin/win11-file-portal')
+    dbus = shlex.quote(str(prefix/'bin/winp-file-portal')).replace('\\','\\\\')
+    executable = str(prefix/'bin/winp-file-portal')
     executable = '"'+executable.replace('\\','\\\\').replace('"','\\"').replace('$','$$').replace('%','%%')+'"'
     return {
         'definition':('[portal]\nDBusName='+NAME+'\nInterfaces='+IFACE+';\nUseIn=gnome\n').encode(),
@@ -201,6 +202,9 @@ def _load(payload: Path, prefix: Path, data: Path, config: Path):
         if selector.parent != config/'xdg-desktop-portal' or not re.fullmatch(r'(?:[A-Za-z0-9_-]+-)?portals\.conf',selector.name):
             raise ValueError('selector path')
         expected = _paths(prefix,data,config,selector)
+        old_unit = expected['unit'].with_name(OLD_UNIT)
+        if Path(value['files']['unit']['path']) == old_unit:
+            expected['unit'] = old_unit
         if set(value['files']) != set(expected):
             raise ValueError('files')
         for key, entry in value['files'].items():
@@ -225,7 +229,8 @@ def preflight(payload: Path, prefix: Path, data: Path, config: Path, session: bo
     previous = _load(payload,prefix,data,config)
     wanted = session_selector(config)
     undo = {}
-    if previous and (Path(previous['files']['selector']['path']) == wanted) != session:
+    if previous and ((Path(previous['files']['selector']['path']) == wanted) != session
+                     or Path(previous['files']['unit']['path']).name == OLD_UNIT):
         undo = _undo_plan(previous)
         previous = None
     selector = Path(previous['files']['selector']['path']) if previous else (wanted if session else _selector(config,undo))

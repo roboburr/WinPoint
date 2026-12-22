@@ -94,7 +94,7 @@ Het installatieprogramma kiest één tot zes gelijktijdige bouwtaken op basis va
 
 De lokale build gebruikt het geoptimaliseerde releaseprofiel zonder link-time-optimalisatie. Hierdoor kost het opnieuw linken bij updates minder tijd. De programma’s behouden de releaseoptimalisaties en het verwijderen van debugsymbolen.
 
-WinPoint bewaart het Cargo-register, de broncode op vaste paden en de lokale bouwresultaten in `$XDG_CACHE_HOME/win11-gnome/source-build` (meestal `~/.cache/win11-gnome/source-build`). Bij updates en nieuwe pogingen kan het deze bestanden hergebruiken. Als je WinPoint volledig verwijdert en er geen bouwtaak actief is, wordt deze aparte cache opgeruimd.
+WinPoint bewaart het Cargo-register, de broncode op vaste paden en de lokale bouwresultaten in `$XDG_CACHE_HOME/winp-gnome/source-build` (meestal `~/.cache/winp-gnome/source-build`). Bij updates en nieuwe pogingen kan het deze bestanden hergebruiken. Als je WinPoint volledig verwijdert en er geen bouwtaak actief is, wordt deze aparte cache opgeruimd.
 
 ### Automatisch herstel van Acrylic op Omarchy
 
@@ -104,7 +104,9 @@ Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanui
 
 ## Bijwerken
 
-**Gebruik je 0.9.50 of een oudere versie?** Zodra de eerste bronuitgave beschikbaar is, voer je het nieuwe installatieprogramma één keer uit over je bestaande installatie. Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Je instellingen en afspraken in Agenda blijven behouden.
+**Gebruik je 0.9.50 of een oudere versie?** Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Sluit bij de eerste bronuitgave alle WinPoint-apps. Meld je op Ubuntu af bij WinPoint en kies Ubuntu bij het inloggen. Stop op Omarchy de oude werkbalk met `~/.local/bin/winpoint-hyprland --off`. Voer het nieuwe installatieprogramma één keer uit over je bestaande installatie.
+
+Het installatieprogramma verplaatst je instellingen en afspraken naar de nieuwe mappen `winp-gnome` en `winp-gnome-calendar`. Als de oude en de nieuwe map allebei gegevens bevatten, stopt het en toont het de paden. Bewaar beide exemplaren totdat je de inhoud hebt gecontroleerd.
 
 Na de overstap vind je nieuwe versies via **Instellingen › Update en herstel**. WinPoint controleert het bronpakket en bouwt de update op je computer. Volg de melding om WinPoint opnieuw te starten of om je af en weer aan te melden. Zijn er wijzigingen aan systeembestanden of ontbreken er bouwpakketten, voer dan het nieuwste installatieprogramma uit. Je kunt de dagelijkse controle uitzetten onder **Geavanceerde opties**.
 
@@ -122,7 +124,7 @@ Open een terminal en voer deze opdracht uit.
 
 Vul het wachtwoord van een beheerder in als daarom wordt gevraagd. Het programma verwijdert de bestanden van WinPoint en de integratie met je bureaublad. Komen de balk of de meldingen op Omarchy niet terug? Meld je dan af en weer aan.
 
-Je instellingen (`~/.config/win11-gnome`) en je afspraken in Agenda (`~/.local/share/win11-gnome-calendar`) blijven behouden. Wil je ook deze gegevens wissen, verwijder dan die mappen en `~/.cache/win11-gnome`.
+Je instellingen (`~/.config/winp-gnome`) en je afspraken in Agenda (`~/.local/share/winp-gnome-calendar`) blijven behouden. Wil je ook deze gegevens wissen, verwijder dan die mappen en `~/.cache/winp-gnome`.
 
 WinPoint 0.9.0 heeft geen `winpoint-uninstall`. Werk die versie eerst bij of voer `./scripts/uninstall.sh` uit in de uitgepakte map van een nieuwere versie.
 
@@ -148,11 +150,11 @@ cargo fetch --locked --manifest-path native/Cargo.toml
 
 ## Zo werkt het
 
-Een GNOME Shell-extensie start `win11-shell`, één GTK 4-proces voor de taakbalk, Start, de flyouts en het bureaublad, en regelt de plaats van de vensters, het matglas en de sneltoetsen. Een Rust-backend geeft de shell via een lokale JSON-API toegang tot apps, instellingen, het systeemvak, meldingen, geluid, netwerk, energie en bestanden; elke app is een eigen GTK 4-proces. De extensie draait alleen in de WinPoint-sessie; je Ubuntu-sessie laadt haar niet.
+Een GNOME Shell-extensie start `winp-shell`, één GTK 4-proces voor de taakbalk, Start, de flyouts en het bureaublad, en regelt de plaats van de vensters, het matglas en de sneltoetsen. Een Rust-backend geeft de shell via een lokale JSON-API toegang tot apps, instellingen, het systeemvak, meldingen, geluid, netwerk, energie en bestanden; elke app is een eigen GTK 4-proces. De extensie draait alleen in de WinPoint-sessie; je Ubuntu-sessie laadt haar niet.
 
 De overdrachtsmotor van Verkenner is eigen Rust-code onder MIT. Hij gebruikt de Linux-API `copy_file_range` op open bestandsdescriptors in begrensde stukken en hergebruikt één buffer per taak als terugval. Er is geen overdrachtscode uit GPL/LGPL-projecten overgenomen. Rond deze bewerkingen blijven de bestaande controles op bestandseigendom, naamconflicten, annulering en herstel bij fouten actief.
 
-Instellingen staan in `~/.config/win11-gnome/settings.json` (standaardwaarden in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Wie wil bijdragen, begint met [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) en [tests/gnome/README.md](https://github.com/roboburr/WinPoint/blob/main/tests/gnome/README.md) (in het Engels) en draait voor een pull request `python3 -B tools/i18n/check.py` (elke tekst in de interface is een Nederlands/Engels paar) en `tests/rust-sandbox/run-tests.sh`.
+Instellingen staan in `~/.config/winp-gnome/settings.json` (standaardwaarden in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Wie wil bijdragen, begint met [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) en [tests/gnome/README.md](https://github.com/roboburr/WinPoint/blob/main/tests/gnome/README.md) (in het Engels) en draait voor een pull request `python3 -B tools/i18n/check.py` (elke tekst in de interface is een Nederlands/Engels paar) en `tests/rust-sandbox/run-tests.sh`.
 
 ## Bekende beperkingen
 
