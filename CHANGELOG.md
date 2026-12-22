@@ -5,7 +5,11 @@ section here.
 
 ## Unreleased
 
-- **Updating from WinPoint 1.0.4 or earlier on Omarchy works again.** The update to 1.0.5 has to install WebKitGTK, but before 1.0.5 the WinPoint session on Omarchy and other Hyprland setups has no password prompt, so the update stopped with a message about your internet connection. When there is no password prompt, the update now opens a terminal where you type your password once. If you close it, WinPoint shows the command to run yourself.
+## 1.0.6
+
+2026-12-22
+
+- **Updating from WinPoint 1.0.4 or earlier on Omarchy works.** Since 1.0.5 the update installs WebKitGTK for the Web tab in Start, which needs your password. Before 1.0.5 the WinPoint session on Omarchy and other Hyprland setups has no password prompt, so the update stopped with a message about your internet connection. When there is no password prompt, the update now opens a terminal where you type your password once. If you close it, WinPoint shows the command to run yourself.
 
 ## 1.0.5
 
