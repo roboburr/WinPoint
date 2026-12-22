@@ -79,7 +79,7 @@ Both processors use the same source files. Run setup as a regular user and appro
 - For **manual setup**, download the `winpoint-<version>-source.tar.gz` asset and its `.sha256` file. GitHub’s automatic archives lack `SOURCE.json`. Use `sha256sum -c` with the checksum file before extracting. The example below follows the version in this checkout. Use the command from the release notes for your download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.4-source.tar.gz && ./winpoint-1.0.4/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.5-source.tar.gz && ./winpoint-1.0.5/scripts/install.sh
 ```
 
 **On Omarchy**, choose **Start WinPoint** when setup finishes or open **WinPoint startup** in the app menu. In **Settings › Apps › Startup** you can change whether WinPoint starts at sign-in. Sign out and back in to apply that setting.

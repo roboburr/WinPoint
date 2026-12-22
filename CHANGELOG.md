@@ -5,6 +5,10 @@ section here.
 
 ## Unreleased
 
+## 1.0.5
+
+2026-12-22
+
 - **Notifications work on Omarchy and other Hyprland setups.** Notifications from apps now appear as pop-ups and in the notification centre, as in Windows. Before, the WinPoint session stopped Omarchy's own notification service without taking over, so these notifications were lost.
 - **The desktop folder exists on Omarchy and other Hyprland setups.** Some setups have no Desktop folder, so files dropped on the desktop could not be saved. WinPoint now creates it when it is missing. Files that other apps save there appear on the desktop straight away, without pressing F5.
 - **The desktop asks before it replaces a file.** When you drop or paste files on the desktop and one with the same name is already there, the desktop now asks whether to replace it, skip it or keep both, as in Windows. With more than one file you can apply your answer to all of them. Before, the desktop silently kept both.
