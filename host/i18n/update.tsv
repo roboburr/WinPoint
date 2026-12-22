@@ -453,6 +453,7 @@ update.winpoint.err.installer	Het installatieprogramma is gestopt (code {code})	
 # the release's installer said no for another reason (its own message is in the details)
 #@ new
 update.winpoint.err.refused	Het installatieprogramma weigert deze versie	The installer refused this version
+#@ new
 update.winpoint.err.legacyRunning	De vorige versie van WinPoint is nog actief. Sluit alle WinPoint-apps, keer terug naar je gewone bureaublad en start het installatieprogramma opnieuw.	The previous version of WinPoint is still running. Close all WinPoint apps, return to your usual desktop and run the installer again.
 # the line below a failed update: the installed WinPoint is untouched
 #@ new
