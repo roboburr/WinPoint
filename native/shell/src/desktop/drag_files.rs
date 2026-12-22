@@ -32,9 +32,138 @@ pub fn paths<'a>(lead: &str, items: &[Candidate<'a>]) -> Option<Vec<&'a str>> {
     (!paths.is_empty()).then_some(paths)
 }
 
+/// What a drop of files from outside the desktop does with them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Incoming {
+    Move,
+    Copy,
+}
+
+/// Explorer's rule (its dnd.rs drop_info) for files dropped on the desktop or one of its folders, `dest`: nothing
+/// into a dragged folder itself or below it, nor into the folder all of them are in already (without Ctrl); copy
+/// with Ctrl, from another app, or to another drive; move with Shift, or a drag of WinPoint's (Explorer's, with its
+/// path list) on the same drive.
+pub fn incoming(
+    paths: &[String],
+    dest: &str,
+    ctrl: bool,
+    shift: bool,
+    winpoint: bool,
+    same_drive: bool,
+) -> Option<Incoming> {
+    let dest = dest.trim_end_matches('/');
+    if paths.is_empty() || dest.is_empty() {
+        return None;
+    }
+    let inside = |p: &str| {
+        let p = p.trim_end_matches('/');
+        dest == p
+            || dest
+                .strip_prefix(p)
+                .is_some_and(|rest| rest.starts_with('/'))
+    };
+    if paths.iter().any(|p| inside(p)) {
+        return None;
+    }
+    let parent = |p: &str| {
+        Path::new(p)
+            .parent()
+            .map(|q| q.to_string_lossy().into_owned())
+    };
+    if !ctrl && paths.iter().all(|p| parent(p).as_deref() == Some(dest)) {
+        return None;
+    }
+    Some(if ctrl || (!shift && !(winpoint && same_drive)) {
+        Incoming::Copy
+    } else {
+        Incoming::Move
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn owned(paths: &[&str]) -> Vec<String> {
+        paths.iter().map(|p| (*p).to_owned()).collect()
+    }
+
+    #[test]
+    fn explorer_files_move_to_the_desktop_on_the_same_drive_and_copy_with_ctrl_or_across_drives() {
+        let files = owned(&["/home/u/Documenten/a.txt", "/home/u/Documenten/map"]);
+        let desk = "/home/u/Bureaublad";
+        assert_eq!(
+            incoming(&files, desk, false, false, true, true),
+            Some(Incoming::Move)
+        );
+        assert_eq!(
+            incoming(&files, desk, true, false, true, true),
+            Some(Incoming::Copy)
+        );
+        assert_eq!(
+            incoming(&files, desk, false, false, true, false),
+            Some(Incoming::Copy)
+        );
+        assert_eq!(
+            incoming(&files, desk, false, true, true, false),
+            Some(Incoming::Move)
+        );
+    }
+
+    #[test]
+    fn other_apps_copy_unless_shift() {
+        let files = owned(&["/home/u/Downloads/b.pdf"]);
+        assert_eq!(
+            incoming(&files, "/home/u/Bureaublad", false, false, false, true),
+            Some(Incoming::Copy)
+        );
+        assert_eq!(
+            incoming(&files, "/home/u/Bureaublad", false, true, false, true),
+            Some(Incoming::Move)
+        );
+    }
+
+    #[test]
+    fn no_drop_into_a_dragged_folder_or_the_folder_the_files_are_in() {
+        let folder = owned(&["/home/u/Bureaublad/map"]);
+        assert_eq!(
+            incoming(&folder, "/home/u/Bureaublad/map", false, false, true, true),
+            None
+        );
+        assert_eq!(
+            incoming(
+                &folder,
+                "/home/u/Bureaublad/map/sub/",
+                false,
+                false,
+                true,
+                true
+            ),
+            None
+        );
+        assert_eq!(
+            incoming(&folder, "/home/u/Bureaublad/mapje", true, false, true, true),
+            Some(Incoming::Copy)
+        );
+        let here = owned(&["/home/u/Bureaublad/a.txt", "/home/u/Bureaublad/b.txt"]);
+        assert_eq!(
+            incoming(&here, "/home/u/Bureaublad/", false, false, true, true),
+            None
+        );
+        assert_eq!(
+            incoming(&here, "/home/u/Bureaublad", true, false, true, true),
+            Some(Incoming::Copy)
+        );
+        let mixed = owned(&["/home/u/Bureaublad/a.txt", "/home/u/Documenten/c.txt"]);
+        assert_eq!(
+            incoming(&mixed, "/home/u/Bureaublad", false, false, true, true),
+            Some(Incoming::Move)
+        );
+        assert_eq!(
+            incoming(&[], "/home/u/Bureaublad", false, false, true, true),
+            None
+        );
+    }
 
     #[test]
     fn selected_files_keep_order_and_specials_and_duplicate_paths_are_not_exported() {

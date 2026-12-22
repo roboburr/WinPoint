@@ -426,6 +426,81 @@ impl Desk {
         self.set_desktop("positions", Value::Object(pos));
     }
 
+    /// Files dropped from Explorer or another app (dnd.rs): moved or copied into `dest` (the desktop folder or a
+    /// folder on it); on the desktop they appear at `point`, selected. Undo moves them back to the one folder they
+    /// came from, or puts the copies in the Recycle Bin.
+    pub fn receive(self: &Rc<Self>, paths: Vec<String>, dest: String, copy: bool, point: Option<(f64, f64)>) {
+        let desk = self.clone();
+        glib::spawn_future_local(async move {
+            let method = if copy { "files.copy" } else { "files.move" };
+            let r = match call(&desk.shell, method, json!({"paths": paths, "dest": dest})).await {
+                Ok(r) => r,
+                Err(error) => {
+                    desk.error_alert(Some(&error), None);
+                    desk.reload().await;
+                    return;
+                }
+            };
+            if r["dryRun"] == true {
+                desk.dry_run_toast(false);
+                return;
+            }
+            let done: Vec<String> =
+                r["paths"].as_array().map(|a| a.iter().filter_map(|p| p.as_str().map(str::to_owned)).collect()).unwrap_or_default();
+            let dir = desk.s.borrow().dir.clone();
+            let names: Vec<String> =
+                if dest == dir { done.iter().filter(|p| parent_of(p) == dir).map(|p| base_of(p)).collect() } else { Vec::new() };
+            if !names.is_empty() {
+                desk.load_files().await;
+                let fresh: Vec<String> = names.iter().filter(|n| !desk.s.borrow().placed.contains_key(*n)).cloned().collect();
+                desk.pin_new_at(&fresh, point).await;
+            }
+            let origins: HashSet<String> = paths.iter().map(|p| parent_of(p)).collect();
+            if !done.is_empty() && r["undoable"] != false {
+                if copy {
+                    let copies = done.clone();
+                    desk.push_undo(
+                        desk.t("Kopiëren ongedaan maken", "Undo copy"),
+                        Rc::new(move |d: Rc<Desk>| {
+                            let copies = copies.clone();
+                            glib::spawn_future_local(async move {
+                                if let Err(e) = call(&d.shell, "files.trash", json!({"paths": copies})).await {
+                                    d.error_alert(Some(&e), None);
+                                }
+                                d.reload().await;
+                            });
+                        }),
+                    );
+                } else if origins.len() == 1
+                    && let Some(origin) = origins.into_iter().next()
+                {
+                    let moved = done.clone();
+                    desk.push_undo(
+                        desk.t("Verplaatsen ongedaan maken", "Undo move"),
+                        Rc::new(move |d: Rc<Desk>| {
+                            let (moved, origin) = (moved.clone(), origin.clone());
+                            glib::spawn_future_local(async move {
+                                if let Err(e) = call(&d.shell, "files.move", json!({"paths": moved, "dest": origin})).await {
+                                    d.error_alert(Some(&e), None);
+                                }
+                                d.reload().await;
+                            });
+                        }),
+                    );
+                }
+            }
+            if let Some(first) = r["failed"].as_array().and_then(|f| f.first()) {
+                desk.error_alert(first["error"].as_str(), None);
+            }
+            desk.reload().await;
+            let present: Vec<String> = names.into_iter().filter(|n| desk.has(n)).collect();
+            if let Some(first) = present.first().cloned() {
+                desk.s.borrow_mut().anchor = Some(first.clone());
+                desk.set_selection(present, Some(Some(first)));
+            }
+        });
+    }
+
     pub fn paste(self: &Rc<Self>, point: Option<(f64, f64)>) {
         let desk = self.clone();
         glib::spawn_future_local(async move {

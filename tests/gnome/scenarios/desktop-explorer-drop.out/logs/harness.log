@@ -1,0 +1,15 @@
+10:45:39 GE0c run lang=nl switch=False seed=defaults MemAvailable=6212940 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/desktop-explorer-drop.py
+10:47:02 private install: exit 0 in 70.1 s, 87339 mutated paths, 0 outside the run dir, ok=True
+10:47:06 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+10:47:11 scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/desktop-explorer-drop.py
+10:47:16   check PASS: the moved file is byte-identical
+10:47:16   check PASS: the moved file sits in the cell it was dropped on
+10:47:16   check PASS: the moved file is selected
+10:47:18   check PASS: Ctrl keeps the source and the copy is byte-identical
+10:47:20   check PASS: the file in the folder is byte-identical
+10:47:21   check PASS: All Explorer-to-desktop checks passed
+10:47:22 shutdown shell clients: signalled own descendants 190:ibus-daemon, 205:glycin-svg, 246:glycin-image-rs, 522:winp-shell, 1638:glycin-image-rs, 639:winp-panel, 988:glycin-svg, 357:ibus-memconf, 359:ibus-extension-, 527:ibus-engine-sim
+10:47:22 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+10:47:22 shutdown system bus: signalled own descendants 168:dbus-daemon
+10:47:22 inner sweep: signalled own descendants 1649:glycin-image-rs
+10:47:22 inner done: 0 surfaces, 0 failed []

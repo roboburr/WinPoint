@@ -1,13 +1,26 @@
 //! Native file drags share Explorer's formats. Only an identity-checked self-drop
 //! changes desktop positions; external completion/cancellation never mutates files.
-use super::drag_files::{self, Candidate};
-use super::grid::{Desk, Gesture, toggle};
+//! Files dragged in from Explorer or another app are moved or copied into the desktop folder (at the drop point)
+//! or into the folder, Home or Recycle Bin icon under the pointer, by Explorer's rule (drag_files::incoming).
+//! Explorer's own path list gives the real paths: a GTK file list from another process may name document-portal
+//! copies (/run/user/…/doc/…), which are fine to copy from but not to move.
+use super::drag_files::{self, Candidate, Incoming};
+use super::grid::{Desk, DropInto, Gesture, toggle};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
 const PATHS_MIME: &str = "application/x-win11shell-paths";
+const URI_MIME: &str = "text/uri-list";
+
+/// A drag from outside this desktop over it: its paths once read (None while they are read, or unreadable), and
+/// whether it is WinPoint's (it carries Explorer's path list).
+struct Foreign {
+    drop: gdk::Drop,
+    winpoint: bool,
+    paths: Option<Vec<String>>,
+}
 
 struct Session {
     desk: Weak<Desk>,
@@ -19,6 +32,7 @@ struct Session {
 
 thread_local! {
     static CURRENT: RefCell<Option<Session>> = const { RefCell::new(None) };
+    static FOREIGN: RefCell<Option<Foreign>> = const { RefCell::new(None) };
 }
 
 /// Exposed only by the existing opt-in dev channel; no filenames or payload bytes.
@@ -115,11 +129,8 @@ fn provider(paths: &[String]) -> gdk::ContentProvider {
     ])
 }
 
-fn hover(desk: &Rc<Desk>, target: &gtk::DropTarget, x: f64, y: f64) -> gdk::DragAction {
-    if !target
-        .current_drop()
-        .is_some_and(|drop| own_drop(desk, &drop))
-    {
+fn hover(desk: &Rc<Desk>, drop: &gdk::Drop, x: f64, y: f64) -> gdk::DragAction {
+    if !own_drop(desk, drop) {
         return gdk::DragAction::empty();
     }
     let keys = CURRENT
@@ -243,21 +254,48 @@ pub fn install(desk: &Rc<Desk>) {
     });
     desk.layer.add_controller(source);
 
-    let target = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::MOVE);
+    let formats = gdk::ContentFormatsBuilder::new()
+        .add_type(gdk::FileList::static_type())
+        .add_mime_type(PATHS_MIME)
+        .add_mime_type(URI_MIME)
+        .build();
+    let target =
+        gtk::DropTargetAsync::new(Some(formats), gdk::DragAction::COPY | gdk::DragAction::MOVE);
     let weak = Rc::downgrade(desk);
-    target.connect_accept(move |_, drop| weak.upgrade().is_some_and(|desk| own_drop(&desk, drop)));
-    let weak = Rc::downgrade(desk);
-    target.connect_enter(move |target, x, y| {
+    target.connect_accept(move |_, drop| {
         weak.upgrade()
-            .map_or(gdk::DragAction::empty(), |desk| hover(&desk, target, x, y))
+            .is_some_and(|desk| own_drop(&desk, drop) || (!desk_drag(drop) && carries_files(drop)))
     });
     let weak = Rc::downgrade(desk);
-    target.connect_motion(move |target, x, y| {
-        weak.upgrade()
-            .map_or(gdk::DragAction::empty(), |desk| hover(&desk, target, x, y))
+    target.connect_drag_enter(move |target, drop, x, y| {
+        let Some(desk) = weak.upgrade() else {
+            return gdk::DragAction::empty();
+        };
+        if own_drop(&desk, drop) {
+            return hover(&desk, drop, x, y);
+        }
+        start_reading(drop);
+        hover_foreign(&desk, target, drop, x, y)
     });
     let weak = Rc::downgrade(desk);
-    target.connect_leave(move |_| {
+    target.connect_drag_motion(move |target, drop, x, y| {
+        let Some(desk) = weak.upgrade() else {
+            return gdk::DragAction::empty();
+        };
+        if own_drop(&desk, drop) {
+            hover(&desk, drop, x, y)
+        } else {
+            hover_foreign(&desk, target, drop, x, y)
+        }
+    });
+    let weak = Rc::downgrade(desk);
+    target.connect_drag_leave(move |_, drop| {
+        FOREIGN.with(|f| {
+            let mut f = f.borrow_mut();
+            if f.as_ref().is_some_and(|f| &f.drop == drop) {
+                f.take();
+            }
+        });
         if let Some(desk) = weak.upgrade() {
             for tile in desk.tiles.borrow().values() {
                 tile.root.remove_css_class("is-drop-target");
@@ -265,27 +303,263 @@ pub fn install(desk: &Rc<Desk>) {
         }
     });
     let weak = Rc::downgrade(desk);
-    target.connect_drop(move |target, _, x, y| {
+    target.connect_drop(move |target, drop, x, y| {
         let Some(desk) = weak.upgrade() else {
             return false;
         };
-        if !target
-            .current_drop()
-            .is_some_and(|drop| own_drop(&desk, &drop))
-        {
+        if own_drop(&desk, drop) {
+            let session = CURRENT.with(|current| {
+                let mut current = current.borrow_mut();
+                let session = current.as_mut()?;
+                session.dropped = true;
+                Some((session.start, session.keys.clone()))
+            });
+            let Some((start, keys)) = session else {
+                return false;
+            };
+            desk.native_drop(start, keys, x, y);
+            drop.finish(gdk::DragAction::MOVE);
+            return true;
+        }
+        if desk_drag(drop) || !carries_files(drop) {
             return false;
         }
-        let session = CURRENT.with(|current| {
-            let mut current = current.borrow_mut();
-            let session = current.as_mut()?;
-            session.dropped = true;
-            Some((session.start, session.keys.clone()))
-        });
-        let Some((start, keys)) = session else {
-            return false;
-        };
-        desk.native_drop(start, keys, x, y);
+        drop_foreign(&desk, target, drop, x, y);
         true
     });
     desk.layer.add_controller(target);
+}
+
+/// A drag that started on a desktop of this process but is not this desktop's own drop (another monitor's desktop
+/// takes it as a self-drop there; here it changes nothing).
+fn desk_drag(drop: &gdk::Drop) -> bool {
+    let Some(drag) = drop.drag() else {
+        return false;
+    };
+    CURRENT.with(|current| {
+        current
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| s.drag.as_ref() == Some(&drag))
+    })
+}
+
+/// Files: WinPoint's path list, a URI list, or anything GTK reads as a file list (the document portal's types).
+fn carries_files(drop: &gdk::Drop) -> bool {
+    let formats = drop.formats();
+    formats.contain_mime_type(PATHS_MIME)
+        || formats.contain_mime_type(URI_MIME)
+        || formats
+            .union_deserialize_types()
+            .contains_type(gdk::FileList::static_type())
+}
+
+/// Ctrl and Shift of the drag: the event's, and the keyboard's (Explorer's dnd.rs pointer).
+fn modifiers(target: &gtk::DropTargetAsync) -> (bool, bool) {
+    let mut m = target.current_event_state();
+    if let Some(kb) = gdk::Display::default()
+        .and_then(|d| d.default_seat())
+        .and_then(|s| s.keyboard())
+    {
+        m |= kb.modifier_state();
+    }
+    (
+        m.contains(gdk::ModifierType::CONTROL_MASK),
+        m.contains(gdk::ModifierType::SHIFT_MASK),
+    )
+}
+
+/// Read a foreign drag's paths once, while it hovers, so the pointer shows move or copy (or nothing) already.
+fn start_reading(drop: &gdk::Drop) {
+    let fresh = FOREIGN.with(|f| {
+        let mut f = f.borrow_mut();
+        if f.as_ref().is_some_and(|f| &f.drop == drop) {
+            return false;
+        }
+        *f = Some(Foreign {
+            drop: drop.clone(),
+            winpoint: drop.formats().contain_mime_type(PATHS_MIME),
+            paths: None,
+        });
+        true
+    });
+    if !fresh {
+        return;
+    }
+    let drop = drop.clone();
+    glib::spawn_future_local(async move {
+        let paths = read_paths(&drop).await;
+        FOREIGN.with(|f| {
+            if let Some(f) = f.borrow_mut().as_mut().filter(|f| f.drop == drop) {
+                f.paths = paths;
+            }
+        });
+    });
+}
+
+/// The dragged paths: Explorer's path list when there is one, else the local files of the file list.
+async fn read_paths(drop: &gdk::Drop) -> Option<Vec<String>> {
+    if drop.formats().contain_mime_type(PATHS_MIME) {
+        let (stream, _) = drop
+            .read_future(&[PATHS_MIME], glib::Priority::DEFAULT)
+            .await
+            .ok()?;
+        let out = gio::MemoryOutputStream::new_resizable();
+        out.splice_future(
+            &stream,
+            gio::OutputStreamSpliceFlags::CLOSE_SOURCE | gio::OutputStreamSpliceFlags::CLOSE_TARGET,
+            glib::Priority::DEFAULT,
+        )
+        .await
+        .ok()?;
+        let paths: Vec<String> = serde_json::from_slice(&out.steal_as_bytes()).ok()?;
+        return Some(
+            paths
+                .into_iter()
+                .filter(|p| std::path::Path::new(p).is_absolute())
+                .collect(),
+        );
+    }
+    let value = drop
+        .read_value_future(gdk::FileList::static_type(), glib::Priority::DEFAULT)
+        .await
+        .ok()?;
+    let list = value.get::<gdk::FileList>().ok()?;
+    Some(
+        list.files()
+            .iter()
+            .filter_map(|f| f.path())
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect(),
+    )
+}
+
+/// The same file system (a move is a rename there): the dragged item itself (not what a link points to).
+fn same_drive(path: &str, dest: &str) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (std::fs::symlink_metadata(path), std::fs::metadata(dest)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev(),
+        _ => false,
+    }
+}
+
+/// What a drop does: move or copy into a folder, or (only a drag of WinPoint's, without Ctrl) to the Recycle Bin.
+/// `paths` None (still being read): a guess for the pointer, made again with the paths at the drop.
+fn verdict(
+    into: &DropInto,
+    paths: Option<&[String]>,
+    winpoint: bool,
+    ctrl: bool,
+    shift: bool,
+) -> Option<(DropInto, gdk::DragAction)> {
+    match (into, paths) {
+        (DropInto::Trash, Some([])) => None,
+        (DropInto::Trash, _) => {
+            (winpoint && !ctrl).then_some((DropInto::Trash, gdk::DragAction::MOVE))
+        }
+        (DropInto::Folder(dest), Some(paths)) => {
+            let same = paths.first().is_some_and(|p| same_drive(p, dest));
+            let action = match drag_files::incoming(paths, dest, ctrl, shift, winpoint, same)? {
+                Incoming::Move => gdk::DragAction::MOVE,
+                Incoming::Copy => gdk::DragAction::COPY,
+            };
+            Some((into.clone(), action))
+        }
+        (DropInto::Folder(_), None) => {
+            let action = if ctrl || (!shift && !winpoint) {
+                gdk::DragAction::COPY
+            } else {
+                gdk::DragAction::MOVE
+            };
+            Some((into.clone(), action))
+        }
+    }
+}
+
+fn hover_foreign(
+    desk: &Rc<Desk>,
+    target: &gtk::DropTargetAsync,
+    drop: &gdk::Drop,
+    x: f64,
+    y: f64,
+) -> gdk::DragAction {
+    let (key, into) = desk.foreign_drop_target(x, y);
+    let (ctrl, shift) = modifiers(target);
+    let action = into
+        .and_then(|into| {
+            FOREIGN.with(|f| {
+                let f = f.borrow();
+                let f = f.as_ref().filter(|f| &f.drop == drop)?;
+                verdict(&into, f.paths.as_deref(), f.winpoint, ctrl, shift)
+            })
+        })
+        .map(|(_, action)| action);
+    for (k, tile) in desk.tiles.borrow().iter() {
+        toggle(
+            &tile.root,
+            "is-drop-target",
+            action.is_some() && key.as_ref() == Some(k),
+        );
+    }
+    action.unwrap_or(gdk::DragAction::empty())
+}
+
+/// Read the paths (if hovering had not yet), decide with the keys held at the drop, finish the drop and let the
+/// desktop do the work.
+fn drop_foreign(desk: &Rc<Desk>, target: &gtk::DropTargetAsync, drop: &gdk::Drop, x: f64, y: f64) {
+    let (key, into) = desk.foreign_drop_target(x, y);
+    let (ctrl, shift) = modifiers(target);
+    // During another window's drag the keyboard focus stays with that window: on Wayland the desktop never sees
+    // Ctrl or Shift. The compositor does, and selects the drop's one action by them (Ctrl copy, Shift move, else
+    // the action drag_motion preferred), so that action says what the user chose.
+    let chosen = drop.actions();
+    let (ctrl, shift) = (
+        ctrl || chosen == gdk::DragAction::COPY,
+        shift || chosen == gdk::DragAction::MOVE,
+    );
+    let known = FOREIGN.with(|f| {
+        f.borrow_mut()
+            .take()
+            .filter(|f| &f.drop == drop)
+            .map(|f| (f.winpoint, f.paths))
+    });
+    if let Some(tile) = key
+        .as_ref()
+        .and_then(|k| desk.tiles.borrow().get(k).map(|t| t.root.clone()))
+    {
+        tile.remove_css_class("is-drop-target");
+    }
+    let (desk, drop) = (desk.clone(), drop.clone());
+    glib::spawn_future_local(async move {
+        let winpoint = drop.formats().contain_mime_type(PATHS_MIME);
+        let paths = match known {
+            Some((_, Some(paths))) => Some(paths),
+            _ => read_paths(&drop).await,
+        };
+        let decided = into.zip(paths).and_then(|(into, paths)| {
+            let (into, action) = verdict(&into, Some(&paths), winpoint, ctrl, shift)?;
+            Some((into, action, paths))
+        });
+        let Some((into, action, paths)) = decided else {
+            drop.finish(gdk::DragAction::empty());
+            return;
+        };
+        drop.finish(action);
+        match into {
+            DropInto::Trash => desk.trash_items(
+                paths
+                    .into_iter()
+                    .map(|path| super::grid::Item {
+                        key: path.clone(),
+                        path,
+                        ..Default::default()
+                    })
+                    .collect(),
+            ),
+            DropInto::Folder(dest) => {
+                let point = (dest == desk.s.borrow().dir).then_some((x, y));
+                desk.receive(paths, dest, action == gdk::DragAction::COPY, point);
+            }
+        }
+    });
 }

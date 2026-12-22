@@ -1,0 +1,855 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-22 10:45:38",
+ "seconds": 105.0,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 39,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 586499,
+   "rss_kb": 873704,
+   "processes": 19,
+   "t": 10.4
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 497398,
+   "rss_kb": 750796
+  },
+  "minMemAvailableKb": 6073272,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 296490,
+    "rss_kb": 360752
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 88682,
+    "rss_kb": 118536
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 55899,
+    "rss_kb": 96392
+   },
+   "glycin-svg": {
+    "count": 3,
+    "pss_kb": 52104,
+    "rss_kb": 93004
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 23534,
+    "rss_kb": 34776
+   },
+   "winp-gtk-explor": {
+    "count": 1,
+    "pss_kb": 21102,
+    "rss_kb": 56188
+   },
+   "winp-app": {
+    "count": 1,
+    "pss_kb": 19401,
+    "rss_kb": 28488
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 17239,
+    "rss_kb": 34696
+   },
+   "glycin-image-rs": {
+    "count": 1,
+    "pss_kb": 4392,
+    "rss_kb": 7392
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4233,
+    "rss_kb": 12124
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1445,
+    "rss_kb": 10244
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 795,
+    "rss_kb": 8380
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 764,
+    "rss_kb": 8360
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 220,
+    "rss_kb": 1508
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 199,
+    "rss_kb": 2864
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 313418,
+    "first": 0.5
+   },
+   "winp-shell": {
+    "pss_kb": 59180,
+    "first": 3.6
+   },
+   "python3": {
+    "pss_kb": 51657,
+    "first": 0.0
+   },
+   "glycin-svg": {
+    "pss_kb": 37269,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 27092,
+    "first": 3.6
+   },
+   "winp-gtk-explor": {
+    "pss_kb": 22588,
+    "first": 10.4
+   },
+   "winp-app": {
+    "pss_kb": 19588,
+    "first": 10.4
+   },
+   "ibus-extension-": {
+    "pss_kb": 17261,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 11218,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4255,
+    "first": 1.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 806,
+    "first": 3.6
+   },
+   "ibus-memconf": {
+    "pss_kb": 794,
+    "first": 1.5
+   },
+   "dbus-daemon": {
+    "pss_kb": 790,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 220,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 200,
+    "first": 0.5
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+  "exit": 0,
+  "seconds": 70.1,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "10:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:06\tpw-dump\t--monitor --no-colors",
+  "10:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:08\tpw-dump\t--monitor --no-colors",
+  "10:47:08\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:11\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:12\tpw-dump\t--monitor --no-colors",
+  "10:47:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:16\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:18\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:47:20\tpw-dump\t--monitor --no-colors",
+  "10:47:21\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-HWg3jTK9"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 10,
+  "maxScanSeconds": 0.254,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-HWg3jTK9"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/desktop-explorer-drop.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "gsettings_get",
+    "t": 0.82,
+    "args": {
+     "schema": "org.gnome.desktop.interface",
+     "key": "text-scaling-factor",
+     "path": null
+    }
+   },
+   {
+    "step": "gsettings_set",
+    "t": 0.83,
+    "args": {
+     "schema": "org.gnome.desktop.interface",
+     "key": "text-scaling-factor",
+     "path": null,
+     "value": "1.0"
+    }
+   },
+   {
+    "step": "record",
+    "t": 0.83,
+    "args": {
+     "key": "private-settings.taskbar.autoHide"
+    }
+   },
+   {
+    "step": "record",
+    "t": 0.83,
+    "args": {
+     "key": "private-settings.desktop"
+    }
+   },
+   {
+    "step": "native",
+    "t": 0.93,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 1.43,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "record",
+    "t": 1.43,
+    "args": {
+     "key": "private-settings.desktop.positions"
+    }
+   },
+   {
+    "step": "native",
+    "t": 1.53,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "native",
+    "t": 1.84,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "native",
+    "t": 2.14,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "record",
+    "t": 2.14,
+    "args": {
+     "key": "desktop-app-drop.closed-prior-explorer-windows"
+    }
+   },
+   {
+    "step": "open",
+    "t": 2.65,
+    "args": {
+     "spec": "explorer",
+     "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/home/Documents/Sleepbron",
+     "name": "drop-explorer"
+    },
+    "result": {
+     "name": "drop-explorer",
+     "kind": "explorer",
+     "window": "native-explorer",
+     "pid": 1477,
+     "page": null,
+     "alive": true,
+     "boot": {
+      "app": "explorer",
+      "fontRendering": "manual",
+      "kind": "native-app",
+      "pid": 1477,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 2.65,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "record",
+    "t": 3.1,
+    "args": {
+     "key": "desktop-app-drop.placement-request.1477"
+    }
+   },
+   {
+    "step": "record",
+    "t": 3.71,
+    "args": {
+     "key": "desktop-app-drop.placement-actual.1477"
+    }
+   },
+   {
+    "step": "native",
+    "t": 3.87,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 3.87,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "native",
+    "t": 5.48,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.53,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.64,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 6.22,
+    "args": {
+     "name": "explorer-file-moved-onto-desktop"
+    },
+    "result": {
+     "png": "explorer-file-moved-onto-desktop.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 2960,
+      "meanLevel": 52.2,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.34,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 6.34,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "native",
+    "t": 8.06,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "native",
+    "t": 9.67,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 3
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 9.68,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "screenshot",
+    "t": 11.01,
+    "args": {
+     "name": "explorer-drops-after-undo"
+    },
+    "result": {
+     "png": "explorer-drops-after-undo.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 2509,
+      "meanLevel": 52.8,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "close",
+    "t": 11.57,
+    "args": {
+     "name": "drop-explorer"
+    }
+   },
+   {
+    "step": "record",
+    "t": 11.57,
+    "args": {
+     "key": "private-settings.desktop"
+    }
+   },
+   {
+    "step": "gsettings_set",
+    "t": 11.57,
+    "args": {
+     "schema": "org.gnome.desktop.interface",
+     "key": "text-scaling-factor",
+     "path": null,
+     "value": null
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "the moved file is byte-identical",
+    "ok": true,
+    "t": 5.37
+   },
+   {
+    "check": "the moved file sits in the cell it was dropped on",
+    "ok": true,
+    "t": 5.48,
+    "position": {
+     "x": 3,
+     "y": 1
+    }
+   },
+   {
+    "check": "the moved file is selected",
+    "ok": true,
+    "t": 5.64,
+    "selected": [
+     "Verplaats mij #1 één.txt"
+    ]
+   },
+   {
+    "check": "Ctrl keeps the source and the copy is byte-identical",
+    "ok": true,
+    "t": 7.84
+   },
+   {
+    "check": "the file in the folder is byte-identical",
+    "ok": true,
+    "t": 9.56
+   },
+   {
+    "check": "All Explorer-to-desktop checks passed",
+    "ok": true,
+    "t": 11.01,
+    "failed": []
+   }
+  ],
+  "records": {
+   "private-settings.taskbar.autoHide": false,
+   "private-settings.desktop": {
+    "showIcons": true,
+    "iconSize": "medium",
+    "autoArrange": false,
+    "alignToGrid": true,
+    "sortBy": "name",
+    "positions": {},
+    "showThisPC": true,
+    "showTrash": true,
+    "showHome": false
+   },
+   "private-settings.desktop.positions": {
+    "::thispc": {
+     "x": 0,
+     "y": 0
+    },
+    "::trash": {
+     "x": 0,
+     "y": 1
+    },
+    "Doelmap": {
+     "x": 0,
+     "y": 2
+    }
+   },
+   "desktop-app-drop.closed-prior-explorer-windows": {
+    "count": 0,
+    "pids": []
+   },
+   "desktop-app-drop.placement-request.1477": {
+    "requested": [
+     740,
+     120,
+     660,
+     520
+    ],
+    "before": {
+     "x": 170,
+     "y": 66,
+     "w": 1100,
+     "h": 720,
+     "mapped": true
+    }
+   },
+   "desktop-app-drop.placement-actual.1477": {
+    "requested": [
+     740,
+     120,
+     660,
+     520
+    ],
+    "actual": {
+     "x": 740,
+     "y": 120,
+     "w": 694,
+     "h": 520,
+     "mapped": true
+    }
+   }
+  },
+  "shots": [
+   "explorer-file-moved-onto-desktop.png",
+   "explorer-drops-after-undo.png"
+  ],
+  "error": null,
+  "seconds": 11.57,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 522,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 522,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 522,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=0854c3e4ba35b37334b40e4a6b2a4717",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 522,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 522
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "explorer-file-moved-onto-desktop.png",
+    "group": "scenario",
+    "bytes": 905177,
+    "area": null
+   },
+   {
+    "file": "explorer-drops-after-undo.png",
+    "group": "scenario",
+    "bytes": 838560,
+    "area": null
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/desktop-explorer-drop.out/explorer-file-moved-onto-desktop.png",
+  "tests/gnome/scenarios/desktop-explorer-drop.out/explorer-drops-after-undo.png"
+ ]
+}

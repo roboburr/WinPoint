@@ -94,6 +94,13 @@ pub fn natural_cmp(a: &str, b: &str) -> Ordering {
     }
 }
 
+/// What files dropped from outside the desktop go into (dnd.rs).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DropInto {
+    Folder(String),
+    Trash,
+}
+
 #[derive(Clone, Default)]
 pub struct Item {
     pub key: String,
@@ -1306,6 +1313,19 @@ impl Desk {
 
     pub(super) fn native_drop_target(&self, x: f64, y: f64, keys: &[String]) -> Option<String> {
         self.drop_target(x, y, keys)
+    }
+
+    /// Where files from outside the desktop land at (x, y): the tile under the pointer that takes them (a folder,
+    /// Home or the Recycle Bin), and what they go into; beside the tiles, the desktop folder.
+    pub(super) fn foreign_drop_target(&self, x: f64, y: f64) -> (Option<String>, Option<DropInto>) {
+        let key = self.drop_target(x, y, &[]);
+        let into = match key.as_deref().and_then(|k| self.item(k)) {
+            Some(it) if it.special == Some("trash") => DropInto::Trash,
+            Some(it) if it.special == Some("home") => DropInto::Folder(self.s.borrow().home.clone()),
+            Some(it) => DropInto::Folder(it.path),
+            None => DropInto::Folder(self.s.borrow().dir.clone()),
+        };
+        (key, Some(into).filter(|i| !matches!(i, DropInto::Folder(d) if d.is_empty())))
     }
 
     pub(super) fn native_drop(self: &Rc<Self>, start: (f64, f64), keys: Vec<String>, x: f64, y: f64) {
