@@ -101,16 +101,20 @@ wp_plan() (
     fi
     wp_new=$(wp_packages plan "$@") || exit 1
     [ -n "$wp_new" ] || exit 1
-    # --needed and --no-upgrade alone do not rule out dependency upgrades.
+    # Never update Arch packages here. Separate required Ubuntu dependency
+    # updates from new packages so the user can approve both lists.
     # APT prints [old-version] before (new-version ... [architecture]).
     printf '%s\n' "$wp_old" ':plan:' "$wp_new" | /usr/bin/awk -v os="$wp_package" -v requested="$*" '
         $0 == ":plan:" { plan = 1; next }
         !plan { old[$0] = 1; next }
         os == "python3" {
-            if ($1 == "Remv" || $1 == "Purg" || ($1 == "Conf" && !($2 in add))) bad = 1
+            if ($1 == "Remv" || $1 == "Purg" || /DOWNGRADED/ || ($1 == "Conf" && !($2 in add))) bad = 1
             if ($1 != "Inst") next
-            if ($3 !~ /^\(/) bad = 1
             name = $2
+            if ($3 ~ /^\[[A-Za-z0-9+:.~-]+\]$/ && $4 ~ /^\([A-Za-z0-9+:.~-]+$/) {
+                update[name] = 1
+                updates = updates (updates ? ", " : "") name " (" substr($3, 2, length($3)-2) " → " substr($4, 2) ")"
+            } else if ($3 !~ /^\(/) bad = 1
         }
         os == "python" {
             name = $0
@@ -119,13 +123,13 @@ wp_plan() (
         {
             if (name !~ /^[A-Za-z0-9_][A-Za-z0-9.+_:-]*$/ || name in add) bad = 1
             add[name] = 1
-            list = list (list ? " " : "") name
+            if (!(name in update)) list = list (list ? " " : "") name
         }
         END {
             n = split(requested, targets, " ")
-            for (i = 1; i <= n; i++) if (!(targets[i] in add)) bad = 1
+            for (i = 1; i <= n; i++) if (!(targets[i] in add) || targets[i] in update) bad = 1
             if (!list || bad) exit 1
-            print list
+            print list (updates ? "|" updates : "")
         }'
 )
 
@@ -152,7 +156,12 @@ wp_prepare() {
         wp_stop 'Geen veilig installatieplan gevonden. Werk je systeem volledig bij en probeer opnieuw.' \
                 'No safe installation plan found. Update your system fully and try again.'
     wp_text "WinPoint wil de volgende systeempakketten toevoegen." "WinPoint would like to add the following system packages."
-    printf '  %s\n' "$wp_list" >&2
+    printf '  %s\n' "${wp_list%%|*}" >&2
+    case $wp_list in
+        *'|'*)
+            wp_text 'Ubuntu moet hiervoor ook deze pakketten bijwerken.' 'Ubuntu also needs to update these packages.'
+            printf '  %s\n' "${wp_list#*|}" >&2 ;;
+    esac
     wp_text 'Pakketten installeren met sudo en doorgaan? [j/N]' 'Install these packages with sudo and continue? [y/N]'
     IFS= read -r wp_answer || wp_answer=
     case $wp_answer in

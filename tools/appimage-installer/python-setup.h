@@ -84,16 +84,17 @@ static const char *python_preflight(void) {
     return NULL;
 }
 
-/* Refuse upgrades, removals, repairs of installed packages and ambiguous
- * plans. On Arch never refresh the sync database independently of the OS. */
-static gboolean safe_plan(System os, const char *plan, const char *installed) {
+/* Allow Ubuntu dependency updates only after explicit review. Never change
+ * existing Arch packages or refresh the sync database separately. */
+static gboolean safe_plan(System os, const char *plan, const char *installed, GString *updates) {
     if (!plan || !*plan) return FALSE;
     gboolean target = FALSE;
     g_auto(GStrv) lines = g_strsplit(plan, "\n", -1);
     if (os == UBUNTU) {
         g_autoptr(GHashTable) fresh = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
         for (char **p = lines; *p; ++p) {
-            if (g_str_has_prefix(*p, "Remv ") || g_str_has_prefix(*p, "Purg ")) return FALSE;
+            if (g_str_has_prefix(*p, "Remv ") || g_str_has_prefix(*p, "Purg ") || strstr(*p, "DOWNGRADED"))
+                return FALSE;
             gboolean configure = g_str_has_prefix(*p, "Conf ");
             if (!configure && !g_str_has_prefix(*p, "Inst ")) continue;
             const char *name = *p + 5, *end = strchr(name, ' ');
@@ -104,7 +105,15 @@ static gboolean safe_plan(System os, const char *plan, const char *installed) {
                 continue;
             }
             /* An installed package has [old-version] before (new-version ... [arch]). */
-            if (end[1] != '(') return FALSE;
+            if (g_hash_table_contains(fresh, pkg)) return FALSE;
+            if (end[1] != '(') {
+                if (!strcmp(pkg, "python3") || !updates ||
+                    !g_regex_match_simple("^[a-z0-9][a-z0-9.+:-]*$", pkg, 0, 0) ||
+                    !g_regex_match_simple("^\\[[0-9A-Za-z+:.~-]+\\] \\([0-9A-Za-z+:.~-]+ ", end+1, 0, 0))
+                    return FALSE;
+                if (updates->len) g_string_append(updates, ", ");
+                g_string_append(updates, pkg);
+            }
             if (!strcmp(pkg, "python3")) target = TRUE;
             g_hash_table_add(fresh, g_steal_pointer(&pkg));
         }
@@ -158,13 +167,21 @@ static void install_python(GTask *task, gpointer source, gpointer data, GCancell
     const char *arch_plan[] = {PACMAN, PACMAN_ARGS, "--print", "--print-format", "%n", "python", NULL};
     const char *arch_install[] = {PKEXEC, PACMAN, PACMAN_ARGS, "python", NULL};
     g_autofree char *installed = NULL, *plan = NULL;
+    g_autoptr(GString) updates = g_string_new(NULL);
+    const char *approved = g_object_get_data(G_OBJECT(task), "approved-plan");
     int status = -2;
     if ((os == UBUNTU || (os == HYPRLAND && package_command(task, list, &installed) == 0)) &&
         package_command(task, os == UBUNTU ? apt_plan : arch_plan, &plan) == 0 &&
-        safe_plan(os, plan, installed)) {
+        safe_plan(os, plan, installed, updates) && (!approved || !strcmp(approved, plan))) {
         PythonState state = python_state();
         if (state == PYTHON_OK) status = 0;
-        else if (state == PYTHON_INCOMPLETE) status = package_command(task, os == UBUNTU ? apt_install : arch_install, NULL);
+        else if (state == PYTHON_INCOMPLETE && updates->len && !approved) {
+            g_object_set_data_full(G_OBJECT(task), "pending-plan", g_steal_pointer(&plan), g_free);
+            g_object_set_data_full(G_OBJECT(task), "updates", g_strdup(updates->str), g_free);
+            status = -3;
+        } else if (state == PYTHON_INCOMPLETE) {
+            status = package_command(task, os == UBUNTU ? apt_install : arch_install, NULL);
+        }
     }
     g_task_return_int(task, status);
 }

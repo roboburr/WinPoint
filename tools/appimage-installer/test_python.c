@@ -112,19 +112,19 @@ int main(void) {
     g_assert_false(native_machine("arm64"));
     g_assert_false(native_machine("aarch64"));
 #endif
-    g_assert_true(safe_plan(UBUNTU, "Inst python3 (3.14 main [arm64])", NULL));
-    g_assert_true(safe_plan(UBUNTU, "Inst libpython (3.14 main [amd64])\nInst python3 (3.14 main [amd64])", NULL));
-    g_assert_false(safe_plan(UBUNTU, "Inst python3 [3.13] (3.14 main [amd64])", NULL));
-    g_assert_false(safe_plan(UBUNTU, "Inst python3 (3.14 main [amd64])\nRemv foo", NULL));
-    g_assert_false(safe_plan(UBUNTU, "Inst python3 (3.14)\nPurg bar", NULL));
-    g_assert_false(safe_plan(UBUNTU, "Inst foo (1.0)", NULL));
-    g_assert_false(safe_plan(HYPRLAND, "python\n", ""));
-    g_assert_false(safe_plan(HYPRLAND, "python\nhyprland", "other"));
-    g_assert_false(safe_plan(HYPRLAND, "glibc\npython\n", "glibc\n"));
-    g_assert_false(safe_plan(HYPRLAND, "python\n", "python\n"));
-    g_assert_true(safe_plan(HYPRLAND, "python\n", "python-libs\n"));
-    g_assert_false(safe_plan(UBUNTU, "Inst python3 (3.14)\nConf pending (1.0)", NULL));
-    g_assert_true(safe_plan(UBUNTU, "Inst python3 (3.14)\nConf python3 (3.14)", NULL));
+    g_assert_true(safe_plan(UBUNTU, "Inst python3 (3.14 main [arm64])", NULL, NULL));
+    g_assert_true(safe_plan(UBUNTU, "Inst libpython (3.14 main [amd64])\nInst python3 (3.14 main [amd64])", NULL, NULL));
+    g_assert_false(safe_plan(UBUNTU, "Inst python3 [3.13] (3.14 main [amd64])", NULL, NULL));
+    g_assert_false(safe_plan(UBUNTU, "Inst python3 (3.14 main [amd64])\nRemv foo", NULL, NULL));
+    g_assert_false(safe_plan(UBUNTU, "Inst python3 (3.14)\nPurg bar", NULL, NULL));
+    g_assert_false(safe_plan(UBUNTU, "Inst foo (1.0)", NULL, NULL));
+    g_assert_false(safe_plan(HYPRLAND, "python\n", "", NULL));
+    g_assert_false(safe_plan(HYPRLAND, "python\nhyprland", "other", NULL));
+    g_assert_false(safe_plan(HYPRLAND, "glibc\npython\n", "glibc\n", NULL));
+    g_assert_false(safe_plan(HYPRLAND, "python\n", "python\n", NULL));
+    g_assert_true(safe_plan(HYPRLAND, "python\n", "python-libs\n", NULL));
+    g_assert_false(safe_plan(UBUNTU, "Inst python3 (3.14)\nConf pending (1.0)", NULL, NULL));
+    g_assert_true(safe_plan(UBUNTU, "Inst python3 (3.14)\nConf python3 (3.14)", NULL, NULL));
     char *args[] = {"setup", "--self-test", NULL};
     g_assert_cmpint(wizard_main(2, args), ==, 0);
     gtk_init();
@@ -157,9 +157,12 @@ int main(void) {
     g_assert_cmpint(queries, ==, 0);
     g_assert_cmpint(operations, ==, 0);
     simulated_plan = "Inst python3 (3.14 main [amd64])\nInst libc6 [2.4] (3.1 main [amd64])";
-    click_install(DENIED);
+    click_install(NEED_PYTHON);
     g_assert_cmpint(operations, ==, 0);
+    g_assert_nonnull(strstr(gtk_label_get_text(GTK_LABEL(message)), "libc6"));
     simulated_plan = "Inst python3 (3.14 main [amd64])";
+    click_install(DENIED); /* A changed plan requires a fresh review. */
+    g_assert_cmpint(operations, ==, 0);
     for (int i = 0; i < 4; i++) {
         code = (int[]){126, 127, 100, 0}[i];
         g_signal_emit_by_name(primary, "clicked");
@@ -205,7 +208,11 @@ int main(void) {
     click_install(DENIED); /* A zero exit code alone is not sufficient. */
     g_assert_cmpint(operations, ==, 7);
     installed = TRUE;
+    simulated_plan = "Inst python3 (3.14 main [amd64])\nInst libc6:amd64 [2.4] (3.1 main [amd64])";
     run_backend(TRUE); wait_result(NEED_PYTHON);
+    click_install(NEED_PYTHON);
+    g_assert_cmpint(operations, ==, 7);
+    g_assert_nonnull(strstr(gtk_label_get_text(GTK_LABEL(message)), "libc6:amd64"));
     click_install(READY);
     g_assert_cmpint(operations, ==, 8);
     missing = TRUE;

@@ -179,6 +179,42 @@ class Protocol(unittest.TestCase):
             self.assertEqual(ran.returncode, result, ran.stderr)
         self.assertEqual(list(self.home.iterdir()), [launcher])
 
+    def test_ubuntu_wizard_dependency_consent(self):
+        # Exercise the shipped package planner and consent flow with no real privilege prompt.
+        launcher = runpy.run_path(str(HERE/"package-source.py"))["assemble"]().decode().split("wp_unpack()", 1)[0]
+        launcher = launcher.replace("/usr/bin/pkexec", '"$HOME/authorize"').replace("/usr/bin/zenity", '"$HOME/ask"')
+        launcher = launcher.replace("/usr/bin/cc", '"$HOME/compiler"')
+        launcher += """
+wp_tools() { return 0; }
+wp_manager="$HOME/manager"
+wp_package=python3
+wp_prepare_wizard
+"""
+        for mode in ("decline", "changed", "accept"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home:
+                root = Path(home)
+                for name, body in {
+                    "authorize": 'echo "$*" > "$HOME/authorized"',
+                    "ask": 'echo "$*" >&2; test "$MODE" != decline',
+                    "manager": """
+test "$1" = --simulate || exit 1
+version=2.40
+if [ "$MODE" = changed ] && [ -f "$HOME/seen" ]; then version=2.41; fi
+touch "$HOME/seen"
+echo "Inst libc6:arm64 [2.39] ($version Ubuntu [arm64])"
+while [ "$1" != install ]; do shift; done
+shift
+for package; do echo "Inst $package (1.0 Ubuntu [arm64])"; done
+""",
+                }.items():
+                    (root/name).write_text("#!/bin/sh\nset -eu\n" + body)
+                    (root/name).chmod(0o700)
+                result = subprocess.run(["/bin/sh"], input=launcher, text=True, capture_output=True,
+                                        env=dict(HOME=home, MODE=mode, PATH="/usr/bin:/bin"))
+                self.assertIn("libc6:arm64 (2.39 → 2.40)", result.stderr)
+                self.assertEqual(result.returncode == 0, mode == "accept", result.stderr)
+                self.assertEqual((root/"authorized").exists(), mode == "accept")
+
     def test_same_bootstrap_as_quick_install(self):
         shell = (HERE.parent/"quickinstall"/"install.sh").read_bytes()
         self.assertEqual(CORE, shell.split(b"<<'WINPOINT_PY'\n", 1)[1].split(b"\nWINPOINT_PY\n", 1)[0]+b"\n")

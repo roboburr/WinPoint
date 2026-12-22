@@ -96,7 +96,12 @@ fi
 [ "$MODE" != empty ] || exit 0
 if [ "$1" = --simulate ]; then
     case "$MODE" in
-      upgrade) echo "Inst libc6 [2.4] (2.5 Debian [amd64])" ;;
+      upgrade) echo "Inst libc6 [2.4] (2.5 Ubuntu [$DEB_ARCH])" ;;
+      changed)
+        if [ -e "$MARK" ]; then ver=2.6; else ver=2.5; fi
+        touch "$MARK"
+        echo "Inst libc6 [2.4] ($ver Ubuntu [$DEB_ARCH])" ;;
+      downgrade) echo "The following packages will be DOWNGRADED:" ;;
       remove) echo "Remv bash [5.1]" ;;
       purge) echo "Purg unrelated [1]" ;;
       pending) echo "Conf unrelated (5.0)" ;;
@@ -170,7 +175,7 @@ done
                         self.assertEqual(calls.count('--print-format %n' if arch else '--simulate'),2)
                         self.assertNotIn('-Sy',calls)
 
-    def test_arm64_dependency_consent_and_no_upgrades(self):
+    def test_arm64_dependency_consent(self):
         for arch in (False, True):
             for machine in ("aarch64", "arm64"):
                 args = dict(arch=arch, ARCH="Linux "+machine, DEB_ARCH="arm64",
@@ -180,10 +185,20 @@ done
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(calls.count("--print-format %n" if arch else "--simulate"), 2)
                     self.assertTrue(privileged.endswith("bash curl python\n" if arch else "bash curl python3\n"))
-                    for refusal in (dict(mode="offline"), dict(mode="upgrade"), dict(answer="no")):
+                    for refusal in (dict(mode="offline"), dict(mode="upgrade",answer="no"), dict(answer="no")):
                         result, privileged, _ = self.execute(**args, **refusal)
                         self.assertNotEqual(result.returncode, 0)
                         self.assertFalse(privileged)
+
+    def test_ubuntu_dependency_update_consent(self):
+        for shell in SHELLS:
+            for answer in ("y", "no"):
+                with self.subTest(shell=shell,answer=answer):
+                    r,privileged,calls=self.execute(shell=shell,mode="upgrade",answer=answer)
+                    self.assertIn("libc6 (2.4 → 2.5)", r.stderr)
+                    self.assertEqual(r.returncode==0,answer=="y",r.stderr)
+                    self.assertEqual(bool(privileged),answer=="y")
+                    self.assertEqual(calls.count("--simulate"),2 if answer=="y" else 1)
 
     def test_complete_fast_path_and_partial_python(self):
         self.assertEqual(self.execute(missing=(),tty=False,WAYLAND_DISPLAY='')[1:],('',''))
@@ -193,8 +208,8 @@ done
 
     def test_reject_unsafe_transactions(self):
         for arch in (False,True):
-            modes=['upgrade','foreign','empty','malformed','offline']
-            modes+=['no-db','exclude'] if arch else ['remove','pending','purge','race']
+            modes=['foreign','empty','malformed','offline']
+            modes+=['upgrade','no-db','exclude'] if arch else ['changed','downgrade','remove','pending','purge','race']
             for mode in modes:
                 with self.subTest(arch=arch,mode=mode):
                     r,sudo,_=self.execute(arch=arch,mode=mode)

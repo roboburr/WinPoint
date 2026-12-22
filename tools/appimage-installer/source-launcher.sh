@@ -70,7 +70,7 @@ wp_tools() {
 
 wp_prepare_wizard() {
     # Ask only for missing packages. The shared package planner also checks
-    # transitive packages and rejects upgrades, removals and ambiguous plans.
+    # dependencies and rejects removals, partial Arch updates and ambiguous plans.
     [ "$self_test" = no ] && [ -x "$wp_manager" ] && [ -x /usr/bin/pkexec ] && [ -x /usr/bin/awk ] ||
         wp_stop 'Voor de wizard zijn een C-compiler, pkg-config, GTK 4-ontwikkelbestanden, Bash en pkexec nodig. Installeer ze via je systeem of gebruik de terminalopdracht op winpoint.nl.' \
                 'Setup requires a C compiler, pkg-config, GTK 4 development files, Bash and pkexec. Install them through your system or use the terminal command at winpoint.nl.'
@@ -91,12 +91,18 @@ wp_prepare_wizard() {
                 'Your package manager could not plan a safe installation. Update your system and check the C compiler, pkg-config and GTK 4 development files.'
     # Large GTK toolchains can add many transitive libraries. Keep the consent
     # dialog readable on a small display and identify the requested packages.
-    summary=$plan
-    if [ "${#plan}" -gt 360 ]; then
-        count=$(printf '%s\n' "$plan" | /usr/bin/awk '{ print NF }')
+    summary=${plan%%|*}
+    if [ "${#summary}" -gt 360 ]; then
+        count=$(printf '%s\n' "$summary" | /usr/bin/awk '{ print NF }')
         summary=$(wp_tr "$* en de bijbehorende bibliotheken ($count nieuwe pakketten)." \
                         "$* and their dependencies ($count new packages).")
     fi
+    case $plan in
+        *'|'*) summary="$summary
+
+$(wp_tr 'Ubuntu moet hiervoor ook deze pakketten bijwerken.' 'Ubuntu also needs to update these packages.')
+${plan#*|}" ;;
+    esac
     wp_confirm "$summary" ||
         wp_stop 'Geen pakketten toegevoegd. Open de wizard opnieuw of gebruik de terminalopdracht op winpoint.nl.' \
                 'No packages were added. Reopen setup or use the terminal command at winpoint.nl.'

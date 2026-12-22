@@ -26,6 +26,7 @@ static Page page;
 static Stage stage;
 static System platform;
 #include "python-setup.h"
+static char *pending_python_plan;
 static pid_t child;
 static int terminal = -1;
 static GString *line;
@@ -428,6 +429,7 @@ static void run_backend(gboolean probe) {
     if (child > 0 || page == ADDING_PYTHON || (!probe && page != READY)) return;
     cancelling = FALSE;
     structured_notice = FALSE;
+    g_clear_pointer(&pending_python_plan, g_free);
     g_clear_pointer(&reason, g_free);
     g_clear_pointer(&release, g_free);
     g_clear_pointer(&notice, g_free);
@@ -484,6 +486,14 @@ static void python_finished(GObject *source, GAsyncResult *result, gpointer unus
         run_backend(TRUE);
         return;
     }
+    if (status == -3) {
+        pending_python_plan = g_object_steal_data(G_OBJECT(result), "pending-plan");
+        show_page(NEED_PYTHON);
+        text(summary, T("Ubuntu moet ook deze pakketten bijwerken.", "Ubuntu also needs to update these packages."));
+        text(message, g_object_get_data(G_OBJECT(result), "updates"));
+        button_text(primary, T("Akkoord en installeren", "Approve and install"));
+        return;
+    }
     const char *detail = g_object_get_data(G_OBJECT(result), "package-detail");
     if (detail) log_line(detail);
     if (status == 126)
@@ -493,8 +503,8 @@ static void python_finished(GObject *source, GAsyncResult *result, gpointer unus
         failure(T("Geen toestemming ontvangen. Controleer of je systeem een beheerderswachtwoord kan vragen.",
                   "Permission was not granted. Check that your desktop can show an administrator prompt."));
     else if (status == -2)
-        failure(T("Python kon niet veilig worden toegevoegd zonder bestaande pakketten te wijzigen. Werk je systeem bij via de pakketbeheerder en probeer het opnieuw.",
-                  "Setup could not verify that Python can be added without changing installed packages. Update your system through its package manager and try again."));
+        failure(T("Geen veilig installatieplan voor Python gevonden. Controleer de pakketbeheerder en probeer opnieuw.",
+                  "Setup could not confirm a safe Python installation plan. Check your package manager and try again."));
     else
         failure(T("Python 3 is niet beschikbaar na de installatiepoging. Controleer je internetverbinding en pakketbeheerder en probeer het opnieuw.",
                   "Python 3 is still unavailable. Check your internet connection and package manager, then try again."));
@@ -521,6 +531,7 @@ static void request_python(void) {
         return;
     }
     g_autoptr(GTask) task = g_task_new(NULL, NULL, python_finished, NULL);
+    g_object_set_data_full(G_OBJECT(task), "approved-plan", g_steal_pointer(&pending_python_plan), g_free);
     g_task_set_task_data(task, GINT_TO_POINTER(platform), NULL);
     g_task_run_in_thread(task, install_python);
 }
