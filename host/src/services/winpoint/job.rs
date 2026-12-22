@@ -29,7 +29,7 @@
 //!   (extract_release measures it before it writes), each with 64 MiB to spare; a full disk on the way is `space` too.
 //! * **Files.** `job.json` (this job or the last one) and `work/V/` (the `.sha256`, the tarball, `bundle/`,
 //!   `install.status`, `install.log`, `check.log`, `build.log`; only the newest V is kept) in
-//!   `$XDG_CACHE_HOME/win11-gnome/winpoint/`.
+//!   `$XDG_CACHE_HOME/winp-gnome/winpoint/`.
 //! * **Finishing.** `installed` + `restart` clears once a new owner runs V (after
 //!   `shell.restartAll {reason:'update'}`), `installed` + `relogin` once the session key (boot id and GNOME
 //!   Shell start or Hyprland instance) differs; clearing removes `job.json` and `work/`.
@@ -177,7 +177,7 @@ pub(crate) trait Spawner: Send + Sync {
         }
     }
 }
-/// The installer as the MainPID of a transient systemd user unit (`app-win11-winpoint-install-…`), so a SIGTERM
+/// The installer as the MainPID of a transient systemd user unit (`app-winp-winpoint-install-…`), so a SIGTERM
 /// reaches it; without a user manager (the GNOME harness) a plain child.
 pub(crate) struct Scope;
 impl Spawner for Scope {
@@ -272,7 +272,7 @@ pub(crate) struct Running {
 
 // ------------------------------------------------------------------------------------------------ reading
 
-/// `job.json` of the state folder `dir` (`$XDG_CACHE_HOME/win11-gnome/winpoint`), read without creating anything.
+/// `job.json` of the state folder `dir` (`$XDG_CACHE_HOME/winp-gnome/winpoint`), read without creating anything.
 fn read_job_in(dir: &Path) -> Option<Value> {
     let bytes = store::read_private(&dir.join(JOB), 1 << 20).ok()?;
     serde_json::from_slice::<Value>(&bytes)
@@ -414,36 +414,44 @@ fn running_for(process: &Value) -> Option<Duration> {
     let ticks = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
     (ticks > 0).then(|| Duration::from_secs_f64((uptime - start / ticks as f64).max(0.0)))
 }
+/// An updater launched before the rename finishes in its original cache. Observe the
+/// old job without migrating its files, creating a lock or adopting its installer.
+fn state_dirs(cache: &Path) -> impl Iterator<Item = PathBuf> {
+    let legacy = (cache.file_name().is_some_and(|s| s == "winp-gnome"))
+        .then(|| cache.with_file_name("win11-gnome"))
+        .filter(|root| fs::symlink_metadata(root).is_ok_and(|m| m.is_dir()));
+    std::iter::once(cache.join(super::STATE_DIR))
+        .chain(legacy.map(|root| root.join(super::STATE_DIR)))
+}
+
 /// D-G74 guard (`shell.restartAll`, update/guard.rs): a job of WinPoint's updater runs, `downloading` through
-/// `installing`, with a live owner or installer. `cache_dir` is `$XDG_CACHE_HOME/win11-gnome`.
+/// `installing`, with a live owner or installer. `cache_dir` is `$XDG_CACHE_HOME/winp-gnome`.
 pub(crate) fn job_active(cache_dir: &Path) -> bool {
-    let dir = cache_dir.join(super::STATE_DIR);
-    lock_held_in(&dir) || read_job_in(&dir).is_some_and(|job| {
+    state_dirs(cache_dir).any(|dir| lock_held_in(&dir) || read_job_in(&dir).is_some_and(|job| {
         matches!(
             effective_state(&job),
             "downloading" | "verifying" | "unpacking" | "preparing" | "installing"
         ) || preinstall_installer(&dir, &job).is_some()
-    })
+    }))
 }
 /// D-G74 guard (power actions): WinPoint's installer runs.
 pub(crate) fn installing(cache_dir: &Path) -> bool {
-    let dir = cache_dir.join(super::STATE_DIR);
-    read_job_in(&dir).is_some_and(|job| effective_state(&job) == "installing"
-        || preinstall_installer(&dir, &job).is_some())
+    state_dirs(cache_dir).any(|dir| read_job_in(&dir).is_some_and(|job|
+        effective_state(&job) == "installing" || preinstall_installer(&dir, &job).is_some()))
 }
 /// A held job lock is stronger than a missing/stale status file. Until it is released,
 /// a power action cannot assume that the persisted pre-install phase is still current.
 pub(crate) fn power_blocked(cache_dir: &Path) -> bool {
-    lock_held_in(&cache_dir.join(super::STATE_DIR)) || installing(cache_dir)
+    state_dirs(cache_dir).any(|dir| lock_held_in(&dir)) || installing(cache_dir)
 }
 /// D-G74 guard (`shell.restartAll`): WinPoint was installed and waits for a sign-out that has not happened yet (the
 /// same session key).
 pub(crate) fn relogin_pending(cache_dir: &Path) -> bool {
-    read_job_in(&cache_dir.join(super::STATE_DIR)).is_some_and(|job| {
+    state_dirs(cache_dir).any(|dir| read_job_in(&dir).is_some_and(|job| {
         state_of(&job) == "installed"
             && restart_mode(&job) == Some("relogin")
             && job["sessionKey"] == json!(session_key())
-    })
+    }))
 }
 
 pub(super) fn hypr_session() -> bool {
@@ -828,7 +836,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
         })?;
     if source {
         job.set("preparing")?;
-        sane_bundle(&unpacked, &job.version, true)?;
+        sane_bundle(&unpacked, &job.version, BundleStage::Source)?;
         run_build(job, &unpacked)?;
         // Never allow a missing source marker to turn the following check into a legacy install.
         for name in ["SOURCE.json", "bin/.winpoint-local-build.json"] {
@@ -847,7 +855,7 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
     // preparing: the bundle is V's, it fits, and its own installer accepts this PC
     job.record["building"] = json!(false);
     job.set("preparing")?;
-    sane_bundle(&bundle, &job.version, false)?;
+    sane_bundle(&bundle, &job.version, if source { BundleStage::Built } else { BundleStage::Legacy })?;
     let needed = installed_size(&bundle) + SPARE;
     let share = job.prefix.join("share");
     if free_space(&share).is_some_and(|free| free < needed) {
@@ -1215,10 +1223,16 @@ fn damaged(asset: &feed::Asset, detail: &str) -> End {
     )
 }
 
+enum BundleStage {
+    Source,
+    Built,
+    Legacy,
+}
+
 /// Check the release identity without executing any of its code. Source archives must contain
 /// the build inputs and no prebuilt output. A completed build then passes the same binary checks
 /// as a legacy release before install.py examines the full set of executables.
-fn sane_bundle(bundle: &Path, version: &Version, before_build: bool) -> Result<(), End> {
+fn sane_bundle(bundle: &Path, version: &Version, stage: BundleStage) -> Result<(), End> {
     let v = version.to_string();
     let bad = |what: &str| {
         fail(
@@ -1250,7 +1264,7 @@ fn sane_bundle(bundle: &Path, version: &Version, before_build: bool) -> Result<(
     if metadata["version-name"] != v {
         return Err(bad("extension/metadata.json version-name"));
     }
-    if before_build {
+    if matches!(stage, BundleStage::Source) {
         for name in [
             "SOURCE.json", "Cargo.lock", "native/Cargo.toml", "native/Cargo.lock",
             "scripts/build-source.py", "scripts/build.sh",
@@ -1282,7 +1296,13 @@ fn sane_bundle(bundle: &Path, version: &Version, before_build: bool) -> Result<(
     if !fs::symlink_metadata(bundle.join("bin")).is_ok_and(|m| m.is_dir()) {
         return Err(bad("bin"));
     }
-    let panel = bundle.join("bin/win11-panel");
+    // A source build can also carry a temporary alias for older updaters.
+    // That alias is never sufficient evidence of a complete new build.
+    let name = match stage {
+        BundleStage::Legacy => "bin/win11-panel",
+        _ => "bin/winp-panel",
+    };
+    let panel = bundle.join(name);
     let marker = format!("WinPoint {v}\n");
     let marked = regular(&panel)
         && fs::read(&panel).is_ok_and(|bytes| {
@@ -1291,7 +1311,7 @@ fn sane_bundle(bundle: &Path, version: &Version, before_build: bool) -> Result<(
                 .any(|window| window == marker.as_bytes())
         });
     if !marked {
-        return Err(bad("bin/win11-panel marker"));
+        return Err(bad(&format!("{name} marker")));
     }
     Ok(())
 }
@@ -1566,6 +1586,12 @@ fn run_check(job: &mut Job, bundle: &Path) -> Result<Verdict, End> {
                     block(job, "missingParts", json!({"packages": packages}), message)
                 }
                 "busy" => fail("busy", "update.winpoint.err.busy", json!({}), message),
+                "legacyRunning" => fail(
+                    "legacyRunning",
+                    "update.winpoint.err.legacyRunning",
+                    json!({}),
+                    message,
+                ),
                 _ => fail(
                     "refused",
                     "update.winpoint.err.refused",

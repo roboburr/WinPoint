@@ -673,6 +673,7 @@ key:update.winpoint.err.build	-	-	-	report source build errors separately from i
 key:update.winpoint.err.payloadUnchanged	-	-	-	the WinPoint payload is unchanged even if the user approved build dependencies
 key:update.winpoint.err.installer	-	-	-	new WinPoint update-job host text (D-G74, services/winpoint/job.rs)
 key:update.winpoint.err.refused	-	-	-	new WinPoint update-job host text (D-G74, services/winpoint/job.rs)
+key:update.winpoint.err.legacyRunning	-	-	-	explain how to stop the previous WinPoint session before migrating user data
 key:update.winpoint.err.nothingChanged	-	-	-	new WinPoint update-job host text (D-G74, services/winpoint/job.rs)
 key:update.winpoint.err.rolledBack	-	-	-	new WinPoint update-job host text (D-G74, services/winpoint/job.rs)
 key:update.winpoint.err.unknown	-	-	-	new WinPoint update-job host text (D-G74, services/winpoint/job.rs)

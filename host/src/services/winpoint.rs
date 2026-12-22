@@ -1,14 +1,14 @@
 //! WinPoint's own updater `winpoint.*` (notes/claude/plan.md D-G74a, D-G74): the version check against GitHub's
 //! releases and, after the user's click, the download and install of a newer release (job.rs).
 //!
-//! * **Roles.** The **owner** is win11-shell's backend (`win11-panel --http-only` with `WIN11_NATIVE_INSTANCE`, not a
+//! * **Roles.** The **owner** is winp-shell's backend (`winp-panel --http-only` with `WIN11_NATIVE_INSTANCE`, not a
 //!   dry run: lib.rs run_http_only calls [`WinPoint::start`]) holding `winpoint/owner.lock`; a loser retries every
 //!   30 s. Only the owner contacts GitHub and runs jobs: its daily schedule, the checks and the installs it is asked
 //!   for. Every other host is a **reader**: `winpoint.status` reads the files, and `winpoint.check`,
 //!   `winpoint.install` and `winpoint.cancel` are forwarded synchronously (`winpoint.request` → `winpoint.reply`,
 //!   3 s, else `noOwner`). A dry run answers from the files and never checks or installs; a failed test seam
 //!   (seam.rs) is `unsupported` for the life of the process: no network at all.
-//! * **State.** `$XDG_CACHE_HOME/win11-gnome/winpoint/` (0700, files 0600): `state.json` (check.rs), `job.json` and
+//! * **State.** `$XDG_CACHE_HOME/winp-gnome/winpoint/` (0700, files 0600): `state.json` (check.rs), `job.json` and
 //!   `work/` (job.rs), `owner.lock`, `owner.json`, `check.lock` and `job.lock`. Texts are stored as keys and rendered
 //!   per call in the caller's language. A folder or lock file that is not this user's alone is no seam failure: the
 //!   card says which (`update.winpoint.err.cache`, the button stays), and every call tries the folder again, so the
@@ -89,11 +89,11 @@ pub(crate) fn method_flags() -> Vec<(&'static str, Option<bool>)> {
 const FORWARD_WAIT: Duration = Duration::from_secs(3);
 const OWNER_RETRY_S: u32 = 30;
 /// scripts/install.py's payload marker: a host started from an installed payload (else a development run).
-const PAYLOAD_MARKER: &str = "share/win11-gnome/.win11-gnome-owned";
+const PAYLOAD_MARKER: &str = "share/winp-gnome/.win11-gnome-owned";
 const PAYLOAD_MAGIC: &str = "win11-gnome-rust-host-v1\n";
 /// The version file install.py writes into the payload (D-G74a); missing: older than 0.9.0.
-const PAYLOAD_VERSION: &str = "share/win11-gnome/VERSION";
-/// The state folder under the host's cache folder (`$XDG_CACHE_HOME/win11-gnome`); uninstall.py removes it.
+const PAYLOAD_VERSION: &str = "share/winp-gnome/VERSION";
+/// The state folder under the host's cache folder (`$XDG_CACHE_HOME/winp-gnome`); uninstall.py removes it.
 const STATE_DIR: &str = "winpoint";
 /// A `shell.restartAll` this recent keeps an install from starting (the owner itself is about to restart).
 const RESTART_WINDOW_MS: u64 = 10 * 60 * 1000;
@@ -362,7 +362,7 @@ impl Shared {
     }
 }
 
-/// The payload prefix this host runs from (`<prefix>/bin/<program>` next to `<prefix>/share/win11-gnome` with
+/// The payload prefix this host runs from (`<prefix>/bin/<program>` next to `<prefix>/share/winp-gnome` with
 /// install.py's marker), or None for a development run.
 fn install_prefix() -> Option<PathBuf> {
     let exe = crate::exec_path(std::env::current_exe().ok()?);
@@ -826,7 +826,7 @@ impl WinPoint {
 
     // ------------------------------------------------------------------------------------ owner
 
-    /// lib.rs run_http_only, on the main thread of win11-shell's backend: try the owner lock (a loser retries every
+    /// lib.rs run_http_only, on the main thread of winp-shell's backend: try the owner lock (a loser retries every
     /// 30 s) and start the schedule (schedule.rs): once 3 to 10 minutes from now, then every hour. The timers only
     /// read files and start a check thread.
     pub(crate) fn start(&self) {

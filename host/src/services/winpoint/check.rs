@@ -1,7 +1,7 @@
 //! One update check of WinPoint (D-G74a): the feed request, what each answer does to `state.json`, and the
 //! notification decision. Owner only, on a `winpoint-check` thread of its own, holding `check.lock`.
 //!
-//! `state.json` (in `$XDG_CACHE_HOME/win11-gnome/winpoint/`, 0700, files 0600, atomic writes):
+//! `state.json` (in `$XDG_CACHE_HOME/winp-gnome/winpoint/`, 0700, files 0600, atomic writes):
 //! `{schema:1, rev, checkedAt, okAt, nextCheckAt, retryAfter, failures, everOk,
 //!   result:'ok'|'noReleases'|'unreachable'|'rateLimited'|'offline'|'error', error:{code,key,params,detail}|null,
 //!   latest:{version,tag,name,publishedAt,notesUrl,assets:{tarball,sha256}|null}|null, notified:"V"|null,

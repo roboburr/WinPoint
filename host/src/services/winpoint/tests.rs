@@ -1651,7 +1651,7 @@ fn the_status_state_follows_its_precedence() {
         let error = io::Error::from(io::ErrorKind::PermissionDenied);
         Some(
             Failure::cache(
-                Path::new("/c/win11-gnome/winpoint"),
+                Path::new("/c/winp-gnome/winpoint"),
                 Some("check.lock"),
                 &error,
             )
@@ -1670,14 +1670,14 @@ fn the_status_state_follows_its_precedence() {
     assert_eq!(cache["error"]["key"], "update.winpoint.err.cache");
     assert_eq!(
         cache["error"]["message"],
-        "WinPoint can’t use its folder /c/win11-gnome/winpoint. The folder and the files in it must be yours and \
+        "WinPoint can’t use its folder /c/winp-gnome/winpoint. The folder and the files in it must be yours and \
          accessible only to you."
     );
     assert!(
         cache["error"]["detail"]
             .as_str()
             .unwrap()
-            .starts_with("/c/win11-gnome/winpoint/check.lock: "),
+            .starts_with("/c/winp-gnome/winpoint/check.lock: "),
         "{}",
         cache["error"]
     );
@@ -2751,6 +2751,26 @@ fn a_job_shows_its_own_state_only_while_its_processes_live() {
 }
 
 #[test]
+fn legacy_job_remains_guarded_without_moving_or_changing_its_state() {
+    use crate::services::update::store;
+    let root = Temp::new("winpoint-legacy-guard");
+    let cache = root.0.join("winp-gnome");
+    let dir = root.0.join("win11-gnome/winpoint");
+    let old = store::Store::open(dir.clone()).unwrap();
+    let lock = old.try_lock(super::job::JOB_LOCK).unwrap().unwrap();
+    assert!(super::job::job_active(&cache) && super::job::power_blocked(&cache));
+    drop(lock);
+    let running = json!({"state":"installing", "owner":store::current_owner()});
+    old.write(super::job::JOB, &running).unwrap();
+    assert!(super::job::job_active(&cache) && super::job::installing(&cache));
+    assert!(super::job::power_blocked(&cache));
+    assert_eq!(old.read(super::job::JOB), Some(running));
+    old.write(super::job::JOB, &json!({"state":"installed"})).unwrap();
+    assert!(!super::job::job_active(&cache) && !super::job::power_blocked(&cache));
+    assert!(!cache.exists());
+}
+
+#[test]
 fn a_held_job_lock_blocks_power_and_restart_even_with_missing_or_stale_status() {
     use crate::services::update::store;
     let root = Temp::new("winpoint-guard-write-failure");
@@ -3166,7 +3186,7 @@ fn a_program_renamed_back_by_a_rollback_is_not_a_restart() {
     std::fs::create_dir_all(&bin).unwrap();
     std::fs::create_dir_all(&saved).unwrap();
     // a copy of bash that waits in its builtin `read` (the coreutils of 26.04 are one binary that goes by its name)
-    let program = bin.join("win11-inode-test");
+    let program = bin.join("winp-inode-test");
     std::fs::copy("/usr/bin/bash", &program).unwrap();
     // another test thread's fork can still hold the copy's write descriptor for a moment (ETXTBSY): try again
     let spawn = || {
@@ -3194,14 +3214,14 @@ fn a_program_renamed_back_by_a_rollback_is_not_a_restart() {
         std::thread::sleep(Duration::from_millis(20));
     }
     // the installer's two phases: keep the running inode, put a new file in its place
-    std::fs::hard_link(&program, saved.join("win11-inode-test")).unwrap();
-    let new = bin.join(".win11-inode-test.new");
+    std::fs::hard_link(&program, saved.join("winp-inode-test")).unwrap();
+    let new = bin.join(".winp-inode-test.new");
     std::fs::copy("/usr/bin/bash", &new).unwrap();
     std::fs::rename(&new, &program).unwrap();
     let replaced = restart::scan(&setup.paths, uid, &bin);
     assert!(replaced.shell_parts.contains(&"self"), "{replaced:?}");
     // the rollback renames the original back: the same inode as the one running
-    std::fs::rename(saved.join("win11-inode-test"), &program).unwrap();
+    std::fs::rename(saved.join("winp-inode-test"), &program).unwrap();
     let exe = std::fs::read_link(format!("/proc/{}/exe", child.id())).unwrap();
     assert!(
         exe.to_string_lossy().ends_with(" (deleted)"),

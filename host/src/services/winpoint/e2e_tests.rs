@@ -578,11 +578,12 @@ try:
     code = fake.get("exit", 0)
     # "payload": the new payload was swapped in (its VERSION written) before the installer stopped
     if code == 0 or fake.get("payload"):
-        with open(os.path.join(prefix, "share/win11-gnome/VERSION"), "w") as f:
+        with open(os.path.join(prefix, "share/winp-gnome/VERSION"), "w") as f:
             f.write(fake.get("version", "9.9.9") + "\n")
     if code == 0:
         os.makedirs(os.path.join(prefix, "bin"), exist_ok=True)
-        shutil.copy(os.path.join(root, "bin/win11-panel"), os.path.join(prefix, "bin/win11-panel"))
+        panel = "winp-panel" if fake.get("source") else "win11-panel"
+        shutil.copy(os.path.join(root, "bin", panel), os.path.join(prefix, "bin", panel))
 finally:
     if not fake.get("noStatus"):
         with open(status + ".tmp", "w") as f:
@@ -621,6 +622,8 @@ if fake.get("buildExit"):
     print("fixture compiler failure", file=sys.stderr)
     raise SystemExit(fake["buildExit"])
 (out / "win11-panel").write_bytes(b"\x7fELF...WinPoint 9.9.9\n...")
+if not fake.get("oldPanelOnly"):
+    os.link(out / "win11-panel", out / "winp-panel")
 if not fake.get("skipMarker"):
     (out / ".winpoint-local-build.json").write_text("{}")
 "#;
@@ -949,13 +952,13 @@ impl Rig {
         let root = Temp::new(tag);
         let github = Releases::start();
         let prefix = root.0.join("prefix");
-        std::fs::create_dir_all(prefix.join("share/win11-gnome")).unwrap();
+        std::fs::create_dir_all(prefix.join("share/winp-gnome")).unwrap();
         std::fs::write(
-            prefix.join("share/win11-gnome/.win11-gnome-owned"),
+            prefix.join("share/winp-gnome/.win11-gnome-owned"),
             super::PAYLOAD_MAGIC,
         )
         .unwrap();
-        std::fs::write(prefix.join("share/win11-gnome/VERSION"), "9.9.8\n").unwrap();
+        std::fs::write(prefix.join("share/winp-gnome/VERSION"), "9.9.8\n").unwrap();
         let seam = Seam::for_test(github.origin.clone(), v("9.9.8"));
         let panel = host(&root.0, "panel", false, "en", json!({}));
         let settings = host(&root.0, "settings", false, "en", json!({}));
@@ -1125,6 +1128,7 @@ fn a_source_update_requires_identity_no_prebuilts_and_a_successful_marked_build(
         (json!({"source":true,"prebuilt":true}), "bundle", false),
         (json!({"source":true,"buildExit":42}), "build", true),
         (json!({"source":true,"skipMarker":true}), "bundle", true),
+        (json!({"source":true,"oldPanelOnly":true}), "bundle", true),
     ] {
         let rig = Rig::new("source-identity");
         rig.offer(&case);
@@ -1133,7 +1137,7 @@ fn a_source_update_requires_identity_no_prebuilts_and_a_successful_marked_build(
         assert_eq!(rig.root.0.join("built").is_file(), ran, "{case}");
         assert_eq!(rig.children.counts(), (0, 0));
         assert!(!rig.work().join("bundle.partial").exists());
-        assert_eq!(std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(), "9.9.8\n");
+        assert_eq!(std::fs::read_to_string(rig.prefix.join("share/winp-gnome/VERSION")).unwrap(), "9.9.8\n");
     }
 }
 
@@ -1206,7 +1210,7 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
     );
     // the payload says 9.9.9; the tarball and the bundle are gone, the log stays until the job is cleared
     assert_eq!(
-        std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(),
+        std::fs::read_to_string(rig.prefix.join("share/winp-gnome/VERSION")).unwrap(),
         "9.9.9\n"
     );
     assert!(!rig.work().join(&name).exists() && !rig.work().join("bundle").exists());
@@ -1382,7 +1386,7 @@ fn a_tarball_that_is_not_githubs_is_deleted_and_nothing_installs() {
     assert!(!rig.work().join("bundle").exists());
     assert_eq!(rig.children.counts(), (0, 0), "nothing ran");
     assert_eq!(
-        std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(),
+        std::fs::read_to_string(rig.prefix.join("share/winp-gnome/VERSION")).unwrap(),
         "9.9.8\n"
     );
 }
@@ -1478,7 +1482,7 @@ fn an_installer_that_rolls_back_is_failed_rolled_back_and_try_again_reuses_the_t
     assert_eq!(job["outcomeMessage"], "Your previous version was restored.");
     assert_eq!(job["canRetry"], true);
     assert_eq!(
-        std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(),
+        std::fs::read_to_string(rig.prefix.join("share/winp-gnome/VERSION")).unwrap(),
         "9.9.8\n"
     );
     // Try again: the verified tarball is used again (it still matches the fresh digest), unpacked fresh
@@ -1506,6 +1510,25 @@ fn an_installer_that_rolls_back_is_failed_rolled_back_and_try_again_reuses_the_t
     assert_eq!(cut["job"]["canRetry"], true);
     rig.offer(&json!({}));
     assert_eq!(rig.install()["state"], "installed");
+}
+
+#[test]
+fn legacy_programs_stop_migration_before_install_and_allow_retry() {
+    let rig = Rig::new("legacy-running");
+    let detail = "Stop the old shell with winpoint-hyprland --off.";
+    rig.offer(&json!({"source":true, "check": {
+        "ok": false, "code": "legacyRunning", "message": detail
+    }}));
+    let done = rig.install();
+    let error = &done["job"]["error"];
+    assert_eq!(error["code"], "legacyRunning", "{done}");
+    assert_eq!(error["detail"], detail);
+    assert!(error["message"].as_str().unwrap().contains("return to your usual desktop"));
+    assert!(super::render(error, &Value::Null, crate::i18n::Lang::Nl)["message"]
+        .as_str().unwrap().contains("keer terug naar je gewone bureaublad"));
+    assert_eq!(done["job"]["canRetry"], true);
+    assert_eq!(rig.children.counts(), (1, 0), "only --check may run");
+    assert_eq!(std::fs::read_to_string(rig.prefix.join("share/winp-gnome/VERSION")).unwrap(), "9.9.8\n");
 }
 
 #[test]
@@ -1694,7 +1717,7 @@ fn a_legacy_hyprland_update_waits_for_a_new_compositor_instance() {
     let mut record = json!({
         "state": "installed", "version": V, "restart": "restart", "sessionKey": session,
     });
-    std::fs::write(rig.prefix.join("share/win11-gnome/VERSION"), V).unwrap();
+    std::fs::write(rig.prefix.join("share/winp-gnome/VERSION"), V).unwrap();
     rig.owner.shared().unwrap().write_job(&mut record).unwrap();
     assert_eq!(status(&rig.reader)["job"]["restart"], "relogin");
 
@@ -1867,7 +1890,7 @@ fn no_check_timer_status_or_reattach_starts_a_program() {
         }
         std::fs::write(&part, "half a download").unwrap();
         std::fs::create_dir_all(partial.join("winpoint-9.9.9")).unwrap();
-        std::fs::write(rig.prefix.join("share/win11-gnome/VERSION"), "9.9.9\n").unwrap();
+        std::fs::write(rig.prefix.join("share/winp-gnome/VERSION"), "9.9.9\n").unwrap();
         let mut record = json!({"schema":1,"jobId":"0123456789abcdef0123456789abcdef","version":V,"state":state,
                                 "owner":dead,"installer":installer,"prefix":rig.prefix.display().to_string(),
                                 "restart":"restart","lang":"en"});
@@ -2020,7 +2043,7 @@ fn failing_to_persist_installing_never_starts_the_installer() {
         std::thread::sleep(Duration::from_millis(20));
     }
     assert_eq!(rig.children.counts(), (1, 0), "check only; never installer apply");
-    assert_eq!(std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(), "9.9.8\n");
+    assert_eq!(std::fs::read_to_string(rig.prefix.join("share/winp-gnome/VERSION")).unwrap(), "9.9.8\n");
     // Restore storage, then recover the stale phase even though its owner is still alive.
     std::fs::remove_dir(shared.store.dir().join(job::JOB)).unwrap();
     std::fs::rename(shared.store.dir().join("before-status-failure.json"), shared.store.dir().join(job::JOB)).unwrap();
@@ -2089,7 +2112,7 @@ fn an_unfinished_install_whose_payload_says_v_is_still_offered_and_retried() {
         }
     };
     own("9.9.8");
-    let version = rig.prefix.join("share/win11-gnome/VERSION");
+    let version = rig.prefix.join("share/winp-gnome/VERSION");
     rig.offer(&json!({"noStatus": true, "exit": 0}));
     let cut = rig.install();
     assert_eq!(std::fs::read_to_string(&version).unwrap(), "9.9.9\n");
@@ -2177,7 +2200,7 @@ fn a_try_again_after_a_rollback_that_left_vs_binaries_is_not_stale() {
         }
     };
     own("9.9.8");
-    let version = rig.prefix.join("share/win11-gnome/VERSION");
+    let version = rig.prefix.join("share/winp-gnome/VERSION");
     rig.offer(&json!({"exit": 4}));
     let cut = rig.install();
     assert_eq!(std::fs::read_to_string(&version).unwrap(), "9.9.8\n");
@@ -2291,7 +2314,7 @@ fn a_version_installed_by_hand_after_a_job_that_changed_nothing_is_the_installed
         "{blocked}"
     );
     // scripts/install.sh V
-    std::fs::write(rig.prefix.join("share/win11-gnome/VERSION"), "9.9.9\n").unwrap();
+    std::fs::write(rig.prefix.join("share/winp-gnome/VERSION"), "9.9.9\n").unwrap();
     own(V);
     let now = status(&rig.reader);
     assert_eq!(
@@ -2435,7 +2458,7 @@ fn a_new_owner_finds_an_installer_whose_pid_was_never_recorded() {
     let bundle = rig.work().join("bundle");
     std::fs::create_dir_all(bundle.join("scripts")).unwrap();
     let script = bundle.join("scripts/install.py");
-    let version = rig.prefix.join("share/win11-gnome/VERSION");
+    let version = rig.prefix.join("share/winp-gnome/VERSION");
     std::fs::write(
         &script,
         format!(
@@ -2522,7 +2545,7 @@ fn an_installed_job_another_install_replaced_is_cleared() {
     let rig = Rig::new("job-replaced");
     rig.offer(&json!({}));
     assert_eq!(rig.install()["state"], "installed");
-    std::fs::write(rig.prefix.join("share/win11-gnome/VERSION"), "9.10.0-dev\n").unwrap();
+    std::fs::write(rig.prefix.join("share/winp-gnome/VERSION"), "9.10.0-dev\n").unwrap();
     assert_ne!(
         status(&rig.reader)["state"],
         "installed",
@@ -2556,7 +2579,7 @@ fn a_stale_preinstall_record_keeps_and_watches_the_live_installers_bundle() {
     std::fs::create_dir_all(bundle.join("scripts")).unwrap();
     std::fs::write(bundle.join("keep.txt"), "installer source\n").unwrap();
     let script = bundle.join("scripts/install.py");
-    let version = rig.prefix.join("share/win11-gnome/VERSION");
+    let version = rig.prefix.join("share/winp-gnome/VERSION");
     std::fs::write(&script, format!(
         "import pathlib, sys, time\nbundle=pathlib.Path(sys.argv[1])\nwork=bundle.parent\n\
          for i in range(500):\n if (work/'finish-now').exists(): break\n time.sleep(.02)\n\
