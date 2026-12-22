@@ -116,6 +116,13 @@ class Recovery(unittest.TestCase):
         self.assertEqual(self.originals(), self.pair)
         self.assertIn("standard blur", self.notice.call_args.args[0])
         self.assertIn("next WinPoint update", self.notice.call_args.args[0])
+        self.assertIn("Missing export pluginInit", (self.cfg / "acrylic-rebuild.log").read_text())
+
+    def test_invalid_export_dutch_diagnostic(self):
+        self.command.side_effect = lambda argv, *a, **k: "" if argv[0] == "nm" else self.tools(argv)
+        self.assertEqual(self.recover(), 1)
+        self.assertEqual(self.originals(), self.pair)
+        self.assertIn("De functie pluginInit ontbreekt", (self.cfg / "acrylic-rebuild.log").read_text())
 
     def test_fingerprint_rename_failure_rolls_back_binary(self):
         rename = os.replace

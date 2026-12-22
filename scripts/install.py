@@ -130,6 +130,10 @@ T = {
     "missingBinary": {"nl": "Ontbreekt: {source}. Bouw eerst met scripts/build.sh.", "en": "Missing: {source}. Build it first with scripts/build.sh."},
     "missingSource": {"nl": "Ontbrekende interfacebron: {directory}", "en": "Missing interface source: {directory}"},
     "badTable": {"nl": "Ontbrekend of ongeldig projectbestand: {file}", "en": "Missing or invalid project file: {file}"},
+    "sourceVersion": {"nl": "De versies in Cargo.toml en de GNOME-uitbreiding komen niet overeen.",
+                      "en": "The versions in Cargo.toml and the GNOME extension do not match."},
+    "sourceIdentity": {"nl": "De versie of commit in SOURCE.json is ongeldig voor dit bronpakket.",
+                       "en": "The version or commit in SOURCE.json is invalid for this source package."},
     "localBuildRequired": {"nl": "De lokale build ontbreekt of is beschadigd. Open de WinPoint-installer opnieuw om deze versie op je computer te bouwen.",
                            "en": "The local build is missing or damaged. Open the WinPoint installer again to build this version on your computer."},
     "packageVersion": {"nl": "{file} heeft version-name {found}, maar Cargo.toml versie {version}. Gebruik tools/release.py bump.", "en": "{file} has version-name {found}, but Cargo.toml has version {version}. Use tools/release.py bump."},
@@ -1089,20 +1093,20 @@ def source_identity(root: Path) -> dict:
     """The version and commit in a release archive; a checkout has only the version."""
     version = bundle_version(root)
     if not version:
-        raise ValueError("Invalid workspace version")
+        raise ValueError(t("badTable", file=root/"Cargo.toml"))
     extension = json.loads((root/"extension/metadata.json").read_text(encoding="utf-8"))
     if extension["version-name"] != version:
-        raise ValueError("Workspace and GNOME extension versions differ")
+        raise ValueError(t("sourceVersion"))
     marker = root/"SOURCE.json"
     if not os.path.lexists(marker):
         return {"version": version, "commit": None}
     if marker.is_symlink() or not marker.is_file():
-        raise ValueError("Invalid source release marker")
+        raise ValueError(t("badTable", file=marker))
     source = json.loads(marker.read_text(encoding="utf-8"))
     if (not isinstance(source, dict) or set(source) != {"version", "commit"}
             or source["version"] != version or not isinstance(source["commit"], str)
             or not re.fullmatch(r"[0-9a-f]{40}", source["commit"])):
-        raise ValueError("Invalid source release identity")
+        raise ValueError(t("sourceIdentity"))
     return source
 
 

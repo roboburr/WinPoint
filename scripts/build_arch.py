@@ -23,5 +23,5 @@ def payload_arch(paths: Iterable[Path]) -> str:
             raise SystemExit(install.t("badTable", file=f"{path} ({found} != {arch})"))
         arch = found
     if not arch:
-        raise ValueError("Empty binary list")
+        raise ValueError(install.t("localBuildRequired"))
     return arch

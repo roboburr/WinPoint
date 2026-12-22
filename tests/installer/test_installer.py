@@ -122,9 +122,8 @@ SHELL_SPLIT = shell_split()
 
 
 PAYLOAD = "prefix/share/win11-gnome/"
-# Extension modules that 3b898e6 did not have: the settings-parity bridges (notes/claude/settings-parity.md §6.6). The
-# installer copies every file of extension/ (contracts C7), so they are new in the case tree by design.
-NEW_EXTENSION_FILES = {"launchBridge.js", "displayBridge.js", "inputBridge.js"}
+# 3b898e6 did not ship these settings or window bridges. Check their installed contents separately.
+NEW_EXTENSION_FILES = {"launchBridge.js", "displayBridge.js", "inputBridge.js", "cloneBridge.js", "titlebarBridge.js"}
 
 
 def same_as_baseline(tree: dict[str, str]) -> dict[str, str]:
@@ -210,6 +209,9 @@ class Installer(unittest.TestCase):
         self.assertEqual(new.stderr, old.stderr)
         self.assertEqual(new.stdout, nl_done(case.prefix))
         self.assertEqual(new_tree, old_tree)
+        for name in NEW_EXTENSION_FILES:
+            self.assertEqual((case.data/"gnome-shell/extensions"/install.UUID/name).read_bytes(),
+                             (Shared.root/"extension"/name).read_bytes())
         self.assertEqual(calls, [])
         self.assertNoOutsideWrites(case, new)
 
@@ -736,9 +738,10 @@ class Installer(unittest.TestCase):
             nothing = empty.run(script, None, [], empty.env(Shared.stubs, NL_LOCALE))
             results.append((proc, same_as_baseline(case.tree()), nothing, case.stub_calls()))
         (old, old_tree, old_nothing, _), (new, new_tree, new_nothing, calls) = results
-        # 3b898e6's uninstaller removes only the files it shipped, so the settings-parity bridges (NEW_EXTENSION_FILES,
+        # 3b898e6's uninstaller removes only the files it shipped, so the new bridges (NEW_EXTENSION_FILES,
         # filtered out above) keep its extension folder; the current one removes every file of it
         ext_dir = f"data/gnome-shell/extensions/{install.UUID}"
+        self.assertNotIn(ext_dir, new_tree, "the current uninstaller must remove every bridge")
         if ext_dir in old_tree and ext_dir not in new_tree and not any(k.startswith(ext_dir + "/") for k in old_tree):
             del old_tree[ext_dir]
         self.assertOk(new)
@@ -2901,6 +2904,10 @@ class Units(unittest.TestCase):
         (here/"Cargo.toml").write_text('[workspace.package]\nversion = "0.9.50"\n')
         (here/"extension/metadata.json").write_text('{"version-name":"0.9.50"}')
         identity = {"version": "0.9.50", "commit": "a" * 40}
+        (here/"SOURCE.json").write_text(json.dumps({**identity, "commit": "invalid"}))
+        for language, words in (("en", "version or commit"), ("nl", "versie of commit")):
+            with mock.patch.object(install, "LANGUAGE", language), self.assertRaisesRegex(ValueError, words):
+                install.source_identity(here)
         (here/"SOURCE.json").write_text(json.dumps(identity))
         hashes = {}
         for name in install.BINS:
@@ -3109,10 +3116,11 @@ class Units(unittest.TestCase):
     def test_portal_selector_switch_writes_nothing_until_register(self):
         """D-G74: a portal record that names the other selector (the login session came or went since) is undone by
         file_portal.register now, not by preflight, which only reads (install.py --check); the result is byte for
-        byte the one of the earlier file_portal.py (d30430b0^), whose preflight undid it at once."""
+        byte the one of the earlier file_portal.py, whose preflight undid it at once."""
         spec = importlib.util.spec_from_loader("file_portal_before", loader=None)
         before = importlib.util.module_from_spec(spec)
-        exec(subprocess.run(["git", "-C", str(G), "show", "d30430b0^:scripts/file_portal.py"], capture_output=True,
+        # The public pre-updater commit has the same f750e99d blob as the original d30430b0^.
+        exec(subprocess.run(["git", "-C", str(G), "show", "6ebf169f:scripts/file_portal.py"], capture_output=True,
                             text=True, check=True).stdout, before.__dict__)
         portal = importlib.import_module("file_portal")
         here = RUN/"units/portal-switch"

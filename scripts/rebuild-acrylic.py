@@ -13,6 +13,16 @@ import subprocess as sp
 import tempfile
 
 
+class AcrylicError(ValueError):
+    """Keep the original technical exception available and translate it when writing the log."""
+    def __init__(self, nl, en):
+        super().__init__(en)
+        self.nl = nl
+
+    def localized(self, en):
+        return str(self) if en else self.nl
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -47,7 +57,7 @@ def compositor(pid):
     """Do not pair a live, deleted executable with headers of a later package."""
     proc = Path("/proc") / str(pid)
     if pid <= 1 or proc.stat().st_uid != os.getuid():
-        raise ValueError("Unexpected compositor owner or PID")
+        raise AcrylicError("Onverwachte eigenaar of proces-ID van Hyprland", "Unexpected compositor owner or PID")
     installed = Path("/usr/bin/Hyprland")
     if not installed.is_file():
         installed = Path("/usr/bin/hyprland")
@@ -75,7 +85,7 @@ def build(src, work, log):
     if not (src / "CMakeLists.txt").is_file() or src.is_symlink():
         raise FileNotFoundError(src)
     if any(not p.is_file() or p.is_symlink() for p in src.iterdir()):
-        raise ValueError("Unexpected Acrylic source tree")
+        raise AcrylicError("Onverwachte bestanden in de bronmap van Acrylic", "Unexpected Acrylic source tree")
     run(["pkg-config", "--exists", "--print-errors", "hyprland >= 0.57", "pangocairo", "libeis-1.0"], log)
     run(["cmake", "-S", src, "-B", work], log, 90)
     run(["cmake", "--build", work, "--target", "winpoint-acrylic", "--parallel", "1"], log, 600)
@@ -84,22 +94,23 @@ def build(src, work, log):
 
 def verify(plugin, log):
     if plugin.is_symlink() or not plugin.is_file():
-        raise ValueError("Missing or linked build artifact")
+        raise AcrylicError("De gebouwde plug-in ontbreekt of is een koppeling", "Missing or linked build artifact")
     with plugin.open("rb") as stream:
         header = stream.read(64)
     architecture = os.uname().machine
     machine = {"x86_64": 62, "aarch64": 183}.get(architecture)
     if (machine is None or len(header) != 64 or header[:6] != b"\x7fELF\x02\x01"
             or header[16:18] != b"\x03\x00" or int.from_bytes(header[18:20], "little") != machine):
-        raise ValueError(f"Expected a native {architecture} ELF shared object")
+        raise AcrylicError(f"Een ELF-bibliotheek voor {architecture} werd verwacht",
+                           f"Expected a native {architecture} ELF shared object")
     symbols = run(["nm", "-D", "--defined-only", plugin], log, capture=True)
     for symbol in ("pluginInit", "pluginExit", "pluginAPIVersion"):
         if not re.search(r"^[0-9a-fA-F]+ [TW] " + symbol + "$", symbols, re.M):
-            raise ValueError("Missing export " + symbol)
+            raise AcrylicError(f"De functie {symbol} ontbreekt in de plug-in", f"Missing export {symbol}")
     libraries = run(["ldd", plugin], log, capture=True)
     print(libraries, file=log)
     if "not found" in libraries:
-        raise ValueError("Unresolved dependencies")
+        raise AcrylicError("Niet alle benodigde bibliotheken zijn gevonden", "Unresolved dependencies")
     return digest(plugin)
 
 
@@ -118,7 +129,7 @@ def publish(candidate, plugin, cfg, fingerprint, ready, instance):
                 backup = new.with_name(new.name + ".bak")
                 if os.path.lexists(target):
                     if target.is_symlink() or not target.is_file() or target.stat().st_uid != os.getuid():
-                        raise ValueError("Unsafe destination " + str(target))
+                        raise AcrylicError(f"Onveilig doelpad {target}", f"Unsafe destination {target}")
                     os.link(target, backup)
                 else:
                     backup = None
@@ -189,10 +200,10 @@ def locked(payload, cfg, plugin, pid, instance):
     with os.fdopen(os.open(logfile, flags, 0o600), "w", encoding="utf-8") as log:
         entry = os.fstat(log.fileno())
         if not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1 or entry.st_uid != os.getuid():
-            raise ValueError("Unsafe Acrylic log file")
+            raise AcrylicError("Het logbestand van Acrylic is onveilig", "Unsafe Acrylic log file")
         if not repeat:
             os.ftruncate(log.fileno(), 0)
-        print("WinPoint", version, "Hyprland", current, reason, file=log, flush=True)
+        print(tr("WinPoint-versie", "WinPoint version"), version, "Hyprland", current, reason, file=log, flush=True)
         if repeat:
             detail = tr("De vorige herstelpoging is onderbroken of Hyprland kon de nieuwe plug-in niet laden.",
                         "The previous repair was interrupted or Hyprland could not load the rebuilt plugin.")
@@ -208,19 +219,20 @@ def locked(payload, cfg, plugin, pid, instance):
             try:
                 plugin.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 if plugin.parent.is_symlink() or plugin.parent.stat().st_uid != os.getuid():
-                    raise ValueError("Unsafe Acrylic target directory")
+                    raise AcrylicError("De doelmap voor Acrylic is onveilig", "Unsafe Acrylic target directory")
                 with tempfile.TemporaryDirectory(dir=plugin.parent, prefix=".acrylic-") as tmp:
                     built = build(payload / "hyprland/acrylic-plugin", Path(tmp), log)
                     sha = verify(built, log)
                     built.chmod(0o755)
                     if compositor(pid) != (current, current):
-                        raise ValueError("Hyprland changed during build")
+                        raise AcrylicError("Hyprland is tijdens het bouwen gewijzigd", "Hyprland changed during build")
                     if not allowed() or read(cfg / "acrylic-disabled") != reason or read(cfg / "acrylic.sha256") != old_pair:
-                        print("State changed during repair, discarding candidate.", file=log)
+                        print(tr("De situatie is tijdens het herstel gewijzigd. De nieuwe plug-in wordt overgeslagen.",
+                                 "State changed during repair, discarding candidate."), file=log)
                         return 0
                     publish(built, plugin, cfg, current + " " + sha, key + "\nready", instance)
             except (OSError, ValueError, sp.SubprocessError) as error:
-                print(repr(error), file=log)
+                print(error.localized(en) if isinstance(error, AcrylicError) else repr(error), file=log)
                 if isinstance(error, FileNotFoundError) or (isinstance(error, sp.CalledProcessError) and error.cmd[0] == "pkg-config"):
                     detail = tr("Er ontbreken bouwbestanden of hulpmiddelen voor Acrylic.",
                                 "Acrylic build tools or development files are missing.")
@@ -252,7 +264,7 @@ def main():
         os.nice(10)
         return recover(Path(__file__).resolve().parent.parent, args.config, args.plugin, args.pid, instance)
     except (OSError, ValueError) as exc:
-        print(exc)
+        print(exc.localized(english(args.config)) if isinstance(exc, AcrylicError) else exc)
         notify("WinPoint will keep using standard blur. You can wait for the next WinPoint update for a compatible plugin."
                if english(args.config) else
                "WinPoint blijft gewone blur gebruiken. Je kunt wachten op de volgende WinPoint-update voor een compatibele plug-in.")
