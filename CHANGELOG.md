@@ -5,6 +5,16 @@ section here.
 
 ## Unreleased
 
+## 0.9.50
+
+2026-12-22
+
+- **Steadier Acrylic glass.** Native app windows keep their blur strength throughout the focus transition while the glass tint fades in and out. The blur is 25% stronger and dark glass backgrounds and tints are 30% darker. The liquid edge refraction, highlights and subtle grain remain visible.
+- **Cleaner glass over fine text while moving a window.** GNOME filters the background snapshots before downsampling. Hyprland refreshes enough of the scene to cover the full blur and refraction kernel. In the GNOME one-pixel drag test, background luminance variation fell by more than 99%.
+- **Correct rounded glass corners.** The glass follows the shape of the window, Start menu and context menus, including square maximized and tiled windows. GTK menu surfaces and compositor masks are aligned.
+- The 17 GNOME visual checks and 29 existing glass, move, resize and memory checks passed. Native x86-64 and ARM64 Hyprland builds and live focus, movement, theme and corner checks passed on the matching compositor. The extended ARM64 Start-over-text test was limited by the emulated background client lifetime; this visual check passed on x86-64.
+- Sign out and back in after installing the update to load the new GNOME extension or Hyprland plugin. When the optional Hyprland plugin is unavailable, the ordinary compositor blur remains available.
+
 ## 0.9.49
 
 2026-12-21

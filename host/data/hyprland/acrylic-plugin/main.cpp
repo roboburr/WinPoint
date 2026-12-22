@@ -713,7 +713,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     wp_titlebar::init(handle);
     wp_clones::init();
 
-    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.49"};
+    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.50"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
