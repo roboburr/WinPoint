@@ -154,8 +154,8 @@ static void update_stage(Stage next) {
     gtk_widget_set_sensitive(cancel_button, !cancelling);
     text(summary, stages[next]);
     text(message, next == BUILDING
-         ? T("Dit kan enkele minuten duren. Bij Details zie je de voortgang. Geef zo nodig toestemming voor ontbrekende bouwpakketten.",
-             "This can take several minutes. See Details for progress. Approve the system prompt for missing build tools if needed.")
+         ? T("De eerste keer kan dit lang duren. Bij Details zie je de voortgang. Geef zo nodig toestemming voor ontbrekende bouwpakketten.",
+             "The first build can take a while. See Details for progress. Approve the system prompt for missing build tools if needed.")
          : next == APPLYING
          ? T("Bevestig zo nodig de systeemvraag om toestemming.", "Approve the system prompt if it appears.")
          : T("Houd dit venster open tot de installatie klaar is.", "Keep this window open until setup finishes."));
@@ -215,8 +215,8 @@ static void show_page(Page next) {
 
     if (page == PROBING || page == READY) {
         text(title, T("Welkom bij WinPoint", "Welcome to WinPoint"));
-        text(body, T("De wizard controleert de nieuwste broncode en bouwt WinPoint op deze computer. Dit kan enkele minuten duren.",
-                     "Setup verifies the latest source code and builds WinPoint on this computer. This can take several minutes."));
+        text(body, T("De wizard controleert de nieuwste broncode en bouwt WinPoint op deze computer. De eerste keer kan dit lang duren.",
+                     "Setup verifies the latest source code and builds WinPoint on this computer. The first build can take a while."));
         if (page == PROBING) {
             text(summary, T("Je systeem wordt gecontroleerd…", "Checking your system…"));
             text(message, T("We controleren welke installatie bij dit systeem past.", "Checking which installation is available for this system."));
