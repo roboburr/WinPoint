@@ -454,10 +454,21 @@ impl Prompt {
             .decorated(false)
             .resizable(false)
             .build();
-        crate::wayland::set_app_id(&window, ELEVATION_ID);
         window.add_css_class("w11-uac");
         crate::theme::style_window(&window);
-        let layered = crate::wayland::init_layer(&window, crate::wayland::LayerRole::Secure, None, "winpoint-uac");
+        // The whole screen, as the desktop's layer: GTK sizes a layer by its default size, not by the anchors.
+        let monitor = gdk::Display::default()
+            .and_then(|display| display.monitors().item(0))
+            .and_then(|monitor| monitor.downcast::<gdk::Monitor>().ok());
+        let layered =
+            crate::wayland::init_layer(&window, crate::wayland::LayerRole::Secure, monitor.as_ref(), "winpoint-uac");
+        match monitor.map(|monitor| monitor.geometry()).filter(|_| layered) {
+            Some(area) => {
+                window.set_default_size(area.width(), area.height());
+                crate::wayland::keep_size(&window, move || (area.width(), area.height()));
+            }
+            None => crate::wayland::set_app_id(&window, ELEVATION_ID),
+        }
 
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("uac-card");
