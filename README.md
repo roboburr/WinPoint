@@ -92,6 +92,8 @@ Setup follows your system language and region. Change the language later in **Se
 
 The source installer chooses one to six parallel jobs based on the CPUs available to the process and available RAM. It budgets about 3 GiB per job and leaves 1.5 GiB for the rest of the system when possible. This is a scheduling estimate. You can set `WIN11_BUILD_JOBS=1` to limit it to one job.
 
+Local compilation uses the optimized release profile with link-time optimization disabled to reduce repeated linking work during updates. Compiled programs still use release optimizations and stripped symbols.
+
 WinPoint keeps the Cargo registry, sources at stable paths and native build outputs under `$XDG_CACHE_HOME/win11-gnome/source-build` (normally `~/.cache/win11-gnome/source-build`). Updates and retries can reuse them. A full uninstall removes this dedicated cache when no build is active.
 
 ### Acrylic recovery on Omarchy

@@ -92,6 +92,8 @@ Het installatieprogramma volgt de taal en regio van je systeem. Je kunt de taal 
 
 Het installatieprogramma kiest één tot zes gelijktijdige bouwtaken op basis van de beschikbare processorkernen en het beschikbare werkgeheugen. Het rekent met ongeveer 3 GiB per taak en houdt waar mogelijk 1,5 GiB vrij voor de rest van het systeem. Dit is een schatting. Met `WIN11_BUILD_JOBS=1` beperk je het bouwen tot één taak.
 
+De lokale build gebruikt het geoptimaliseerde releaseprofiel zonder link-time-optimalisatie. Hierdoor kost het opnieuw linken bij updates minder tijd. De programma’s behouden de releaseoptimalisaties en het verwijderen van debugsymbolen.
+
 WinPoint bewaart het Cargo-register, de broncode op vaste paden en de lokale bouwresultaten in `$XDG_CACHE_HOME/win11-gnome/source-build` (meestal `~/.cache/win11-gnome/source-build`). Bij updates en nieuwe pogingen kan het deze bestanden hergebruiken. Als je WinPoint volledig verwijdert en er geen bouwtaak actief is, wordt deze aparte cache opgeruimd.
 
 ### Automatisch herstel van Acrylic op Omarchy

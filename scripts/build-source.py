@@ -23,6 +23,7 @@ import install
 
 CANCELLED = False
 MIN_RUST = (1, 92)
+LOCAL_RELEASE_LTO = "off"
 LIBRARIES = (
     ("glib-2.0 >= 2.70", "libglib2.0-dev", "glib2"),
     ("gio-2.0", "libglib2.0-dev", "glib2"),
@@ -279,7 +280,8 @@ def build_environment(cache: Path) -> tuple[dict, Path, str]:
     if not host:
         raise BuildError("Could not determine the native Rust target")
     libraries = [output(["pkg-config", "--modversion", item[0].split()[0]]) for item in LIBRARIES]
-    signature = "\n".join([rust, output(["cargo", "--version"]), output(["cc", "--version"]), *libraries, os.uname().machine])
+    signature = "\n".join([rust, output(["cargo", "--version"]), output(["cc", "--version"]),
+                            *libraries, os.uname().machine, f"release.lto={LOCAL_RELEASE_LTO}"])
     target = cache/"target"/hashlib.sha256(signature.encode()).hexdigest()[:20]
     for path in (cache/"cargo", cache/"target", target):
         private_directory(path)
@@ -290,7 +292,10 @@ def build_environment(cache: Path) -> tuple[dict, Path, str]:
             "RUSTC_WORKSPACE_WRAPPER", "RUSTDOCFLAGS", "WIN11_BUILD_DIR", "WIN11_NATIVE_BUILD_DIR",
         }:
             env.pop(name)
+    # Keep optimized release code and stripped binaries. Full link-time optimization
+    # otherwise optimizes the large shared Rust libraries again for every executable.
     env.update(CARGO_HOME=str(cache/"cargo"), CARGO_TARGET_DIR=str(target),
+               CARGO_PROFILE_RELEASE_LTO=LOCAL_RELEASE_LTO,
                WIN11_BUILD_JOBS=str(build_jobs()), WIN11_LANG=LANG)
     return env, target, host[1]
 
