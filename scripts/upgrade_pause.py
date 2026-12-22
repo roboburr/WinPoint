@@ -276,10 +276,22 @@ def _restore_gnome(original):
             current = [uuid for uuid in current if uuid != OLD_UUID]
         _run("/usr/bin/gsettings", "set", "org.gnome.shell", key, repr(current))
     deadline = time.monotonic() + 8
+    prefix = _prefix()
     while time.monotonic() < deadline:
-        info = _run("/usr/bin/gnome-extensions", "info", OLD_UUID).stdout
-        if "State: ACTIVE" in info and "Enabled: Yes" in info:
-            return
+        membership_restored = all((OLD_UUID in _gnome_list(key)) == (OLD_UUID in previous)
+                                  for key, previous in original.items())
+        if membership_restored:
+            try:
+                info = _run("/usr/bin/gnome-extensions", "info", OLD_UUID).stdout
+                if "State: ACTIVE" in info and "Enabled: Yes" in info:
+                    return
+            except subprocess.SubprocessError:
+                # GNOME's separate Extensions D-Bus service can exit while the
+                # shell itself resumes. Verify its exact old programs instead.
+                active = [process for process in _processes(prefix) if process.name in SHELL_PROGRAMS]
+                if (_legacy_owned(prefix) and {process.name for process in active} == SHELL_PROGRAMS
+                        and all(_same_session(process, "gnome") for process in active)):
+                    return
         time.sleep(0.1)
     raise RuntimeError("GNOME extension did not reactivate")
 

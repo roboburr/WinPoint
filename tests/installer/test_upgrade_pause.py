@@ -180,6 +180,15 @@ class RestoreTest(unittest.TestCase):
             pause._restore_gnome(previous)
         self.assertEqual(current, {"enabled-extensions":["user@abc",pause.OLD_UUID,"new@abc"],"disabled-extensions":["dock@abc","second@abc"]})
 
+    def test_confirm_restarted_exact_shell_when_extension_cli_is_unavailable(self):
+        previous = {"enabled-extensions":["user@abc"], "disabled-extensions":[]}
+        with patch.object(pause,"_gnome_list",side_effect=previous.__getitem__), \
+             patch.object(pause,"_run",side_effect=subprocess.CalledProcessError(2,["gnome-extensions"])), \
+             patch.object(pause,"_processes",return_value=[PANEL,SHELL]), \
+             patch.object(pause,"_legacy_owned",return_value=True), \
+             patch.object(pause,"_same_session",return_value=True):
+            pause._restore_gnome(previous)
+
     def test_marker_restore_keeps_exact_content_and_mode(self):
         with tempfile.TemporaryDirectory() as folder:
             marker=Path(folder)/"session"
