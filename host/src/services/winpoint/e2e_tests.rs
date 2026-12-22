@@ -1264,6 +1264,7 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
             "XDG_CONFIG_HOME",
             "XDG_DATA_HOME",
             "XDG_RUNTIME_DIR",
+            "XDG_STATE_HOME",
         ]
     );
     let env = &seen["env"];
@@ -1279,6 +1280,11 @@ fn download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_en
         env["WIN11_BUILD_DIR"],
         bundle.join("bin").display().to_string()
     );
+    let state = std::env::var_os("XDG_STATE_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| glib::home_dir().join(".local/state"));
+    assert_eq!(env["XDG_STATE_HOME"], state.display().to_string());
     assert_eq!(
         env["WIN11_INSTALL_PREFIX"],
         rig.prefix.display().to_string()

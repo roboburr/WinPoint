@@ -75,6 +75,9 @@ class InstalledNames(unittest.TestCase):
         self.calendar = c.data / "win11-gnome-calendar"
         self.calendar.mkdir()
         (self.calendar / "events.json").write_text('["appointment"]')
+        self.collapsed = c.dir / "home/.local/state/win11-gnome/native-calendar-collapsed"
+        self.collapsed.parent.mkdir(parents=True)
+        self.collapsed.write_text("1")
         self.job = c.dir / "cache/win11-gnome/winpoint/job.json"
         self.job.parent.mkdir(parents=True)
         self.job.write_text('{"job":"running"}')
@@ -100,6 +103,8 @@ class InstalledNames(unittest.TestCase):
         self.personal_files()
         self.assertFalse((c.config / "win11-gnome").exists())
         self.assertFalse(self.calendar.exists())
+        self.assertFalse(self.collapsed.exists())
+        self.assertEqual((self.c.dir / "home/.local/state/winp-gnome/native-calendar-collapsed").read_text(), "1")
         self.assertFalse(self.legacy.exists())
         self.assertTrue(install.owned(self.payload))
         self.assertFalse((self.payload / install.MIGRATING).exists())

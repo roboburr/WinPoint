@@ -48,7 +48,8 @@ WinPoint's updater (D-G74; frozen from 0.9.0 on, since version N's updater runs 
 release bundle's own copy, only after a click in Settings:
   /usr/bin/python3 -E -s -B <bundle>/scripts/install.py <bundle> --lang nl|en --no-session [--check | --status FILE --log FILE]
 with exactly HOME, USER, LOGNAME, PATH=/usr/bin:/bin, LANG=C.UTF-8, XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME,
-XDG_RUNTIME_DIR, WIN11_BUILD_DIR=<bundle>/bin, WIN11_NO_SESSION=1 and, only for a prefix other than ~/.local,
+XDG_RUNTIME_DIR, XDG_STATE_HOME (may be absent with older updaters), WIN11_BUILD_DIR=<bundle>/bin, WIN11_NO_SESSION=1
+and, only for a prefix other than ~/.local,
 WIN11_INSTALL_PREFIX (never WIN11_NATIVE_BUILD_DIR, a session bus address or a tty).
   --check        every check of an install; nothing is written (what a killed install left is repaired first, as
                  an install does). Exactly one JSON line on stdout, then exit 0 or 1:
@@ -156,6 +157,10 @@ T = {
         "nl": "De vorige versie van WinPoint is nog actief ({programs}). Sluit alle WinPoint-apps. Meld je op Ubuntu aan bij de gewone Ubuntu-sessie. Stop op Omarchy de oude werkbalk met {command}. Voer daarna het installatieprogramma opnieuw uit om je instellingen en agenda veilig over te zetten.",
         "en": "The previous WinPoint version is still running ({programs}). Close all WinPoint apps. On Ubuntu, sign in to the regular Ubuntu session. On Omarchy, stop the old shell with {command}. Then run the installer again to move your settings and calendar safely."},
     "conflicts": {"nl": "Niet overschreven: bestaande bestanden zonder installatiemarker:", "en": "Not overwritten: existing files without an installation marker:"},
+    "dropinsMoved": {"nl": "Systemd-instellingen overgezet: {old} → {new}",
+                     "en": "Systemd settings moved: {old} → {new}"},
+    "dropinsKept": {"nl": "Systemd-instellingen niet automatisch verplaatst: {old} → {new}. Controleer beide paden.",
+                    "en": "Systemd settings could not be moved automatically: {old} → {new}. Check both paths."},
     "previousCopy": {"nl": "Eerdere installatiekopie bestaat nog: {backup}", "en": "A previous installation copy still exists: {backup}"},
     "missingParts": {"nl": "Ontbrekende systeemonderdelen: {missing}.", "en": "Missing system components: {missing}."},
     "installParts": {"nl": "Installeer ze op Ubuntu met: sudo apt install {packages}", "en": "On Ubuntu, install them with: sudo apt install {packages}"},
@@ -1058,6 +1063,79 @@ def own_entry(path: Path, kind) -> bool:
     return kind(info.st_mode) and info.st_uid == os.geteuid()
 
 
+def migrate_systemd_dropins(config: Path, cache: Path) -> None:
+    """Best-effort migration of the old WinPoint unit prefixes after a successful install.
+
+    process_scope.rs used app-win11-<tag>-<PID>-<nonce>-<counter>.service in 0.9.50.
+    Keep the user's prefix drop-ins for those same tags. The stable app-win11shell.slice
+    name and the separate Win11Shell session never changed. Per-instance drop-ins have
+    no corresponding new unit, so they are not renamed. An atomic, no-replace directory
+    move leaves the original intact if a new drop-in already exists or migration fails.
+    """
+    directory = config/"systemd/user"
+    if not all(own_entry(folder, stat.S_ISDIR) for folder in (config, config/"systemd", directory)):
+        return
+    tags = ("app", "panel", "explorer", "settings", "taskmgr", "alles", "disks", "defaultapps",
+            "installer", "file-portal", "file-open", "external", "post-upgrade-parts", "sysmon-restart",
+            "release-upgrade", "release-attach", "winpoint-install")
+    names = ("app-win11-.service.d", "app-win11-file-portal.service.d",
+             *(f"app-win11-{tag}-.service.d" for tag in tags))
+    names = [name for name in names if os.path.lexists(directory/name)]
+    if not names:
+        return
+    import ctypes
+    try:
+        # Linux renameat2 with RENAME_NOREPLACE cannot replace even an empty directory
+        # created while we are checking. If unavailable, keep both names for the user.
+        rename = ctypes.CDLL(None, use_errno=True).renameat2
+        rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+        rename.restype = ctypes.c_int
+        parent = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except (OSError, AttributeError):
+        for name in names:
+            print(t("dropinsKept", old=directory/name, new=directory/name.replace("app-win11-", "app-winp-", 1)))
+        return
+
+    moved = False
+    try:
+        for name in names:
+            target = name.replace("app-win11-", "app-winp-", 1)
+            old, new = directory/name, directory/target
+            try:
+                # Never follow a symlink or move a foreign directory. Preserve the actual
+                # user-owned files, including their modes, without editing their contents.
+                if os.fstat(parent).st_uid != os.geteuid():
+                    raise PermissionError(old)
+                child = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+                try:
+                    if os.fstat(child).st_uid != os.geteuid():
+                        raise PermissionError(old)
+                    for entry in os.listdir(child):
+                        info = os.stat(entry, dir_fd=child, follow_symlinks=False)
+                        if info.st_uid != os.geteuid() or not stat.S_ISREG(info.st_mode):
+                            raise PermissionError(old/entry)
+                    if rename(parent, os.fsencode(name), parent, os.fsencode(target), 1) != 0:
+                        error = ctypes.get_errno()
+                        raise OSError(error, os.strerror(error), str(old))
+                finally:
+                    os.close(child)
+            except OSError:
+                print(t("dropinsKept", old=old, new=new))
+            else:
+                moved = True
+                print(t("dropinsMoved", old=old, new=new))
+    finally:
+        os.close(parent)
+    # This reload tells an active user manager about the renamed drop-ins for
+    # subsequent unit starts. It neither restarts running units nor gates install.
+    if moved and own_entry(runtime_dir(cache)/"systemd/private", stat.S_ISSOCK):
+        try:
+            subprocess.run(["systemctl", "--user", "daemon-reload"], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+
 def webkit_only(folder: Path) -> bool:
     try:
         return set(os.listdir(folder)) <= WEBKIT_ENTRIES
@@ -1220,6 +1298,41 @@ def cache_home() -> Path:
     it, so a bad value never stops an install or an uninstall."""
     value = os.environ.get("XDG_CACHE_HOME", "")
     return Path(value) if value.startswith("/") else Path.home()/".cache"
+
+
+def state_home() -> Path:
+    """The XDG state folder, as used by the native Calendar flyout."""
+    value = os.environ.get("XDG_STATE_HOME", "")
+    return Path(value) if value.startswith("/") else Path.home()/".local/state"
+
+
+def migrate_calendar_state(state: Path) -> None:
+    """Carry over the flyout's collapsed-state preference after a successful install.
+
+    A running modern shell may already have written its own preference. Link the old file
+    without replacing anything, then remove its old name only when both names refer to
+    the same owned file. This also finishes an interrupted migration on a later update.
+    """
+    old = state/OLD_ROOT/"native-calendar-collapsed"
+    new = state/"winp-gnome"/old.name
+    if not (own_entry(old.parent, stat.S_ISDIR) and own_entry(old, stat.S_ISREG)):
+        return
+    try:
+        new.parent.mkdir(mode=0o700, exist_ok=True)
+        if not own_entry(new.parent, stat.S_ISDIR):
+            return
+        try:
+            os.link(old, new, follow_symlinks=False)
+        except FileExistsError:
+            pass
+        if (own_entry(old, stat.S_ISREG) and own_entry(new, stat.S_ISREG)
+                and os.path.samestat(old.lstat(), new.lstat())):
+            old.unlink()
+            old.parent.rmdir()  # only when no other state remains
+    except OSError:
+        # This optional preference cannot invalidate an otherwise successful installation.
+        # In particular, keep the old file if the new one cannot be created.
+        pass
 
 
 def runtime_dir(cache: Path) -> Path:
@@ -2635,6 +2748,8 @@ def apply(plan: Plan) -> int:
         # now, so a rollback finds that version's own files still there
         remove_legacy(prefix, plan.applications)
         remove_webkit_state(data, plan.cache, runtime_dir(plan.cache))
+        migrate_systemd_dropins(config, plan.cache)
+    migrate_calendar_state(state_home())
     # the terminal path (module docstring): WinPoint at the next sign-in, and its UUID out of the two lists
     preselected = plan.terminal and preselect()
     moved = plan.terminal and allow_mode_extension()

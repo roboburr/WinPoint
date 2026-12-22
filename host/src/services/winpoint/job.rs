@@ -1366,6 +1366,11 @@ fn du(path: &Path) -> u64 {
 fn installer_env(bundle: &Path, prefix: &Path) -> Vec<(OsString, OsString)> {
     let home = glib::home_dir();
     let user: OsString = glib::user_name();
+    // g_get_user_state_dir was introduced after the host's minimum GLib version (2.70).
+    let state = std::env::var_os("XDG_STATE_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| home.join(".local/state"));
     let mut env: Vec<(OsString, OsString)> = vec![
         ("HOME".into(), home.clone().into()),
         ("USER".into(), user.clone()),
@@ -1376,6 +1381,7 @@ fn installer_env(bundle: &Path, prefix: &Path) -> Vec<(OsString, OsString)> {
         ("XDG_CONFIG_HOME".into(), glib::user_config_dir().into()),
         ("XDG_CACHE_HOME".into(), glib::user_cache_dir().into()),
         ("XDG_RUNTIME_DIR".into(), glib::user_runtime_dir().into()),
+        ("XDG_STATE_HOME".into(), state.into()),
         ("WIN11_BUILD_DIR".into(), bundle.join("bin").into()),
         ("WIN11_NO_SESSION".into(), "1".into()),
     ];

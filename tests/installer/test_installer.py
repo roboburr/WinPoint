@@ -983,6 +983,7 @@ def frozen_env(case: Case, bundle: Path) -> dict[str, str]:
     return {"HOME": str(case.dir/"home"), "USER": user, "LOGNAME": user, "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
             "XDG_DATA_HOME": str(case.data), "XDG_CONFIG_HOME": str(case.config),
             "XDG_CACHE_HOME": str(case.dir/"cache"), "XDG_RUNTIME_DIR": str(case.dir/"tmp"),
+            "XDG_STATE_HOME": str(case.dir/"home/.local/state"),
             "WIN11_BUILD_DIR": str(bundle/"bin"), "WIN11_NO_SESSION": "1", "WIN11_INSTALL_PREFIX": str(case.prefix)}
 
 

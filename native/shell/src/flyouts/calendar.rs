@@ -15,6 +15,10 @@ use crate::core::Shell;
 use gtk::glib;
 use gtk::prelude::*;
 use std::cell::{Cell, RefCell};
+use std::fs;
+use std::io::ErrorKind;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+use std::path::Path;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -155,8 +159,54 @@ fn state_file() -> std::path::PathBuf {
     glib::user_state_dir().join("winp-gnome").join("native-calendar-collapsed")
 }
 
+fn read_collapsed_from(base: &Path) -> bool {
+    let current = base.join("winp-gnome/native-calendar-collapsed");
+    let legacy = base.join("win11-gnome/native-calendar-collapsed");
+    let legacy_dir = base.join("win11-gnome");
+    let current_dir = base.join("winp-gnome");
+    let read = |path: &Path| fs::read_to_string(path).is_ok_and(|s| s.trim() == "1");
+    // SAFETY: geteuid has no arguments or safety preconditions.
+    let uid = unsafe { libc::geteuid() };
+    let owned_metadata = |path: &Path| fs::symlink_metadata(path).ok().filter(|m| m.uid() == uid);
+    let finish_link = || {
+        if owned_metadata(&legacy_dir).is_some_and(|m| m.is_dir())
+            && owned_metadata(&current_dir).is_some_and(|m| m.is_dir())
+            && let (Some(old), Some(new)) = (owned_metadata(&legacy), owned_metadata(&current))
+            && old.is_file()
+            && new.is_file()
+            && old.dev() == new.dev()
+            && old.ino() == new.ino()
+        {
+            let _ = fs::remove_file(&legacy);
+            let _ = fs::remove_dir(&legacy_dir);
+        }
+    };
+    // A previous updater may not have forwarded a custom XDG_STATE_HOME. Recover the old
+    // preference in the live shell, without replacing an already saved modern preference.
+    if !matches!(fs::symlink_metadata(&current), Err(e) if e.kind() == ErrorKind::NotFound) {
+        finish_link(); // also finishes an interrupted migration
+        return read(&current);
+    }
+    if !owned_metadata(&legacy_dir).is_some_and(|m| m.is_dir())
+        || !owned_metadata(&legacy).is_some_and(|m| m.is_file())
+    {
+        return false;
+    }
+    let fallback = read(&legacy);
+    let _ = fs::DirBuilder::new().mode(0o700).create(&current_dir);
+    if owned_metadata(&current_dir).is_some_and(|m| m.is_dir()) {
+        let _ = fs::hard_link(&legacy, &current);
+        finish_link();
+    }
+    if matches!(fs::symlink_metadata(&current), Err(e) if e.kind() == ErrorKind::NotFound) {
+        fallback
+    } else {
+        read(&current)
+    }
+}
+
 fn read_collapsed() -> bool {
-    std::fs::read_to_string(state_file()).is_ok_and(|s| s.trim() == "1")
+    read_collapsed_from(&glib::user_state_dir())
 }
 
 fn write_collapsed(v: bool) {
@@ -645,6 +695,90 @@ impl Calendar {
         if had_focus {
             self.focus_current();
         }
+    }
+}
+
+#[cfg(test)]
+mod collapsed_state_tests {
+    use super::*;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    struct StateDir(PathBuf);
+
+    impl StateDir {
+        fn new() -> Self {
+            static NEXT: AtomicU64 = AtomicU64::new(0);
+            let dir = std::env::temp_dir().join(format!(
+                "winp-calendar-state-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&dir).unwrap();
+            Self(dir)
+        }
+
+        fn old(&self) -> PathBuf {
+            self.0.join("win11-gnome/native-calendar-collapsed")
+        }
+
+        fn new_file(&self) -> PathBuf {
+            self.0.join("winp-gnome/native-calendar-collapsed")
+        }
+
+        fn write(path: &Path, contents: &str) {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, contents).unwrap();
+        }
+    }
+
+    impl Drop for StateDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn migrates_the_legacy_preference_in_the_live_state_directory() {
+        let state = StateDir::new();
+        StateDir::write(&state.old(), "1");
+        assert!(read_collapsed_from(&state.0));
+        assert!(!state.old().exists());
+        assert_eq!(fs::read_to_string(state.new_file()).unwrap(), "1");
+        assert!(read_collapsed_from(&state.0));
+    }
+
+    #[test]
+    fn keeps_an_existing_current_preference_and_the_legacy_file() {
+        let state = StateDir::new();
+        StateDir::write(&state.old(), "1");
+        StateDir::write(&state.new_file(), "0");
+        assert!(!read_collapsed_from(&state.0));
+        assert_eq!(fs::read_to_string(state.old()).unwrap(), "1");
+        assert_eq!(fs::read_to_string(state.new_file()).unwrap(), "0");
+    }
+
+    #[test]
+    fn finishes_an_interrupted_same_inode_migration() {
+        let state = StateDir::new();
+        StateDir::write(&state.old(), "1");
+        fs::create_dir_all(state.new_file().parent().unwrap()).unwrap();
+        fs::hard_link(state.old(), state.new_file()).unwrap();
+        assert!(read_collapsed_from(&state.0));
+        assert!(!state.old().exists());
+        assert_eq!(fs::read_to_string(state.new_file()).unwrap(), "1");
+    }
+
+    #[test]
+    fn ignores_an_unsafe_legacy_symlink() {
+        let state = StateDir::new();
+        let unrelated = state.0.join("unrelated");
+        fs::write(&unrelated, "1").unwrap();
+        fs::create_dir_all(state.old().parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&unrelated, state.old()).unwrap();
+        assert!(!read_collapsed_from(&state.0));
+        assert!(state.old().is_symlink());
+        assert!(!state.new_file().exists());
     }
 }
 

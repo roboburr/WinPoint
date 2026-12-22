@@ -5,6 +5,8 @@ section here.
 
 ## Unreleased
 
+- Preserve the calendar flyout’s collapsed state and user systemd service overrides when migrating old `win11-` names to `winp-`, including on a later update from 1.0.0. Existing preferences under the new paths take precedence.
+
 ## 1.0.0
 
 2026-12-22
