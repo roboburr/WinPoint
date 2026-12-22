@@ -1,0 +1,18 @@
+10:50:06 GE0c run lang=nl switch=False seed=defaults MemAvailable=6549620 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/quick-glass-rise.py
+10:51:29 private install: exit 0 in 70.4 s, 87339 mutated paths, 0 outside the run dir, ok=True
+10:51:34 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+10:51:39 scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/quick-glass-rise.py
+10:51:43   check PASS: the recorder ran without errors
+10:51:43   check PASS: the shell sent riseAt (the frame its slide began)
+10:51:43   check PASS: the quick glass exists in the recorded frames
+10:51:43   check PASS: the glass rises over several frames
+10:51:43   check PASS: the glass is fully opaque in every frame (the blur does not fade in)
+10:51:43   check PASS: each frame the glass sits on the CSS curve counted from riseAt (within 1.5 px)
+10:51:43   check PASS: the glass comes to rest at 0
+10:51:43   check PASS: a screenshot was taken in the middle of the slide
+10:51:43   check PASS: All quick glass rise checks passed
+10:51:43 shutdown shell clients: signalled own descendants 190:ibus-daemon, 205:glycin-svg, 481:winp-shell, 599:glycin-image-rs, 1629:glycin-image-rs, 637:winp-panel, 931:glycin-svg, 316:ibus-memconf, 318:ibus-extension-, 593:ibus-engine-sim
+10:51:44 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+10:51:44 shutdown system bus: signalled own descendants 168:dbus-daemon
+10:51:44 inner sweep: signalled own descendants 1645:glycin-image-rs
+10:51:44 inner done: 0 surfaces, 0 failed []

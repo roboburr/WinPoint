@@ -79,6 +79,10 @@ const GLASS_FLYOUTS = new Set(['quick', 'notifications', 'jumplist', 'tray', 'wi
 const ROUND_FLYOUTS = new Set(['context', 'jumplist', 'winx', 'tray']);
 const GLASS_AREAS = 4;
 const FLYOUT_RISE_MS = 250;
+// q-slide-in's timing function, cubic-bezier(0, 0, 0, 1): x = s³ and y = 3s² - 2s³, so at time p the card has risen
+// 3p^(2/3) - 2p of the way. The glass follows that curve itself (it keeps its full blur, Robin 22-12: only the card
+// fades), so it must stay exactly under the card.
+const flyoutRise = p => p <= 0 ? 0 : p >= 1 ? 1 : 3 * Math.cbrt(p * p) - 2 * p;
 const REFRACTION = 'win11-edge-refraction';
 
 // Bend the already blurred scene inward near the glass's edges and finish every blurred glass surface with
@@ -593,8 +597,10 @@ export class NativeFrostedBridge {
     /** nativeBackdrop.flyout {pid, name, size: {w, h}, rects: [{x, y, w, h}], rise}: the cards of the registered
      *  panel's open flyout that lie on glass, in the panel window's coordinates as GTK lays them out (size: that
      *  window as GTK sees it, so they map onto a stage of another scale); no rects: the flyout closed. rise (px):
-     *  the cards are sliding up into place, the glass rises with them. Each name is its own layer: the toasts
-     *  stay on glass whatever flyout opens or closes beside them. */
+     *  the cards are sliding up into place, the glass rises with them; riseAt (us, CLOCK_MONOTONIC as
+     *  GLib.get_monotonic_time): the frame time the cards' slide began, so the glass keeps step with them although
+     *  this message comes a frame or more later. Each name is its own layer: the toasts stay on glass whatever
+     *  flyout opens or closes beside them. */
     flyout(args) {
         if (!Number.isSafeInteger(args.pid) || !this._has(args.pid, PANEL) || !GLASS_FLYOUTS.has(args.name))
             throw new Error(this._t('badIdentity'));
@@ -613,7 +619,8 @@ export class NativeFrostedBridge {
             layers.set(args.name, {
                 name: args.name, size: { w: size.w, h: size.h },
                 rects: rects.map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
-                rise: finite(args.rise) ? Math.max(0, Math.min(64, args.rise)) : 0
+                rise: finite(args.rise) ? Math.max(0, Math.min(64, args.rise)) : 0,
+                riseAt: finite(args.riseAt) && args.riseAt > 0 ? args.riseAt : null
             });
         } else if (layers) {
             layers.delete(args.name);
@@ -870,7 +877,7 @@ export class NativeFrostedBridge {
                         if (rect.w > 1 && rect.h > 1)
                             desired.set(key, {
                                 key, name: glass.name, window: panel, actor: panelActor, kind: 'flyout',
-                                rect, rise: Math.round(glass.rise * sy)
+                                rect, rise: Math.round(glass.rise * sy), riseAt: glass.riseAt
                             });
                     });
                 }
@@ -1295,21 +1302,24 @@ export class NativeFrostedBridge {
                         });
                     }
                 } else if (item.kind === 'flyout' && created && item.rise > 0) {
-                    // The card slides up and fades in (quick.css q-slide-in); its glass moves with it while keeping
-                    // background layers fixed to the scene behind the card.
+                    // The card slides up and fades in (quick.css q-slide-in); its glass slides with it at full blur
+                    // from the first frame (a fading glass let the sharp desktop through: the blur seemed to fade in),
+                    // on the card's own curve and clock, keeping background layers fixed to the scene behind it.
                     entry.flyoutTimeline?.stop();
                     const rise = item.rise;
-                    entry.outer.opacity = 0;
-                    entry.outer.translation_y = rise;
+                    const nowUs = GLib.get_monotonic_time();
+                    // GTK may stamp a frame a little ahead of now (its predicted presentation): the glass waits for it then.
+                    const startUs = item.riseAt && item.riseAt - nowUs < 100000 ? item.riseAt : nowUs;
+                    const at = () => Math.min(1, (GLib.get_monotonic_time() - startUs) / (FLYOUT_RISE_MS * 1000));
+                    entry.outer.opacity = 255;
+                    entry.outer.translation_y = rise * (1 - flyoutRise(at()));
                     this._syncLayers(entry);
-                    const tl = new Clutter.Timeline({ actor: item.actor, duration: FLYOUT_RISE_MS });
+                    const left = FLYOUT_RISE_MS - (nowUs - startUs) / 1000;
+                    const tl = new Clutter.Timeline({ actor: item.actor, duration: Math.max(1, Math.round(left)) });
                     entry.flyoutTimeline = tl;
                     tl.connect('new-frame', () => {
                         if (entry.flyoutTimeline !== tl) return;
-                        const p = tl.get_progress();
-                        const ease = 1 - Math.pow(1 - p, 3);
-                        entry.outer.opacity = Math.round(255 * Math.min(1, p / 0.6));
-                        entry.outer.translation_y = rise * (1 - ease);
+                        entry.outer.translation_y = rise * (1 - flyoutRise(at()));
                         this._syncLayers(entry);
                     });
                     tl.connect('completed', () => {

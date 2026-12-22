@@ -519,7 +519,10 @@ impl FlyoutHost {
         if self.glass_sent.borrow().as_ref() == Some(&glass) {
             return;
         }
-        send_glass(&glass, if rise { rise_px } else { 0 });
+        // The slide (quick.css q-slide-in) began with this frame: GTK starts a CSS animation at the frame time its
+        // style changed, the frame that drew the card first. The extension takes its glass along from that time.
+        let rise_at = self.window.frame_clock().map(|c| c.frame_time());
+        send_glass(&glass, if rise { rise_px } else { 0 }, rise_at.filter(|_| rise));
         *self.glass_sent.borrow_mut() = Some(glass);
         self.recut_toasts();
     }
@@ -527,7 +530,7 @@ impl FlyoutHost {
     fn drop_glass(&self) {
         let sent = self.glass_sent.borrow_mut().take();
         if let Some((name, size, _)) = sent {
-            send_glass(&(name, size, Vec::new()), 0);
+            send_glass(&(name, size, Vec::new()), 0, None);
             self.recut_toasts();
         }
     }
@@ -555,14 +558,14 @@ impl FlyoutHost {
         if self.toasts_sent.borrow().as_ref() == Some(&glass) {
             return;
         }
-        send_glass(&glass, 0);
+        send_glass(&glass, 0, None);
         *self.toasts_sent.borrow_mut() = Some(glass);
     }
 
     fn drop_toast_glass(&self) {
         let sent = self.toasts_sent.borrow_mut().take();
         if let Some((name, size, _)) = sent {
-            send_glass(&(name, size, Vec::new()), 0);
+            send_glass(&(name, size, Vec::new()), 0, None);
         }
     }
 
@@ -583,14 +586,16 @@ fn clip(r: &RectangleInt, to: &RectangleInt) -> Option<RectangleInt> {
 }
 
 /// nativeBackdrop.flyout (extension/frostedBridge.js `flyout`): the cards in the panel window's coordinates.
-fn send_glass((name, (w, h), rects): &Glass, rise: i32) {
+/// `rise_at`: the frame time (us, CLOCK_MONOTONIC) the cards' slide began, with a `rise`.
+fn send_glass((name, (w, h), rects): &Glass, rise: i32, rise_at: Option<i64>) {
     let rects: Vec<Value> = rects
         .iter()
         .map(|r| json!({"x": r.x(), "y": r.y(), "w": r.width(), "h": r.height()}))
         .collect();
     crate::core::shell().gnome.send(
         "nativeBackdrop.flyout",
-        json!({"pid": std::process::id(), "name": name, "size": {"w": w, "h": h}, "rects": rects, "rise": rise}),
+        json!({"pid": std::process::id(), "name": name, "size": {"w": w, "h": h}, "rects": rects, "rise": rise,
+               "riseAt": rise_at}),
     );
 }
 

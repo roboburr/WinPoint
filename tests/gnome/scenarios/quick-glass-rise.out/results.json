@@ -1,0 +1,884 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-22 10:50:05",
+ "seconds": 99.1,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 29,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 533819,
+   "rss_kb": 757944,
+   "processes": 16,
+   "t": 10.9
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 447471,
+   "rss_kb": 637936
+  },
+  "minMemAvailableKb": 5764312,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 294868,
+    "rss_kb": 356976
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 85931,
+    "rss_kb": 115636
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 51994,
+    "rss_kb": 90456
+   },
+   "glycin-svg": {
+    "count": 2,
+    "pss_kb": 48326,
+    "rss_kb": 73996
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 23712,
+    "rss_kb": 34972
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 18116,
+    "rss_kb": 35628
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4094,
+    "rss_kb": 11944
+   },
+   "glycin-image-rs": {
+    "count": 1,
+    "pss_kb": 3400,
+    "rss_kb": 7132
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1386,
+    "rss_kb": 9992
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 805,
+    "rss_kb": 8464
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 770,
+    "rss_kb": 8376
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 221,
+    "rss_kb": 1496
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 196,
+    "rss_kb": 2876
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 295192,
+    "first": 0.5
+   },
+   "winp-shell": {
+    "pss_kb": 52562,
+    "first": 4.1
+   },
+   "python3": {
+    "pss_kb": 51380,
+    "first": 0.0
+   },
+   "glycin-svg": {
+    "pss_kb": 35231,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 23740,
+    "first": 4.1
+   },
+   "ibus-extension-": {
+    "pss_kb": 18116,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4094,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 3863,
+    "first": 4.1
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 805,
+    "first": 4.1
+   },
+   "ibus-memconf": {
+    "pss_kb": 792,
+    "first": 1.5
+   },
+   "dbus-daemon": {
+    "pss_kb": 730,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 222,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 197,
+    "first": 0.5
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+  "exit": 0,
+  "seconds": 70.4,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "10:51:33\tpw-dump\t--monitor --no-colors",
+  "10:51:33\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:33\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:33\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:35\tpw-dump\t--monitor --no-colors",
+  "10:51:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:38\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:39\tpw-dump\t--monitor --no-colors",
+  "10:51:41\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:41\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:51:43\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-xa6LP6B5"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 7,
+  "maxScanSeconds": 0.253,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-xa6LP6B5"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/quick-glass-rise.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 3.26,
+    "args": {
+     "native": "flyout",
+     "name": "quick"
+    },
+    "result": {
+     "open": "quick"
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.06,
+    "args": {
+     "key": "rise-state"
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.06,
+    "args": {
+     "key": "first-glass-frame"
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.06,
+    "args": {
+     "key": "glass-offset-per-frame"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 5.33,
+    "args": {
+     "name": "quick-glass-at-rest"
+    },
+    "result": {
+     "png": "quick-glass-at-rest.png",
+     "area": [
+      1044,
+      525,
+      396,
+      339
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       396,
+       339
+      ],
+      "distinctColours": 441,
+      "meanLevel": 54.6,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.38,
+    "args": {
+     "native": "flyout",
+     "name": "quick"
+    },
+    "result": {
+     "open": null
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "the recorder ran without errors",
+    "ok": true,
+    "t": 5.06,
+    "error": null
+   },
+   {
+    "check": "the shell sent riseAt (the frame its slide began)",
+    "ok": true,
+    "t": 5.06
+   },
+   {
+    "check": "the quick glass exists in the recorded frames",
+    "ok": true,
+    "t": 5.06,
+    "frames": 17
+   },
+   {
+    "check": "the glass rises over several frames",
+    "ok": true,
+    "t": 5.06,
+    "moving": 14
+   },
+   {
+    "check": "the glass is fully opaque in every frame (the blur does not fade in)",
+    "ok": true,
+    "t": 5.06,
+    "opacities": [
+     255
+    ]
+   },
+   {
+    "check": "each frame the glass sits on the CSS curve counted from riseAt (within 1.5 px)",
+    "ok": true,
+    "t": 5.06,
+    "worst": 0.2
+   },
+   {
+    "check": "the glass comes to rest at 0",
+    "ok": true,
+    "t": 5.06,
+    "last": {
+     "us": 38213973829,
+     "has": true,
+     "effect": true,
+     "opacity": 255,
+     "ty": 0,
+     "rect": [
+      1068,
+      573,
+      360,
+      267
+     ]
+    }
+   },
+   {
+    "check": "a screenshot was taken in the middle of the slide",
+    "ok": true,
+    "t": 5.06,
+    "shot": {
+     "us": 38213773917,
+     "area": [
+      1044,
+      525,
+      396,
+      339
+     ],
+     "ty": 6.362412452697754,
+     "done": true
+    }
+   },
+   {
+    "check": "All quick glass rise checks passed",
+    "ok": true,
+    "t": 5.38,
+    "failed": []
+   }
+  ],
+  "records": {
+   "rise-state": {
+    "frames": [
+     {
+      "us": 38213707548,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 19.19,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213723956,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 13.83,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213740590,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 10.58,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213757314,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 8.2,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213773917,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 6.36,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213790821,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 4.9,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213807308,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 3.72,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213823913,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 2.76,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213840578,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 1.99,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213857290,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 1.38,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213873902,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0.9,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213890550,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0.53,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213907228,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0.27,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213923872,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0.1,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213940573,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0.01,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213957256,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     },
+     {
+      "us": 38213973829,
+      "has": true,
+      "effect": true,
+      "opacity": 255,
+      "ty": 0,
+      "rect": [
+       1068,
+       573,
+       360,
+       267
+      ]
+     }
+    ],
+    "shot": {
+     "us": 38213773917,
+     "area": [
+      1044,
+      525,
+      396,
+      339
+     ],
+     "ty": 6.362412452697754,
+     "done": true
+    },
+    "riseAt": 38213701184,
+    "error": null
+   },
+   "first-glass-frame": {
+    "msAfterRiseAt": 6.4,
+    "ty": 19.19
+   },
+   "glass-offset-per-frame": [
+    [
+     6.4,
+     19.19,
+     18.99
+    ],
+    [
+     22.8,
+     13.83,
+     13.8
+    ],
+    [
+     39.4,
+     10.58,
+     10.56
+    ],
+    [
+     56.1,
+     8.2,
+     8.18
+    ],
+    [
+     72.7,
+     6.36,
+     6.35
+    ],
+    [
+     89.6,
+     4.9,
+     4.87
+    ],
+    [
+     106.1,
+     3.72,
+     3.71
+    ],
+    [
+     122.7,
+     2.76,
+     2.76
+    ],
+    [
+     139.4,
+     1.99,
+     1.99
+    ],
+    [
+     156.1,
+     1.38,
+     1.37
+    ],
+    [
+     172.7,
+     0.9,
+     0.89
+    ],
+    [
+     189.4,
+     0.53,
+     0.53
+    ],
+    [
+     206.0,
+     0.27,
+     0.27
+    ],
+    [
+     222.7,
+     0.1,
+     0.1
+    ],
+    [
+     239.4,
+     0.01,
+     0.01
+    ],
+    [
+     256.1,
+     0,
+     0.0
+    ],
+    [
+     272.6,
+     0,
+     0.0
+    ]
+   ]
+  },
+  "shots": [
+   "quick-glass-mid-slide.png",
+   "quick-glass-at-rest.png"
+  ],
+  "error": null,
+  "seconds": 5.38,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 481,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 481,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 481,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=5dfdab7764c8593c8f529c4f6b2a4821",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 481,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 481
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "quick-glass-mid-slide.png",
+    "group": "scenario",
+    "bytes": 154301,
+    "area": [
+     1044,
+     525,
+     396,
+     339
+    ]
+   },
+   {
+    "file": "quick-glass-at-rest.png",
+    "group": "scenario",
+    "bytes": 131036,
+    "area": [
+     1044,
+     525,
+     396,
+     339
+    ]
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/quick-glass-rise.out/quick-glass-mid-slide.png",
+  "tests/gnome/scenarios/quick-glass-rise.out/quick-glass-at-rest.png"
+ ]
+}
