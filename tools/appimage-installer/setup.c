@@ -18,7 +18,7 @@
 #define T(nl_text, en_text) (nl ? (nl_text) : (en_text))
 typedef enum { PROBING, NEED_PYTHON, ADDING_PYTHON, READY, INSTALLING, DENIED, FAILED, DONE } Page;
 typedef enum { UNKNOWN, UBUNTU, HYPRLAND } System;
-typedef enum { CHECKING, DOWNLOADING, EXTRACTING, APPLYING, COMPLETED } Stage;
+typedef enum { CHECKING, DOWNLOADING, EXTRACTING, BUILDING, APPLYING, COMPLETED } Stage;
 
 static gboolean nl, cancelling, structured_notice, session_starting;
 static char *backend, *icon, *reason, *release, *notice, *warning, *session_launcher;
@@ -141,8 +141,9 @@ static void toggle_details(GtkToggleButton *button, gpointer unused) {
 static void update_stage(Stage next) {
     const char *stages[] = {
         T("Systeem en nieuwste versie controleren", "Checking the system and latest release"),
-        T("WinPoint downloaden", "Downloading WinPoint"),
+        T("Broncode downloaden", "Downloading source code"),
         T("Download controleren en uitpakken", "Verifying and unpacking the download"),
+        T("WinPoint op deze computer bouwen", "Building WinPoint on this computer"),
         T("WinPoint installeren", "Installing WinPoint"),
         T("Installatie afronden", "Finishing installation")
     };
@@ -151,10 +152,13 @@ static void update_stage(Stage next) {
     gtk_widget_set_visible(cancel_button, stage < APPLYING);
     gtk_widget_set_sensitive(cancel_button, !cancelling);
     text(summary, stages[next]);
-    text(message, next == APPLYING
+    text(message, next == BUILDING
+         ? T("Dit kan enkele minuten duren. Bij Details zie je de voortgang. Geef zo nodig toestemming voor ontbrekende bouwpakketten.",
+             "This can take several minutes. See Details for progress. Approve the system prompt for missing build tools if needed.")
+         : next == APPLYING
          ? T("Bevestig zo nodig de systeemvraag om toestemming.", "Approve the system prompt if it appears.")
          : T("Houd dit venster open tot de installatie klaar is.", "Keep this window open until setup finishes."));
-    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress), (next + 1) / 5.0);
+    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress), (next + 1.0) / (COMPLETED + 1.0));
     log_line(stages[next]);
 }
 
@@ -210,8 +214,8 @@ static void show_page(Page next) {
 
     if (page == PROBING || page == READY) {
         text(title, T("Welkom bij WinPoint", "Welcome to WinPoint"));
-        text(body, T("Installeer de nieuwste versie van WinPoint met het Startmenu, de taakbalk en Verkenner op je Linux-bureaublad.",
-                     "Install the latest version of WinPoint with the Start menu, taskbar and File Explorer on your Linux desktop."));
+        text(body, T("De wizard controleert de nieuwste broncode en bouwt WinPoint op deze computer. Dit kan enkele minuten duren.",
+                     "Setup verifies the latest source code and builds WinPoint on this computer. This can take several minutes."));
         if (page == PROBING) {
             text(summary, T("Je systeem wordt gecontroleerd…", "Checking your system…"));
             text(message, T("We controleren welke installatie bij dit systeem past.", "Checking which installation is available for this system."));
@@ -240,8 +244,8 @@ static void show_page(Page next) {
         }
     } else if (page == INSTALLING) {
         text(title, T("WinPoint wordt geïnstalleerd", "Installing WinPoint"));
-        text(body, T("De wizard haalt het installatiepakket op en controleert het voordat er bestanden worden geïnstalleerd.",
-                     "Setup downloads and verifies the package before installing any files."));
+        text(body, T("De wizard downloadt en controleert de broncode. Bij Details kun je de bouw en installatie volgen.",
+                     "Setup downloads and verifies the source code. Open Details to follow the build and installation."));
         update_stage(CHECKING);
     } else if (error) {
         text(title, page == DENIED ? T("Installatie niet mogelijk", "Cannot start installation")
@@ -281,7 +285,7 @@ static void show_page(Page next) {
     if (!busy) gtk_widget_grab_focus(primary);
 }
 
-static void report_plugin(const char *message_text, gboolean problem) {
+static void report_notice(const char *message_text, gboolean problem) {
     g_free(notice);
     notice = g_strdup(message_text);
     if (problem) {
@@ -289,7 +293,7 @@ static void report_plugin(const char *message_text, gboolean problem) {
         warning = g_strdup(message_text);
         style(panel, "warning", TRUE);
     }
-    if (!gtk_widget_get_visible(auth)) text(message, notice);
+    if (!cancelling && !gtk_widget_get_visible(auth)) text(message, notice);
     log_line(notice);
 }
 
@@ -307,29 +311,11 @@ static void handle_line(void) {
         reason = g_strdup(data + strlen("WINPOINT_ERROR "));
         log_line(reason);
     } else if (page == INSTALLING && g_str_has_prefix(data, "WINPOINT_NOTICE ")) {
-        structured_notice = TRUE;
-        report_plugin(data + strlen("WINPOINT_NOTICE "), FALSE);
+        structured_notice = stage == APPLYING;
+        report_notice(data + strlen("WINPOINT_NOTICE "), FALSE);
     } else if (page == INSTALLING && g_str_has_prefix(data, "WINPOINT_WARNING ")) {
-        structured_notice = TRUE;
-        report_plugin(data + strlen("WINPOINT_WARNING "), TRUE);
-    } else if (page == INSTALLING && platform == HYPRLAND &&
-               (g_str_has_prefix(data, "De meegeleverde plug-in kon niet worden geverifieerd") ||
-                g_str_has_prefix(data, "The bundled plugin could not be verified") ||
-                g_str_has_prefix(data, "WinPoint vraagt toestemming om ontbrekende bouwpakketten") ||
-                g_str_has_prefix(data, "WinPoint is requesting permission to install missing build packages") ||
-                g_str_has_prefix(data, "WinPoint slaat de automatische pakketinstallatie over") ||
-                g_str_has_prefix(data, "WinPoint is skipping automatic package installation") ||
-                g_str_has_prefix(data, "De installatie van bouwpakketten is geannuleerd of mislukt") ||
-                g_str_has_prefix(data, "Build package installation was cancelled or failed"))) {
-        /* Pre-protocol stable releases also report their build decisions. */
-        report_plugin(data, FALSE);
-    } else if (page == INSTALLING && platform == HYPRLAND &&
-               (g_str_has_prefix(data, "Let op, de optionele plug-in voor glas en titelbalken") ||
-                g_str_has_prefix(data, "Warning, skipped the optional glass and title bar plugin") ||
-                g_str_has_prefix(data, "Warning, could not install the optional glass and title bar plugin"))) {
-        log_line(data);
-        report_plugin(T("De optionele Acrylic-plug-in kon niet worden geïnstalleerd. WinPoint gebruikt gewone Hyprland-blur wanneer Acrylic ontbreekt. Wacht eventueel op een WinPoint-update voor een passende plug-in.",
-                        "The optional Acrylic plugin could not be installed. WinPoint uses normal Hyprland blur when Acrylic is unavailable. A future WinPoint update may provide a compatible plugin."), TRUE);
+        structured_notice = stage == APPLYING;
+        report_notice(data + strlen("WINPOINT_WARNING "), TRUE);
     } else if (page == INSTALLING && g_str_has_prefix(data, "WINPOINT_RELEASE ")) {
         g_auto(GStrv) fields = g_strsplit(data + strlen("WINPOINT_RELEASE "), " ", 3);
         if (g_strv_length(fields) != 2 || !g_regex_match_simple("^[0-9]+\\.[0-9]+\\.[0-9]+$", fields[0], 0, 0)) return;
@@ -341,7 +327,7 @@ static void handle_line(void) {
         text(body, release);
         log_line(release);
     } else if (page == INSTALLING && g_str_has_prefix(data, "WINPOINT_STAGE ")) {
-        const char *names[] = {"checking", "downloading", "extracting", "installing", "completed"};
+        const char *names[] = {"checking", "downloading", "extracting", "building", "installing", "completed"};
         for (int i = 0; i <= COMPLETED; ++i)
             if (!strcmp(data + strlen("WINPOINT_STAGE "), names[i]) && (int)stage < i) update_stage(i);
     } else {
@@ -353,7 +339,7 @@ static void handle_line(void) {
  * password while the terminal is echoing or after the child has exited. */
 static gboolean protected_prompt(void) {
     struct termios mode;
-    return child > 0 && page == INSTALLING && stage == APPLYING && terminal >= 0 &&
+    return child > 0 && page == INSTALLING && (stage == BUILDING || stage == APPLYING) && terminal >= 0 &&
            tcgetattr(terminal, &mode) == 0 && !(mode.c_lflag & ECHO) &&
            (mode.c_iflag & ICRNL); /* sudo's raw relay during pacman is not a password prompt */
 }
@@ -422,6 +408,7 @@ static gboolean poll_backend(gpointer unused) {
     terminal = -1;
     gboolean probe = page == PROBING;
     if (pid < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0 || reason) {
+        cancelling = !probe && pid > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 130;
         g_autofree char *why = pid > 0 && WIFEXITED(status)
             ? g_strdup_printf(T("Het installatieprogramma stopte met foutcode %d.", "The installer exited with error code %d."), WEXITSTATUS(status))
             : g_strdup(T("Het installatieprogramma is onverwacht gestopt.", "The installer stopped unexpectedly."));
@@ -456,8 +443,8 @@ static void run_backend(gboolean probe) {
         return;
     }
     if (!native_host()) {
-        failure(T("Kies het installatiebestand voor je processor (ARM64 of x86-64).",
-                  "Select the installer for your processor (ARM64 or x86-64)."));
+        failure(T("Gebruik een 64-bits Linux-systeem op ARM64 of x86-64.",
+                  "Use 64-bit Linux on ARM64 or x86-64."));
         return;
     }
     PythonState state = python_state();
@@ -597,12 +584,15 @@ static void action(GtkButton *button, gpointer unused) {
     (void)unused;
     if (GTK_WIDGET(button) == cancel_button && child > 0 && page == INSTALLING &&
         stage < APPLYING && !cancelling) {
-        /* Address only Python. It ignores SIGINT just before the install marker.
-         * If that transition won the race, keep waiting for the real result. */
+        /* Only the Python supervisor receives this signal. During compilation it
+         * requests a cooperative stop. The installer cannot be interrupted here. */
         if (kill(child, SIGINT) == 0) {
             cancelling = TRUE;
             gtk_widget_set_sensitive(cancel_button, FALSE);
             text(summary, T("Annulering aangevraagd…", "Cancellation requested…"));
+            if (stage == BUILDING && !gtk_widget_get_visible(auth))
+                text(message, T("Een actieve pakketinstallatie wordt eerst afgemaakt.",
+                                "Any package installation in progress will finish first."));
         }
         return;
     }

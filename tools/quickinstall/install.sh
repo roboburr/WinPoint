@@ -14,6 +14,7 @@ wp_python() {
 
 # The normal path uses the authoritative Python checks below. Mirror them
 # before asking to change packages if the bootstrap itself is incomplete.
+# BEGIN shared system checks
 wp_platform() {
     case $(/usr/bin/uname -sm) in
         'Linux x86_64') wp_deb_arch=amd64 ;;
@@ -22,9 +23,14 @@ wp_platform() {
     esac
     [ "$(/usr/bin/getconf LONG_BIT)" = 64 ] ||
         wp_stop 'Gebruik een 64-bits Linux-installatie.' 'Use a 64-bit Linux installation.'
-    [ -t 0 ] && [ "$(/usr/bin/id -u)" -gt 0 ] && [ "$(/usr/bin/id -ru)" -gt 0 ] ||
-        wp_stop 'Start de opdracht als gewone gebruiker in een terminal, zonder sudo.' \
-                'Run this command as a regular user in a terminal, without sudo.'
+    if [ "${1:-}" = graphical ]; then
+        [ "$(/usr/bin/id -u)" -gt 0 ] && [ "$(/usr/bin/id -ru)" -gt 0 ] ||
+            wp_stop 'Open de wizard als gewone gebruiker, zonder sudo.' 'Open setup as a regular user without sudo.'
+    else
+        [ -t 0 ] && [ "$(/usr/bin/id -u)" -gt 0 ] && [ "$(/usr/bin/id -ru)" -gt 0 ] ||
+            wp_stop 'Start de opdracht als gewone gebruiker in een terminal, zonder sudo.' \
+                    'Run this command as a regular user in a terminal, without sudo.'
+    fi
     case ${WAYLAND_DISPLAY:-} in
         /*) wp_socket=$WAYLAND_DISPLAY ;;
         *)  wp_socket=${XDG_RUNTIME_DIR:-/run/user/$(/usr/bin/id -u)}/${WAYLAND_DISPLAY:-} ;;
@@ -70,8 +76,8 @@ wp_platform() {
             'Use Ubuntu 26.04 or 26.10 with GNOME, or a compatible Arch or Omarchy session with Hyprland.'
 }
 
-# The only real command is sudo plus an absolute package manager and fixed
-# arguments. Never pass simulated output, a remote program or a shell to sudo.
+# Only pass the absolute package manager and literal targets for authorization.
+# The terminal and graphical launchers supply their own wp_authorize.
 wp_packages() {
     wp_action=$1
     shift
@@ -82,7 +88,7 @@ wp_packages() {
         set -- -S --needed --ignore hyprland --noconfirm "$@"
         if [ "$wp_action" = plan ]; then "$wp_manager" --print --print-format %n "$@"; return; fi
     fi
-    /usr/bin/sudo -- "$wp_manager" "$@"
+    wp_authorize "$wp_manager" "$@"
 }
 
 wp_plan() (
@@ -122,6 +128,12 @@ wp_plan() (
             print list
         }'
 )
+
+# END shared system checks
+
+wp_authorize() {
+    /usr/bin/sudo -- "$@"
+}
 
 wp_prepare() {
     wp_platform
@@ -293,7 +305,7 @@ def download(url, limit, digest=None, output=None):
 
 
 def release():
-    arch = native_arch()
+    native_arch()
     data = json.loads(download(LATEST, 2 << 20))
     tag = data.get("tag_name") if isinstance(data, dict) else None
     require(isinstance(tag, str) and re.fullmatch(r"v(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}", tag)
@@ -313,10 +325,10 @@ def release():
         return url, size, digest[7:]
 
     top = f"winpoint-{tag[1:]}"
-    name = f"{top}-linux-{arch}.tar.gz"
+    name = f"{top}-source.tar.gz"
     require(any(isinstance(a, dict) and a.get("name") == name for a in data["assets"]),
-            f"WinPoint {tag} heeft geen installatiepakket voor {arch}.",
-            f"WinPoint {tag} has no installation package for {arch}.")
+            f"WinPoint {tag} heeft nog geen bronpakket. Probeer het later opnieuw.",
+            f"WinPoint {tag} has no source package yet. Please try again later.")
     archive = asset(name, 256 << 20)
     check = download(*asset(name + ".sha256", 4096))
     require(check == f"{archive[2]}  {name}\n".encode(),
@@ -337,6 +349,12 @@ def unpack(archive, root):
                     and not any(p in links for p in path.parents) and len(seen) < 100000
                     and member.size >= 0 and total <= 1 << 30 and (member.isfile() or member.isdir() or member.issym()),
                     "Onveilig of te groot archief.", "Unsafe or oversized archive.")
+            # Source releases must not silently take a precompiled installer path.
+            require(not (set(path.parts[1:]) & {"prebuilt", "target", ".git", "__pycache__"})
+                    and path.parts[1:2] != ("bin",)
+                    and path.suffix.lower() not in {".appimage", ".pyc", ".o", ".a", ".rlib", ".dll", ".exe", ".compiled"}
+                    and not re.search(r"\.so(?:\.\d+)*$", path.name),
+                    "Dit is geen WinPoint-bronpakket.", "This is not a WinPoint source package.")
             seen.add(path)
             if len(path.parts) == 1:
                 require(member.isdir(), "Ongeldige hoofdmap.", "Invalid release directory.")
@@ -357,17 +375,39 @@ def unpack(archive, root):
     installer = root / "scripts/install.sh"
     require(installer.is_file() and not installer.is_symlink() and os.access(installer, os.X_OK),
             "Het installatieprogramma ontbreekt of is niet uitvoerbaar.", "The installer is missing or not executable.")
-    # Check the payload independently of the release filename before invoking the installer.
-    arch = native_arch()
-    binaries = root / "bin"
-    require(not binaries.is_symlink() and (binaries / "win11-shell").is_file(),
-            "Het archief bevat geen WinPoint-shell.", "The archive is missing the WinPoint shell.")
-    for binary in binaries.iterdir():
-        require(not binary.is_symlink() and binary.is_file() and os.access(binary, os.X_OK)
-                and elf_arch(binary) == arch,
-                f"Het archief bevat een ongeldig programma voor {arch}.",
-                f"The archive contains an invalid program for {arch}.")
+    # Verify the source layout before starting even the unprivileged installer.
+    import tomllib
+    required = ("scripts/build-source.py", "scripts/build.sh", "scripts/install.py",
+                "Cargo.toml", "Cargo.lock", "native/Cargo.toml", "native/Cargo.lock",
+                "extension/metadata.json", "SOURCE.json")
+    for name in required:
+        src = root / name
+        require(not (root / name.split("/")[0]).is_symlink() and not src.is_symlink()
+                and src.is_file() and src.stat().st_size,
+                f"Het bronpakket mist een geldig bestand {name}.",
+                f"The source package lacks a valid {name} file.")
+    version = root.name.removeprefix("winpoint-")
+    manifest, cargo = root / "SOURCE.json", root / "Cargo.toml"
+    require(manifest.stat().st_size <= 4096 and cargo.stat().st_size <= (256 << 10),
+            "Ongeldige brongegevens.", "Invalid source metadata.")
+    try:
+        meta = json.loads(manifest.read_bytes())
+        version_in_cargo = tomllib.loads(cargo.read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+        valid = (isinstance(meta, dict) and meta.keys() == {"version", "commit"}
+                 and meta["version"] == version == version_in_cargo
+                 and isinstance(meta["commit"], str) and re.fullmatch("[0-9a-f]{40}", meta["commit"]))
+    except (ValueError, KeyError, TypeError, RecursionError):
+        valid = False
+    require(valid, "De broncode komt niet overeen met de gekozen versie.",
+            "The source code does not match the selected release.")
     return installer
+
+
+def installer_env():
+    env = os.environ.copy()
+    for key in ("WIN11_NO_SESSION", "WIN11_BUILD_DIR", "WIN11_NATIVE_BUILD_DIR", "WINPOINT_SETUP_GUI", "WINPOINT_SETUP_CANCEL_FILE"):
+        env.pop(key, None)
+    return env
 
 
 def main():
@@ -390,11 +430,9 @@ def main():
         print(tr("Download gecontroleerd. Uitpakken…", "Download verified. Extracting…"), flush=True)
         root = Path(folder) / top
         installer = unpack(package, root)
-        env = os.environ.copy()
-        for key in ("WIN11_NO_SESSION", "WIN11_BUILD_DIR", "WIN11_NATIVE_BUILD_DIR"):
-            env.pop(key, None)
-        # The real terminal installer runs prepare() before its password prompt and installation.
-        print(tr("Het installatieprogramma controleert je systeem…", "The installer is checking your system…"), flush=True)
+        env = installer_env()
+        print(tr("De installatie bouwt WinPoint op deze computer. Dit kan enkele minuten duren.",
+                 "Setup will build WinPoint on this computer. This may take several minutes."), flush=True)
         status = subprocess.run([installer, *options], cwd=root, env=env).returncode
         return status if status >= 0 else 128 - status
 

@@ -44,8 +44,8 @@ def explain(reason):
          "Start WinPoint Setup als gewone gebruiker, zonder sudo.",
          "Start WinPoint Setup as a regular user, without sudo."),
         ("WinPoint vereist Linux op x86-64 of ARM64.", "WinPoint requires Linux on x86-64 or ARM64.",
-         "Gebruik een 64-bits Linux-systeem en kies het installatiebestand voor je processor (ARM64 of x86-64).",
-         "Use a 64-bit Linux system and select the installer for your processor (ARM64 or x86-64)."),
+         "Gebruik een 64-bits Linux-systeem op ARM64 of x86-64.",
+         "Use 64-bit Linux on ARM64 or x86-64."),
         ("Werk de systeemversie van Python 3 bij.", "Update your system Python 3.",
          "Python 3 is te oud. Werk je systeem bij en open WinPoint Setup opnieuw.",
          "Python 3 is too old. Update your system and open WinPoint Setup again."),
@@ -87,8 +87,8 @@ def explain(reason):
     for nl_source, en_source, nl_message, en_message in messages:
         if reason == tr(nl_source, en_source):
             return tr(nl_message, en_message)
-    if reason.startswith("WinPoint v") and ("geen installatiepakket voor" in reason or "no installation package for" in reason):
-        return reason + " " + tr("Wacht op een versie voor deze processor.", "Wait for a release for this processor.")
+    if reason.startswith("WinPoint v"):
+        return reason
     return reason + " " + tr("Bekijk de details en probeer het opnieuw.", "Review the details and try again.")
 
 
@@ -106,17 +106,31 @@ def install(lang):
         stage("extracting")
         root = Path(folder) / top
         installer = bootstrap.unpack(package, root)
-        env = os.environ.copy()
-        for key in ("WIN11_NO_SESSION", "WIN11_BUILD_DIR", "WIN11_NATIVE_BUILD_DIR"):
-            env.pop(key, None)
+        env = bootstrap.installer_env()
         env["WINPOINT_SETUP_GUI"] = "1"
-        # A late GUI cancellation targets this PID only. Unlike SIG_IGN, this handler
-        # resets on exec, so the real installer retains normal terminal interrupts.
-        signal.signal(signal.SIGINT, lambda *_: None)
-        stage("installing")
+        # The GUI signals this supervisor only. Never signal the package manager
+        # or interrupt install.py once its transaction has begun.
+        cancel = Path(folder) / "cancel"
+        env["WINPOINT_SETUP_CANCEL_FILE"] = str(cancel)
+
+        def request_cancel(*_):
+            try:
+                cancel.touch(mode=0o600, exist_ok=False)
+            except FileExistsError:
+                pass
+            except OSError:
+                # A failed request must not abort the wait or tear down a running install.
+                message = tr("Annuleren is mislukt. Wacht tot de installatie klaar is.",
+                             "Cancellation failed. Wait for setup to finish.")
+                os.write(2, f"WINPOINT_NOTICE {message}\n".encode())
+
+        signal.signal(signal.SIGINT, request_cancel)
+        # install.sh sends building and installing as the two phases begin.
         # No pipes or copied input. pkexec/sudo interact directly through the inherited session.
         status = subprocess.run([installer, *options, "--lang", lang], cwd=root, env=env).returncode
         print(flush=True)  # Ensure the next protocol marker starts on its own line after a prompt.
+        if status == 130 and cancel.is_file():
+            raise KeyboardInterrupt
     if status:
         code = status if status > 0 else 128 - status
         return error(tr(f"De installatie is gestopt met foutcode {code}. Bekijk Details om het probleem op te lossen en probeer het opnieuw.",

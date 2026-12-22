@@ -18,30 +18,29 @@ wp = types.ModuleType("quick_install")
 exec(compile(SCRIPT.split("<<'WINPOINT_PY'\n", 1)[1].split("\nWINPOINT_PY\n", 1)[0], "install.sh", "exec"), wp.__dict__)
 TAG = "v1.2.3"
 TOP = "winpoint-1.2.3"
-NAME = TOP+"-linux-x86_64.tar.gz"
+NAME = TOP+"-source.tar.gz"
 URL = f"{wp.RELEASES}/download/{TAG}/{NAME}"
 
 
-def elf(arch):
-    header = bytearray(64)
-    header[:7] = b"\x7fELF\x02\x01\x01"
-    header[16:18] = (3).to_bytes(2, "little")
-    header[18:20] = {"x86_64": 62, "aarch64": 183}[arch].to_bytes(2, "little")
-    return bytes(header)
-
-
-def pack(extra=None, arch="x86_64", binaries=None):
+def pack(extra=None, override=None):
     buf = io.BytesIO()
+    files = {
+        "Cargo.toml": b'[workspace.package]\nversion = "1.2.3"\n',
+        "SOURCE.json": json.dumps({"version": "1.2.3", "commit": "a"*40}).encode(),
+        "Cargo.lock": b"# lock", "native/Cargo.toml": b"[workspace]", "native/Cargo.lock": b"# lock",
+        "scripts/install.py": b"# install", "scripts/build-source.py": b"# build",
+        "scripts/build.sh": b"# build", "extension/metadata.json": b"{}",
+    }
+    files.update(override or {})
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for folder in (TOP, TOP+"/scripts", TOP+"/bin"):
+        for folder in (TOP, TOP+"/scripts", TOP+"/native", TOP+"/extension"):
             info = tarfile.TarInfo(folder)
             info.type = tarfile.DIRTYPE
             tar.addfile(info)
-        if binaries is None:
-            binaries = {"win11-shell": elf(arch)}
-        for name, body in binaries.items():
-            info = tarfile.TarInfo(TOP+"/bin/"+name)
-            info.mode = 0o755
+        for name, body in files.items():
+            if body is None:
+                continue
+            info = tarfile.TarInfo(TOP+"/"+name)
             info.size = len(body)
             tar.addfile(info, io.BytesIO(body))
         info = tarfile.TarInfo(TOP+"/scripts/install.sh")
@@ -97,44 +96,28 @@ class QuickInstall(unittest.TestCase):
         mock.start().return_value.open.side_effect = request
         self.addCleanup(mock.stop)
 
-    def arm_pair(self, **pack_options):
-        name = TOP+"-linux-aarch64.tar.gz"
-        url = f"{wp.RELEASES}/download/{TAG}/{name}"
-        archive = pack(arch="aarch64", **pack_options)
-        checksum = (hashlib.sha256(archive).hexdigest()+"  "+name+"\n").encode()
-        for suffix, payload in (("", archive), (".sha256", checksum)):
-            self.fixtures[url+suffix] = payload
-            self.data["assets"].append(dict(
-                name=name+suffix, browser_download_url=url+suffix, state="uploaded",
-                size=len(payload), digest="sha256:"+hashlib.sha256(payload).hexdigest()))
-        return url
+    def test_same_source_for_all_native_abis(self):
+        for machine, arch in (("aarch64", "aarch64"), ("arm64", "aarch64"), ("x86_64", "x86_64")):
+            with self.subTest(machine=machine):
+                self.kernel.return_value, self.abi = machine, arch
+                self.requests.clear()
+                top, asset = wp.release()
+                self.assertEqual(top, TOP)
+                self.assertEqual(wp.download(*asset), self.archive)
+                self.assertEqual(self.requests, [wp.LATEST, URL+".sha256", URL])
 
-    def test_native_pair_only_regardless_of_order(self):
-        arm_url = self.arm_pair()
-        for _ in range(2):
-            self.data["assets"].reverse()
-            for machine, arch, url in (("aarch64","aarch64",arm_url), ("arm64","aarch64",arm_url),
-                                       ("x86_64","x86_64",URL)):
-                with self.subTest(machine=machine):
-                    self.kernel.return_value, self.abi = machine, arch
-                    self.requests.clear()
-                    top, asset = wp.release()
-                    self.assertEqual(top, TOP)
-                    self.assertEqual(wp.download(*asset), self.archive if url == URL else self.fixtures[url])
-                    self.assertEqual(self.requests, [wp.LATEST, url+".sha256", url])
-
-    def test_missing_native_pair_never_falls_back(self):
-        self.arm_pair()
-        x86, arm = self.data["assets"][:2], self.data["assets"][2:]
-        for machine, native, other in (("aarch64",arm,x86), ("x86_64",x86,arm)):
-            self.kernel.return_value = self.abi = machine
-            wrong_url = dict(native[0], browser_download_url=other[0]["browser_download_url"])
-            for pair in ([], native[:1], native[1:], native*2, [wrong_url,native[1]]):
-                with self.subTest(machine=machine, pair=pair), patch.dict(self.data, assets=other+pair):
-                    self.requests.clear()
-                    with self.assertRaisesRegex(ValueError, machine):
-                        wp.release()
-                    self.assertEqual(self.requests, [wp.LATEST])
+    def test_missing_source_never_falls_back_to_native_binaries(self):
+        source = self.data["assets"]
+        old = [dict(a, name=a["name"].replace("-source.", "-linux-x86_64."),
+                    browser_download_url=a["browser_download_url"].replace("-source.", "-linux-x86_64."))
+               for a in source]
+        for pair in ([], source[:1], source[1:], source*2,
+                     [dict(source[0], browser_download_url=URL+"x"), source[1]]):
+            with self.subTest(pair=pair), patch.dict(self.data, assets=old+pair):
+                self.requests.clear()
+                with self.assertRaises(ValueError):
+                    wp.release()
+                self.assertEqual(self.requests, [wp.LATEST])
 
     def test_architecture_check_before_network(self):
         for kernel, abi in (("x86_64","aarch64"), ("aarch64","x86_64"), ("armv7l",None),
@@ -144,28 +127,25 @@ class QuickInstall(unittest.TestCase):
                 wp.release()
             self.assertFalse(self.requests)
 
-    def test_arm_metadata_does_not_authorise_foreign_executables(self):
-        self.kernel.return_value = self.abi = "aarch64"
-        native, foreign = elf("aarch64"), elf("x86_64")
-        for binaries in ({}, {"win11-shell": foreign}, {"win11-shell": native, "helper": foreign},
-                         {"win11-shell": native[:20]}, {"win11-shell": native[:4]+b"\x01"+native[5:]},
-                         {"win11-shell": native[:5]+b"\x02"+native[6:]}):
-            with self.subTest(binaries=binaries), patch.dict(self.data,assets=list(self.data["assets"])), \
-                 patch.object(wp,"environment",return_value=[]), patch.object(Path,"home",return_value=self.root), \
-                 patch.object(sys,"argv",["quick"]), patch.object(wp.subprocess,"run") as run, \
-                 patch.object(sys,"stdout",io.StringIO()):
-                self.arm_pair(binaries=binaries)
-                with self.assertRaises(ValueError):
-                    wp.main()
-                run.assert_not_called()
-                self.assertEqual(list(self.root.iterdir()), [])
+    def test_invalid_source_layout_or_metadata_is_refused(self):
+        for i, override in enumerate((
+            {"bin/win11-shell": b"ELF"}, {"prebuilt/omarchy/winpoint-acrylic.so": b"ELF"},
+            {"native/target/release/win11-shell": b"ELF"}, {"scripts/build-source.py": None},
+            {"native/Cargo.lock": b""}, {"Cargo.toml": b'[workspace.package]\nversion = "1.2.4"'},
+            {"SOURCE.json": json.dumps({"version":"1.2.3", "commit":"bad"}).encode()},
+            {"SOURCE.json": json.dumps({"version":"1.2.4", "commit":"a"*40}).encode()},
+        )):
+            dest = self.root/str(i)
+            dest.mkdir()
+            (dest/"archive").write_bytes(pack(override=override))
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                wp.unpack(dest/"archive", dest/TOP)
 
     def test_ubuntu_and_hyprland_mock_install(self):
-        arm_url = self.arm_pair()
         is_file = Path.is_file
         def desktop_file(path):
             return path in (Path("/usr/bin/gnome-shell"),Path("/etc/arch-release")) or is_file(path)
-        for machine, url in (("aarch64",arm_url), ("x86_64",URL)):
+        for machine in ("aarch64", "x86_64"):
             self.kernel.return_value = self.abi = machine
             for distro, version in (("ubuntu","26.04"), ("ubuntu","26.10"), ("arch","rolling"), ("omarchy","4.6.1")):
                 options = ["--lang", "en"]
@@ -186,7 +166,7 @@ class QuickInstall(unittest.TestCase):
                     self.assertEqual(wp.main(),0)
                     run.assert_called_once()
                     self.assertEqual(run.call_args.args[0][1:], options)
-                    self.assertEqual(self.requests, [wp.LATEST, url+".sha256", url])
+                    self.assertEqual(self.requests, [wp.LATEST, URL+".sha256", URL])
                     self.assertEqual(list(self.root.iterdir()), [])
 
     def test_asset_pair_success(self):

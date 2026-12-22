@@ -1,10 +1,11 @@
-"""Offline AppImage protocol tests using a private home, controlling PTY and inert release fixture."""
+"""Offline graphical source installer protocol tests using a private home, controlling PTY and inert release fixture."""
 import errno
 import hashlib
 import io
 import os
 from pathlib import Path
 import pty
+import runpy
 import shutil
 import subprocess
 import tarfile
@@ -13,16 +14,27 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 CORE = (HERE / "bootstrap.py").read_bytes()
-STAGES = ["WINPOINT_STAGE " + name for name in ("checking", "downloading", "extracting", "installing", "completed")]
+STAGES = ["WINPOINT_STAGE " + name for name in ("checking", "downloading", "extracting", "building", "installing", "completed")]
 
 
-def package(arch="x86_64"):
+def package(prebuilt=False):
     body = b"""#!/bin/sh
 set -eu
 test -t 0 && test -t 1 && test -t 2 || exit 98
 test -z "${WIN11_NO_SESSION:-}${WIN11_BUILD_DIR:-}${WIN11_NATIVE_BUILD_DIR:-}" || exit 97
 test "$WINPOINT_SETUP_GUI" = 1 || exit 94
 test "$PWD" = "$HOME"/.winpoint-*/winpoint-1.0.0 || exit 96
+echo WINPOINT_STAGE building
+test "$WINPOINT_SETUP_CANCEL_FILE" = "${PWD%/*}/cancel" || exit 91
+if [ "$MODE" = "build-cancel" ]; then
+    kill -INT "$PPID"
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        [ ! -e "$WINPOINT_SETUP_CANCEL_FILE" ] || exit 130
+        sleep 0.05
+    done
+    exit 92
+fi
+echo WINPOINT_STAGE installing
 if [ "$MODE" = "late-cancel" ]; then
     kill -INT "$PPID"
     trap 'exit 47' INT
@@ -41,14 +53,19 @@ exit "$STATUS"
         info.size = len(body)
         info.mode = 0o755
         tar.addfile(info, io.BytesIO(body))
-        info = tarfile.TarInfo("winpoint-1.0.0/bin/win11-shell")
-        info.size = 64
-        info.mode = 0o755
-        header = bytearray(info.size)
-        header[:7] = b"\x7fELF\x02\x01\x01"
-        header[16:18] = (3).to_bytes(2, "little")
-        header[18:20] = {"x86_64":62,"aarch64":183}[arch].to_bytes(2, "little")
-        tar.addfile(info, io.BytesIO(header))
+        files = {
+            "SOURCE.json": b'{"version":"1.0.0","commit":"0123456789012345678901234567890123456789"}',
+            "Cargo.toml": b'[workspace.package]\nversion = "1.0.0"\n', "Cargo.lock": b"# lock",
+            "native/Cargo.toml": b"[workspace]", "native/Cargo.lock": b"# lock",
+            "scripts/install.py": b"# install", "scripts/build-source.py": b"# build",
+            "scripts/build.sh": b"# build", "extension/metadata.json": b"{}",
+        }
+        if prebuilt:
+            files["bin/win11-shell"] = b"ELF"
+        for name, data in files.items():
+            info = tarfile.TarInfo("winpoint-1.0.0/" + name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
     return blob.getvalue()
 
 
@@ -80,7 +97,7 @@ class Offline:
         if mode == "permissions":
             raise PermissionError(13, "fixture-private-path")
         raw = Path(__file__).with_name("archive").read_bytes()
-        name = "winpoint-1.0.0-linux-" + os.environ["ASSET_ARCH"] + ".tar.gz"
+        name = "winpoint-1.0.0-" + os.environ["ASSET_KIND"] + ".tar.gz"
         url = RELEASES + "/download/v1.0.0/" + name
         if mode == "early-cancel" and request.full_url == url:
             os.kill(os.getpid(), signal.SIGINT)
@@ -109,11 +126,11 @@ class Protocol(unittest.TestCase):
         (root / "archive").write_bytes(raw)
         self.events = STAGES[:1] + [f"WINPOINT_RELEASE 1.0.0 {len(raw)}"] + STAGES[1:]
 
-    def run_backend(self, command, lang="en", dist="ubuntu", arch="x86_64", mode="ok", status=0, session="wayland", uid=1000, abi=None, asset_arch=None):
+    def run_backend(self, command, lang="en", dist="ubuntu", arch="x86_64", mode="ok", status=0, session="wayland", uid=1000, abi=None, asset_kind="source"):
         env = dict(HOME=str(self.home), PATH="/usr/bin:/bin", XDG_SESSION_TYPE=session, USER_ID=str(uid),
                    WAYLAND_DISPLAY="wayland-0", XDG_CURRENT_DESKTOP="ubuntu:GNOME",
                    ARCH=arch, MODE=mode, DIST=dist, STATUS=str(status),
-                   ABI=abi or arch, ASSET_ARCH=asset_arch or arch,
+                   ABI=abi or arch, ASSET_KIND=asset_kind,
                    WIN11_NO_SESSION="1", WIN11_BUILD_DIR="/ignored", WIN11_NATIVE_BUILD_DIR="/ignored")
         if dist == "arch":
             env["HYPRLAND_INSTANCE_SIGNATURE"] = "mock"
@@ -142,12 +159,32 @@ class Protocol(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [])
         return result.returncode, output.decode().splitlines()
 
+    def test_portable_source_launcher(self):
+        assemble = runpy.run_path(str(HERE/"package-source.py"))["assemble"]
+        script = assemble()
+        self.assertEqual(script, assemble())
+        self.assertTrue(script.startswith(b"#!/bin/sh\n"))
+        for path in ("setup.c", "python-setup.h", "bootstrap.py", "backend.py"):
+            self.assertIn((HERE/path).read_bytes(), script)
+        for marker in (b"# @CHECKS@", b"# @SOURCES@", b"# @LICENSE@", b"\x7fELF", b"/usr/bin/sudo"):
+            self.assertNotIn(marker, script)
+        self.assertIn(b"wp_plan()", script)
+        self.assertIn(b"/usr/bin/pkexec --disable-internal-agent", script)
+        launcher = self.home/"WinPoint-Installer.sh"
+        launcher.write_bytes(script)
+        subprocess.run(["/bin/sh", "-n", launcher], check=True)
+        for flags, result in ((["--help"], 0), (["--lang", "bad"], 2)):
+            ran = subprocess.run(["/bin/sh", launcher, *flags], env={"HOME":str(self.home)},
+                                 capture_output=True, timeout=5)
+            self.assertEqual(ran.returncode, result, ran.stderr)
+        self.assertEqual(list(self.home.iterdir()), [launcher])
+
     def test_same_bootstrap_as_quick_install(self):
         shell = (HERE.parent/"quickinstall"/"install.sh").read_bytes()
         self.assertEqual(CORE, shell.split(b"<<'WINPOINT_PY'\n", 1)[1].split(b"\nWINPOINT_PY\n", 1)[0]+b"\n")
 
     def test_arm_install_and_hyprland_flags(self):
-        raw = package("aarch64")
+        raw = package()
         (Path(self.backend).parent/"archive").write_bytes(raw)
         events = STAGES[:1] + [f"WINPOINT_RELEASE 1.0.0 {len(raw)}"] + STAGES[1:]
         for dist, target, flags in (("ubuntu","ubuntu","--lang en"),("arch","hyprland","--hyprland --lang en")):
@@ -157,16 +194,17 @@ class Protocol(unittest.TestCase):
                 self.assertEqual(self.run_backend("install", arch="aarch64", dist=dist),
                                  (0, events[:-1] + ["fixture "+flags, STAGES[-1]]))
 
-    def test_missing_arm_and_mislabeled_packages(self):
+    def test_missing_or_mislabeled_source(self):
         for lang in ("nl", "en"):
-            code, lines = self.run_backend("install", lang, arch="aarch64", asset_arch="x86_64")
-            self.assertEqual(code,1)
+            code, lines = self.run_backend("install", lang, arch="aarch64", asset_kind="linux-aarch64")
+            self.assertEqual(code, 1)
             self.assertEqual(lines[:-1], STAGES[:1])
-            self.assertIn("aarch64", lines[-1])
-            code, lines = self.run_backend("install", lang, arch="aarch64")  # Native name, foreign ELF.
-            self.assertEqual(code,1)
-            self.assertEqual(lines[:-1], self.events[:4])
-            self.assertIn("aarch64", lines[-1])
+            self.assertIn("bronpakket" if lang == "nl" else "source package", lines[-1])
+        (Path(self.backend).parent/"archive").write_bytes(package(prebuilt=True))
+        code, lines = self.run_backend("install", arch="aarch64")
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[-2], STAGES[2])
+        self.assertIn("source package", lines[-1])
 
     def test_real_probe_refuses_nonterminal(self):
         result = subprocess.run(["/usr/bin/python3", "-I", "-B", HERE/"backend.py", "probe", "--lang", "nl"],
@@ -190,9 +228,9 @@ class Protocol(unittest.TestCase):
 
     def test_refusal_precedes_network(self):
         self.assertEqual(self.run_backend("probe", "nl", arch="armv7l", mode="offline"),
-                         (1, ["WINPOINT_ERROR Gebruik een 64-bits Linux-systeem en kies het installatiebestand voor je processor (ARM64 of x86-64)."]))
+                         (1, ["WINPOINT_ERROR Gebruik een 64-bits Linux-systeem op ARM64 of x86-64."]))
         self.assertEqual(self.run_backend("install", arch="aarch64", abi="x86_64", mode="offline"),
-                         (1, [STAGES[0], "WINPOINT_ERROR Use a 64-bit Linux system and select the installer for your processor (ARM64 or x86-64)."]))
+                         (1, [STAGES[0], "WINPOINT_ERROR Use 64-bit Linux on ARM64 or x86-64."]))
 
     def test_stage_order_tty_options_and_missing_final_newline(self):
         for dist, lang, flags in [("ubuntu", "en", "--lang en"), ("arch", "nl", "--hyprland --lang nl")]:
@@ -217,6 +255,10 @@ class Protocol(unittest.TestCase):
     def test_cancel_before_and_after_install_boundary(self):
         self.assertEqual(self.run_backend("install", mode="early-cancel"),
                          (130, self.events[:3] + ["WINPOINT_ERROR Installation cancelled. You can try again later."]))
+        status, lines = self.run_backend("install", mode="build-cancel")
+        self.assertEqual(status, 130)
+        self.assertEqual(lines[:5], self.events[:5])
+        self.assertTrue(lines[-1].startswith("WINPOINT_ERROR Installation cancelled."))
         # A late GUI interrupt leaves the backend waiting for the real exit status.
         # The fixture handles its own SIGINT and exits 47, proving it did not inherit SIG_IGN.
         status, lines = self.run_backend("install", mode="late-cancel")

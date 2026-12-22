@@ -1,5 +1,4 @@
 """Offline POSIX/PTY tests. All package, OS and permission checks use private executable doubles."""
-import hashlib
 import os
 from pathlib import Path
 import pty
@@ -33,9 +32,8 @@ def terminal(args, env, answer='yes', tty=True):
 
 class Entry(unittest.TestCase):
     def test_syntax_and_exact_download_verifier(self):
-        suffix = SCRIPT[SCRIPT.index(MARKER):].encode()
-        self.assertEqual(hashlib.sha256(suffix).hexdigest(),
-                         'd9d562b7629d0edd8110203145b6b979ccbc8f9930bdec23f92fdb5985d9c3a0')
+        source = SCRIPT.split("<<'WINPOINT_PY'\n",1)[1].split("\nWINPOINT_PY\n",1)[0]+"\n"
+        self.assertEqual(source, (HERE.parent/"appimage-installer/bootstrap.py").read_text())
         for shell in SHELLS:
             sp.run(shell+['-n', HERE/'install.sh'],check=True)
 
