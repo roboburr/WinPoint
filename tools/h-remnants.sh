@@ -4,7 +4,7 @@
 #
 #   tools/h-remnants.sh [--lang nl|en]
 #
-# Language: --lang, else WIN11_LANG, else Win11's own setting (~/.config/win11-gnome/settings.json, read only),
+# Language: --lang, else WIN11_LANG, else WinPoint's own setting (~/.config/winp-gnome/settings.json, or its earlier location, read only),
 # else Dutch. Exit 0 when nothing of H is left, 1 when something is (the list says what), 2 on a bad option.
 # Paths follow H's install.sh: XDG_CONFIG_HOME (~/.config), XDG_DATA_HOME (~/.local/share), ~/.local/bin,
 # ~/.themes, /usr/share/wayland-sessions and /usr/local/bin. W11_REMNANTS_SYSROOT prefixes the two system paths
@@ -28,11 +28,13 @@ while [ $# -gt 0 ]; do
     *) BAD="$1"; shift ;;
   esac
 done
-if [ -z "$MSG_LANG" ] && [ -r "$CONFIG_HOME/win11-gnome/settings.json" ] && command -v python3 >/dev/null; then
+SETTINGS="$CONFIG_HOME/winp-gnome/settings.json"
+[ -r "$SETTINGS" ] || SETTINGS="$CONFIG_HOME/win11-gnome/settings.json"
+if [ -z "$MSG_LANG" ] && [ -r "$SETTINGS" ] && command -v python3 >/dev/null; then
   MSG_LANG="$(python3 -I -c 'import json,sys
 try: d=json.load(open(sys.argv[1], encoding="utf-8"))
 except Exception: d={}
-print("en" if isinstance(d, dict) and d.get("language") == "en" else "nl")' "$CONFIG_HOME/win11-gnome/settings.json" 2>/dev/null)"
+print("en" if isinstance(d, dict) and d.get("language") == "en" else "nl")' "$SETTINGS" 2>/dev/null)"
 fi
 MSG_LANG="$(printf '%s' "${MSG_LANG:-nl}" | tr 'A-Z' 'a-z')"
 
