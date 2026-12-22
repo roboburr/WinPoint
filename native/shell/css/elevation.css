@@ -1,0 +1,25 @@
+/* User Account Control (elevation.rs): the dimmed screen and the consent dialog of Windows 11. */
+window.w11-uac, window.w11-uac.background { background: transparent; background-image: none; box-shadow: none; border: none; }
+window.w11-uac .uac-backdrop { background-color: rgba(0, 0, 0, 0.45); }
+window.w11-uac .uac-card {
+  border-radius: var(--radius-overlay);
+  border: 1px solid rgba(255, 255, 255, 0.0837);
+  background-color: #2b2b2b;
+  color: var(--text-1);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.37), 0 2px 21px rgba(0, 0, 0, 0.37);
+}
+window.w11-uac .uac-head { padding: 20px 24px 12px; }
+window.w11-uac .uac-caption { font-size: var(--fs-caption); color: var(--text-2); }
+window.w11-uac .uac-question { font-size: var(--fs-subtitle); font-weight: 600; }
+window.w11-uac .uac-body { padding: 4px 24px 24px; }
+window.w11-uac .uac-app { font-size: var(--fs-body); font-weight: 600; }
+window.w11-uac .uac-meta { font-size: var(--fs-caption); color: var(--text-2); }
+window.w11-uac button.uac-link { padding: 0; min-height: 0; border: none; background: none; box-shadow: none; color: var(--accent-text, #99ebff); font-size: var(--fs-caption); }
+window.w11-uac button.uac-link:hover { text-decoration: underline; }
+window.w11-uac .uac-prompt { font-size: var(--fs-body); }
+window.w11-uac .uac-info { font-size: var(--fs-caption); color: var(--text-2); }
+window.w11-uac .uac-error { font-size: var(--fs-caption); color: #ff99a4; }
+window.w11-uac .uac-footer { padding: 24px; background-color: #202020; border-top: 1px solid rgba(255, 255, 255, 0.0837); border-radius: 0 0 var(--radius-overlay) var(--radius-overlay); }
+window.w11-uac.w11-light .uac-card { background-color: #ffffff; border-color: rgba(0, 0, 0, 0.12); }
+window.w11-uac.w11-light .uac-footer { background-color: #f3f3f3; border-top-color: rgba(0, 0, 0, 0.0803); }
+window.w11-uac.w11-light .uac-error { color: #c42b1c; }

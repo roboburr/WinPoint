@@ -14,6 +14,7 @@ section here.
 - **The desktop folder exists on Omarchy and other Hyprland setups.** Some setups have no Desktop folder, so files dropped on the desktop could not be saved. WinPoint now creates it when it is missing. Files that other apps save there appear on the desktop straight away, without pressing F5.
 - **The desktop asks before it replaces a file.** When you drop or paste files on the desktop and one with the same name is already there, the desktop now asks whether to replace it, skip it or keep both, as in Windows. With more than one file you can apply your answer to all of them. Before, the desktop silently kept both.
 - **Taskbar settings no longer mention the Ubuntu Dock on Hyprland.** The note about the Ubuntu Dock only applies to Ubuntu, so it is now hidden on Omarchy and other Hyprland setups.
+- **WinPoint asks for your password on Omarchy and other Hyprland setups.** When an app or an update needs administrator rights, the screen dims and WinPoint asks whether the app may make changes to your device, as User Account Control does in Windows. Before, such requests failed, because the WinPoint session stops Omarchy's own password prompt.
 - **This update asks once for your password.** The Web tab needs WebKitGTK, so the update installs it: a few small packages on Ubuntu, about 38 MB on Omarchy. If WinPoint asks you to update Omarchy first, run the Omarchy system update and then update WinPoint again.
 
 ## 1.0.4

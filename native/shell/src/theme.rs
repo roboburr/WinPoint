@@ -29,6 +29,7 @@ const SHEETS: &[&str] = &[
     include_str!("../css/menus.css"),
     include_str!("../css/start.css"),
     include_str!("../css/desktop.css"),
+    include_str!("../css/elevation.css"),
 ];
 
 /// The user's look as theme.js applies it.

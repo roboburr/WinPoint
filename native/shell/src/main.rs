@@ -6,6 +6,7 @@
 //!   WIN11_SHELL_SURFACES   comma list of surfaces to run (default "panel,start,desktop")
 //!   WIN11_SHELL_BACKEND    "port:token" of a running backend instead of starting one (tests)
 //!   WIN11_DEV_COMMAND / WIN11_DEV_REPORT   the harness's dev channel (dev.rs)
+//!   WIN11_SHELL_ELEVATION  "0": no password prompt (polkit agent) under Hyprland (elevation.rs)
 //!
 //! shell.restartAll (Windows Update): the backend ends with a restart note and the shell execs itself again
 //! (`restart`, backend.rs), so the taskbar runs the new build and the new GTK libraries.
@@ -14,6 +15,7 @@ mod backend;
 mod core;
 mod desktop;
 mod dev;
+mod elevation;
 mod flyouts;
 mod gnome;
 mod icons;
@@ -62,6 +64,7 @@ fn main() -> glib::ExitCode {
         let shell = core::Shell::new(app, backend);
         shell.on("backend.restart", |_, _| restart());
         theme::install(&shell);
+        elevation::install(&shell);
         let surfaces = std::env::var("WIN11_SHELL_SURFACES").unwrap_or_else(|_| "panel,start,desktop".into());
         let wanted = |s: &str| surfaces.split(',').any(|x| x.trim() == s);
         if wanted("panel") {

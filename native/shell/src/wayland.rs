@@ -17,6 +17,8 @@ pub enum LayerRole {
     PanelStrip,
     Desktop,
     Start,
+    /// User Account Control (elevation.rs): the whole screen above everything, with the keyboard to itself.
+    Secure,
 }
 
 #[repr(C)]
@@ -59,7 +61,8 @@ struct LayerFns {
     set_monitor: unsafe extern "C" fn(*mut gtk::ffi::GtkWindow, *mut gtk::gdk::ffi::GdkMonitor),
 }
 
-unsafe fn sym<T: Copy>(handle: *mut libc::c_void, name: &[u8]) -> Option<T> {
+/// A symbol of a library this process loaded at run time (`name` ends in NUL), as the function type `T`.
+pub(crate) unsafe fn sym<T: Copy>(handle: *mut libc::c_void, name: &[u8]) -> Option<T> {
     let ptr = unsafe { libc::dlsym(handle, name.as_ptr() as *const libc::c_char) };
     if ptr.is_null() {
         None
@@ -238,6 +241,14 @@ pub fn init_layer(
                 (fns.set_margin)(w, Edge::Bottom as libc::c_int, crate::start::BOTTOM_MARGIN);
                 (fns.set_exclusive_zone)(w, -1);
                 (fns.set_keyboard_mode)(w, KeyboardMode::None as libc::c_int);
+            }
+            LayerRole::Secure => {
+                (fns.set_layer)(w, Layer::Overlay as libc::c_int);
+                for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
+                    (fns.set_anchor)(w, e as libc::c_int, 1);
+                }
+                (fns.set_exclusive_zone)(w, -1);
+                (fns.set_keyboard_mode)(w, KeyboardMode::Exclusive as libc::c_int);
             }
         }
     }
