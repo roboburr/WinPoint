@@ -2097,7 +2097,7 @@ mod i18n_tests {
 }
 #[cfg(test)]
 mod menu_event_tests {
-    //! tray.menuEvent on the private session bus of tests/rust-sandbox/run-tests.sh, as win11-panel runs it: every
+    //! tray.menuEvent on the private session bus of tests/rust-sandbox/run-tests.sh, as winp-panel runs it: every
     //! request on a fresh thread without a main context of its own, while another thread owns the default one (the
     //! backend's main loop, lib.rs). Until 14-11 "opened", "hovered" and "closed" went out with the async
     //! bus.call, whose gio assert panicked there before anything was sent.
@@ -2211,7 +2211,7 @@ mod menu_event_tests {
                 waiting: false,
             },
         );
-        // win11-panel's main thread: it owns the default main context for the life of the backend
+        // winp-panel's main thread: it owns the default main context for the life of the backend
         let main = glib::MainContext::default();
         let owner = main.acquire().expect("the default main context is free");
         for event in ["opened", "hovered", "closed", "clicked"] {

@@ -1,4 +1,4 @@
-//! Events and calendars. Local events live in ~/.local/share/win11-gnome-calendar/events.json (XDG_DATA_HOME
+//! Events and calendars. Local events live in ~/.local/share/winp-gnome-calendar/events.json (XDG_DATA_HOME
 //! respected), written atomically (a temporary file in the same folder, fsync, rename). Read-only events from
 //! GNOME's calendars (gnome.rs) sit beside them under the calendar id "gnome".
 //!
@@ -129,7 +129,7 @@ impl Store {
             Ok(v) => v,
             Err(e) => {
                 // Keep the unreadable file next to the new one instead of overwriting it on the next save.
-                eprintln!("win11-calendar: {}: {e}", path.display());
+                eprintln!("winp-calendar: {}: {e}", path.display());
                 let _ = std::fs::copy(&path, path.with_extension("json.unreadable"));
                 return store;
             }

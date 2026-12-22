@@ -15,7 +15,7 @@ pub struct Transfers {
 
 impl Transfers {
     pub fn new() -> Result<Self, String> {
-        let root = glib::user_runtime_dir().join("win11-gnome/tab-transfers");
+        let root = glib::user_runtime_dir().join("winp-gnome/tab-transfers");
         fs::DirBuilder::new()
             .recursive(true)
             .mode(0o700)
@@ -121,7 +121,7 @@ impl Transfers {
                 if create(&launching, &json!({"started":now()})).is_ok() {
                     let executable = std::env::current_exe()
                         .map_err(|e| e.to_string())?
-                        .with_file_name("win11-explorer");
+                        .with_file_name("winp-explorer");
                     match std::process::Command::new(executable)
                         .args(["--tab-ticket", ticket])
                         .spawn()

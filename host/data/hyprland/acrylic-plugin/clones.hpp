@@ -1,6 +1,6 @@
 // WinPoint live window previews for Hyprland 0.57+ (mirrors extension/cloneBridge.js).
-// Reads active slot rectangles written by win11-panel (`windows.clones`) from
-// `$XDG_RUNTIME_DIR/win11-gnome/clone-slots.txt` (mtime-cached) and draws each target
+// Reads active slot rectangles written by winp-panel (`windows.clones`) from
+// `$XDG_RUNTIME_DIR/winp-gnome/clone-slots.txt` (mtime-cached) and draws each target
 // window's live Wayland surface tree (main surface + video/UI subsurfaces) directly in
 // `RENDER_LAST_MOMENT` via `CTexPassElement`, including minimized and off-workspace windows.
 #pragma once
@@ -65,8 +65,8 @@ inline CHyprSignalListener              g_renderStageListener;
 
 inline std::string runtimeDir() {
     if (const char* xdg = std::getenv("XDG_RUNTIME_DIR"); xdg && *xdg)
-        return std::string(xdg) + "/win11-gnome";
-    return "/run/user/" + std::to_string(::geteuid()) + "/win11-gnome";
+        return std::string(xdg) + "/winp-gnome";
+    return "/run/user/" + std::to_string(::geteuid()) + "/winp-gnome";
 }
 
 inline std::string slotsPath() {
@@ -194,10 +194,10 @@ inline std::optional<Vector2D> findPopupOrigin(PHLMONITOR mon, const SurfaceReq&
         if (!ls)
             continue;
         if (req.monIdx < 0) {
-            if (ls->m_namespace != "win11-panel")
+            if (ls->m_namespace != "winp-panel")
                 continue;
         } else {
-            if (ls->m_namespace != "win11-panel" && !ls->m_namespace.starts_with("win11-taskbar"))
+            if (ls->m_namespace != "winp-panel" && !ls->m_namespace.starts_with("win11-taskbar"))
                 continue;
         }
         auto head = ls->popupHead();
@@ -279,7 +279,7 @@ inline void onRenderLastMoment(PHLMONITOR mon, Render::CRenderContext& ctx) {
             bool hasPanel = false;
             for (const auto& lsRef : mon->m_layerSurfaceLayers[2]) {
                 auto ls = lsRef.lock();
-                if (ls && ls->m_namespace == "win11-panel") {
+                if (ls && ls->m_namespace == "winp-panel") {
                     origin = ls->m_geometry.pos();
                     if (req.pw > 1.0 && ls->m_geometry.w > 1.0)
                         sx = ls->m_geometry.w / req.pw;

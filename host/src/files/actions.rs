@@ -828,8 +828,8 @@ fn spawn(command: Command) -> io::Result<()> {
 
 /// The longest socket path `bind` takes (`sun_path` is 108 bytes with its NUL).
 const SUN_PATH_MAX: usize = 107;
-/// The longest name [`launch_gio`] puts under [`ack_base`]: `/win11-launch-<pid>-<nanoseconds>/ack`.
-const ACK_NAME_MAX: usize = "/win11-launch-".len() + 10 + 1 + 20 + "/ack".len();
+/// The longest name [`launch_gio`] puts under [`ack_base`]: `/winp-launch-<pid>-<nanoseconds>/ack`.
+const ACK_NAME_MAX: usize = "/winp-launch-".len() + 10 + 1 + 20 + "/ack".len();
 
 /// Where [`launch_gio`] makes its ack socket's directory: the runtime directory (`$XDG_RUNTIME_DIR`: short, and the
 /// sockets' own place) when it is a directory of this user that nobody else may enter and the socket's path fits
@@ -849,7 +849,7 @@ fn ack_base(runtime: Option<&Path>, temp: PathBuf) -> PathBuf {
     }
 }
 
-/// Starts `request` through the standalone win11-launch helper and waits for its answer; the error is the
+/// Starts `request` through the standalone winp-launch helper and waits for its answer; the error is the
 /// helper's own text or one of ours in `lang` (it goes into ApiError.data).
 fn launch_gio(mut request: Value, info: Option<&gio::AppInfo>, lang: Lang) -> Result<(), String> {
     if crate::backend::dry_run() {
@@ -857,7 +857,7 @@ fn launch_gio(mut request: Value, info: Option<&gio::AppInfo>, lang: Lang) -> Re
     }
     let executable = std::env::current_exe()
         .map_err(|e| e.to_string())?
-        .with_file_name("win11-launch");
+        .with_file_name("winp-launch");
     if !executable.is_file() {
         return Err(crate::i18n::tr(lang, "files_launch.launcherMissing"));
     }
@@ -884,7 +884,7 @@ fn launch_gio(mut request: Value, info: Option<&gio::AppInfo>, lang: Lang) -> Re
             .as_deref(),
         std::env::temp_dir(),
     )
-    .join(format!("win11-launch-{}-{nonce}", std::process::id()));
+    .join(format!("winp-launch-{}-{nonce}", std::process::id()));
     fs::DirBuilder::new()
         .mode(0o700)
         .create(&directory)
@@ -941,7 +941,7 @@ fn launch_gio(mut request: Value, info: Option<&gio::AppInfo>, lang: Lang) -> Re
 }
 
 type Environment = BTreeMap<OsString, OsString>;
-/// The GTK switches a WinPoint process may set for itself: GSK_RENDERER, which win11-shell, win11-calendar and the
+/// The GTK switches a WinPoint process may set for itself: GSK_RENDERER, which winp-shell, winp-calendar and the
 /// native apps set to cairo when the user chose none, and GDK_DEBUG, which the native apps set to `portals` (their
 /// file dialog is the desktop's FileChooser portal; native/kit app.rs). What a launched app gets instead is the
 /// WIN11SHELL_USER_GPU marker's values (the user's own: written by those programs, and by [`environment`] for our
@@ -1142,11 +1142,11 @@ mod tests {
         // the longest name launch_gio makes fits ACK_NAME_MAX, so an accepted base always binds
         assert_eq!(
             ACK_NAME_MAX,
-            format!("/win11-launch-{}-{}/ack", u32::MAX, u64::MAX).len()
+            format!("/winp-launch-{}-{}/ack", u32::MAX, u64::MAX).len()
         );
         let longest = PathBuf::from(format!("/{}", "r".repeat(SUN_PATH_MAX - ACK_NAME_MAX - 1)));
         let socket = format!(
-            "{}/win11-launch-{}-{}/ack",
+            "{}/winp-launch-{}-{}/ack",
             longest.display(),
             u32::MAX,
             u64::MAX

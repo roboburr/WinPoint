@@ -40,7 +40,7 @@ mod runtime;
 /// WinPoint's version: `[workspace.package] version` of the root Cargo.toml, the one source (D-G74a). Settings
 /// shows it (`shell.info`), the updater compares it (services/winpoint.rs).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// `win11-panel --version` prints this line (bin/panel.rs). The same bytes are the marker that tools look for in the
+/// `winp-panel --version` prints this line (bin/panel.rs). The same bytes are the marker that tools look for in the
 /// file: scripts/package.py and tools/release.py read a binary's version without running it.
 pub const VERSION_LINE: &str = concat!("WinPoint ", env!("CARGO_PKG_VERSION"), "\n");
 
@@ -67,7 +67,7 @@ mod version_tests {
     }
 }
 
-/// The UI folder: `share/win11-gnome/ui` of the installed payload (or WIN11_UI_DIR), `vendor/ui` in a checkout.
+/// The UI folder: `share/winp-gnome/ui` of the installed payload (or WIN11_UI_DIR), `vendor/ui` in a checkout.
 /// It holds only assets now (the built-in wallpapers and the Settings icon, served below `/ui/assets/`), so the
 /// wallpapers' SOURCES.json marks it; its parent is the payload root (caption CSS, runtime.rs).
 fn ui_root() -> Result<PathBuf, String> {
@@ -75,7 +75,7 @@ fn ui_root() -> Result<PathBuf, String> {
         std::env::var_os("WIN11_UI_DIR").map(PathBuf::from),
         std::env::current_exe()
             .ok()
-            .and_then(|p| p.parent().map(|d| d.join("../share/win11-gnome/ui"))),
+            .and_then(|p| p.parent().map(|d| d.join("../share/winp-gnome/ui"))),
         Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../vendor/ui")),
     ];
     candidates
@@ -174,13 +174,13 @@ fn respond_image(
 static DESKTOP_ENTRIES: AtomicBool = AtomicBool::new(false);
 
 /// Makes this process the single writer of the own desktop entries' `Name=`/`Comment=` (contracts C6). Only
-/// `win11-panel` calls it (bin/panel.rs), before [`run`]; the writer is its `--http-only` backend of win11-shell
-/// ([`watch_entries`]), since win11-panel itself execs win11-shell.
+/// `winp-panel` calls it (bin/panel.rs), before [`run`]; the writer is its `--http-only` backend of winp-shell
+/// ([`watch_entries`]), since winp-panel itself execs winp-shell.
 pub fn enable_desktop_entries() {
     DESKTOP_ENTRIES.store(true, Ordering::Relaxed);
 }
 
-/// C6 under the native shell: `win11-panel --http-only` (win11-shell's backend) writes the own desktop entries'
+/// C6 under the native shell: `winp-panel --http-only` (winp-shell's backend) writes the own desktop entries'
 /// `Name=`/`Comment=` at start and, debounced, after a language switch. [`desktop_entries::schedule`] runs on its
 /// own thread (not on this mode's main loop, run_http_only) and reads the language from the settings file when it
 /// runs, so two quick switches seen out of order still end in the language of the file.
@@ -238,11 +238,11 @@ pub fn run(kind: &'static str) {
     }
 }
 
-/// D-G70: the native GTK 4 shell (native/shell, `win11-shell`) is the shell: taskbar, flyouts, Start and the
-/// desktop. win11-panel without `--http-only` execs `win11-shell` from its own directory with the same argv and
-/// environment, so the pid, GNOME's launch scope and the Panel identity stay; win11-shell then starts
-/// `win11-panel --http-only` as its backend (native/shell/src/backend.rs). When win11-shell is missing or the
-/// exec fails, win11-panel exits and the extension shows its fallback bar.
+/// D-G70: the native GTK 4 shell (native/shell, `winp-shell`) is the shell: taskbar, flyouts, Start and the
+/// desktop. winp-panel without `--http-only` execs `winp-shell` from its own directory with the same argv and
+/// environment, so the pid, GNOME's launch scope and the Panel identity stay; winp-shell then starts
+/// `winp-panel --http-only` as its backend (native/shell/src/backend.rs). When winp-shell is missing or the
+/// exec fails, winp-panel exits and the extension shows its fallback bar.
 fn native_shell_switch(kind: &str) {
     if kind != "panel" || std::env::args().any(|arg| arg == "--http-only") {
         return;
@@ -251,7 +251,7 @@ fn native_shell_switch(kind: &str) {
     let shell = std::env::current_exe()
         .map(exec_path)
         .unwrap_or_default()
-        .with_file_name("win11-shell");
+        .with_file_name("winp-shell");
     use std::os::unix::process::CommandExt;
     let mut command = std::process::Command::new(&shell);
     // gtk4-layer-shell must interpose Wayland symbols before GTK starts.
@@ -275,38 +275,38 @@ fn native_shell_switch(kind: &str) {
     std::process::exit(1);
 }
 
-/// `win11-app --gnome-look`: GNOME's own look again in a session that is not WinPoint's (gnome_look.rs).
+/// `winp-app --gnome-look`: GNOME's own look again in a session that is not WinPoint's (gnome_look.rs).
 pub fn restore_gnome_look() -> i32 {
     gnome_look::restore()
 }
 
-/// Run the Hyprland IPC -> `GnomeBridge` D-Bus service (`win11-panel --hypr-bridge`).
+/// Run the Hyprland IPC -> `GnomeBridge` D-Bus service (`winp-panel --hypr-bridge`).
 pub fn run_hypr_bridge() -> i32 {
     match hypr::run() {
         Ok(()) => 0,
         Err(error) => {
-            eprintln!("win11-panel --hypr-bridge: {error}");
+            eprintln!("winp-panel --hypr-bridge: {error}");
             1
         }
     }
 }
 
-/// The native GTK 4 app of a kind (native/apps): `win11-gtk-<kind>`, installed next to the host binaries.
+/// The native GTK 4 app of a kind (native/apps): `winp-gtk-<kind>`, installed next to the host binaries.
 fn native_app_binary(kind: &str) -> Option<&'static str> {
     Some(match kind {
-        "explorer" => "win11-gtk-explorer",
-        "settings" => "win11-gtk-settings",
-        "taskmgr" => "win11-gtk-taskmgr",
-        "alles" => "win11-gtk-alles",
-        "disks" => "win11-gtk-disks",
-        "defaultapps" => "win11-gtk-defaultapps",
-        "installer" => "win11-gtk-installer",
+        "explorer" => "winp-gtk-explorer",
+        "settings" => "winp-gtk-settings",
+        "taskmgr" => "winp-gtk-taskmgr",
+        "alles" => "winp-gtk-alles",
+        "disks" => "winp-gtk-disks",
+        "defaultapps" => "winp-gtk-defaultapps",
+        "installer" => "winp-gtk-installer",
         _ => return None,
     })
 }
 
 /// The apps are native GTK 4 programs (native/apps), and there is no other app to fall back to: a GUI launch of an
-/// app kind needs `win11-gtk-<kind>` next to this binary. Without it the launch names the missing file and the fix
+/// app kind needs `winp-gtk-<kind>` next to this binary. Without it the launch names the missing file and the fix
 /// on stderr and ends with 127 (the shell's "command not found").
 fn native_app(kind: &str) -> PathBuf {
     let app = std::env::current_exe()
@@ -328,8 +328,8 @@ fn native_app(kind: &str) -> PathBuf {
 }
 
 /// A GUI launch, already inside its own scope (ensure_native), execs its native app with the same arguments
-/// (without the `--app <kind>` of win11-app), so the pid, the launch scope and the slice stay. That app starts
-/// `win11-app --app <kind> --http-only` as its backend. An exec that fails ends the launch with 1.
+/// (without the `--app <kind>` of winp-app), so the pid, the launch scope and the slice stay. That app starts
+/// `winp-app --app <kind> --http-only` as its backend. An exec that fails ends the launch with 1.
 fn exec_native_app(app: &Path) -> ! {
     let mut args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     if args.first().map(|arg| arg.as_os_str()) == Some(std::ffi::OsStr::new("--app")) {
@@ -428,7 +428,7 @@ fn watch_files_idle(files: &files::Files, pending: Arc<PendingRestart>) {
     );
 }
 
-/// win11-file-portal on `shell.restartAll`: exit when no FileChooser call is unanswered (D-Bus activation starts
+/// winp-file-portal on `shell.restartAll`: exit when no FileChooser call is unanswered (D-Bus activation starts
 /// the new build on the next request). With a request under way it stays, and its own idle exit (15 s after the
 /// last request) ends it later; a dialog is never cancelled, also not one that is still preparing and has no
 /// picker yet (review m3): a call counts until its answer, and its picker lives no longer than the call.
@@ -449,7 +449,7 @@ pub(crate) fn quit_when_idle() {
     });
 }
 
-/// win11-file-portal: the FileChooser calls (OpenFile, SaveFile, SaveFiles) whose reply has not left yet, as
+/// winp-file-portal: the FileChooser calls (OpenFile, SaveFile, SaveFiles) whose reply has not left yet, as
 /// (caller, serial). portal.rs keeps its requests to itself; a filter on the shared session connection sees each
 /// call when it arrives and its reply when it leaves, so a request counts from its D-Bus call to its answer,
 /// also while it is preparing without a window (portal.rs `Phase::Preparing`) and while it resolves.
@@ -617,8 +617,8 @@ pub fn run_software_worker() {
 }
 
 /// The exit status of a native program's backend that restarts (`shell.restartAll`, `shell.restart`; EX_TEMPFAIL).
-/// It wrote `<instance>.restart` ([`restart_note`]) first. Its GUI (native/kit/src/backend.rs for the win11-gtk-*
-/// apps, native/shell/src/backend.rs for win11-shell) waits on its child: on this status it saves its own state and
+/// It wrote `<instance>.restart` ([`restart_note`]) first. Its GUI (native/kit/src/backend.rs for the winp-gtk-*
+/// apps, native/shell/src/backend.rs for winp-shell) waits on its child: on this status it saves its own state and
 /// execs itself, new build and new backend in one go (restartAll), or starts a new backend (a plain
 /// `shell.restart`). Any other exit of the backend makes the GUI start a new one.
 pub(crate) const RESTART_EXIT: i32 = 75;
@@ -686,8 +686,8 @@ fn http_only_shutdown(
     }
 }
 
-/// Native serve mode, with no GTK surface or display connection: the backend of win11-shell (`win11-panel
-/// --http-only`, started by native/shell/src/backend.rs) and of the native apps (`win11-app --app <kind>
+/// Native serve mode, with no GTK surface or display connection: the backend of winp-shell (`winp-panel
+/// --http-only`, started by native/shell/src/backend.rs) and of the native apps (`winp-app --app <kind>
 /// --http-only`, native/kit/src/backend.rs), both with WIN11_NATIVE_INSTANCE; API diagnostics and CI.
 ///
 /// The main thread runs a GLib main loop on the default context: the services' timeouts (update.rs: the mirror's
@@ -734,14 +734,14 @@ fn run_http_only(kind: &'static str) -> Result<(), String> {
         watch_entries(&runtime);
     }
     let native = std::env::var_os("WIN11_NATIVE_INSTANCE").map(PathBuf::from);
-    // D-G74a: win11-shell's backend is the one owner of WinPoint's update check (services/winpoint.rs): its
+    // D-G74a: winp-shell's backend is the one owner of WinPoint's update check (services/winpoint.rs): its
     // timers run on this main loop. Diagnostic and CI panel hosts (no instance file, or a dry run) never ask GitHub.
     if kind == "panel" && native.is_some() && !backend::dry_run() {
         runtime.winpoint_start();
     }
     let (port, stop) = runtime.server()?;
     let instance = native.clone().unwrap_or_else(|| {
-        glib::user_runtime_dir().join(format!("win11-gnome/http-{}.json", std::process::id()))
+        glib::user_runtime_dir().join(format!("winp-gnome/http-{}.json", std::process::id()))
     });
     backend::write_instance(&instance, port, &runtime.backend.token)?;
     let beat = Arc::downgrade(&runtime);
@@ -852,32 +852,32 @@ mod restart_tests {
     #[test]
     fn a_replaced_binary_execs_its_path() {
         assert_eq!(
-            exec_path("/p/bin/win11-panel (deleted)".into()),
-            PathBuf::from("/p/bin/win11-panel")
+            exec_path("/p/bin/winp-panel (deleted)".into()),
+            PathBuf::from("/p/bin/winp-panel")
         );
         assert_eq!(
-            exec_path("/p/bin/win11-panel".into()),
-            PathBuf::from("/p/bin/win11-panel")
+            exec_path("/p/bin/winp-panel".into()),
+            PathBuf::from("/p/bin/winp-panel")
         );
         assert_eq!(
-            exec_path("/a b/bin/win11-app (deleted)".into()),
-            PathBuf::from("/a b/bin/win11-app"),
+            exec_path("/a b/bin/winp-app (deleted)".into()),
+            PathBuf::from("/a b/bin/winp-app"),
             "spaces in the prefix"
         );
         assert_eq!(
-            exec_path("/p/bin/win11-app (deleted) (deleted)".into()),
-            PathBuf::from("/p/bin/win11-app (deleted)"),
+            exec_path("/p/bin/winp-app (deleted) (deleted)".into()),
+            PathBuf::from("/p/bin/winp-app (deleted)"),
             "one suffix"
         );
         assert_eq!(
-            exec_path("/p/bin/win11-app(deleted)".into()),
-            PathBuf::from("/p/bin/win11-app(deleted)")
+            exec_path("/p/bin/winp-app(deleted)".into()),
+            PathBuf::from("/p/bin/winp-app(deleted)")
         );
         use std::os::unix::ffi::OsStringExt;
-        let raw = PathBuf::from(OsString::from_vec(b"/p/\xff/win11-app (deleted)".to_vec()));
+        let raw = PathBuf::from(OsString::from_vec(b"/p/\xff/winp-app (deleted)".to_vec()));
         assert_eq!(
             exec_path(raw),
-            PathBuf::from(OsString::from_vec(b"/p/\xff/win11-app".to_vec())),
+            PathBuf::from(OsString::from_vec(b"/p/\xff/winp-app".to_vec())),
             "not UTF-8"
         );
     }
@@ -937,7 +937,7 @@ mod restart_tests {
 
     #[test]
     fn the_native_explorer_backend_waits_for_its_file_operations_before_it_restarts() {
-        // D-G45 in run_http_only: the backend of win11-gtk-explorer does its file operations itself
+        // D-G45 in run_http_only: the backend of winp-gtk-explorer does its file operations itself
         let _serial = RESTART_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         let _ = take_restart_all();
         let root = std::env::temp_dir().join(format!("win11-http-files-{}", events::nonce()));
@@ -1013,7 +1013,7 @@ mod restart_tests {
     #[test]
     fn a_vanished_binary_restarts_the_running_image() {
         let dir = scratch("exec-target");
-        let binary = dir.join("win11-app");
+        let binary = dir.join("winp-app");
         std::fs::write(&binary, b"x").unwrap();
         let deleted = PathBuf::from(format!("{} (deleted)", binary.display()));
         assert_eq!(

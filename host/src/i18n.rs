@@ -190,11 +190,11 @@ impl<T: AsLang + ?Sized> AsLang for &T {
 }
 
 /// The directory of Win11's settings.json, by the same rule as `runtime.rs` and `settings_runtime.rs`:
-/// `$WIN11_GNOME_CONFIG_DIR`, else `$XDG_CONFIG_HOME/win11-gnome` (GLib's user config dir).
+/// `$WIN11_GNOME_CONFIG_DIR`, else `$XDG_CONFIG_HOME/winp-gnome` (GLib's user config dir).
 pub(crate) fn config_dir() -> PathBuf {
     std::env::var_os("WIN11_GNOME_CONFIG_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| glib::user_config_dir().join("win11-gnome"))
+        .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"))
 }
 
 /// The language of this process's settings file. For code without a `ServiceContext` (C1).

@@ -1,10 +1,10 @@
 [
-  {"name": "goa.add", "dangerous": true, "doc": "Start GNOME Online Accounts' own add dialog for {provider} (google, ms_graph, exchange, owncloud, imap_smtp, webdav, kerberos) in win11-gtk-settings --goa-add; the account arrives with goa.changed."},
+  {"name": "goa.add", "dangerous": true, "doc": "Start GNOME Online Accounts' own add dialog for {provider} (google, ms_graph, exchange, owncloud, imap_smtp, webdav, kerberos) in winp-gtk-settings --goa-add; the account arrives with goa.changed."},
   {"name": "goa.list", "dangerous": false, "doc": "The online accounts of goa-daemon: {available, canAdd, accounts: [{id, provider, providerName, presentationIdentity, attentionNeeded, locked, services: [{id, on}]}]}; event goa.changed."},
   {"name": "goa.providers", "dangerous": false, "doc": "The account providers GNOME Settings offers: {providers: [{type, name}], canAdd}."},
   {"name": "goa.remove", "dangerous": true, "doc": "Remove the online account {id} (Account.Remove); not for an account the organisation manages."},
   {"name": "goa.setService", "dangerous": true, "doc": "Use the online account {id} for {service} or not ({on}): its <Service>Disabled property."},
-  {"name": "goa.signIn", "dangerous": true, "doc": "Sign in to the online account {id} again: EnsureCredentials, else GOA's sign-in dialog (win11-gtk-settings --goa-refresh)."},
+  {"name": "goa.signIn", "dangerous": true, "doc": "Sign in to the online account {id} again: EnsureCredentials, else GOA's sign-in dialog (winp-gtk-settings --goa-refresh)."},
   {"name": "machine.info", "dangerous": false, "doc": "What GNOME's About and System Details show beyond system.info: {hostname, staticHostname, prettyHostname, chassis, hardwareVendor, hardwareModel, model, firmwareVersion, osName, osShortName, osVersion, osBuild, osBits, architecture, gnomeVersion (GNOME Shell's ShellVersion), windowingSystem, virtualization, kernel, gpus, diskCapacity, disks: [{model, size}] (the drives diskCapacity sums), canRename}."},
   {"name": "machine.languages", "dangerous": false, "doc": "The languages of language-selector's languagelist: {languages: [{code, name, endonym, locale, installed, complete, missing}], installing, canInstall}."},
   {"name": "machine.languages.install", "dangerous": true, "doc": "Install the language support of {code} (pkg_depends' packages through PackageKit Resolve + InstallPackages); answers {started, packages} at once, then machine.changed {what: languages, code, percent} and {.., done: true, ok, error?}."},

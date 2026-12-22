@@ -700,10 +700,10 @@ fn accelerators_the_extension_holds_are_refused_one_by_one() {
     let dir = std::env::temp_dir().join(format!("gsettings-ext-{}", crate::events::nonce()));
     std::fs::create_dir_all(&dir).unwrap();
     let xml = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../extension/schemas/org.gnome.shell.extensions.win11-gnome.gschema.xml");
+        .join("../extension/schemas/org.gnome.shell.extensions.winp-gnome.gschema.xml");
     std::fs::copy(
         &xml,
-        dir.join("org.gnome.shell.extensions.win11-gnome.gschema.xml"),
+        dir.join("org.gnome.shell.extensions.winp-gnome.gschema.xml"),
     )
     .unwrap();
     let status = std::process::Command::new("/usr/bin/glib-compile-schemas")

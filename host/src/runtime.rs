@@ -1,4 +1,4 @@
-//! Authenticated native HTTP/API runtime of a host process: the backend of win11-shell and of each native app
+//! Authenticated native HTTP/API runtime of a host process: the backend of winp-shell and of each native app
 //! (lib.rs run_http_only), and the file portal's own (portal.rs).
 use crate::{
     apps,
@@ -45,11 +45,11 @@ impl Runtime {
         let apps = apps::Apps::new(files.clone())?;
         let config = std::env::var_os("WIN11_GNOME_CONFIG_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| glib::user_config_dir().join("win11-gnome"));
+            .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"));
         let ctx = services::ServiceContext::new(
             files.events.clone(),
             config,
-            glib::user_cache_dir().join("win11-gnome"),
+            glib::user_cache_dir().join("winp-gnome"),
             ui.clone(),
             kind.into(),
             backend::dry_run(),
@@ -206,7 +206,7 @@ impl Runtime {
             Err(_) => return text(request, 400, "Bad URL"),
         };
         let path = parsed.path();
-        // The UI's assets, without a token: the built-in wallpapers and the Settings icon, which win11-shell and
+        // The UI's assets, without a token: the built-in wallpapers and the Settings icon, which winp-shell and
         // the native apps fetch (native/shell desktop/wallpaper.rs, panel/taskbar/util.rs; native/apps/settings
         // common.rs). Nothing else of the UI folder is served.
         if let Some(relative) = path.strip_prefix("/ui/") {

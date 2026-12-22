@@ -1,5 +1,5 @@
 [package]
-name = "win11-calendar"
+name = "winp-calendar"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
@@ -7,7 +7,7 @@ license = "MIT"
 description = "Windows 11 style Calendar app for Win11 GNOME (GTK 4)"
 
 [[bin]]
-name = "win11-calendar"
+name = "winp-calendar"
 path = "src/main.rs"
 
 [dependencies]

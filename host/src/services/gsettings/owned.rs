@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 /// The extension's schema and UUID (extension/schemas, metadata.json).
 pub(crate) const EXTENSION_SCHEMA: &str = "org.gnome.shell.extensions.win11-gnome";
-pub(crate) const UUID: &str = "win11-gnome@win11shell.local";
+pub(crate) const UUID: &str = "winp-gnome@win11shell.local";
 const WM_KEYBINDINGS: &str = "org.gnome.desktop.wm.keybindings";
 const MEDIA_KEYS: &str = "org.gnome.settings-daemon.plugins.media-keys";
 

@@ -1,14 +1,14 @@
 #!/bin/sh
 # Win11 voor GNOME: the "Nieuwe Ubuntu-versies" setting (notes/claude/windows-update-gnome.md sections 6.3 and 7).
-# Installed root-owned 0755 as /usr/libexec/win11-gnome/release-upgrades-helper together with the polkit action
+# Installed root-owned 0755 as /usr/libexec/winp-gnome/release-upgrades-helper together with the polkit action
 # io.github.win11shell.gnome.release-upgrades (scripts/install-system.py), and run only through pkexec, so the
 # password dialog says what happens instead of "run /bin/sh as the super user". Without it, Settings runs this same
-# text through `pkexec /bin/sh -c '<this file>' win11-gnome-prompt set-prompt <value>` (host admin.rs).
+# text through `pkexec /bin/sh -c '<this file>' winp-gnome-prompt set-prompt <value>` (host admin.rs).
 #
 # One job, exact arguments:
 #   set-prompt lts|normal|never   set Prompt= in [DEFAULT] of /etc/update-manager/release-upgrades
 # It changes only that line (or adds it), keeps every comment and other line, and writes the file as a temp file
-# release-upgrades.win11-gnome.tmp in the same directory. Before the temp file replaces the file, it is read back the
+# release-upgrades.winp-gnome.tmp in the same directory. Before the temp file replaces the file, it is read back the
 # way Ubuntu reads it; only when Ubuntu would read exactly Prompt=<value> from it does it become root:root, mode 0644,
 # synced, and moved into place.
 # Output: ASCII machine markers only, one per line:
@@ -53,7 +53,7 @@ fi
 
 dir=$etc/update-manager
 file=$dir/release-upgrades
-tmp=$dir/release-upgrades.win11-gnome.tmp
+tmp=$dir/release-upgrades.winp-gnome.tmp
 { [ -d "$dir" ] && [ ! -L "$dir" ]; } || fail nodir
 [ ! -L "$file" ] || fail symlink
 [ ! -e "$file" ] || [ -f "$file" ] || fail notfile

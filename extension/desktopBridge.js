@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Keep the native GTK 4 shell's desktop window (win11-shell, app id io.github.win11shell.Desktop) underneath apps.
-// win11-shell owns the Desktop identity and its window; this bridge never launches it.
+// Keep the native GTK 4 shell's desktop window (winp-shell, app id io.github.win11shell.Desktop) underneath apps.
+// winp-shell owns the Desktop identity and its window; this bridge never launches it.
 // Existing DING desktops retain their processes, preferences and extension state.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -9,7 +9,7 @@ import Mtk from 'gi://Mtk';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export const DESKTOP_APP_ID = 'io.github.win11shell.Desktop';
-// A desktop window stays in one monitor's work area (Mutter): the desktop covers the primary monitor, and win11-shell
+// A desktop window stays in one monitor's work area (Mutter): the desktop covers the primary monitor, and winp-shell
 // makes a wallpaper window for every other monitor with this app ID and the monitor's index
 // (native/shell/src/desktop/screens.rs).
 const SECONDARY_ID = /^io\.github\.win11shell\.SecondaryDesktop\.Monitor(\d{1,2})$/;
@@ -81,7 +81,7 @@ export class NativeDesktopBridge {
             const pid = window.get_pid();
             this._unwatchWindow(window);
             // Only the desktop window takes its pid along: Start, a popup menu or a dialog of the same
-            // win11-shell is unmanaged on every close, and the shell reports ready once per desktop window.
+            // winp-shell is unmanaged on every close, and the shell reports ready once per desktop window.
             if (entry.original && entry.secondary < 0 &&
                 ![...this._windows].some(([other, e]) => e.original && e.secondary < 0 && other.get_pid() === pid))
                 this._readyPids.delete(pid);
@@ -124,7 +124,7 @@ export class NativeDesktopBridge {
     ready(args) {
         if (!Number.isInteger(args.pid) || args.pid <= 0 || args.pid > 0x7fffffff)
             throw new Error(this._t('badPid'));
-        // Once per desktop window: an older win11-shell repeats this every 2 s. A re-map, a new actor or a
+        // Once per desktop window: an older winp-shell repeats this every 2 s. A re-map, a new actor or a
         // monitor change lowers and sizes the desktop through its own signals.
         if (this._readyPids.has(args.pid)) return {ready: true, present: this._present};
         if (this._readyPids.size > 512) this._readyPids.clear();
@@ -146,7 +146,7 @@ export class NativeDesktopBridge {
     /**
      * Where the desktop goes: the primary monitor (a desktop window stays in one monitor's work area, so it never
      * spanned the others), with `areas`, every monitor (its stage position and logical size, the primary marked),
-     * for win11-shell's wallpaper windows of the other monitors. With one monitor this is the bounds it always was.
+     * for winp-shell's wallpaper windows of the other monitors. With one monitor this is the bounds it always was.
      */
     geometry() {
         const monitors = Main.layoutManager.monitors;
@@ -336,7 +336,7 @@ export class NativeDesktopBridge {
             if (entry.original.above) window.make_above();
         }
         for (const window of [...this._windows.keys()]) this._unwatchWindow(window);
-        // win11-shell closes its desktop window and keeps the name; it shows it again when the bridge returns.
+        // winp-shell closes its desktop window and keeps the name; it shows it again when the bridge returns.
         Gio.DBus.session.call(DESKTOP_APP_ID, '/io/github/win11shell/Desktop', 'org.gtk.Actions', 'Activate',
             new GLib.Variant('(sava{sv})', ['desktop-quit', [], {}]), null,
             Gio.DBusCallFlags.NO_AUTO_START, 3000, null, (connection, reply) => {

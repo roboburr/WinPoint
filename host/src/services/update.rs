@@ -258,7 +258,7 @@ impl Update {
         if mode == Mode::Mirror {
             // this host serves the update page: update.progress and update.reply go out on its event stream;
             // every other host only parses them (design §4.4, review F6). It is the backend of the native Settings
-            // (`win11-app --app settings --http-only`): its event stream carries them to win11-gtk-settings, whose
+            // (`winp-app --app settings --http-only`): its event stream carries them to winp-gtk-settings, whose
             // keep-alive follows them (native/apps/settings/src/keepalive.rs, design C2 below at
             // `hold_application`). retry_later's timeout runs on that backend's main loop (lib.rs run_http_only).
             ctx.events.show_update_events();
@@ -688,9 +688,9 @@ thread_local! {
 /// while our job runs, so the process stays until `Finished`. No application (tests, `--http-only`): nothing
 /// happens.
 ///
-/// The native Settings: the job's owner is its backend (`win11-app --app settings --http-only`), which has no
+/// The native Settings: the job's owner is its backend (`winp-app --app settings --http-only`), which has no
 /// GApplication and dies with the Settings process (PR_SET_PDEATHSIG, native/kit/src/backend.rs). So
-/// win11-gtk-settings holds its own GApplication (native/apps/settings/src/keepalive.rs): it follows `update.changed`,
+/// winp-gtk-settings holds its own GApplication (native/apps/settings/src/keepalive.rs): it follows `update.changed`,
 /// `update.progress` and `update.owner` and reads `update.status`; while its backend is the owner and a job of ours
 /// runs (not paused for a confirm), and after it until the re-check answered (`refreshing`, at most 60 s as
 /// HOLD_AFTER_JOB), closing the window keeps the process and its backend. Then it exits.

@@ -18,7 +18,7 @@ use serde_json::Map;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const USAGE: &str = "win11-gtk-defaultapps [--params JSON]
+const USAGE: &str = "winp-gtk-defaultapps [--params JSON]
 
   --params '{\"query\":\"pdf\"}'   open with this search; \"extension\" or \"mime\" work the same way
   A second launch is handed to the running window.";

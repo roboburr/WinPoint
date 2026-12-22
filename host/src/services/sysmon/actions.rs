@@ -1478,27 +1478,27 @@ mod tests {
         assert_eq!(e.data, json!({"pid":42,"reason":"terminal"}).into());
         assert!(confirm(&p, true, 42, Lang::Nl).is_ok());
     }
-    // A native app runs as its window `win11-gtk-<kind>` with the backend `win11-app --app <kind> --http-only` below
+    // A native app runs as its window `winp-gtk-<kind>` with the backend `winp-app --app <kind> --http-only` below
     // it (native/kit backend.rs, PR_SET_PDEATHSIG): restarting the backend or its child restarts the window (the
-    // backend follows it), and an Explorer that win11-file-portal started (the file picker) is never restarted as
+    // backend follows it), and an Explorer that winp-file-portal started (the file picker) is never restarted as
     // Explorer. Only plans are made here; nothing is ended.
     #[test]
     fn a_native_backend_restarts_its_window_and_the_picker_is_no_explorer() {
         use super::process::tree::Tree;
         let dir = "/nonexistent/winpoint-test";
         let app = Tree::spawn(
-            &format!("{dir}/win11-gtk-explorer"),
+            &format!("{dir}/winp-gtk-explorer"),
             &format!(
-                "(exec -a {dir}/win11-app bash -c 'sleep 30; :' x --app explorer --http-only) & wait"
+                "(exec -a {dir}/winp-app bash -c 'sleep 30; :' x --app explorer --http-only) & wait"
             ),
         );
-        let backend = app.child(app.root(), &format!("{dir}/win11-app"));
+        let backend = app.child(app.root(), &format!("{dir}/winp-app"));
         let worker = app.child(backend, "sleep");
         let portal = Tree::spawn(
-            &format!("{dir}/win11-file-portal"),
-            &format!("(exec -a {dir}/win11-gtk-explorer sleep 30) & wait"),
+            &format!("{dir}/winp-file-portal"),
+            &format!("(exec -a {dir}/winp-gtk-explorer sleep 30) & wait"),
         );
-        let picker = portal.child(portal.root(), &format!("{dir}/win11-gtk-explorer"));
+        let picker = portal.child(portal.root(), &format!("{dir}/winp-gtk-explorer"));
         for pid in [app.root(), backend, worker] {
             assert_eq!(
                 own_window(pid),

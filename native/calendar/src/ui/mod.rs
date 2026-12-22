@@ -999,7 +999,7 @@ impl App {
     pub fn save_store(&self) -> Result<(), String> {
         let r = self.store.save();
         if let Err(e) = &r {
-            eprintln!("win11-calendar: saving {}: {e}", store::events_path().display());
+            eprintln!("winp-calendar: saving {}: {e}", store::events_path().display());
         }
         r
     }

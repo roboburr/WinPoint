@@ -53,12 +53,12 @@ launch.unknownApp	Deze Win11Shell-app bestaat niet.	This Win11Shell app doesn’
 # command_in()
 #@ host/src/launch.rs 20 ef7b24b24edd8f10 plain
 launch.paramsNotObject	App-parameters moeten een JSON-object zijn.	App parameters must be a JSON object.
-# command_in(): the current executable's path (its folder holds win11-app …); {error} is the OS error
+# command_in(): the current executable's path (its folder holds winp-app …); {error} is the OS error
 #@ host/src/launch.rs 21 53caedcac7c2f543 fmt {error}=error
 launch.hostNotFound	Locatie van de Rust-apphost bepalen: {error}	Couldn’t find the Rust app host: {error}
 
 # --- host/src/bin/launch.rs
-# launch(): win11-launch (the GIO launcher helper): its answer goes back to the host that launched the app; no full stop in nl
+# launch(): winp-launch (the GIO launcher helper): its answer goes back to the host that launched the app; no full stop in nl
 #@ host/src/bin/launch.rs 16 f1d23f666d2914ab plain
 launch.appNotFound	De app is niet gevonden	The app wasn’t found
 # launch(): a "default" launch without a uri

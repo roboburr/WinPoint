@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Native GNOME integration for the native GTK 4 shell (win11-shell: taskbar, Start and desktop in one process).
+// Native GNOME integration for the native GTK 4 shell (winp-shell: taskbar, Start and desktop in one process).
 // This module never reparents or paints a compositor-owned Meta.WindowActor.
 import Gio from 'gi://Gio';
 import GdkPixbuf from 'gi://GdkPixbuf';
@@ -26,7 +26,7 @@ export const BRIDGE_NAME = 'io.github.win11shell.GnomeBridge';
 export const BRIDGE_PATH = '/io/github/win11shell/GnomeBridge';
 export const PANEL_APP_ID = 'io.github.win11shell.Panel';
 export const START_APP_ID = 'io.github.win11shell.Start';
-// The taskbars of the other monitors (Windows 11's "Show my taskbar on all displays"): win11-shell makes one window per
+// The taskbars of the other monitors (Windows 11's "Show my taskbar on all displays"): winp-shell makes one window per
 // monitor without the main taskbar, with this app ID and the monitor's index (native/shell/src/panel/strips.rs).
 export const STRIP_APP_ID = 'io.github.win11shell.SecondaryTaskbar';
 const STRIP_ID = /^io\.github\.win11shell\.SecondaryTaskbar\.Monitor(\d{1,2})$/;
@@ -220,7 +220,7 @@ export class NativePanelBridge {
         this._desktopRestore = null;
         this._startActivated = new WeakSet();
         this._tvThumbs = new Map();
-        this._tvDir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'win11-gnome', 'tv']);
+        this._tvDir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'winp-gnome', 'tv']);
         this._startFocused = new WeakSet();
         this._positioningStarts = new WeakSet();
         this._pendingTaskView = false;
@@ -576,7 +576,7 @@ export class NativePanelBridge {
     }
 
     _isPanel(window) {
-        // The Wayland app ID first: win11-shell's Start and desktop windows (D-G63) carry its GTK application ID
+        // The Wayland app ID first: winp-shell's Start and desktop windows (D-G63) carry its GTK application ID
         // (the Panel's) but their own app ID, and must never be taken for the taskbar.
         return (window.get_wm_class() || window.get_gtk_application_id()) === PANEL_APP_ID;
     }
@@ -591,11 +591,11 @@ export class NativePanelBridge {
         if (!this._enabled || this._unmanagingWindows.has(window) || !this._isStart(window))
             return;
         this._positionStart(window);
-        // Not shown yet: invisible until win11-shell has painted it (its glass and motion come with that).
+        // Not shown yet: invisible until winp-shell has painted it (its glass and motion come with that).
         this._frostedBridge?.startShown(window);
         const actor = window.get_compositor_private();
         if (actor && !this._startActivated.has(window))
-            // Start supplies its own upward/downward animation (win11-shell).
+            // Start supplies its own upward/downward animation (winp-shell).
             // Do not combine that motion with GNOME's normal app-map scale effect.
             Main.wm.skipNextEffect(actor);
         if (!(shown || actor?.mapped) || this._startActivated.has(window))
@@ -732,12 +732,12 @@ export class NativePanelBridge {
         if (!starts.length)
             this._requestReveal();
         if (this._residentStart()) {
-            // win11-shell owns Start's name and its window (normally unmapped, so absent from _windows):
+            // winp-shell owns Start's name and its window (normally unmapped, so absent from _windows):
             // activate that GApplication directly.
             this._activateStart();
             return { opened: starts.length === 0, resident: true };
         }
-        // No Start without win11-shell. Bring the taskbar (whose host execs win11-shell) back if it is gone,
+        // No Start without winp-shell. Bring the taskbar (whose host execs winp-shell) back if it is gone,
         // as the task view does; Start opens with the next press.
         if (!this._panelPresent)
             Shell.AppSystem.get_default().lookup_app(`${PANEL_APP_ID}.desktop`)?.open_new_window(-1);
@@ -810,7 +810,7 @@ export class NativePanelBridge {
     }
 
     _stopStart() {
-        // Also reaches a hidden menu with no Meta.Window. win11-shell owns the action: Start closes, the shell
+        // Also reaches a hidden menu with no Meta.Window. winp-shell owns the action: Start closes, the shell
         // process (taskbar and desktop) stays.
         this._startAction('start-quit');
     }
@@ -1135,14 +1135,14 @@ export class NativePanelBridge {
         });
     }
 
-    /** The compositor focus is on the taskbar window or on one of its popups (win11-shell's light dismiss). */
+    /** The compositor focus is on the taskbar window or on one of its popups (winp-shell's light dismiss). */
     _panelFocused() {
         const focus = global.display.focus_window;
         return Boolean(this._panel && focus && (focus === this._panel || focus.get_transient_for() === this._panel));
     }
 
     /**
-     * panel.inputChanged: win11-shell set a new input region on the taskbar window (a flyout opened, closed or
+     * panel.inputChanged: winp-shell set a new input region on the taskbar window (a flyout opened, closed or
      * changed size, a toast came or went) and the frame that commits it went out. mutter keeps a new input region
      * without repicking, so a pointer above an area the panel just gave up stayed with the invisible panel surface:
      * clicks on the window under it did nothing until the pointer crossed the strip (Robin, 14-11). A relayout
@@ -1431,7 +1431,7 @@ export class NativePanelBridge {
         if (!this._enabled)
             return;
         if (!this._isPanel(window)) {
-            // A new win11-shell window (the desktop after the lock screen, Start) can carry the Panel's app ID for
+            // A new winp-shell window (the desktop after the lock screen, Start) can carry the Panel's app ID for
             // a moment before it takes its own: if it was taken for the taskbar, let it go and take the real one.
             if (this._panel === window) {
                 this._releasePanel();
@@ -1503,7 +1503,7 @@ export class NativePanelBridge {
                 if (!original.above && panel.is_above())
                     panel.unmake_above();
             } catch (e) {
-                logError(e, 'win11-gnome: releasing a window taken for the taskbar');
+                logError(e, 'winp-gnome: releasing a window taken for the taskbar');
             }
         }
         this._forgetPanel();
@@ -1524,7 +1524,7 @@ export class NativePanelBridge {
     }
 
     /**
-     * A taskbar window of another monitor (win11-shell, app ID STRIP_APP_ID.Monitor<N>): like the panel a dock
+     * A taskbar window of another monitor (winp-shell, app ID STRIP_APP_ID.Monitor<N>): like the panel a dock
      * on every workspace, above the windows and out of the window list, placed at the bottom of its monitor with
      * its own strut. It takes the place of nothing: a window that carried the panel's app ID for a moment is the
      * panel's until _considerPanel lets it go.
@@ -1576,7 +1576,7 @@ export class NativePanelBridge {
             if (!entry.original.above && window.is_above())
                 window.unmake_above();
         } catch (e) {
-            logError(e, 'win11-gnome: releasing a window taken for a taskbar');
+            logError(e, 'winp-gnome: releasing a window taken for a taskbar');
         }
         this._forgetStrip(window);
     }
@@ -1628,7 +1628,7 @@ export class NativePanelBridge {
     }
 
     /** panel.monitors: every monitor (stage rectangle and logical size), the primary and whether the panel is up;
-     *  win11-shell makes a taskbar for each other monitor from it. */
+     *  winp-shell makes a taskbar for each other monitor from it. */
     _monitorsJSON() {
         const layout = Main.layoutManager;
         const primary = layout.primaryIndex ?? -1;
@@ -1651,7 +1651,7 @@ export class NativePanelBridge {
     }
 
     /** Where the taskbar of another monitor goes: its bottom 48 logical px, the monitor's whole width. None for the
-     *  primary monitor or one that is gone: such a taskbar stays hidden until win11-shell removes it. */
+     *  primary monitor or one that is gone: such a taskbar stays hidden until winp-shell removes it. */
     _stripGeometry(entry) {
         const layout = Main.layoutManager;
         const monitor = layout.monitors?.[entry.monitor];
@@ -2579,7 +2579,7 @@ export class NativePanelBridge {
         }
         this._wmPrefs = null;
         this._mutterPrefs = null;
-        // The taskbars of the other monitors as the panel below: restored, then closed (win11-shell drops them and
+        // The taskbars of the other monitors as the panel below: restored, then closed (winp-shell drops them and
         // makes new ones once the panel is back).
         for (const [window, entry] of this._strips) {
             try {
@@ -2593,13 +2593,13 @@ export class NativePanelBridge {
                 if (!entry.original.skip)
                     window.show_in_window_list();
             } catch (e) {
-                logError(e, 'win11-gnome: restoring a taskbar window');
+                logError(e, 'winp-gnome: restoring a taskbar window');
             }
             this._removeStripStrut(entry);
             try {
                 window.delete(global.get_current_time());
             } catch (e) {
-                logError(e, 'win11-gnome: closing a taskbar window');
+                logError(e, 'winp-gnome: closing a taskbar window');
             }
         }
         this._strips.clear();
@@ -2621,10 +2621,10 @@ export class NativePanelBridge {
                 if (!original.skip)
                     panel.show_in_window_list();
             } catch (e) {
-                logError(e, 'win11-gnome: restoring the taskbar window');
+                logError(e, 'winp-gnome: restoring the taskbar window');
             }
             // An unmanaged full-monitor transparent client must not outlive its bridge. This closes only our own
-            // panel, never an application or a system surface; win11-shell hides it and shows it again when the
+            // panel, never an application or a system surface; winp-shell hides it and shows it again when the
             // extension asks for the taskbar on its return (open_new_window).
             panel.delete(global.get_current_time());
         }

@@ -919,7 +919,7 @@ pub fn main() {
         }
     }
     let Some(cache) = cache else {
-        eprintln!("Gebruik: win11-index-worker --cache MAP");
+        eprintln!("Gebruik: winp-index-worker --cache MAP");
         return;
     };
     unsafe {

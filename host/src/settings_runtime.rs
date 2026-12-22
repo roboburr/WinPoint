@@ -40,7 +40,7 @@ impl SettingsRuntime {
         }
         let config = std::env::var_os("WIN11_GNOME_CONFIG_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| glib::user_config_dir().join("win11-gnome"));
+            .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"));
         let agreed = config.join("gnome-mirror.json");
         let runtime = Arc::new(Self {
             store: SettingsStore::new(config).map_err(|e| e.message)?,

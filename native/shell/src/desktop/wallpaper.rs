@@ -159,7 +159,7 @@ impl Wallpaper {
             }
             let failed = texture.is_none();
             if failed {
-                eprintln!("win11-shell: desktop: the wallpaper could not be loaded");
+                eprintln!("winp-shell: desktop: the wallpaper could not be loaded");
             }
             me.decoded.set(if failed { (0, 0) } else { device });
             me.show(page(color, texture, fit, failed), instant || same);
@@ -266,10 +266,10 @@ fn ui_roots() -> Vec<PathBuf> {
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
     {
-        roots.push(dir.join("../share/win11-gnome/ui"));
+        roots.push(dir.join("../share/winp-gnome/ui"));
     }
-    roots.push(glib::user_data_dir().join("win11-gnome/ui"));
-    roots.push(PathBuf::from("/usr/share/win11-gnome/ui"));
+    roots.push(glib::user_data_dir().join("winp-gnome/ui"));
+    roots.push(PathBuf::from("/usr/share/winp-gnome/ui"));
     roots
 }
 

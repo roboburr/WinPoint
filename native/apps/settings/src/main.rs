@@ -1,19 +1,19 @@
-//! Win11 GNOME Settings in GTK 4 (`win11-gtk-settings`, see ../../APPS.md): the WebKit app
-//! 6ebf169f:vendor/ui/js/apps/settings/ rebuilt natively on win11-kit, with the same pages, backend and look.
+//! Win11 GNOME Settings in GTK 4 (`winp-gtk-settings`, see ../../APPS.md): the WebKit app
+//! 6ebf169f:vendor/ui/js/apps/settings/ rebuilt natively on winp-kit, with the same pages, backend and look.
 //!
 //! One process (GApplication "io.github.win11shell.Settings"); a second launch hands its arguments to the
 //! running one, which opens that page and comes to the front.
 //!
-//!   win11-gtk-settings                                  Startpagina
-//!   win11-gtk-settings --params '{"page":"display"}'    a page (an id or alias of registry.rs), as
-//!                                                       `win11-app --app settings --params ..` passes it
-//!   win11-gtk-settings --params '{"page":"bluetooth","add":1}'   page parameters (host/src/app_params.rs)
-//!   win11-gtk-settings --page display                   the same, for hand use (also a bare page id)
-//!   win11-gtk-settings --goa-add google                 GNOME Online Accounts' add dialog in a process of its own
+//!   winp-gtk-settings                                  Startpagina
+//!   winp-gtk-settings --params '{"page":"display"}'    a page (an id or alias of registry.rs), as
+//!                                                       `winp-app --app settings --params ..` passes it
+//!   winp-gtk-settings --params '{"page":"bluetooth","add":1}'   page parameters (host/src/app_params.rs)
+//!   winp-gtk-settings --page display                   the same, for hand use (also a bare page id)
+//!   winp-gtk-settings --goa-add google                 GNOME Online Accounts' add dialog in a process of its own
 //!                                                       (goa_helper.rs, the host's goa.add)
 //!
-//! The backend is `win11-app --app settings --http-only` (the kit starts it; WIN11_APP_BACKEND=port:token
-//! names a running one). Recently opened pages are kept in $XDG_CONFIG_HOME/win11-gnome/settings-app.json.
+//! The backend is `winp-app --app settings --http-only` (the kit starts it; WIN11_APP_BACKEND=port:token
+//! names a running one). Recently opened pages are kept in $XDG_CONFIG_HOME/winp-gnome/settings-app.json.
 //!
 //! While an update job of ours runs, closing the window keeps the process (keepalive.rs); a launch then opens a
 //! new window. On `shell.restartAll` the new build opens on the update page when this Settings asked for the
@@ -48,9 +48,9 @@ use std::rc::Rc;
 const SPEC: kit::AppSpec = kit::AppSpec::new("settings", "io.github.win11shell.Settings", "Instellingen", "Settings")
     .icon("settings")
     .usage(
-        "win11-gtk-settings [--params JSON] [--page ID]\n\
+        "winp-gtk-settings [--params JSON] [--page ID]\n\
          \n\
-         \x20 --params JSON   page parameters as win11-app passes them: {\"page\":\"display\"}, {\"page\":\"search\",\"q\":\"wifi\"}\n\
+         \x20 --params JSON   page parameters as winp-app passes them: {\"page\":\"display\"}, {\"page\":\"search\",\"q\":\"wifi\"}\n\
          \x20 --page ID       open this page (an id or alias: display, sound, bluetooth, wifi, update, ...)\n\
          \n\
          A second launch opens the page in the running window.",

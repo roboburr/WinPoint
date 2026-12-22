@@ -7,7 +7,7 @@
 //! reageert niet" banner above them, deep links, and the keys Ctrl+F / Ctrl+E (search), Esc (clear the search),
 //! F5 (refresh) and Ctrl+Tab / Ctrl+Shift+Tab (next / previous page).
 //!
-//! Arguments (as win11-app passes them, after --app taskmgr): `--params JSON` with the WebKit app's query
+//! Arguments (as winp-app passes them, after --app taskmgr): `--params JSON` with the WebKit app's query
 //! keys (page = summary|processes|performance|storage|startup|services|details|settings and friendly aliases,
 //! pid, sort, device, volume, path, tab|section, open), or `--page ID`. A second launch is handed to the running
 //! process: it brings the window to the front and follows the deep link (main.js app.navigate).
@@ -31,7 +31,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 const SPEC: kit::AppSpec = kit::AppSpec::new("taskmgr", "io.github.win11shell.TaskManager", "Taakbeheer", "Task Manager").icon("chart").usage(
-    "win11-gtk-taskmgr [--params JSON] [--page ID]\n\
+    "winp-gtk-taskmgr [--params JSON] [--page ID]\n\
      \n\
      Win11 GNOME Task Manager (GTK 4).\n\
      \x20 --params JSON   deep link: {\"page\": \"processes\", \"pid\": 1234, \"sort\": \"cpu\"}, {\"page\": \"storage\", \"tab\": \"cleanup\"}, ...\n\

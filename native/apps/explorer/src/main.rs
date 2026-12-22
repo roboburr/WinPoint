@@ -1,18 +1,18 @@
-//! Win11 GNOME File Explorer in GTK 4 (`win11-gtk-explorer`, GApplication io.github.win11shell.Explorer;
+//! Win11 GNOME File Explorer in GTK 4 (`winp-gtk-explorer`, GApplication io.github.win11shell.Explorer;
 //! ../../APPS.md). The native port of 6ebf169f:vendor/ui/js/apps/explorer/ on the shared kit (native/kit).
 //!
-//! One process, many windows: every launch opens a new window (a second `win11-gtk-explorer` is handed to the
+//! One process, many windows: every launch opens a new window (a second `winp-gtk-explorer` is handed to the
 //! running process by GApplication).
 //!
-//!   win11-gtk-explorer                          Start (or the saved tabs, transfer.rs)
-//!   win11-gtk-explorer PATH|URI [PATH|URI...]   the first in the window, the others in more tabs; a file
+//!   winp-gtk-explorer                          Start (or the saved tabs, transfer.rs)
+//!   winp-gtk-explorer PATH|URI [PATH|URI...]   the first in the window, the others in more tabs; a file
 //!                                               opens its folder with the file selected; place words work too
 //!                                               (thispc, trash, gallery, documents, trash:///, computer:///)
-//!   win11-gtk-explorer --params JSON            the WebKit app's URL params: {path, place, select, tabs,
+//!   winp-gtk-explorer --params JSON            the WebKit app's URL params: {path, place, select, tabs,
 //!                                               properties, picker, open} (6ebf169f host lib.rs run_inner)
-//!   win11-gtk-explorer --tab-ticket T           a tab moved out of another window (transfer.rs)
-//!   win11-gtk-explorer --picker-stdio           the portal's file picker, its own process (picker.rs)
-//!   win11-gtk-explorer --restart-sessions PID   after a restart (shell.restartAll): every window again with its
+//!   winp-gtk-explorer --tab-ticket T           a tab moved out of another window (transfer.rs)
+//!   winp-gtk-explorer --picker-stdio           the portal's file picker, its own process (picker.rs)
+//!   winp-gtk-explorer --restart-sessions PID   after a restart (shell.restartAll): every window again with its
 //!                                               tabs, from the file the restarting image PID left (transfer.rs)
 //!
 //! Restarts: on `shell.restartAll` the backend ends with a restart note (kit backend.rs) once Explorer's own file
@@ -117,7 +117,7 @@ use serde_json::Value;
 const SPEC: kit::AppSpec = kit::AppSpec::new("explorer", "io.github.win11shell.Explorer", "Verkenner", "File Explorer")
     .icon("folder")
     .usage(
-        "win11-gtk-explorer [PATH|URI ...] | --params JSON | --tab-ticket TICKET | --picker-stdio\n\
+        "winp-gtk-explorer [PATH|URI ...] | --params JSON | --tab-ticket TICKET | --picker-stdio\n\
          \n\
          Opens a File Explorer window (one process, a window per launch).\n\
          PATH|URI     a folder (a file opens its folder with the file selected), file:// URIs, trash:///,\n\
@@ -184,7 +184,7 @@ fn parse_args(args: &[String]) -> Params {
             }
             // flags the host may pass along that mean nothing here; --picker-stdio is picker.rs's (main)
             "--dry-run" | "--http-only" | "--picker-stdio" | "--" => {}
-            other if other.starts_with("--") => eprintln!("win11-gtk-explorer: unknown option {other}"),
+            other if other.starts_with("--") => eprintln!("winp-gtk-explorer: unknown option {other}"),
             other => positional.push(other.to_owned()),
         }
     }
@@ -204,7 +204,7 @@ fn main() -> glib::ExitCode {
         Ok(Some(id)) => kit::AppSpec { id, ..SPEC },
         Ok(None) => SPEC,
         Err(e) => {
-            eprintln!("win11-gtk-explorer: {e}");
+            eprintln!("winp-gtk-explorer: {e}");
             return glib::ExitCode::FAILURE;
         }
     };

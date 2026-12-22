@@ -2,7 +2,7 @@
 //! notes/claude/settings-parity.md §2): GNOME Online Accounts as GNOME Settings' Online Accounts panel shows them
 //! (`goa.*`): the accounts with Windows' Beheren (the services an account is used for) and Verwijderen, "Opnieuw
 //! aanmelden" for an account that needs attention, and "Account toevoegen" with GOA's own dialog in a process of its
-//! own (`win11-gtk-settings --goa-add`). Windows' "Accounts die worden gebruikt door andere apps" has no GNOME
+//! own (`winp-gtk-settings --goa-add`). Windows' "Accounts die worden gebruikt door andere apps" has no GNOME
 //! counterpart and is left out.
 use super::accounts::refresh_on;
 use super::{Builder, Content, Page, PageFuture};

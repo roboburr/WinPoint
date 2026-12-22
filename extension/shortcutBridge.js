@@ -48,7 +48,7 @@ export function windowsKeyOpensStart(text) {
 
 function readWindowsKey() {
     try {
-        const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'win11-gnome', 'settings.json']);
+        const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'winp-gnome', 'settings.json']);
         const [ok, bytes] = Gio.File.new_for_path(path).load_contents(null);
         return ok ? windowsKeyOpensStart(new TextDecoder().decode(bytes)) : true;
     } catch {

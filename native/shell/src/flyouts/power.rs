@@ -387,7 +387,7 @@ pub fn confirm(shell: &Rc<Shell>, action: &str) {
         }
         shell.call("system.power.action", json!({"action": action}), |res| {
             if let Err(e) = res {
-                eprintln!("win11-shell: {}: {e}", t("failedTitle"));
+                eprintln!("winp-shell: {}: {e}", t("failedTitle"));
             }
         });
         return;
@@ -516,7 +516,7 @@ impl Power {
                         p.note.set_text(&msg);
                         p.note.set_visible(true);
                         p.screen.add_css_class("is-error");
-                        eprintln!("win11-shell: {}: {msg}", t("failedTitle"));
+                        eprintln!("winp-shell: {}: {msg}", t("failedTitle"));
                         later(2600, move || {
                             if let Some(p) = power() {
                                 p.remove_screen(generation);

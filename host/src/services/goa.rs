@@ -6,7 +6,7 @@
 //!   interface is on the account object (enabled) or its `<Service>Disabled` property is true (switched off): goa-daemon
 //!   exports a service's interface only while it is enabled, and only for the features its provider has.
 //! * `goa.providers`: the providers GNOME Settings 50 offers (GOA 3.58's built-ins).
-//! * `goa.add {provider}`: starts `win11-gtk-settings --goa-add <provider>` (native/apps/settings/src/goa_helper.rs):
+//! * `goa.add {provider}`: starts `winp-gtk-settings --goa-add <provider>` (native/apps/settings/src/goa_helper.rs):
 //!   GOA's own add dialog (libgoa-backend) in a process of its own, so it never loads into a WinPoint process.
 //! * `goa.setService {id, service, on}`: the account's `<Service>Disabled` property (goa-daemon writes accounts.conf).
 //! * `goa.signIn {id}`: EnsureCredentials; when that fails, the helper's sign-in dialog (`--goa-refresh <id>`).
@@ -118,9 +118,9 @@ fn backend_installed() -> bool {
     .any(|dir| std::path::Path::new(dir).join(BACKEND).is_file())
 }
 
-/// win11-gtk-settings next to this host (scripts/install.py installs them together).
+/// winp-gtk-settings next to this host (scripts/install.py installs them together).
 fn helper_binary() -> Option<PathBuf> {
-    let bin = crate::exec_path(std::env::current_exe().ok()?).with_file_name("win11-gtk-settings");
+    let bin = crate::exec_path(std::env::current_exe().ok()?).with_file_name("winp-gtk-settings");
     bin.is_file().then_some(bin)
 }
 
@@ -211,7 +211,7 @@ impl Daemon {
 pub(crate) struct Goa {
     ctx: Arc<ServiceContext>,
     daemon: Option<Daemon>,
-    /// Tests: what goa.add and goa.signIn start instead of win11-gtk-settings (None: the helper next to this host).
+    /// Tests: what goa.add and goa.signIn start instead of winp-gtk-settings (None: the helper next to this host).
     helper: Option<PathBuf>,
     watcher: Mutex<Option<Watcher>>,
 }

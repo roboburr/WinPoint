@@ -103,7 +103,7 @@ fn build(only: Option<String>, open: Option<String>) {
 
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
     page.add_css_class("w11-page");
-    page.append(&c::page_header(t("Galerij", "Gallery"), t("Alle bedieningselementen van win11-kit.", "Every control of win11-kit.")));
+    page.append(&c::page_header(t("Galerij", "Gallery"), t("Alle bedieningselementen van winp-kit.", "Every control of winp-kit.")));
     let crumbs = c::Breadcrumb::new(true);
     crumbs.set_items(&[("home", t("Systeem", "System")), ("display", t("Beeldscherm", "Display")), ("scale", t("Schaal", "Scale"))]);
     crumbs.widget().set_margin_bottom(20);
@@ -365,7 +365,7 @@ fn build(only: Option<String>, open: Option<String>) {
     table.view().set_widget_name("gallery-table");
     table.widget().set_size_request(-1, 320);
     let make_rows = |seed: u64| -> Vec<Value> {
-        let names = ["firefox", "nautilus", "gnome-shell", "win11-shell", "code", "pipewire", "Xwayland", "evolution", "tracker", "systemd"];
+        let names = ["firefox", "nautilus", "gnome-shell", "winp-shell", "code", "pipewire", "Xwayland", "evolution", "tracker", "systemd"];
         let glyphs = ["globe", "folder", "desktop", "taskbar", "code", "sound", "window", "mail", "search", "settings"];
         (0..200u64)
             .map(|i| {

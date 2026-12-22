@@ -1,6 +1,6 @@
 //! Generic entry point for the seven own apps: Explorer, Settings, Task Manager, Alles, Disks, Default apps and the
-//! App Installer. A GUI launch execs the native GTK 4 app `win11-gtk-<kind>` (native/apps) without this
-//! `--app <kind>` prefix; with `--http-only` it is that app's backend (`win11-app --app <kind> --http-only`).
+//! App Installer. A GUI launch execs the native GTK 4 app `winp-gtk-<kind>` (native/apps) without this
+//! `--app <kind>` prefix; with `--http-only` it is that app's backend (`winp-app --app <kind> --http-only`).
 
 use std::{ffi::OsStr, process::ExitCode};
 
@@ -9,17 +9,17 @@ fn main() -> ExitCode {
     let first = args.next();
     if first.as_deref() == Some(OsStr::new("--gnome-look")) {
         // The autostart entry of every session but WinPoint's (scripts/session.py): GNOME's own look again.
-        return ExitCode::from(win11_host::restore_gnome_look() as u8);
+        return ExitCode::from(winp_host::restore_gnome_look() as u8);
     }
     if first.as_deref() == Some(OsStr::new("--help")) {
         println!(
-            "Gebruik: win11-app --app explorer|settings|taskmgr|alles|disks|defaultapps|installer [--params JSON]"
+            "Gebruik: winp-app --app explorer|settings|taskmgr|alles|disks|defaultapps|installer [--params JSON]"
         );
         return ExitCode::SUCCESS;
     }
     if first.as_deref() != Some(OsStr::new("--app")) {
         eprintln!(
-            "Gebruik: win11-app --app explorer|settings|taskmgr|alles|disks|defaultapps|installer [--params JSON]"
+            "Gebruik: winp-app --app explorer|settings|taskmgr|alles|disks|defaultapps|installer [--params JSON]"
         );
         return ExitCode::from(2);
     }
@@ -38,6 +38,6 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    win11_host::run(kind);
+    winp_host::run(kind);
     ExitCode::SUCCESS
 }

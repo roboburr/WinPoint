@@ -14,7 +14,7 @@
 # goa-daemon (org.gnome.OnlineAccounts) is not on the session bus
 #@ new
 goa.unavailable	Onlineaccounts zijn op deze computer niet beschikbaar.	Online accounts aren’t available on this computer.
-# libgoa-backend or win11-gtk-settings (the add dialog's process) is missing
+# libgoa-backend or winp-gtk-settings (the add dialog's process) is missing
 #@ new
 goa.noHelper	Accounts toevoegen is op deze computer niet beschikbaar.	Adding accounts isn’t available on this computer.
 # goa.add with a provider type GNOME Settings does not offer

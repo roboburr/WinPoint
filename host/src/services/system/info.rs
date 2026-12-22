@@ -117,7 +117,7 @@ fn watch_hostname1() {
     }
     STARTED.call_once(|| {
         let _ = thread::Builder::new()
-            .name("win11-hostname1".into())
+            .name("winp-hostname1".into())
             .spawn(|| {
                 let context = glib::MainContext::new();
                 let _ = context.with_thread_default(|| {

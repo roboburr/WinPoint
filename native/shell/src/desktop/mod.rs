@@ -147,11 +147,11 @@ fn own_name() {
             show_action.connect_activate(|_, _| show(&crate::core::shell()));
             group.add_action(&show_action);
             if let Err(error) = connection.export_action_group(BUS_PATH, &group) {
-                eprintln!("win11-shell: desktop: exporting {BUS_PATH}: {error}");
+                eprintln!("winp-shell: desktop: exporting {BUS_PATH}: {error}");
             }
         },
         |_, _| {},
-        |_, name| eprintln!("win11-shell: desktop: the bus name {name} belongs to another process"),
+        |_, name| eprintln!("winp-shell: desktop: the bus name {name} belongs to another process"),
     );
     std::mem::forget(owner);
 }
@@ -235,7 +235,7 @@ fn announce() {
         }
         answer => {
             if state == Ready::Pending {
-                eprintln!("win11-shell: desktop.ready: {}", answer.err().unwrap_or_else(|| "not ready".into()));
+                eprintln!("winp-shell: desktop.ready: {}", answer.err().unwrap_or_else(|| "not ready".into()));
             }
             READY.with(|r| r.set(Ready::Retrying));
             schedule(Duration::from_secs(2));

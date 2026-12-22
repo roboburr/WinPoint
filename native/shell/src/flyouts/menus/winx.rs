@@ -458,7 +458,7 @@ fn open_terminal(shell: &Rc<Shell>) {
             });
         match id {
             Some(id) => util::launch(&shell, &id),
-            None => eprintln!("win11-shell: {}", shell.t("Er is geen terminal-app gevonden", "No terminal app was found")),
+            None => eprintln!("winp-shell: {}", shell.t("Er is geen terminal-app gevonden", "No terminal app was found")),
         }
     });
 }

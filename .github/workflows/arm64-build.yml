@@ -83,7 +83,7 @@ jobs:
               linked = subprocess.check_output(["ldd", "-r", binary], text=True, stderr=subprocess.STDOUT, env={**os.environ, "LC_ALL":"C"})
               assert not install.ABI_PROBLEM.search(linked), (name, linked)
               print(f"Native ELF and linkage OK  {name}")
-          assert subprocess.check_output([build/"win11-panel", "--version"], text=True).strip() == f"WinPoint {version}"
+          assert subprocess.check_output([build/"winp-panel", "--version"], text=True).strip() == f"WinPoint {version}"
           PY
       - name: Run updater and GTK shell regression tests on the native architecture
         run: |
@@ -91,7 +91,7 @@ jobs:
           grep -F 'asset_names_are_frozen ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'the_feed_keeps_stable_published_releases_and_their_complete_asset_sets ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'the_feed_prefers_source' "$RUNNER_TEMP/update.log"
-          cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p win11-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
+          cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p winp-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
           grep -F 'app_capacity_uses_the_space_beside_the_only_tray ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'capacity_stays_inside_the_monitor_when_the_search_box_expands ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'start_height_fits_logical_monitor_above_taskbar ... ok' "$RUNNER_TEMP/shell.log"

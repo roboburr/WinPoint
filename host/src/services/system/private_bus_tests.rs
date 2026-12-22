@@ -26,8 +26,8 @@ fn native_system_uses_private_protocols() {
     let events = Events::new(&root.join("events")).unwrap();
     let ctx = ServiceContext::new(
         events.clone(),
-        root.join("config/win11-gnome"),
-        root.join("cache/win11-gnome"),
+        root.join("config/winp-gnome"),
+        root.join("cache/winp-gnome"),
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../vendor/ui"),
         "panel".into(),
         false,

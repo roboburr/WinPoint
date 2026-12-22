@@ -32,7 +32,7 @@ pub fn install_css() {
     let Some(display) = gdk::Display::default() else { return };
     let p = gtk::CssProvider::new();
     p.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-gtk-explorer: ops css {}: {}", section.to_str(), error);
+        eprintln!("winp-gtk-explorer: ops css {}: {}", section.to_str(), error);
     });
     p.load_from_string(CSS);
     gtk::style_context_add_provider_for_display(&display, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 3);
@@ -537,7 +537,7 @@ fn show_single(x: &Explorer, item: Item) {
             accessed.set_label(DASH);
             details.append(&row_text(s("fullPath"), st(&item2, "path")));
             if let Err(e) = other {
-                eprintln!("win11-gtk-explorer: properties failed: {e}");
+                eprintln!("winp-gtk-explorer: properties failed: {e}");
             }
         }
     });

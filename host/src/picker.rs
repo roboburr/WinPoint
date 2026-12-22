@@ -1,7 +1,7 @@
 //! The file portal's picker (portal.rs): the native GTK 4 Explorer in picker mode, and the check of its answer.
 use serde_json::{Value, json};
 use std::path::Path;
-/// The native GTK 4 picker of a portal request: `win11-gtk-explorer --picker-stdio` from this binary's directory
+/// The native GTK 4 picker of a portal request: `winp-gtk-explorer --picker-stdio` from this binary's directory
 /// (native/apps/explorer/src/picker.rs), on the portal's own backend (WIN11_APP_BACKEND), parented to the
 /// caller's exported window itself. One JSON line goes to its stdin (`{picker, path, parent}`); its answers come
 /// on stdout and get the [`selection`] check: a valid one is acknowledged (`{"ok":true}`, the picker closes) and
@@ -53,7 +53,7 @@ pub(crate) fn show_native(
     use std::io::{BufRead, Read, Write};
     use std::os::unix::process::CommandExt;
     let binary =
-        crate::exec_path(std::env::current_exe().ok()?).with_file_name("win11-gtk-explorer");
+        crate::exec_path(std::env::current_exe().ok()?).with_file_name("winp-gtk-explorer");
     if !binary.is_file() {
         eprintln!(
             "{}",

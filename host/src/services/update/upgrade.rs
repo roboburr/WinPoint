@@ -6,12 +6,12 @@
 //!   linux-image; `busy`: our job, a foreign transaction or a held dpkg/apt lock in `/proc/locks`; `hold`: the
 //!   verdict must be ok/warn, or hold with `allowAnyway` and the page's `anyway` after its warning), then
 //!   `upgrade.json`, temporary linger, and the terminal: `xdg-terminal-exec --title=<title> -- <sh> -c '<WRAPPER>'
-//!   win11-gnome-upgrade <status-file> fail <pkexec> <do-release-upgrade>` (fixed argv, every program from the tool
+//!   winp-gnome-upgrade <status-file> fail <pkexec> <do-release-upgrade>` (fixed argv, every program from the tool
 //!   table), environment `files::actions::user_environment(true)` plus `LANGUAGE`, `WIN11_PRESS_ENTER` and an
 //!   activation token, cwd `$HOME`, started through `process_scope::spawn` (Role::App: a transient unit in
 //!   `app.slice`, never `app-win11shell.slice`, whose MemoryMax would cover pkexec's root child).
 //! * **Linger** ([`linger_on`], [`linger_off`]): `loginctl show-user <uid> -p Linger --value`; only on `no`,
-//!   `loginctl enable-linger <uid>` and the stamp `~/.config/win11-gnome/update-linger-by-us`. `disable-linger` only
+//!   `loginctl enable-linger <uid>` and the stamp `~/.config/winp-gnome/update-linger-by-us`. `disable-linger` only
 //!   while that stamp exists (ours) and no upgrader runs; the stamp goes after a successful disable.
 //! * **Watching** ([`watch`], owner only; every 5 s while the hand-over is unresolved, and once on every update write
 //!   and every `update.status`): the `/proc` scan sets `seenRunning`; the outcome is `model::upgrade_outcome` (reboot
@@ -46,14 +46,14 @@ use std::{
 
 /// `upgrade.json` in the update state directory (design §4.5).
 pub(crate) const UPGRADE: &str = "upgrade.json";
-/// The wrapper's status files in `$XDG_RUNTIME_DIR/win11-gnome/` (tmpfs: never older than the boot).
+/// The wrapper's status files in `$XDG_RUNTIME_DIR/winp-gnome/` (tmpfs: never older than the boot).
 pub(crate) const STATUS: &str = "upgrade-status.json";
 pub(crate) const ATTACH_STATUS: &str = "attach-status.json";
-/// `~/.config/win11-gnome/update-linger-by-us`: we turned linger on (survives the cache).
+/// `~/.config/winp-gnome/update-linger-by-us`: we turned linger on (survives the cache).
 pub(crate) const LINGER_STAMP: &str = "update-linger-by-us";
 /// `$0` of the wrapper for a start and for an attach.
-pub(crate) const UPGRADE_NAME: &str = "win11-gnome-upgrade";
-pub(crate) const ATTACH_NAME: &str = "win11-gnome-attach";
+pub(crate) const UPGRADE_NAME: &str = "winp-gnome-upgrade";
+pub(crate) const ATTACH_NAME: &str = "winp-gnome-attach";
 /// The watch interval (design §6.4 step 5).
 pub(crate) const WATCH_SECONDS: u32 = 5;
 /// `main.log` unchanged this long while the upgrader runs → `waiting` (design §3.5).
@@ -99,13 +99,13 @@ pub(crate) fn language_list(lang: Lang) -> String {
 
 // ------------------------------------------------------------------------------------------------ files
 
-/// `$XDG_RUNTIME_DIR/win11-gnome` (the fixture home's `.run/win11-gnome` in test mode).
+/// `$XDG_RUNTIME_DIR/winp-gnome` (the fixture home's `.run/winp-gnome` in test mode).
 pub(crate) fn runtime_dir(shared: &Shared) -> PathBuf {
     let paths = &shared.setup.paths;
     if paths.fixture {
-        paths.user_home.join(".run/win11-gnome")
+        paths.user_home.join(".run/winp-gnome")
     } else {
-        glib::user_runtime_dir().join("win11-gnome")
+        glib::user_runtime_dir().join("winp-gnome")
     }
 }
 fn stamp(shared: &Shared) -> PathBuf {
@@ -1674,7 +1674,7 @@ mod tests {
         dry.shutdown();
     }
 
-    /// post_upgrade.rs (win11-launch, no lib crate) carries the same wrapper text.
+    /// post_upgrade.rs (winp-launch, no lib crate) carries the same wrapper text.
     #[test]
     fn post_upgrade_uses_the_same_wrapper() {
         assert!(include_str!("../../post_upgrade.rs").contains(WRAPPER));

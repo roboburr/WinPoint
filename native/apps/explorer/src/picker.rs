@@ -1,5 +1,5 @@
 //! The file picker (6ebf169f:vendor/ui/js/apps/explorer/picker.js, css/picker.css): the Explorer as the Open / Save
-//! / Choose folder dialog of the desktop portal (win11-file-portal, host/src/portal.rs) and of anyone who runs it.
+//! / Choose folder dialog of the desktop portal (winp-file-portal, host/src/portal.rs) and of anyone who runs it.
 //! The regular Explorer is reused; the title bar shows the dialog's title instead of the tabs, and a footer under
 //! the status bar holds the file name box, the file type filter (the portal's glob and MIME rules), the portal's
 //! choices (check boxes and drop-downs), "Alleen-lezen openen", the error line and the accept / Annuleren buttons.
@@ -12,14 +12,14 @@
 //! never handed to a running Explorer and its stdin and stdout are its own. Its windows have the Wayland app id
 //! io.github.win11shell.FilePicker, like the WebKit picker's.
 //!
-//! - `win11-gtk-explorer --picker-stdio` (the portal): the first line on stdin is the request,
+//! - `winp-gtk-explorer --picker-stdio` (the portal): the first line on stdin is the request,
 //!   `{"picker": OPTIONS, "path": "/start/folder", "parent": "wayland:HANDLE"}`. The picker writes one JSON line
 //!   to stdout when the user decides: `{"cmd": "picker-submit", "path", "paths", "filterIndex", "choices":
 //!   [[id, value]], "writable"}` or `{"cmd": "close"}`. After a submit it waits for the caller's line on stdin:
 //!   `{"ok": true}` closes the picker, `{"error": "text"}` shows the text in the footer and keeps it open (the
 //!   host's own check, picker.rs `selection`, as the WebKit picker's `win11:picker-error`). End of stdin closes
 //!   the picker without an answer.
-//! - `win11-gtk-explorer --params '{"picker": OPTIONS, "path": ...}'` (screenshots, tests): the same window; the
+//! - `winp-gtk-explorer --params '{"picker": OPTIONS, "path": ...}'` (screenshots, tests): the same window; the
 //!   answer line goes to stdout and the window closes at once.
 //!
 //! OPTIONS are picker.js's: folder, save (or action "save"), multiple, filters [{name, patterns, conditions
@@ -399,7 +399,7 @@ fn install_css() {
     let Some(display) = gdk::Display::default() else { return };
     let p = gtk::CssProvider::new();
     p.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-gtk-explorer: picker css {}: {}", section.to_str(), error);
+        eprintln!("winp-gtk-explorer: picker css {}: {}", section.to_str(), error);
     });
     p.load_from_string(CSS);
     // above the kit's sheet and the Explorer's (install_app_css is APPLICATION + 2)
@@ -714,7 +714,7 @@ fn read_answers() {
         }
     });
     if let Err(e) = spawned {
-        eprintln!("win11-gtk-explorer: picker stdin: {e}");
+        eprintln!("winp-gtk-explorer: picker stdin: {e}");
     }
 }
 
@@ -741,7 +741,7 @@ fn answer(line: Option<String>) {
 fn set_parent(window: &gtk::ApplicationWindow, handle: &str, modal: bool) {
     let Some(raw) = handle.strip_prefix("wayland:").filter(|h| !h.is_empty() && h.len() <= 1024) else {
         if !handle.is_empty() {
-            eprintln!("win11-gtk-explorer: picker parent {handle:?} is not a Wayland handle; opening without a parent");
+            eprintln!("winp-gtk-explorer: picker parent {handle:?} is not a Wayland handle; opening without a parent");
         }
         return;
     };
@@ -754,7 +754,7 @@ fn set_parent(window: &gtk::ApplicationWindow, handle: &str, modal: bool) {
         let Ok(top) = surface.downcast::<gdk::Toplevel>() else { return };
         let ok = unsafe { gdk_wayland_toplevel_set_transient_for_exported(top.to_glib_none().0, raw.as_ptr()) };
         if ok == glib::ffi::GFALSE {
-            eprintln!("win11-gtk-explorer: the picker's parent could not be imported; opening without a parent");
+            eprintln!("winp-gtk-explorer: the picker's parent could not be imported; opening without a parent");
         }
     };
     window.set_modal(modal);

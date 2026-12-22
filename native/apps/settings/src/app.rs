@@ -460,7 +460,7 @@ fn auto_accent() {
         if hex.to_lowercase() != cur {
             ctx.set_setting_then("theme.accent", json!(hex), |r| {
                 if let Err(e) = r {
-                    eprintln!("win11-gtk-settings: auto accent failed: {e}");
+                    eprintln!("winp-gtk-settings: auto accent failed: {e}");
                 }
             });
         }

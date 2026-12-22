@@ -53,7 +53,7 @@ pub fn install(shell: &Rc<Shell>) {
     crate::wayland::set_app_id(&window, crate::PANEL_ID);
     let primary_mon = primary_monitor(shell);
     PRIMARY_CONNECTOR.with(|c| *c.borrow_mut() = crate::wayland::monitor_connector(primary_mon.as_ref()));
-    let layered = crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelPrimary, primary_mon.as_ref(), "win11-panel");
+    let layered = crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelPrimary, primary_mon.as_ref(), "winp-panel");
     // The full-screen panel also hosts flyouts and cannot reserve an edge.
     // A transparent, input-empty bottom strip owns only the primary strut.
     // It follows output changes and vanishes with the shell, without editing
@@ -203,7 +203,7 @@ pub fn install(shell: &Rc<Shell>) {
 }
 
 /// The GApplication was activated (the extension's open_new_window when it comes back, or a second start of
-/// win11-shell): the taskbar the extension closed is shown again; a shown one stays as it is.
+/// winp-shell): the taskbar the extension closed is shown again; a shown one stays as it is.
 pub fn show_again() {
     if let Some(window) = WINDOW.with(|cell| cell.borrow().upgrade())
         && !window.is_visible()

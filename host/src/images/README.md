@@ -12,7 +12,7 @@ Without `video=1`, video requests retain the original behavior (only an existing
 freedesktop thumbnail can be used). The visible Explorer Details pane opts in;
 opening folders or indexing files does not start a video decoder.
 
-Existing fresh FDO thumbnails are preferred. Otherwise `win11-image-worker --video
+Existing fresh FDO thumbnails are preferred. Otherwise `winp-image-worker --video
 <path> <size>` uses optional system `ffprobe`/`ffmpeg`, selects one frame around one
 second (first-frame fallback for short clips), preserves aspect ratio and produces
 PNG. Missing/unsupported/corrupt media returns 404 so the original file icon stays.

@@ -1,5 +1,5 @@
 //! Win11 GNOME native shell (GTK 4, D-G63): the taskbar with its flyouts, Start and the desktop in one process,
-//! without WebKit. Content comes from the host's Rust services (`win11-panel --http-only`, see backend.rs); the
+//! without WebKit. Content comes from the host's Rust services (`winp-panel --http-only`, see backend.rs); the
 //! GNOME extension positions, blurs and focuses the windows (gnome.rs).
 //!
 //! Environment:
@@ -54,7 +54,7 @@ fn main() -> glib::ExitCode {
         let backend = match backend::Backend::connect(core::backend_ready) {
             Ok(backend) => backend,
             Err(error) => {
-                eprintln!("win11-shell: backend: {error}");
+                eprintln!("winp-shell: backend: {error}");
                 app.quit();
                 return;
             }
@@ -83,7 +83,7 @@ fn main() -> glib::ExitCode {
     app.run_with_args::<&str>(&[])
 }
 
-/// `shell.restartAll` reached the backend (backend.rs): exec win11-shell again, the installed build with the same
+/// `shell.restartAll` reached the backend (backend.rs): exec winp-shell again, the installed build with the same
 /// arguments, which starts a new backend. The pid, GNOME's launch scope and the Panel identity stay; the windows
 /// are gone only while the new image starts. When the exec fails the shell stays, on a new backend, with its
 /// Panel name taken back (`after_failed_exec`).
@@ -94,7 +94,7 @@ fn restart() {
         return;
     };
     let error = exec_self(&shell.app, note.token.as_deref());
-    eprintln!("win11-shell: restart: {error}; staying on a new backend");
+    eprintln!("winp-shell: restart: {error}; staying on a new backend");
     after_failed_exec(&shell.app);
     shell.backend.answer_restart(true);
 }
@@ -124,8 +124,8 @@ fn after_failed_exec(app: &gtk::Application) {
     match reply.map(|r| r.child_value(0).get::<u32>()) {
         // 1 PRIMARY_OWNER, 4 ALREADY_OWNER
         Ok(Some(1 | 4)) => {}
-        Ok(code) => eprintln!("win11-shell: restart: {id} was taken by another instance while the exec failed (RequestName {code:?})"),
-        Err(error) => eprintln!("win11-shell: restart: taking {id} back: {error}"),
+        Ok(code) => eprintln!("winp-shell: restart: {id} was taken by another instance while the exec failed (RequestName {code:?})"),
+        Err(error) => eprintln!("winp-shell: restart: taking {id} back: {error}"),
     }
 }
 
@@ -257,7 +257,7 @@ fn stop_stale_hypr_bridge(bus: &gio::DBusConnection, sibling: &std::path::Path) 
     }
 }
 
-/// Under Hyprland, start the sibling `win11-panel --hypr-bridge` daemon when the D-Bus name is free.
+/// Under Hyprland, start the sibling `winp-panel --hypr-bridge` daemon when the D-Bus name is free.
 fn ensure_hypr_bridge() {
     if !wayland::is_hyprland() {
         return;
@@ -281,7 +281,7 @@ fn ensure_hypr_bridge() {
         .and_then(|r| r.child_value(0).get::<bool>())
         .unwrap_or(false)
     };
-    let sibling = exec_target().with_file_name("win11-panel");
+    let sibling = exec_target().with_file_name("winp-panel");
     if !sibling.is_file() {
         return;
     }

@@ -226,9 +226,9 @@ fn pids(proc: &Path) -> Vec<u32> {
 }
 
 /// Own programs that `shell.restartAll` does not restart, so the scan leaves them out: the restart InfoBar could
-/// never go away while one of them runs. win11-calendar has no backend or event stream to hear the restart; it
+/// never go away while one of them runs. winp-calendar has no backend or event stream to hear the restart; it
 /// picks up replaced libraries when it is next started.
-const NOT_RESTARTED: &[&str] = &["win11-calendar"];
+const NOT_RESTARTED: &[&str] = &["winp-calendar"];
 
 /// D-G74: is this process's program, which the kernel calls " (deleted)", really replaced? Only when the file at its
 /// path now is another inode than the one running (`/proc/<pid>/exe` against the path, as device and inode). After

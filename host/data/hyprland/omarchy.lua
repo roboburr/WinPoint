@@ -78,7 +78,7 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.67, bezier = "w
 -- Close Start and open flyouts (Quick Settings, Notifications, etc.) immediately when clicking outside them
 -- (another window, or desktop fallback) or opening/focusing another window.
 -- Taskbar clicks (Start, Search, empty strip, tray, apps, clock, system) and desktop clicks are handled directly
--- by win11-shell. Uses dismiss-only actions with zero timer delay so nothing ever double-toggles.
+-- by winp-shell. Uses dismiss-only actions with zero timer delay so nothing ever double-toggles.
 local function find_layer(ns)
   for _, l in ipairs(hl.get_layers()) do
     if l.namespace == ns then
@@ -89,7 +89,7 @@ local function find_layer(ns)
 end
 local function on_taskbar(p)
   for _, l in ipairs(hl.get_layers()) do
-    if (l.namespace == "win11-panel" or l.namespace == "win11-panel-strip")
+    if (l.namespace == "winp-panel" or l.namespace == "winp-panel-strip")
       and p.x >= l.x and p.x <= l.x + l.w
       and p.y >= l.y + l.h - 48 and p.y <= l.y + l.h then
       return true
@@ -100,7 +100,7 @@ end
 local function read_flyout_rects()
   local xdg = os.getenv("XDG_RUNTIME_DIR")
   if not xdg or xdg == "" then return {} end
-  local f = io.open(xdg .. "/win11-gnome/flyout-rects.txt", "r")
+  local f = io.open(xdg .. "/winp-gnome/flyout-rects.txt", "r")
   if not f then return {} end
   local rects = {}
   for line in f:lines() do
@@ -160,7 +160,7 @@ _G.winpoint_dismiss_start_outside = function()
     hl.exec_cmd("gdbus call --session --dest io.github.win11shell.Start --object-path /io/github/win11shell/Start --method org.gtk.Actions.Activate start-close '[]' '{}'")
   end
   local rects = read_flyout_rects()
-  if #rects > 0 and not in_any_rect(p, rects, find_layer("win11-panel")) then
+  if #rects > 0 and not in_any_rect(p, rects, find_layer("winp-panel")) then
     hl.exec_cmd("gdbus call --session --dest io.github.win11shell.Panel --object-path /io/github/win11shell/Panel --method org.gtk.Actions.Activate panel-dismiss-flyout '[]' '{}'")
   end
 end

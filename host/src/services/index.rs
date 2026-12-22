@@ -128,7 +128,7 @@ impl Index {
             return Ok(path.into());
         }
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        Ok(exe.with_file_name("win11-index-worker"))
+        Ok(exe.with_file_name("winp-index-worker"))
     }
     fn ensure(&self) -> Result<(), String> {
         if self.ctx.kind != "alles"

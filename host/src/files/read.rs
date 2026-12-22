@@ -493,7 +493,7 @@ fn desktop_entry(path: &Path, language: &str) -> Option<DesktopEntry> {
     }
     let shell_shortcut = std::env::current_exe()
         .ok()
-        .map(|exe| exe.with_file_name("win11-explorer"))
+        .map(|exe| exe.with_file_name("winp-explorer"))
         .filter(|exe| own_computer_shortcut(path, &text("Exec"), exe))
         .filter(|_| matches!(text("Type").as_str(), "" | "Application"))
         .map(|_| "thispc");
@@ -1162,7 +1162,7 @@ mod tests {
         let legacy = f.0.join("Deze PC.desktop");
         let expected = std::env::current_exe()
             .unwrap()
-            .with_file_name("win11-explorer");
+            .with_file_name("winp-explorer");
         let content = format!(
             "[Desktop Entry]\nType=Application\nName=Deze PC\nExec={} computer:///\n",
             glib::shell_quote(expected.to_str().unwrap()).to_string_lossy()
@@ -1177,7 +1177,7 @@ mod tests {
     }
     #[test]
     fn legacy_computer_shortcut_requires_exact_own_command_and_known_filename() {
-        let expected = Path::new("/tmp/prefix with spaces/bin/win11-explorer");
+        let expected = Path::new("/tmp/prefix with spaces/bin/winp-explorer");
         let exec = format!(
             "{} computer:///",
             glib::shell_quote(expected.to_str().unwrap()).to_string_lossy()

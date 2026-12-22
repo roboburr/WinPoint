@@ -532,7 +532,7 @@ fn warn_unknown(name: &str) {
     }
     WARNED.with(|w| {
         if w.borrow_mut().insert(name.to_owned()) {
-            eprintln!("win11-shell: unknown icon \"{name}\"");
+            eprintln!("winp-shell: unknown icon \"{name}\"");
         }
     });
 }

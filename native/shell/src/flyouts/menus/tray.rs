@@ -586,7 +586,7 @@ pub fn fire(shell: &Shell, method: &'static str, id: &str, args: Value) {
             if code == "not_found" {
                 crate::core::shell().emit("tray.stale", &json!({"id": sid}));
             } else {
-                eprintln!("win11-shell: {method}: {msg}");
+                eprintln!("winp-shell: {method}: {msg}");
             }
         }
     });
@@ -611,7 +611,7 @@ pub fn click(shell: &Rc<Shell>, item: &Value, x: i32, y: i32, _from_overflow: bo
         Err((code, _)) if code == "not_found" => {
             crate::core::shell().emit("tray.stale", &json!({"id": id2}));
         }
-        Err((_, error)) => eprintln!("win11-shell: tray.activate: {error}"),
+        Err((_, error)) => eprintln!("winp-shell: tray.activate: {error}"),
     });
 }
 
@@ -637,7 +637,7 @@ pub fn item_menu(shell: &Rc<Shell>, item: &Value, x: i32, y: i32) {
             Err((code, msg)) => match code.as_str() {
                 "not_found" => shell.emit("tray.stale", &json!({"id": sid})),
                 "no_menu" => fire(&shell, "tray.contextMenu", &sid, json!({"id": sid, "x": x, "y": y})),
-                _ => eprintln!("win11-shell: tray.menu: {msg}"),
+                _ => eprintln!("winp-shell: tray.menu: {msg}"),
             },
         }
     });

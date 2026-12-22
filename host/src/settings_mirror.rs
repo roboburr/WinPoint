@@ -16,7 +16,7 @@
 //!
 //! The preference pairs are shared with GNOME exactly as GNOME Settings writes them, with no gnome_look record. The
 //! look pair (`theme.accent` → `accent-color`, the nearest of GNOME's ten names, while `theme.syncSystem`) goes through
-//! `gnome_look::note`, so `win11-app --gnome-look` puts GNOME's accent back in GNOME and Ubuntu sessions. The three
+//! `gnome_look::note`, so `winp-app --gnome-look` puts GNOME's accent back in GNOME and Ubuntu sessions. The three
 //! rendering pairs (text scale, reduced motion, high contrast) are batch A's ([`render`]).
 use gio::prelude::*;
 use glib::variant::ToVariant;

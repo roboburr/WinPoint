@@ -9,7 +9,7 @@ use std::{
 };
 const NAME: &str = "org.freedesktop.impl.portal.desktop.win11shell";
 const IFACE: &str = "org.freedesktop.impl.portal.FileChooser";
-const UNIT: &str = "app-win11-file-portal.service";
+const UNIT: &str = "app-winp-file-portal.service";
 
 fn read(path: &Path, limit: u64) -> Option<Vec<u8>> {
     let file = OpenOptions::new()
@@ -67,7 +67,7 @@ fn executable(path: &Path) -> bool {
 }
 fn registration_at(prefix: &Path, data: &Path, config: &Path) -> bool {
     let check = (|| -> Option<()> {
-        let payload = prefix.join("share/win11-gnome");
+        let payload = prefix.join("share/winp-gnome");
         if read(&payload.join(".win11-gnome-owned"), 128)?.as_slice()
             != b"win11-gnome-rust-host-v1\n"
         {
@@ -102,7 +102,7 @@ fn registration_at(prefix: &Path, data: &Path, config: &Path) -> bool {
             return None;
         }
         let args = glib::shell_parse_argv(value(&activation, "D-BUS Service", "Exec")?).ok()?;
-        let binary = prefix.join("bin/win11-file-portal");
+        let binary = prefix.join("bin/winp-file-portal");
         if args.len() != 1 || Path::new(args[0].as_os_str()) != binary || !executable(&binary) {
             return None;
         }

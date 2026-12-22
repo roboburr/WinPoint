@@ -25,7 +25,7 @@ pub enum Role {
     Shell,
     App,
 }
-/// The shell role: `win11-panel --http-only`, win11-shell's backend (win11-panel itself execs win11-shell before
+/// The shell role: `winp-panel --http-only`, winp-shell's backend (winp-panel itself execs winp-shell before
 /// this runs, lib.rs native_shell_switch).
 fn shell(kind: &str) -> bool {
     kind == "panel"
@@ -40,7 +40,7 @@ fn description(tag: &str, lang: crate::i18n::Lang) -> String {
 fn managed(cgroup: &str, role: Role) -> bool {
     let own = cgroup.lines().any(|line| {
         line.split('/')
-            .any(|part| part.starts_with("app-win11-") && part.ends_with(".service"))
+            .any(|part| part.starts_with("app-winp-") && part.ends_with(".service"))
     });
     own && match role {
         Role::Shell => cgroup.split('/').any(|part| part == SLICE),
@@ -264,7 +264,7 @@ fn start_unit(
         .unwrap_or_default()
         .as_nanos();
     let unit = format!(
-        "app-win11-{tag}-{}-{nonce}-{}.service",
+        "app-winp-{tag}-{}-{nonce}-{}.service",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     );
@@ -494,7 +494,7 @@ mod tests {
     #[test]
     fn only_own_correct_slice_counts_as_managed() {
         assert!(managed(
-            "0::/user.slice/app.slice/app-win11shell.slice/app-win11-panel-1.service",
+            "0::/user.slice/app.slice/app-win11shell.slice/app-winp-panel-1.service",
             Role::Shell
         ));
         assert!(!managed(
@@ -502,15 +502,15 @@ mod tests {
             Role::Shell
         ));
         assert!(!managed(
-            "0::/app.slice/app-win11-external-1.service",
+            "0::/app.slice/app-winp-external-1.service",
             Role::Shell
         ));
         assert!(managed(
-            "0::/app.slice/app-win11-settings-1.service",
+            "0::/app.slice/app-winp-settings-1.service",
             Role::App
         ));
         assert!(!managed(
-            "0::/app.slice/app-win11shell.slice/app-win11-panel-1.service",
+            "0::/app.slice/app-win11shell.slice/app-winp-panel-1.service",
             Role::App
         ));
     }

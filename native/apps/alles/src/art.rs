@@ -156,7 +156,7 @@ fn outline(x: f64, y: f64, w: f64, h: f64, r: f64, stroke: f64) -> String {
 /// The zipGlyph of the "Archief (zip)" filter as a symbolic SVG file (written once to the runtime folder), for
 /// the kit's drop-down, which takes an icon by path. None when it cannot be written.
 pub fn zip_icon_path() -> Option<String> {
-    let dir = gtk::glib::user_runtime_dir().join("win11-gnome");
+    let dir = gtk::glib::user_runtime_dir().join("winp-gnome");
     let path = dir.join("alles-zip-symbolic.svg");
     let st = 1.35;
     let tick = |y1: f64, y2: f64| {

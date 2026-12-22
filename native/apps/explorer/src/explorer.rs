@@ -518,7 +518,7 @@ impl Explorer {
         let k = key.to_owned();
         self.inner.ctx.set_setting_then(&format!("explorer.{key}"), v, move |r| {
             if let Err(e) = r {
-                eprintln!("win11-gtk-explorer: setting {k} failed: {e}");
+                eprintln!("winp-gtk-explorer: setting {k} failed: {e}");
             }
         });
     }
@@ -966,7 +966,7 @@ impl Explorer {
         self.call("storage.volumes", json!({}), |x, r| {
             match r {
                 Ok(v) => x.set_volumes(&v),
-                Err(e) => eprintln!("win11-gtk-explorer: storage.volumes failed: {e}"),
+                Err(e) => eprintln!("winp-gtk-explorer: storage.volumes failed: {e}"),
             }
             x.inner.vol_busy.set(false);
             x.inner.vol_at.set(kit::format::now_ms());
@@ -3412,7 +3412,7 @@ impl Explorer {
                     }
                 }
             } else if let Err(e) = &places {
-                eprintln!("win11-gtk-explorer: files.places failed: {e}");
+                eprintln!("winp-gtk-explorer: files.places failed: {e}");
             }
             if let Ok(i) = &info {
                 s.user = i["user"].clone();

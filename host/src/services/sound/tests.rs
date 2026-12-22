@@ -414,7 +414,7 @@ fn laptop() -> Model {
         PaClient {
             index: 8,
             name: "WinPoint".into(),
-            props: props(&[("application.id", "win11-gnome")]),
+            props: props(&[("application.id", "winp-gnome")]),
         },
     );
     let stream = |index: u32, client: u32, device: u32, p: model::Props| Stream {

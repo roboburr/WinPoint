@@ -439,7 +439,7 @@ impl Devices {
     /// session, as cc-color-calibrate.c (a failure is only a warning there too).
     fn apply_gamma(&self, params: &glib::Variant) {
         let Some(ramp) = color::gamma_ramp(params) else {
-            eprintln!("win11-host: devices: no data in the CLUT array");
+            eprintln!("winp-host: devices: no data in the CLUT array");
             return;
         };
         let held = self.gamma.lock().unwrap_or_else(|e| e.into_inner());
@@ -448,7 +448,7 @@ impl Devices {
             return;
         };
         if let Err(error) = color::set_gamma(&session, &self.ends.mutter, gamma, &ramp) {
-            eprintln!("win11-host: devices: failed to update gamma: {error}");
+            eprintln!("winp-host: devices: failed to update gamma: {error}");
         }
     }
 

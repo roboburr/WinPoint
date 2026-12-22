@@ -1,6 +1,6 @@
 //! Start's own menus (tile and app menus, the user and power menus, search result menus), drawn inside the Start
 //! window like the HTML's in-page context menus: a layer over the menu that closes on a click outside.
-//! In transparent mode, each menu captures and Gaussian-blurs the Start panel underneath it (matching `win11-kit`'s
+//! In transparent mode, each menu captures and Gaussian-blurs the Start panel underneath it (matching `winp-kit`'s
 //! `FrostedBackdrop`) so underlying labels do not bleed sharply through the Acrylic sheen.
 use gtk::gdk;
 use gtk::glib;

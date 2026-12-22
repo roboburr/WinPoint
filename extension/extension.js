@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// GNOME bridge only. The native GTK 4 shell (win11-shell) draws the taskbar, Start and the desktop; the apps
+// GNOME bridge only. The native GTK 4 shell (winp-shell) draws the taskbar, Start and the desktop; the apps
 // (Explorer, Settings, Task Manager, ...) are their own processes. The St bar below is the fallback without it.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -12,7 +12,7 @@ import {NativePanelBridge} from './panelBridge.js';
 import {ShortcutBridge} from './shortcutBridge.js';
 import {TitlebarOverlay} from './titlebarBridge.js';
 
-const UUID = 'win11-gnome@win11shell.local';
+const UUID = 'winp-gnome@win11shell.local';
 // An old Start entry may remain from a WebKit-era install: never list it as a running app in the fallback bar.
 const START = 'io.github.win11shell.Start.desktop';
 const EXPLORER = 'io.github.win11shell.Explorer.desktop';
@@ -21,7 +21,7 @@ const HEIGHT = 48;
 const PANEL_PENDING_MS = 6000;
 const mapId = id => ({'win11shell-explorer.desktop': EXPLORER,
     'win11shell-settings.desktop': 'org.gnome.Settings.desktop'}[id] ?? id);
-const CONFIG_NAME = 'win11-gnome';
+const CONFIG_NAME = 'winp-gnome';
 const SETTINGS_NAME = 'settings.json';
 
 // i18n: pairs (tools/i18n/check_pairs.py). The fallback taskbar's own texts in Win11's language
@@ -263,7 +263,7 @@ class AccentPreview {
         const css = `.tile-preview { background-color: rgba(${r},${g},${b},0.28); border: 1px solid rgba(${r},${g},${b},0.85);` +
             ` border-radius: 8px; }\n`;
         try {
-            const dir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'win11-gnome']);
+            const dir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'winp-gnome']);
             GLib.mkdir_with_parents(dir, 0o700);
             const file = Gio.File.new_for_path(GLib.build_filenamev([dir, `tile-preview-${accent.slice(1)}.css`]));
             file.replace_contents(new TextEncoder().encode(css), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
@@ -290,7 +290,7 @@ class AccentPreview {
 
 function readSettings() {
     const override = GLib.getenv('WIN11_REFERENCE_SETTINGS');
-    const paths = [override, `${GLib.get_user_config_dir()}/win11-gnome/settings.json`,
+    const paths = [override, `${GLib.get_user_config_dir()}/winp-gnome/settings.json`,
         `${GLib.get_home_dir()}/.config/win11shell/settings.json`].filter(Boolean);
     for (const path of paths) {
         try {
@@ -345,7 +345,7 @@ export default class Win11Taskbar extends Extension {
         }));
         const startIcon = Gio.File.new_for_path(`${this.path}/start.svg`);
         const start = this._button(this._t('start'), new St.Icon({gicon: new Gio.FileIcon({file: startIcon}), icon_size: 24}));
-        // Without win11-shell there is no Start: the fallback opens GNOME's app grid, Search its overview.
+        // Without winp-shell there is no Start: the fallback opens GNOME's app grid, Search its overview.
         start.connect('clicked', () => this._showApps());
         this._startButton = start;
         this._centre.add_child(start);
@@ -364,7 +364,7 @@ export default class Win11Taskbar extends Extension {
         }
         this._running = new St.BoxLayout({style_class: 'win11-running'});
         this._runningViewport = new St.ScrollView({
-            style_class: 'win11-app-viewport',
+            style_class: 'winp-app-viewport',
             hscrollbar_policy: St.PolicyType.EXTERNAL,
             vscrollbar_policy: St.PolicyType.NEVER,
             enable_mouse_scrolling: false,
@@ -434,7 +434,7 @@ export default class Win11Taskbar extends Extension {
             this._topPanelVisibleId = this._topPanelDestroyId = 0;
         });
         this._connect(Shell.AppSystem.get_default(), 'app-state-changed', () => this._queueRefresh());
-        // win11-panel rewrites the own entries' Name= after a language switch (C6): re-read the app names.
+        // winp-panel rewrites the own entries' Name= after a language switch (C6): re-read the app names.
         this._connect(Shell.AppSystem.get_default(), 'installed-changed', () => this._queueRefresh());
         this._connect(Shell.WindowTracker.get_default(), 'tracked-windows-changed', () => this._queueRefresh());
         this._connect(global.display, 'notify::focus-window', () => this._updateFocus());
@@ -597,7 +597,7 @@ export default class Win11Taskbar extends Extension {
         else Main.overview.toggle();
     }
 
-    /** Super: win11-shell's Start. With the fallback bar (no win11-shell) GNOME's app grid, as its Start button;
+    /** Super: winp-shell's Start. With the fallback bar (no winp-shell) GNOME's app grid, as its Start button;
      * a Super that just closed the overview (ShortcutBridge hides it first) does not open it again. */
     _startKey() {
         try {
@@ -726,7 +726,7 @@ export default class Win11Taskbar extends Extension {
             for (const window of all) this._windowSignals.push([window, window.connect('workspace-changed', () => this._queueRefresh())]);
             const windows = all.filter(w => w.located_on_workspace(workspace)).sort((a,b) => a.get_stable_sequence() - b.get_stable_sequence());
             if (!windows.length && !pinnedIds.has(app.get_id())) continue;
-            const content = new St.Widget({style_class: 'win11-app-content',
+            const content = new St.Widget({style_class: 'winp-app-content',
                 layout_manager: new Clutter.FixedLayout()});
             const icon = app.create_icon_texture(24);
             content.add_child(icon);
@@ -745,7 +745,7 @@ export default class Win11Taskbar extends Extension {
             }
             const button = this._button(app.get_name(), content);
             button.connect('key-focus-in', () => this._revealButton(button));
-            if (windows.length) button.add_style_class_name('win11-app-running');
+            if (windows.length) button.add_style_class_name('winp-app-running');
             button.connect('clicked', () => {
                 if (!windows.length) { app.activate(); return; }
                 const focused = global.display.focus_window;

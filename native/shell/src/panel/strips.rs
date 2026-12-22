@@ -289,7 +289,7 @@ fn create(shell: &Rc<Shell>, monitor: i64, name: Option<&str>, pos: (i32, i32), 
     window.set_widget_name(&format!("tb-strip-window-m{monitor}"));
     crate::theme::style_window(&window);
     crate::wayland::set_app_id(&window, &format!("{APP_ID_PREFIX}{monitor}"));
-    crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelStrip, mon.as_ref(), "win11-panel-strip");
+    crate::wayland::init_layer(&window, crate::wayland::LayerRole::PanelStrip, mon.as_ref(), "winp-panel-strip");
     window.set_default_size(size.0, size.1);
     let cell = Rc::new(Cell::new(size));
     let wanted = cell.clone();

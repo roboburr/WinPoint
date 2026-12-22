@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn files_share_selection_and_folders_get_separate_tabs() {
         let root =
-            std::env::temp_dir().join(format!("win11-app-params-{}", crate::events::nonce()));
+            std::env::temp_dir().join(format!("winp-app-params-{}", crate::events::nonce()));
         std::fs::create_dir(&root).unwrap();
         std::fs::create_dir(root.join("A")).unwrap();
         std::fs::create_dir(root.join("B")).unwrap();

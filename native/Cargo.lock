@@ -653,7 +653,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e"
 
 [[package]]
-name = "win11-calendar"
+name = "winp-calendar"
 version = "0.1.0"
 dependencies = [
  "gtk4",
@@ -662,77 +662,77 @@ dependencies = [
 ]
 
 [[package]]
-name = "win11-gtk-alles"
+name = "winp-gtk-alles"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-gtk-defaultapps"
+name = "winp-gtk-defaultapps"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-gtk-disks"
+name = "winp-gtk-disks"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-gtk-explorer"
+name = "winp-gtk-explorer"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-gtk-installer"
+name = "winp-gtk-installer"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-gtk-settings"
+name = "winp-gtk-settings"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-gtk-taskmgr"
+name = "winp-gtk-taskmgr"
 version = "0.1.0"
 dependencies = [
  "gtk4",
  "libc",
  "serde_json",
- "win11-kit",
+ "winp-kit",
 ]
 
 [[package]]
-name = "win11-kit"
+name = "winp-kit"
 version = "0.1.0"
 dependencies = [
  "gtk4",
@@ -741,7 +741,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "win11-shell"
+name = "winp-shell"
 version = "0.1.0"
 dependencies = [
  "gtk4",

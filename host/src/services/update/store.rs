@@ -1,4 +1,4 @@
-//! The update state files in `~/.cache/win11-gnome/update/` (design §4.5): directory 0700, files 0600, every
+//! The update state files in `~/.cache/winp-gnome/update/` (design §4.5): directory 0700, files 0600, every
 //! write a temp file + rename. The job lock, the owner lock and `owner.json`, the boot id and the persisted `rev`.
 use super::paths::Paths;
 use serde_json::{Value, json};

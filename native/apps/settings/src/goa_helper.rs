@@ -1,4 +1,4 @@
-//! `win11-gtk-settings --goa-add <provider>` and `--goa-refresh <account id>` (batch E, notes/claude/settings-parity.md
+//! `winp-gtk-settings --goa-add <provider>` and `--goa-refresh <account id>` (batch E, notes/claude/settings-parity.md
 //! §5.6): GNOME Online Accounts' own "add account" and "sign in again" dialogs in a process of their own, so
 //! libgoa-backend (and the libadwaita it pulls in) never loads into the Settings window. The host's `goa.add` and
 //! `goa.signIn` start this mode.
@@ -116,7 +116,7 @@ unsafe fn failed(error: *mut glib::ffi::GError, what: &str) -> i32 {
     if !error.is_null() {
         let e: glib::Error = unsafe { glib::Error::from_glib_full(error) };
         if !e.matches(gtk::gio::IOErrorEnum::Cancelled) {
-            eprintln!("win11-gtk-settings: {what}: {}", e.message());
+            eprintln!("winp-gtk-settings: {what}: {}", e.message());
         }
     }
     1
@@ -157,11 +157,11 @@ const APP_ID: &str = "io.github.win11shell.Settings";
 /// Run the helper for a `requested` value (a provider type, or `refresh:<account id>`); the process's exit code.
 pub fn run(spec: &str) -> i32 {
     let Some(task) = task(spec) else {
-        eprintln!("win11-gtk-settings --goa-add: a provider type is required (google, ms_graph, exchange, owncloud, imap_smtp, webdav, kerberos)");
+        eprintln!("winp-gtk-settings --goa-add: a provider type is required (google, ms_graph, exchange, owncloud, imap_smtp, webdav, kerberos)");
         return 2;
     };
     let Some(goa) = load() else {
-        eprintln!("win11-gtk-settings: GNOME Online Accounts (libgoa-backend-1.0.so.2) is not installed");
+        eprintln!("winp-gtk-settings: GNOME Online Accounts (libgoa-backend-1.0.so.2) is not installed");
         return 2;
     };
     // GOA's dialog is Settings' (GNOME Settings shows it in its own process): with Settings' Wayland app id the shell
@@ -169,7 +169,7 @@ pub fn run(spec: &str) -> i32 {
     // harness's taskbar and "is ready" banner)
     glib::set_prgname(Some(APP_ID));
     if gtk::init().is_err() {
-        eprintln!("win11-gtk-settings: no display for the account dialog");
+        eprintln!("winp-gtk-settings: no display for the account dialog");
         return 2;
     }
     if let Some(init) = goa.adw_init {
@@ -190,7 +190,7 @@ pub fn run(spec: &str) -> i32 {
             let account = if object.is_null() { std::ptr::null_mut() } else { unsafe { (goa.goa_object_peek_account)(object) } };
             let kind = if account.is_null() { std::ptr::null() } else { unsafe { (goa.goa_account_get_provider_type)(account) } };
             if kind.is_null() {
-                eprintln!("win11-gtk-settings: no such online account");
+                eprintln!("winp-gtk-settings: no such online account");
                 unsafe { glib::gobject_ffi::g_object_unref(client.cast()) };
                 return 2;
             }
@@ -200,7 +200,7 @@ pub fn run(spec: &str) -> i32 {
     let c_type = CString::new(provider_type).unwrap_or_default();
     let provider = unsafe { (goa.goa_provider_get_for_provider_type)(c_type.as_ptr()) };
     if provider.is_null() {
-        eprintln!("win11-gtk-settings: GNOME Online Accounts has no such provider");
+        eprintln!("winp-gtk-settings: GNOME Online Accounts has no such provider");
         unsafe { glib::gobject_ffi::g_object_unref(client.cast()) };
         return 2;
     }

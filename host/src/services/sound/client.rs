@@ -422,7 +422,7 @@ impl Engine {
         let pa = self.pa();
         let pl = self.proplist(&[
             ("application.name", "WinPoint"),
-            ("application.id", "win11-gnome"),
+            ("application.id", "winp-gnome"),
             ("application.icon_name", "multimedia-volume-control"),
         ]);
         let ctx = unsafe { (pa.pa_context_new_with_proplist)(self.api, c"WinPoint".as_ptr(), pl) };

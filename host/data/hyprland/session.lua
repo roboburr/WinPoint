@@ -102,12 +102,12 @@ local function action(object, name)
 end
 
 hl.bind("Super_L", hl.dsp.exec_cmd(action("Start", "start-toggle")), { release = true, description = "Start" })
-hl.bind("SUPER + E", hl.dsp.exec_cmd(bin .. "/win11-explorer"), { description = "Verkenner" })
-hl.bind("SUPER + I", hl.dsp.exec_cmd(bin .. "/win11-app --app settings"), { description = "Instellingen" })
+hl.bind("SUPER + E", hl.dsp.exec_cmd(bin .. "/winp-explorer"), { description = "Verkenner" })
+hl.bind("SUPER + I", hl.dsp.exec_cmd(bin .. "/winp-app --app settings"), { description = "Instellingen" })
 hl.bind("SUPER + S", hl.dsp.exec_cmd(action("Panel", "panel-search")), { description = "Zoeken" })
 hl.bind("SUPER + TAB", hl.dsp.exec_cmd(action("Panel", "panel-taskview")), { description = "Taakweergave" })
 hl.bind("SUPER + D", hl.dsp.exec_cmd(bridge("windows.showDesktop")), { description = "Bureaublad" })
-hl.bind("CTRL + SHIFT + ESCAPE", hl.dsp.exec_cmd(bin .. "/win11-app --app taskmgr"), { description = "Taakbeheer" })
+hl.bind("CTRL + SHIFT + ESCAPE", hl.dsp.exec_cmd(bin .. "/winp-app --app taskmgr"), { description = "Taakbeheer" })
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("xdg-terminal-exec"), { description = "Terminal" })
 
 hl.bind("ALT + F4", hl.dsp.window.close(), { description = "Venster sluiten" })

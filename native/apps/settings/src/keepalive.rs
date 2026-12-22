@@ -1,6 +1,6 @@
 //! The update keep-alive of the native Settings (host services/update.rs `hold_application`, design §4.1 C2):
 //! while an update job of our own runs, closing the window keeps the process, so the job's owner, this Settings'
-//! backend (`win11-app --app settings --http-only`, which dies with the process through PR_SET_PDEATHSIG), finishes
+//! backend (`winp-app --app settings --http-only`, which dies with the process through PR_SET_PDEATHSIG), finishes
 //! it. The backend has no GApplication to hold, so Settings holds its own: it follows `update.changed`,
 //! `update.owner` and (until it holds) `update.progress`, and reads `update.status`.
 //!

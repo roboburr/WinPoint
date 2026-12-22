@@ -555,7 +555,7 @@ fn win11_runtime_dir() -> std::path::PathBuf {
         .map(std::path::PathBuf::from)
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| std::path::PathBuf::from(format!("/run/user/{}", unsafe { libc::geteuid() })))
-        .join("win11-gnome")
+        .join("winp-gnome")
 }
 
 fn write_flyout_rects(rects: &BTreeMap<String, Vec<[i64; 4]>>) {
@@ -1482,7 +1482,7 @@ fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>, main_loop:
         .ok();
 }
 
-/// Start the Hyprland `GnomeBridge` D-Bus service (called via `win11-panel --hypr-bridge`).
+/// Start the Hyprland `GnomeBridge` D-Bus service (called via `winp-panel --hypr-bridge`).
 pub(crate) fn run() -> Result<(), String> {
     if !ipc::available() {
         return Err(

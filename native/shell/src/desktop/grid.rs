@@ -429,7 +429,7 @@ impl Desk {
                     .unwrap_or_default();
             }
             Err(error) => {
-                eprintln!("win11-shell: desktop: files.desktop: {error}");
+                eprintln!("winp-shell: desktop: files.desktop: {error}");
                 self.s.borrow_mut().files.clear();
             }
         }

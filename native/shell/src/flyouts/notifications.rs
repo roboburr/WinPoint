@@ -493,7 +493,7 @@ fn shown_revealer(child: &impl IsA<gtk::Widget>) -> gtk::Revealer {
 fn invoke(n: &Value, key: &str) {
     crate::core::shell().call("notifications.invokeAction", json!({"id": n["id"], "key": key}), |r| {
         if let Err(e) = r {
-            eprintln!("win11-shell: notifications.invokeAction: {e}");
+            eprintln!("winp-shell: notifications.invokeAction: {e}");
         }
     });
 }
@@ -1167,7 +1167,7 @@ impl Center {
         if let Some(original) = original {
             crate::core::shell().call("notifications.dismiss", json!({"id": original}), |r| {
                 if let Err(e) = r {
-                    eprintln!("win11-shell: notifications.dismiss: {e}");
+                    eprintln!("winp-shell: notifications.dismiss: {e}");
                 }
             });
         }
@@ -1206,7 +1206,7 @@ impl Center {
         for id in ids {
             shell.call("notifications.dismiss", json!({"id": id}), |r| {
                 if let Err(e) = r {
-                    eprintln!("win11-shell: notifications.dismiss: {e}");
+                    eprintln!("winp-shell: notifications.dismiss: {e}");
                 }
             });
         }
@@ -1233,7 +1233,7 @@ impl Center {
         let weak = self.me.borrow().clone();
         crate::core::shell().call("notifications.clear", json!({}), move |r| {
             if let Err(e) = r {
-                eprintln!("win11-shell: notifications.clear: {e}");
+                eprintln!("winp-shell: notifications.clear: {e}");
                 if let Some(c) = weak.upgrade() {
                     c.refresh();
                 }

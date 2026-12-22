@@ -57,7 +57,7 @@ impl Tools {
     fn system() -> Self {
         let worker = std::env::current_exe()
             .unwrap_or_default()
-            .with_file_name("win11-software-worker");
+            .with_file_name("winp-software-worker");
         Self {
             worker,
             dpkg_query: "/usr/bin/dpkg-query".into(),

@@ -1,5 +1,5 @@
 //! Apply the original wallpaper settings to GNOME's background; the native desktop
-//! (win11-shell) draws the same settings itself. No GTK theme or other desktop preferences change.
+//! (winp-shell) draws the same settings itself. No GTK theme or other desktop preferences change.
 use gio::prelude::*;
 use serde_json::Value;
 use std::path::{Path, PathBuf};

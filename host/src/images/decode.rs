@@ -130,7 +130,7 @@ fn worker() -> Option<PathBuf> {
         return Some(p.into());
     }
     let current = std::env::current_exe().ok()?;
-    let p = current.parent()?.join("win11-image-worker");
+    let p = current.parent()?.join("winp-image-worker");
     p.is_file().then_some(p)
 }
 pub(super) fn isolated(path: &Path, size: i32, jpeg: bool) -> Option<(Vec<u8>, &'static str)> {

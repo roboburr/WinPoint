@@ -55,13 +55,13 @@ pub fn install() {
     let Some(display) = gdk::Display::default() else { return };
     let fixed = gtk::CssProvider::new();
     fixed.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-calendar: css {}: {}", section.to_str(), error);
+        eprintln!("winp-calendar: css {}: {}", section.to_str(), error);
     });
     fixed.load_from_string(&SHEETS.join("\n"));
     gtk::style_context_add_provider_for_display(&display, &fixed, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
     let dynamic = gtk::CssProvider::new();
     dynamic.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-calendar: theme css {}: {}", section.to_str(), error);
+        eprintln!("winp-calendar: theme css {}: {}", section.to_str(), error);
     });
     gtk::style_context_add_provider_for_display(&display, &dynamic, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
     DYNAMIC.with(|d| *d.borrow_mut() = Some(dynamic));

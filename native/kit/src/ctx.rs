@@ -73,7 +73,7 @@ fn stream_status(connected: bool) {
     dispatch("bridge.status".into(), json!({ "connected": connected }));
 }
 
-/// The settings file the host keeps (XDG_CONFIG_HOME or ~/.config, win11-gnome/settings.json;
+/// The settings file the host keeps (XDG_CONFIG_HOME or ~/.config, winp-gnome/settings.json;
 /// WIN11_GNOME_CONFIG_DIR overrides the folder).
 pub fn settings_path() -> std::path::PathBuf {
     let dir = std::env::var_os("WIN11_GNOME_CONFIG_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| {
@@ -81,7 +81,7 @@ pub fn settings_path() -> std::path::PathBuf {
             .map(std::path::PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(glib::user_config_dir)
-            .join("win11-gnome")
+            .join("winp-gnome")
     });
     dir.join("settings.json")
 }
@@ -120,7 +120,7 @@ impl Ctx {
             match Backend::start(spec.kind, || dispatch("backend.ready".into(), Value::Null)) {
                 Ok(b) => b,
                 Err(e) => {
-                    eprintln!("win11-kit: backend: {e}");
+                    eprintln!("winp-kit: backend: {e}");
                     Backend::none(&e)
                 }
             }
@@ -238,7 +238,7 @@ impl Ctx {
         let name = method.to_owned();
         self.call(method, args, move |result| {
             if let Err(error) = result {
-                eprintln!("win11-kit: {name}: {error}");
+                eprintln!("winp-kit: {name}: {error}");
             }
         });
     }
@@ -348,7 +348,7 @@ impl Ctx {
     pub fn set_setting(&self, path: &str, value: Value) {
         self.set_setting_then(path, value, |result| {
             if let Err(e) = result {
-                eprintln!("win11-kit: settings.set: {e}");
+                eprintln!("winp-kit: settings.set: {e}");
             }
         });
     }

@@ -1340,8 +1340,8 @@ mod tests {
         let shared = shared(&f, "en");
         // GW6: nothing offered (today), and an offered release whose verdict is not hold/blocked (compat::cached: a
         // releases.json that marks stonking tested with GNOME 50, the extension's major, and no check run yet)
-        write(&f.root.join("releases.json"), r#"{"version":1,"extension":"win11-gnome@win11shell.local","releases":{"stonking":{"version":"26.10","gnomeShell":"50","status":"tested"}}}"#);
-        write(&f.root.join("home/.local/share/gnome-shell/extensions/win11-gnome@win11shell.local/metadata.json"), r#"{"shell-version":["50"],"version":4}"#);
+        write(&f.root.join("releases.json"), r#"{"version":1,"extension":"winp-gnome@win11shell.local","releases":{"stonking":{"version":"26.10","gnomeShell":"50","status":"tested"}}}"#);
+        write(&f.root.join("home/.local/share/gnome-shell/extensions/winp-gnome@win11shell.local/metadata.json"), r#"{"shell-version":["50"],"version":4}"#);
         for meta in ["today", "stonking-supported"] {
             copy(&f, "var/lib/update-manager/meta-release", meta, 1);
             let error = ubuntu_hold(&shared, &json!({"on":true}), Lang::En).unwrap_err();

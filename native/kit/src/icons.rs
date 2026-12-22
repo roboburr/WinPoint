@@ -145,7 +145,7 @@ fn parsed(name: &str, dark: bool) -> Option<Parsed> {
     let src = glyph_data::source(name, dark).or_else(|| {
         WARNED.with(|w| {
             if w.borrow_mut().insert(name.to_owned()) {
-                eprintln!("win11-kit: unknown glyph \"{name}\"");
+                eprintln!("winp-kit: unknown glyph \"{name}\"");
             }
         });
         Some(glyph_data::unknown())

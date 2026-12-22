@@ -1,8 +1,8 @@
 #!/bin/sh
 # Win11 voor GNOME: "Venster weer openen" for a running Ubuntu release upgrade (notes/claude/windows-update-gnome.md
-# section 6.4 step 6 and 7). Installed root-owned 0755 as /usr/libexec/win11-gnome/release-upgrade-attach together with the
+# section 6.4 step 6 and 7). Installed root-owned 0755 as /usr/libexec/winp-gnome/release-upgrade-attach together with the
 # polkit action io.github.win11shell.gnome.release-upgrade-attach (scripts/install-system.py). Settings starts it as
-# `pkexec /usr/libexec/win11-gnome/release-upgrade-attach` inside a terminal window (host upgrade.rs).
+# `pkexec /usr/libexec/winp-gnome/release-upgrade-attach` inside a terminal window (host upgrade.rs).
 #
 # Ubuntu's text upgrader runs inside root's screen session "ubuntu-release-upgrade-screen-window" (screen -e \0\0,
 # DistUpgradeMain.py), so the attached session can open a root shell: the action is auth_admin and never kept.

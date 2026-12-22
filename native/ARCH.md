@@ -1,8 +1,8 @@
-# win11-shell: how the parts fit (for whoever builds a module)
+# winp-shell: how the parts fit (for whoever builds a module)
 
 One GTK 4 process (gtk4-rs 0.11, `gtk` = gtk4 crate; `gtk::gio`, `gtk::glib`, `gtk::gdk`, `gtk::cairo` re-exports)
 holding the taskbar window, its flyouts, Start and the desktop. Since D-G70 (13-11) it is the only shell, and
-win11-panel always execs it; since D-G72 (14-11) WinPoint has no web engine at all and the host links no GTK (the
+winp-panel always execs it; since D-G72 (14-11) WinPoint has no web engine at all and the host links no GTK (the
 apps are GTK 4 too, native/APPS.md). Read `notes/claude/gtk-native.md`.
 
 ## Shared API (do not change signatures; add new helpers in your own files)
@@ -68,7 +68,7 @@ flyouts 12 px off the edges). Text in Dutch and English through
 ## Rules
 
 - Own files only (listed in your task); do not edit other modules or the shared files above.
-- Build: `tools/heavy.sh --min-mb 2000 --tag <you> -- env CARGO_HOME=/run/media/robin/22TB/win11-gnome-build/cargo-home
-  CARGO_TARGET_DIR=/run/media/robin/22TB/win11-gnome-build/target cargo build --offline` from the workspace
+- Build: `tools/heavy.sh --min-mb 2000 --tag <you> -- env CARGO_HOME=/run/media/robin/22TB/winp-gnome-build/cargo-home
+  CARGO_TARGET_DIR=/run/media/robin/22TB/winp-gnome-build/target cargo build --offline` from the workspace
   (`native/`). Offline: no new crates. Elsewhere any CARGO_HOME / CARGO_TARGET_DIR works (README, Bouwen).
 - No `unwrap()` on data from the backend or the extension; a missing service shows a calm empty state.

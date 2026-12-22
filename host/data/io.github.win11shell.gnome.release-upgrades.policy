@@ -3,7 +3,7 @@
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <!-- Win11 voor GNOME: Instellingen › Update en herstel › Nieuwe Ubuntu-versies (notes/claude/windows-update-gnome.md
      §6.3, §7). Installed 0644 in /usr/share/polkit-1/actions/ by scripts/install-system.py, next to the helper
-     /usr/libexec/win11-gnome/release-upgrades-helper. GNOME Shell's password dialog shows this message in the
+     /usr/libexec/winp-gnome/release-upgrades-helper. GNOME Shell's password dialog shows this message in the
      system language (D-G11). -->
 <policyconfig>
   <vendor>Win11 Shell</vendor>
@@ -18,6 +18,6 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/win11-gnome/release-upgrades-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/winp-gnome/release-upgrades-helper</annotate>
   </action>
 </policyconfig>

@@ -1,8 +1,8 @@
 # The native apps: Explorer, Settings, Task Manager, Alles, Disks, Default apps, Installer in GTK 4
 
 Robin (13-11): "zet de apps ook om naar GTK 4". The shell (native/shell) and the Calendar (native/calendar) were
-GTK 4 already; the apps were HTML in GTK 3 web views, served by the host (host/, `win11-app`, `win11-explorer`,
-`win11-default-apps`, `win11-installer`). Each app was rebuilt as a native GTK 4 program with the same look, the
+GTK 4 already; the apps were HTML in GTK 3 web views, served by the host (host/, `winp-app`, `winp-explorer`,
+`winp-default-apps`, `winp-installer`). Each app was rebuilt as a native GTK 4 program with the same look, the
 same behaviour and the same backend. Since D-G72 (14-11) these are the only apps: the HTML apps, the web engine
 and the host's GTK 3 are gone (notes/claude/plan.md D-G72). The last commit that has them is `6ebf169f`.
 Comments cite the HTML sources as `6ebf169f:vendor/ui/<path>`; `git show 6ebf169f:vendor/ui/<path>` prints
@@ -11,14 +11,14 @@ one (the shell's own HTML went earlier, with D-G70: `git show 418ea594:<path>`).
 ## How an app starts
 
 1. Everything that launches an app today stays as it is: desktop files, `shell.openApp`, MIME handlers and
-   launch scopes run `win11-app --app <kind> [args]`, `win11-explorer [paths]`, `win11-default-apps`,
-   `win11-installer`.
+   launch scopes run `winp-app --app <kind> [args]`, `winp-explorer [paths]`, `winp-default-apps`,
+   `winp-installer`.
 2. That host process, once inside its own scope (host/src/lib.rs `exec_native_app`), execs
-   `win11-gtk-<kind>` from its own directory with the same arguments, minus the `--app <kind>` of win11-app.
-   The pid, the launch scope and the slice stay. Without `win11-gtk-<kind>` the launcher prints
+   `winp-gtk-<kind>` from its own directory with the same arguments, minus the `--app <kind>` of winp-app.
+   The pid, the launch scope and the slice stay. Without `winp-gtk-<kind>` the launcher prints
    `core.nativeAppMissing` (the path, and "reinstall WinPoint") on stderr and exits 127; a failed exec exits 1.
    There is no fallback.
-3. The native app starts its backend as a child: `win11-app --app <kind> --http-only` from its own directory, with
+3. The native app starts its backend as a child: `winp-app --app <kind> --http-only` from its own directory, with
    `WIN11_NATIVE_INSTANCE=<file>`; the backend writes `{port, token}` to that file and serves the host's services
    (the API the HTML pages used): `POST /api/call/<method>` (`{"args":...}` -> `{"ok","result"|"error"}`), header
    `X-Shell-Token`, `X-Shell-Lang`, the SSE stream `GET /api/events?token=`, and GET paths such as
@@ -30,13 +30,13 @@ one (the shell's own HTML went earlier, with D-G70: `git show 418ea594:<path>`).
 
 | kind | binary | GApplication id (= Wayland app id) | one process | HTML sources at `6ebf169f` (the reference) |
 |---|---|---|---|---|
-| explorer | win11-gtk-explorer | io.github.win11shell.Explorer | yes, a window per launch | js/apps/explorer/, css/explorer.css, css/picker.css |
-| settings | win11-gtk-settings | io.github.win11shell.Settings | yes, a relaunch navigates | js/apps/settings/, css/settings.css |
-| taskmgr | win11-gtk-taskmgr | io.github.win11shell.TaskManager | yes | js/apps/taskmgr/, css/taskmgr.css |
-| alles | win11-gtk-alles | io.github.win11shell.Search | yes (deep links forward) | js/apps/alles/, css/alles.css |
-| disks | win11-gtk-disks | io.github.win11shell.Disks | yes | js/apps/disks/, css/disks.css |
-| defaultapps | win11-gtk-defaultapps | io.github.win11shell.DefaultApps | yes | js/apps/defaultapps/, css/defaultapps.css |
-| installer | win11-gtk-installer | io.github.win11shell.Installer | yes | js/apps/installer/, css/installer.css, css/software.css |
+| explorer | winp-gtk-explorer | io.github.win11shell.Explorer | yes, a window per launch | js/apps/explorer/, css/explorer.css, css/picker.css |
+| settings | winp-gtk-settings | io.github.win11shell.Settings | yes, a relaunch navigates | js/apps/settings/, css/settings.css |
+| taskmgr | winp-gtk-taskmgr | io.github.win11shell.TaskManager | yes | js/apps/taskmgr/, css/taskmgr.css |
+| alles | winp-gtk-alles | io.github.win11shell.Search | yes (deep links forward) | js/apps/alles/, css/alles.css |
+| disks | winp-gtk-disks | io.github.win11shell.Disks | yes | js/apps/disks/, css/disks.css |
+| defaultapps | winp-gtk-defaultapps | io.github.win11shell.DefaultApps | yes | js/apps/defaultapps/, css/defaultapps.css |
+| installer | winp-gtk-installer | io.github.win11shell.Installer | yes | js/apps/installer/, css/installer.css, css/software.css |
 
 Paths are under `vendor/ui/` at the tag. Shared JS the apps were built on: `js/core/` (components, icons, i18n,
 api) and `js/apps/appframe.js` (title bar, caption buttons); shared CSS: `tokens.css`, `base.css`,
@@ -48,8 +48,8 @@ A second launch of a one-process app is handed to the running one (GApplication 
 ## Layout
 
 ```
-native/kit/                 win11-kit (lib `kit`): shared by all apps. Owned by the kit builder.
-native/apps/<kind>/         win11-gtk-<kind>: one crate per app. src/main.rs, src/*.rs, css/<kind>.css.
+native/kit/                 winp-kit (lib `kit`): shared by all apps. Owned by the kit builder.
+native/apps/<kind>/         winp-gtk-<kind>: one crate per app. src/main.rs, src/*.rs, css/<kind>.css.
 ```
 
 The kit's API is documented in `native/kit/src/lib.rs` (module docs, one line per public item) once it is built:
@@ -92,20 +92,20 @@ toast), the harness dev channel and the Wayland app id.
   dialog; the kit's run does both and keeps the user's own values in WIN11SHELL_USER_GPU for what the app launches.
 - Build (from the repo root; one heavy job at a time on this machine, the lock in tools/heavy.sh queues you):
 
-      tools/heavy.sh --min-mb 2000 --tag <you> -- env CARGO_HOME=/run/media/robin/22TB/win11-gnome-build/cargo-home \
-        CARGO_TARGET_DIR=/run/media/robin/22TB/win11-gnome-build/target \
-        cargo build --offline --manifest-path native/Cargo.toml -p win11-gtk-<kind>
+      tools/heavy.sh --min-mb 2000 --tag <you> -- env CARGO_HOME=/run/media/robin/22TB/winp-gnome-build/cargo-home \
+        CARGO_TARGET_DIR=/run/media/robin/22TB/winp-gnome-build/target \
+        cargo build --offline --manifest-path native/Cargo.toml -p winp-gtk-<kind>
 
   The host (host/, GLib, GIO and GDK Pixbuf; no GTK since D-G72) has its own crate cache and target on another disk:
 
-      B=/run/media/robin/extra/win11-gnome-build
+      B=/run/media/robin/extra/winp-gnome-build
       tools/heavy.sh --min-mb 2500 --tag <you> -- env CARGO_HOME=$B/cargo-home CARGO_TARGET_DIR=$B/target \
-        cargo build --release --offline --locked -j2 --bin <win11-app|win11-file-portal|...>
+        cargo build --release --offline --locked -j2 --bin <winp-app|winp-file-portal|...>
 
   Offline: only the crates already in native/Cargo.lock (gtk4 and its family, serde, serde_json, libc, futures-*).
   Build when a coherent piece is written, not after every edit; fix every warning in your own files.
 - Do not start a GNOME session or the test harness; the integration step tests all apps together. A smoke run
-  without a display is fine (`win11-gtk-<kind> --help`).
+  without a display is fine (`winp-gtk-<kind> --help`).
 - Comments in English, like the rest of native/. Match the shell's and the calendar's code style.
 
 ## Report
@@ -121,8 +121,8 @@ and anything the integration step must know (arguments, files, environment).
   no binary links a web engine any more (the acceptance check of D-G72 in tools/ looks at the tree, the lockfiles
   and the 19 binaries). vendor/ui keeps the wallpapers and the Settings icon, which the backend
   serves under /ui/assets/.
-- A launcher without its `win11-gtk-<kind>` exits 127 with `core.nativeAppMissing`; the environment switch back to
-  the HTML apps is gone, and so is the portal's GTK 3 picker window (the portal runs `win11-gtk-explorer
+- A launcher without its `winp-gtk-<kind>` exits 127 with `core.nativeAppMissing`; the environment switch back to
+  the HTML apps is gone, and so is the portal's GTK 3 picker window (the portal runs `winp-gtk-explorer
   --picker-stdio` only).
 - `shell.pickFile` is gone from the backend; Settings and Task Manager use gtk::FileDialog. The kit sets
   GDK_DEBUG=portals (see the rules above): an unsandboxed GTK 4 app otherwise shows GTK's own dialog in-process,
@@ -143,7 +143,7 @@ and anything the integration step must know (arguments, files, environment).
 ### Integration of 13-11
 
 All seven apps are ported and build in release with the rest of the native workspace, with
-no warnings in native/kit or native/apps (`win11-shell` still has 19 dead-code warnings of its own). Every app was
+no warnings in native/kit or native/apps (`winp-shell` still has 19 dead-code warnings of its own). Every app was
 checked headless by its builder (Broadway, a private session bus, private XDG dirs, a mock or `--dry-run` backend,
 screenshots through the dev channel); none had run in a GNOME session or under tests/gnome/harness.py yet
 (tests/gnome/scenarios/native-gtk-apps.py is the scenario for that; the second round and D-G72 ran them there).
@@ -155,22 +155,22 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
   directory, so target/release holds all 19 binaries. `scripts/install.py` installs them (`BINS`, `NATIVE_BINS`,
   `WIN11_NATIVE_BUILD_DIR` first); `scripts/uninstall.py` removes them and `scripts/package.py` ships them through
   the same `BINS`. The harness's `BINS_FALLBACK` and `NATIVE_BINS` know them too.
-- Launch stays as it was: `win11-app --app <kind>`, `win11-explorer`, `win11-default-apps`, `win11-installer`. Once
-  in its unit the host execs `win11-gtk-<kind>` from its own directory (host/src/lib.rs `exec_native_app`).
-- Until D-G72 an environment switch in the launcher's environment, or a missing `win11-gtk-*` binary, fell back to
+- Launch stays as it was: `winp-app --app <kind>`, `winp-explorer`, `winp-default-apps`, `winp-installer`. Once
+  in its unit the host execs `winp-gtk-<kind>` from its own directory (host/src/lib.rs `exec_native_app`).
+- Until D-G72 an environment switch in the launcher's environment, or a missing `winp-gtk-*` binary, fell back to
   the HTML app, and the portal's file picker followed it. Since then there is no fallback (see above).
 - Smoke (13-11): every binary prints its usage with `--help` without a display and, with no display at all
   (private runtime dir, private bus), ends with exit 1 and GTK's "Failed to open display", leaving no backend
-  behind. `win11-app --app taskmgr --help` reaches the native app.
+  behind. `winp-app --app taskmgr --help` reaches the native app.
   `cargo test` on the native workspace: kit doctest, Disks 3 and Explorer 7 unit tests pass.
 
 ### Fixed at integration
 
-- kit backend.rs: the runtime folder `$XDG_RUNTIME_DIR/win11-gnome` is made 0700. Made with the umask's mode (when
+- kit backend.rs: the runtime folder `$XDG_RUNTIME_DIR/winp-gnome` is made 0700. Made with the umask's mode (when
   an app started before anything else made it) every backend refused to start ("De runtime-map moet privé zijn").
   Alles's zip glyph (alles art.rs) writes into the same folder and makes it the same way.
 - kit backend.rs: `--dry-run` on the app's command line goes on to its backend (it was dropped, so
-  `win11-app --app <kind> --dry-run` ran a live backend).
+  `winp-app --app <kind> --dry-run` ran a live backend).
 - kit ctx.rs `dispatch`: on the main thread the event is queued instead of run at once. With `WIN11_APP_BACKEND`,
   "backend.ready" came before the context existed, so the settings were never fetched from the backend.
 - kit lib.rs: the module example compiles as a doctest.
@@ -190,7 +190,7 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
 
 ### Per app
 
-**Explorer** (`win11-gtk-explorer`, one process, a window per launch)
+**Explorer** (`winp-gtk-explorer`, one process, a window per launch)
 - Has: title-bar tabs (keyboard, middle-click, drag to reorder, to another window or out to a new window, with the
   backend's tab tickets for tabs from other processes), session restore in window-state.json, address row
   (history menus, breadcrumb with chevrons and overflow, edit mode with suggestions), live search filter and Enter
@@ -207,7 +207,7 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
 - Untested: drag and drop of files and tabs, the progress card on a slow job, the picker parented to a real
   Wayland caller, and whether the extension's `explorer.tabPosition` finds native windows.
 
-**Settings** (`win11-gtk-settings`, one process, a relaunch navigates)
+**Settings** (`winp-gtk-settings`, one process, a relaunch navigates)
 - Has: the frame (title bar with Back, user card, search with suggestions and a results page, the 11 categories,
   breadcrumb, Back history) and every page of the HTML app: Start, Systeem, Beeldscherm (with the 15 s keep
   dialog), Geluid, Meldingen, Energie, Opslag, Klembord, Info, Bluetooth with the add-device dialog and pairing,
@@ -224,7 +224,7 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
 - Untested against the real host: every page ran on a canned mock backend only; the prompt change on Update,
   picking a default app, the startup switch and the job dialog were not exercised.
 
-**Task Manager** (`win11-gtk-taskmgr`, one process)
+**Task Manager** (`winp-gtk-taskmgr`, one process)
 - Has: navigation pane (compact below 1000 px), title-bar search, per-page command bars; Processen (groups,
   expandable app rows, heat cells, totals, status, View menu), Details (multi-select), Services (start, stop,
   restart, confirmed), Opstart-apps, Instellingen, Prestaties (device list with mini graphs, CPU per core, memory,
@@ -241,7 +241,7 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
   shortcut and theme listener stay registered (they hold the page weakly and do nothing).
 - Untested: menus, dialogs, the trash and clean-up runs, sunburst hover.
 
-**Alles** (`win11-gtk-alles`, one process, deep links forward)
+**Alles** (`winp-gtk-alles`, one process, deep links forward)
 - Has: the title bar with the big search box, the command bar (kind filter, the four match toggles saved in
   `alles.*`, Sorteren, Zoektips, Voorbeeld, Opties), a lazy result table (pages of 200 on a gio::ListModel,
   tested with 30,000 results), match highlighting, sortable and resizable columns remembered in
@@ -255,7 +255,7 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
   dialog as fallback; a second launch with a bare folder also searches it.
 - Untested: two Alles backends sharing one config and cache folder (seen once in a test setup: one exited).
 
-**Disks** (`win11-gtk-disks`, one process)
+**Disks** (`winp-gtk-disks`, one process)
 - Has: the overview (disk cards with proportional partition bars, MBR extended frames, volume and free-space rows,
   legend), keyboard selection and menus, loading / unreachable / unsupported / empty states with the dry-run and
   read-only notices, the volume and disk pages (SMART health with the attribute table), the label, format (LUKS),
@@ -264,9 +264,9 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
 - Missing or different: no resize (none in the HTML app either); the "…" menu opens below its button; updates wait
   while a menu or dialog is open (a re-render would close it); the 760/680 px breakpoints re-render; the slider's
   value is a tooltip; legend and bar captions are accessible labels; dialogs have no entrance animation.
-- Untested: everything against the real `win11-app` backend (it ran on the HTML app's disks mock).
+- Untested: everything against the real `winp-app` backend (it ran on the HTML app's disks mock).
 
-**Default apps** (`win11-gtk-defaultapps`, one process)
+**Default apps** (`winp-gtk-defaultapps`, one process)
 - Has: search, 100 file types per page with paging, loading / empty / error states, the "Een app kiezen" dialog
   with `apps.forType` / `apps.setDefaultForType` and the success, override and failure answers, reload on
   `apps.changed` and on focus, live language, the narrow layouts, deep links on relaunch.
@@ -275,7 +275,7 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
   MIME type names come from the backend in `settings.language`, so `WIN11_LANG=en` screenshots show Dutch names.
 - Untested: actually setting a default, reload on focus, `apps.changed`.
 
-**Installer** (`win11-gtk-installer`, one process)
+**Installer** (`winp-gtk-installer`, one process)
 - Has: the drop zone, `software.inspect` with the app card and details, removal review (`software.uninstallInfo`),
   the review dialog (`software.prepare`, only its own button runs `software.execute`), the job view polling
   `software.status`, Annuleren, the Activity list, drop of one file on the window, relaunch with a new file,
@@ -330,4 +330,4 @@ Popover menus, drag and drop and pointer hover could not be exercised headless i
   "nothing drawn" right after a change (retry) and does not capture popovers; CSS transitions do not advance
   without frames.
 - `shell.pickFile` is gone (D-G72; a `--http-only` backend only ever answered `{path: null}`); the apps use
-  `gtk::FileDialog` through the portal (or could start `win11-gtk-explorer --picker-stdio` themselves).
+  `gtk::FileDialog` through the portal (or could start `winp-gtk-explorer --picker-stdio` themselves).

@@ -45,10 +45,10 @@ pub fn command(app: &str, params: Option<&Value>) -> Result<Command, String> {
 fn command_in(app: &str, params: Option<&Value>, lang: crate::i18n::Lang) -> Result<Command, String> {
     let params = params.filter(|value| !value.is_null());
     let binary = match app {
-        "explorer" => "win11-explorer",
-        "defaultapps" => "win11-default-apps",
-        "installer" => "win11-installer",
-        "settings" | "taskmgr" | "alles" | "disks" => "win11-app",
+        "explorer" => "winp-explorer",
+        "defaultapps" => "winp-default-apps",
+        "installer" => "winp-installer",
+        "settings" | "taskmgr" | "alles" | "disks" => "winp-app",
         _ => return Err(crate::i18n::tr(lang, "launch.unknownApp").into()),
     };
     if params.is_some_and(|value| !value.is_object()) {
@@ -125,13 +125,13 @@ mod tests {
         for app in OWN_APPS {
             let command = command(app, None).unwrap();
             let expected = if *app == "explorer" {
-                "win11-explorer"
+                "winp-explorer"
             } else if *app == "defaultapps" {
-                "win11-default-apps"
+                "winp-default-apps"
             } else if *app == "installer" {
-                "win11-installer"
+                "winp-installer"
             } else {
-                "win11-app"
+                "winp-app"
             };
             assert!(command.get_program().to_string_lossy().ends_with(expected));
             if matches!(*app, "explorer" | "defaultapps" | "installer") {

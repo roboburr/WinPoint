@@ -129,7 +129,7 @@ fn pick_folder(parent: &gtk::Widget, title: &str, done: impl FnOnce(Option<Strin
         Ok(f) => done(f.path().map(|p| p.to_string_lossy().into_owned())),
         Err(e) if e.matches(gtk::DialogError::Dismissed) || e.matches(gtk::DialogError::Cancelled) => done(None),
         Err(e) => {
-            eprintln!("win11-gtk-alles: folder chooser: {e}");
+            eprintln!("winp-gtk-alles: folder chooser: {e}");
             let Some(parent) = p.upgrade() else {
                 done(None);
                 return;

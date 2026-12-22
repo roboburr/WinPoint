@@ -11,7 +11,7 @@
 # Checked by: python3 -B tools/i18n/check_rust.py and python3 -B tools/i18n/drift_rust.py (notes/claude/round2-gate.md).
 
 # --- host/src/settings.rs
-# new(): the text of the io error inside save_failed's data: ~/.config/win11-gnome is no directory of this user (or a symlink)
+# new(): the text of the io error inside save_failed's data: ~/.config/winp-gnome is no directory of this user (or a symlink)
 #@ host/src/settings.rs 1 d3ba35a07a12a9e8 plain
 settings.dirNotOwned	De instellingenmap moet van deze gebruiker zijn.	The settings folder must belong to this user.
 # call(): ApiError "bad_args": settings.*: the arguments are not an object

@@ -60,7 +60,7 @@ impl Apps {
         }
         let config = std::env::var_os("WIN11_GNOME_CONFIG_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| glib::user_config_dir().join("win11-gnome"));
+            .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"));
         let catalog = Arc::new(catalog::Catalog::new(config.clone()));
         let monitor = Monitor::new(catalog.clone(), files.clone(), config.clone())?;
         Ok(Some(Arc::new(Self {
@@ -213,7 +213,7 @@ impl Monitor {
     ) -> Result<Self, String> {
         let (ready, answer) = mpsc::sync_channel(1);
         let thread = std::thread::Builder::new()
-            .name("win11-app-catalog".into())
+            .name("winp-app-catalog".into())
             .spawn(move || {
                 let context = glib::MainContext::new();
                 let _ = context.with_thread_default(|| {
@@ -261,7 +261,7 @@ impl Monitor {
                     let polled = refresh.clone();
                     let source = glib::timeout_source_new(
                         Duration::from_millis(150),
-                        Some("win11-apps-refresh"),
+                        Some("winp-apps-refresh"),
                         glib::Priority::DEFAULT,
                         move || {
                             let due = {
@@ -356,7 +356,7 @@ mod tests {
     #[test]
     fn app_errors_render_in_the_settings_language_through_their_call_sites() {
         use crate::i18n::Lang;
-        let config = std::env::temp_dir().join(format!("win11-apps-i18n-{}", crate::events::nonce()));
+        let config = std::env::temp_dir().join(format!("winp-apps-i18n-{}", crate::events::nonce()));
         let catalog = catalog::Catalog::new(config.clone());
         let message = |result: Option<ApiResult>| {
             let error = result.expect("handled").expect_err("an error");

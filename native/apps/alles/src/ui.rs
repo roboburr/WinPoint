@@ -85,13 +85,13 @@ impl Params {
 // ------------------------------------------------------------------------------------------ remembered view
 
 /// The view kept between runs (main.js localStorage win11shell.alles.view and .columns):
-/// $XDG_CONFIG_HOME/win11-gnome/native-alles.json {sort, desc, pane, widths}.
+/// $XDG_CONFIG_HOME/winp-gnome/native-alles.json {sort, desc, pane, widths}.
 fn view_path() -> std::path::PathBuf {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_absolute())
         .unwrap_or_else(glib::user_config_dir);
-    base.join("win11-gnome").join("native-alles.json")
+    base.join("winp-gnome").join("native-alles.json")
 }
 
 fn load_view() -> Value {
@@ -1436,7 +1436,7 @@ impl App {
                 }
                 Err(e) => {
                     if e.code != "cancelled" {
-                        eprintln!("win11-gtk-alles: page {page}: {e}");
+                        eprintln!("winp-gtk-alles: page {page}: {e}");
                     }
                     app.model.page_loaded(gen_id, page, None);
                 }

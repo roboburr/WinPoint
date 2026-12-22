@@ -699,7 +699,7 @@ impl Catalog {
                         *c.list.borrow_mut() = l;
                     }
                     Ok(_) => *c.list.borrow_mut() = Vec::new(),
-                    Err(e) => eprintln!("win11-shell: apps.list: {e}"),
+                    Err(e) => eprintln!("winp-shell: apps.list: {e}"),
                 }
                 c.index();
                 c.ready.set(true);
@@ -1321,7 +1321,7 @@ impl Apps {
             let name = self.cat.app(id).map(|a| s(&a, "name")).unwrap_or_else(|| id.to_owned());
             self.shell.call("apps.launch", json!({"id": id2}), move |r| {
                 if let Err(e) = r {
-                    eprintln!("win11-shell: {name} kon niet worden gestart: {e}");
+                    eprintln!("winp-shell: {name} kon niet worden gestart: {e}");
                 }
             });
         }

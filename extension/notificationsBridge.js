@@ -183,7 +183,7 @@ export class NativeNotificationsBridge {
     // native shell acknowledges straight to this bridge, so its calls carry no settings; a host's call does.
     _winpointNotifications() {
         try {
-            const file = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), 'win11-gnome',
+            const file = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), 'winp-gnome',
                 'settings.json']));
             const [ok, bytes] = file.load_contents(null);
             const parsed = ok ? JSON.parse(new TextDecoder().decode(bytes)) : null;

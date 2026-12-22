@@ -53,7 +53,7 @@ pub(super) const TABLE: &[Allow] = &[
     // GNOME Settings 50 has no control for the accuracy cap (gnome-a.json: "'exact', no UI"), so neither does
     // WinPoint: readable, never written (§6.1, a key a source names only to say it has no control)
     Allow::new("org.gnome.system.location", &["max-accuracy-level"], Read),
-    // Persoonlijke instellingen: WinPoint's look (gnome_look::note; restored by `win11-app --gnome-look`)
+    // Persoonlijke instellingen: WinPoint's look (gnome_look::note; restored by `winp-app --gnome-look`)
     Allow::new(
         "org.gnome.desktop.interface",
         &["color-scheme"],

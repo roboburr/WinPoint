@@ -15,7 +15,7 @@
 //!   (dnd.js showHint). The work itself is `ops::drop_to` / `ops::trash_paths`.
 //!
 //! A drag that started in any Explorer window of this process is "internal" (`CURRENT`); drags of tabs
-//! between windows (transfer.rs, application/x-win11-explorer-tab+json) are left alone here.
+//! between windows (transfer.rs, application/x-winp-explorer-tab+json) are left alone here.
 use crate::explorer::Explorer;
 use crate::fileview::FileView;
 use crate::i18n::{f, s};
@@ -31,7 +31,7 @@ use std::rc::Rc;
 /// Our own type: the dragged paths as a JSON array.
 pub const DND_MIME: &str = "application/x-win11shell-paths";
 /// Tabs dragged between windows (transfer.rs): not files.
-const TAB_MIME: &str = "application/x-win11-explorer-tab+json";
+const TAB_MIME: &str = "application/x-winp-explorer-tab+json";
 
 /// The drag that started in this process (dnd.js `dnd.current`).
 #[derive(Clone)]

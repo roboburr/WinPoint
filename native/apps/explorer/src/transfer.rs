@@ -3,7 +3,7 @@
 //!
 //! # Moving a tab
 //!
-//! A tab is a drag source (`application/x-win11-explorer-tab+json`, an envelope {ticket, sourceWindow}). All
+//! A tab is a drag source (`application/x-winp-explorer-tab+json`, an envelope {ticket, sourceWindow}). All
 //! Explorer windows live in this one process, so a tab moves between them in-process; the transfer keeps the
 //! WebKit app's rules:
 //! - dropped on the window's own tab strip: it moves there (reorder);
@@ -27,7 +27,7 @@
 //! # The session
 //!
 //! A window that closes keeps its tabs (at most 20: location, history, selection, filter, scroll positions) in
-//! `apps.explorer.session` of $XDG_CONFIG_HOME/win11-gnome/window-state.json (WIN11_GNOME_CONFIG_DIR overrides
+//! `apps.explorer.session` of $XDG_CONFIG_HOME/winp-gnome/window-state.json (WIN11_GNOME_CONFIG_DIR overrides
 //! the folder), the file the WebKit host kept them in up to 6ebf169f, with its lock and its private-file rules,
 //! so the tabs an earlier version saved come back. A window opened without arguments gets the last saved tabs back.
 //! The window size is the kit's (native-windows.json).
@@ -47,7 +47,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 /// The drag type of a tab (tabtransfer.js TAB_MIME).
-pub const TAB_MIME: &str = "application/x-win11-explorer-tab+json";
+pub const TAB_MIME: &str = "application/x-winp-explorer-tab+json";
 const KINDS: [&str; 6] = ["home", "gallery", "thispc", "trash", "folder", "search"];
 const SESSION_MAX: usize = 1 << 20;
 const STATE_FILE_MAX: u64 = 8 << 20;
@@ -550,14 +550,14 @@ pub fn claim_ticket(x: &Explorer, ticket: &str) {
 
 // ========================================================================================= session
 
-/// The host's config folder (runtime.rs: WIN11_GNOME_CONFIG_DIR, else XDG_CONFIG_HOME/win11-gnome).
+/// The host's config folder (runtime.rs: WIN11_GNOME_CONFIG_DIR, else XDG_CONFIG_HOME/winp-gnome).
 fn config_dir() -> PathBuf {
     std::env::var_os("WIN11_GNOME_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| {
         std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(glib::user_config_dir)
-            .join("win11-gnome")
+            .join("winp-gnome")
     })
 }
 
@@ -691,7 +691,7 @@ pub fn save_session(x: &Explorer) {
         move || write_session(&config_dir(), &value),
         move |r: io::Result<()>| {
             if let Err(e) = r {
-                eprintln!("win11-gtk-explorer: saving the tabs failed: {e}");
+                eprintln!("winp-gtk-explorer: saving the tabs failed: {e}");
             }
             drop(hold);
         },
@@ -769,7 +769,7 @@ mod tests {
 
     #[test]
     fn sessions_round_trip_through_the_host_file() {
-        let dir = std::env::temp_dir().join(format!("win11-explorer-session-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("winp-explorer-session-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let other = json!({"version":1,"apps":{"explorer":{"normalRect":{"x":0,"y":0,"w":800,"h":600},"maximized":false},"settings":{"maximized":true}}});
@@ -793,10 +793,10 @@ mod tests {
 const RESTART_WINDOWS: usize = 20;
 
 /// The file that carries every window's tabs over a restart (`shell.restartAll`, kit `on_restart`):
-/// `$XDG_RUNTIME_DIR/win11-gnome/explorer-restart-<pid>.json`, private; the new image reads and removes it
+/// `$XDG_RUNTIME_DIR/winp-gnome/explorer-restart-<pid>.json`, private; the new image reads and removes it
 /// (`--restart-sessions <pid>`, main.rs). The pid names the file, so the argument cannot point anywhere else.
 fn restart_file(pid: u32) -> PathBuf {
-    glib::user_runtime_dir().join("win11-gnome").join(format!("explorer-restart-{pid}.json"))
+    glib::user_runtime_dir().join("winp-gnome").join(format!("explorer-restart-{pid}.json"))
 }
 
 /// Before a restart (main.rs): the tabs of every window (`windows`, the active one last so it ends in front) into
@@ -807,7 +807,7 @@ pub fn save_for_restart(windows: &[Explorer]) -> Option<u32> {
     if let Some(last) = sessions.last()
         && let Err(e) = write_session(&config_dir(), last)
     {
-        eprintln!("win11-gtk-explorer: saving the tabs failed: {e}");
+        eprintln!("winp-gtk-explorer: saving the tabs failed: {e}");
     }
     if sessions.is_empty() {
         return None;
@@ -834,7 +834,7 @@ pub fn save_for_restart(windows: &[Explorer]) -> Option<u32> {
         Ok(()) => Some(pid),
         Err(e) => {
             let _ = fs::remove_file(&temp);
-            eprintln!("win11-gtk-explorer: keeping the windows over the restart failed: {e}");
+            eprintln!("winp-gtk-explorer: keeping the windows over the restart failed: {e}");
             None
         }
     }

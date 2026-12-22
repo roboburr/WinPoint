@@ -1,5 +1,5 @@
 [package]
-name = "win11-host"
+name = "winp-host"
 version.workspace = true
 edition = "2024"
 autobins = false
@@ -18,41 +18,41 @@ libc = "0.2"
 roxmltree = "=0.19.0"
 
 [[bin]]
-name = "win11-explorer"
+name = "winp-explorer"
 path = "src/bin/explorer.rs"
 
 [[bin]]
-name = "win11-panel"
+name = "winp-panel"
 path = "src/bin/panel.rs"
 
 [[bin]]
-name = "win11-app"
+name = "winp-app"
 path = "src/bin/app.rs"
 
 [[bin]]
-name = "win11-launch"
+name = "winp-launch"
 path = "src/bin/launch.rs"
 
 [[bin]]
-name = "win11-index-worker"
+name = "winp-index-worker"
 path = "src/bin/index_worker.rs"
 
 [[bin]]
-name = "win11-image-worker"
+name = "winp-image-worker"
 path = "src/bin/image_worker.rs"
 
 [[bin]]
-name = "win11-default-apps"
+name = "winp-default-apps"
 path = "src/bin/defaultapps.rs"
 
 [[bin]]
-name = "win11-file-portal"
+name = "winp-file-portal"
 path = "src/bin/file_portal.rs"
 
 [[bin]]
-name = "win11-installer"
+name = "winp-installer"
 path = "src/bin/installer.rs"
 
 [[bin]]
-name = "win11-software-worker"
+name = "winp-software-worker"
 path = "src/bin/software_worker.rs"

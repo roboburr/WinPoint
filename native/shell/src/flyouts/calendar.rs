@@ -6,9 +6,9 @@
 //! keyboard moves (arrows, PageUp/PageDown, Home). `Calendar::new()` builds it; notifications.rs places it under
 //! the notification card. The folded state is kept per user (the HTML kept it in localStorage).
 //!
-//! A day (click, Enter or Space) and the month heading open the Calendar app (native/calendar, win11-calendar) on
+//! A day (click, Enter or Space) and the month heading open the Calendar app (native/calendar, winp-calendar) on
 //! that date: the flyout closes and the backend's apps.launch starts io.github.win11shell.Calendar.desktop with the
-//! URI win11-calendar:YYYY-MM-DD (that path carries GNOME's activation token; a running Calendar takes it over).
+//! URI winp-calendar:YYYY-MM-DD (that path carries GNOME's activation token; a running Calendar takes it over).
 //!
 //! Also the date helpers (civil days, Dutch and English names) the notification time stamps use.
 use crate::core::Shell;
@@ -21,12 +21,12 @@ use std::time::Duration;
 /// The calendar has no flyout of its own: it is part of `notifications`.
 pub fn register(_shell: &Rc<Shell>) {}
 
-/// The Calendar app's desktop entry (scripts/install.py, installed with win11-calendar).
+/// The Calendar app's desktop entry (scripts/install.py, installed with winp-calendar).
 const CALENDAR_APP: &str = "io.github.win11shell.Calendar.desktop";
 
-/// "win11-calendar:2026-12-24", the URI the Calendar app opens on that day.
+/// "winp-calendar:2026-12-24", the URI the Calendar app opens on that day.
 pub fn calendar_uri(d: Ymd) -> String {
-    format!("win11-calendar:{:04}-{:02}-{:02}", d.0, d.1, d.2)
+    format!("winp-calendar:{:04}-{:02}-{:02}", d.0, d.1, d.2)
 }
 
 /// Close the flyout and open the Calendar app on `d` (Robin: "zodra ik een datum klik dat het die datum opent").
@@ -35,7 +35,7 @@ pub fn open_in_app(d: Ymd) {
     shell.flyouts().close();
     shell.call("apps.launch", serde_json::json!({"id": CALENDAR_APP, "uris": [calendar_uri(d)]}), |result| {
         if let Err(error) = result {
-            eprintln!("win11-shell: de agenda kon niet worden geopend: {error}");
+            eprintln!("winp-shell: de agenda kon niet worden geopend: {error}");
         }
     });
 }
@@ -152,7 +152,7 @@ pub fn set_label(widget: &impl IsA<gtk::Accessible>, text: &str) {
 }
 
 fn state_file() -> std::path::PathBuf {
-    glib::user_state_dir().join("win11-gnome").join("native-calendar-collapsed")
+    glib::user_state_dir().join("winp-gnome").join("native-calendar-collapsed")
 }
 
 fn read_collapsed() -> bool {

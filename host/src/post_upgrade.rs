@@ -1,13 +1,13 @@
-//! `win11-launch --post-upgrade-check` (design §6.6, GW7): the XDG autostart check outside the extension, so it
-//! runs when a library of our programs is gone or GNOME rejected our extension. GIO only (win11-launch's NEEDED
+//! `winp-launch --post-upgrade-check` (design §6.6, GW7): the XDG autostart check outside the extension, so it
+//! runs when a library of our programs is gone or GNOME rejected our extension. GIO only (winp-launch's NEEDED
 //! stays as it is).
 //!
 //! 1. `/etc/os-release` (`VERSION_ID`, `VERSION_CODENAME`, `VERSION`), the GNOME major from the `org.gnome.Shell`
-//!    `ShellVersion` property (≤ 30 s of retries) or `dpkg-query`, and `~/.config/win11-gnome/last-os-release.json`.
+//!    `ShellVersion` property (≤ 30 s of retries) or `dpkg-query`, and `~/.config/winp-gnome/last-os-release.json`.
 //!    No record: write it (and the linger cleanup of step 5) and stop. Nothing changed: only step 5, when our linger
 //!    stamp exists. While Ubuntu's upgrader runs nothing happens at all (the next login after its reboot checks).
 //! 2. On a change: `org.gnome.shell disable-user-extensions` true → `update.post.extsOff` (actions extsOn, dockOn).
-//!    Otherwise `GetExtensionInfo(win11-gnome@win11shell.local)`'s `state`, read as a double and rounded (a missing or
+//!    Otherwise `GetExtensionInfo(winp-gnome@win11shell.local)`'s `state`, read as a double and rounded (a missing or
 //!    non-numeric one counts as ERROR): 1 → `update.post.upgraded`; 4 OUT_OF_DATE, or 2 INACTIVE while our uuid is in
 //!    `enabled-extensions` → `update.post.extOff`; 3 ERROR → `update.post.extError` (both: dockOn, later).
 //! 3. A blocking soname missing on disk (the design §6.2 list) → `update.post.missing` (installParts, later).
@@ -45,7 +45,7 @@ use std::{
 };
 
 pub(crate) const FLAG: &str = "--post-upgrade-check";
-const UUID: &str = "win11-gnome@win11shell.local";
+const UUID: &str = "winp-gnome@win11shell.local";
 const DOCK: &str = "ubuntu-dock@ubuntu.com";
 const RECORD: &str = "last-os-release.json";
 const LINGER_STAMP: &str = "update-linger-by-us";
@@ -59,7 +59,7 @@ const KNOWN_VARS: [&str; 3] = [
 const SHELL_SCHEMA: &str = "org.gnome.shell";
 const KEY_DISABLE: &str = "disable-user-extensions";
 const KEY_ENABLED: &str = "enabled-extensions";
-const PARTS_NAME: &str = "win11-gnome-parts";
+const PARTS_NAME: &str = "winp-gnome-parts";
 const PARTS_STATUS: &str = "parts-status.json";
 const UPGRADE_SCREEN: &str = "ubuntu-release-upgrade-screen-window";
 const NO_SYSTEM_BUS: &str = "no-system-bus";
@@ -72,7 +72,7 @@ printf '{"rc":%d,"endedAt":%s}\n' "$rc" "$(date +%s)" > "$status.tmp" && mv -f "
 if [ "$hold" = always ] || [ "$rc" -ne 0 ]; then printf '\n%s\n' "$WIN11_PRESS_ENTER"; read -r _; fi
 exit "$rc""#;
 
-/// Every program this check may start (design §4.11: its own table, win11-launch does not link the lib crate).
+/// Every program this check may start (design §4.11: its own table, winp-launch does not link the lib crate).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tool {
     Loginctl,
@@ -202,11 +202,11 @@ impl Setup {
             .as_ref()
             .map_or_else(glib::home_dir, |root| root.join("home"))
     }
-    /// `$XDG_RUNTIME_DIR/win11-gnome` (the fixture home's `.run/win11-gnome`, as upgrade.rs).
+    /// `$XDG_RUNTIME_DIR/winp-gnome` (the fixture home's `.run/winp-gnome`, as upgrade.rs).
     fn runtime_dir(&self) -> PathBuf {
         match &self.root {
-            Some(root) => root.join("home/.run/win11-gnome"),
-            None => glib::user_runtime_dir().join("win11-gnome"),
+            Some(root) => root.join("home/.run/winp-gnome"),
+            None => glib::user_runtime_dir().join("winp-gnome"),
         }
     }
     /// The program for `tool`: the system path, or in test mode only an executable stub inside the tool directory.
@@ -467,7 +467,7 @@ fn config_dir() -> PathBuf {
     crate::i18n::config_dir()
 }
 fn cache_dir() -> PathBuf {
-    glib::user_cache_dir().join("win11-gnome/update")
+    glib::user_cache_dir().join("winp-gnome/update")
 }
 /// A small JSON file of ours (regular, not a link, our uid).
 fn read_json(path: &Path) -> Option<Value> {
@@ -818,7 +818,7 @@ impl Check {
             _ => {}
         }
     }
-    /// `xdg-terminal-exec -- <sh> -c '<WRAPPER>' win11-gnome-parts <status> always <pkexec> <apt-get> install <names>`
+    /// `xdg-terminal-exec -- <sh> -c '<WRAPPER>' winp-gnome-parts <status> always <pkexec> <apt-get> install <names>`
     /// through `process_scope::spawn` (Role::App, `app.slice`).
     fn install_parts(&self, names: &[String], token: Option<&str>) {
         let setup = &self.setup;
@@ -1038,7 +1038,7 @@ fn linger_cleanup(setup: &Setup) {
     }
 }
 
-/// `win11-launch --post-upgrade-check`; the exit code (0 also when nothing could be done).
+/// `winp-launch --post-upgrade-check`; the exit code (0 also when nothing could be done).
 pub(crate) fn run() -> i32 {
     let vars: Vec<(String, OsString)> = std::env::vars_os()
         .filter_map(|(k, v)| {
@@ -1050,7 +1050,7 @@ pub(crate) fn run() -> i32 {
     let setup = match setup_from(&vars, unsafe { libc::geteuid() }) {
         Ok(setup) => setup,
         Err(reason) => {
-            eprintln!("win11-launch {FLAG}: test seam refused ({reason}), nothing done");
+            eprintln!("winp-launch {FLAG}: test seam refused ({reason}), nothing done");
             return 0;
         }
     };
@@ -1570,7 +1570,7 @@ mod tests {
                 "sh",
                 "-c",
                 "w",
-                "win11-gnome-upgrade",
+                "winp-gnome-upgrade",
                 "s",
                 "fail",
                 "pkexec",

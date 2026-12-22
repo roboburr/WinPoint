@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-const USAGE: &str = "win11-gtk-installer [FILE | --params JSON]
+const USAGE: &str = "winp-gtk-installer [FILE | --params JSON]
 
   FILE                                 check this installation file (an absolute path)
   --params '{\"path\":\"/x.deb\"}'        the same

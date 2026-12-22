@@ -1,5 +1,5 @@
 /* ==========================================================================
-   win11-kit tokens: 6ebf169f:vendor/ui/css/tokens.css (WinUI 3 theme resources) as GTK CSS custom properties on
+   winp-kit tokens: 6ebf169f:vendor/ui/css/tokens.css (WinUI 3 theme resources) as GTK CSS custom properties on
    window.w11, dark by default and window.w11.w11-light for light. theme.rs adds a second provider on top: the
    accent palette from theme.accent (--accent, --accent-2/3, --accent-text, --accent-fg*, --accent-light-1..3,
    --accent-dark-1..3, --selection-*), the text ramp scaled by accessibility.textScale (--fs-*) and tooltips.
@@ -116,7 +116,7 @@ window.w11 {
   --bg-mica-solid: #202020;
   --bg-mica-alt-solid: #1a1a1a;
   --bg-mica-glass: rgba(32, 32, 32, 0.9);
-  /* the shell's glass (win11-shell base.css --frosted-*), over the extension's blur: window.w11-glass, frame.css */
+  /* the shell's glass (winp-shell base.css --frosted-*), over the extension's blur: window.w11-glass, frame.css */
   --frosted-tint: rgba(30, 32, 38, 0.56);
   --frosted-glint: rgba(255, 255, 255, 0.14);
   --frosted-bloom: rgba(255, 255, 255, 0.06);

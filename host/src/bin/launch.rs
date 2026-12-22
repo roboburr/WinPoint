@@ -7,7 +7,7 @@ mod i18n;
 mod launch_context;
 #[path = "launch_wait.rs"]
 mod launch_wait;
-// GW7: `win11-launch --post-upgrade-check` (design §6.6), GIO only; its terminal goes through process_scope (app.slice)
+// GW7: `winp-launch --post-upgrade-check` (design §6.6), GIO only; its terminal goes through process_scope (app.slice)
 #[path = "../post_upgrade.rs"]
 mod post_upgrade;
 #[allow(dead_code)]

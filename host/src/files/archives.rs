@@ -2395,7 +2395,7 @@ mod tests {
     #[test]
     fn a_release_bundle_keeps_its_link_targets_byte_for_byte_and_drops_setuid() {
         let tmp = Temp::new();
-        let mut setuid = Fixture::file("winpoint-9.9.9/bin/win11-panel", b"WinPoint 9.9.9\n");
+        let mut setuid = Fixture::file("winpoint-9.9.9/bin/winp-panel", b"WinPoint 9.9.9\n");
         setuid.mode = 0o4775;
         let (archive, out) = release(
             &tmp,
@@ -2426,7 +2426,7 @@ mod tests {
             b"<svg/>"
         );
         assert_eq!(fs::read(bundle.join("later")).unwrap(), b"print()\n");
-        let mode = fs::metadata(bundle.join("bin/win11-panel"))
+        let mode = fs::metadata(bundle.join("bin/winp-panel"))
             .unwrap()
             .permissions()
             .mode();

@@ -3,7 +3,7 @@
 // (D-G59; before that app blur was an experiment and Start had none). A move grab keeps its window's glass active.
 // Actor-mode blur composes only window snapshots below the glass, never the live screen framebuffer.
 // D-G60: Start's registration survives its hidden window; an app window's backdrop is bound to its actor.
-// D-G63: a pid holds a set of identities; the native shell (win11-shell) registers its taskbar and Start under one pid.
+// D-G63: a pid holds a set of identities; the native shell (winp-shell) registers its taskbar and Start under one pid.
 // The open flyout of the panel can put its cards on glass as well (nativeBackdrop.flyout: Quick Settings), and the
 // scene behind any glass follows the windows it copies in the layout pass that moves them (SceneLayer).
 import Clutter from 'gi://Clutter';
@@ -14,7 +14,7 @@ import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
-// The taskbars of the other monitors (win11-shell's io.github.win11shell.SecondaryTaskbar.Monitor<N> windows): one
+// The taskbars of the other monitors (winp-shell's io.github.win11shell.SecondaryTaskbar.Monitor<N> windows): one
 // identity for all of them, a surface of the native shell like the panel.
 const STRIP = 'io.github.win11shell.SecondaryTaskbar';
 const DESKTOP = 'io.github.win11shell.Desktop';
@@ -364,7 +364,7 @@ export class NativeFrostedBridge {
         if (!identity || !Number.isSafeInteger(args.pid) || args.pid <= 0)
             throw new Error(this._t('badIdentity'));
         // Native HTTP inserts its own PID and role; browser-provided identity is never forwarded. A shell
-        // surface may share its pid with the other shell surfaces (win11-shell), never with an app.
+        // surface may share its pid with the other shell surfaces (winp-shell), never with an app.
         const allowed = SHELL_SURFACES.has(identity) ? [...SHELL_SURFACES] : [identity];
         allowed.push('io.github.win11shell.FilePicker');
         const candidates = this._windows().filter(w => w.get_pid() === args.pid);

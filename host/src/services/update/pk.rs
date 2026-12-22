@@ -2110,11 +2110,11 @@ mod engine_tests {
                     e.shared.ctx.events.on("update.changed", Arc::new(move |d: &Value| changed.lock().unwrap().push(d.clone())));
                 }
                 // a native Win11 Explorer of this user that still runs its replaced binary and maps a replaced GTK 4
-                let own = std::env::current_exe().unwrap().parent().unwrap().join("win11-gtk-explorer");
+                let own = std::env::current_exe().unwrap().parent().unwrap().join("winp-gtk-explorer");
                 let explorer = f.root.join("proc/4300");
                 let uid = unsafe { libc::getuid() };
-                write(&explorer.join("status"), &format!("Name:\twin11-gtk-explor\nPPid:\t1\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\n"));
-                write(&explorer.join("comm"), "win11-gtk-explor\n");
+                write(&explorer.join("status"), &format!("Name:\twinp-gtk-explor\nPPid:\t1\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\n"));
+                write(&explorer.join("comm"), "winp-gtk-explor\n");
                 let gtk4 = "7f10-7f11 r-xp 00000000 08:02 31 /usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2200.4 (deleted)\n";
                 write(&explorer.join("maps"), gtk4);
                 std::os::unix::fs::symlink(format!("{} (deleted)", own.display()), explorer.join("exe")).unwrap();

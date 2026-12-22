@@ -2,7 +2,7 @@
 # native/kit, APPS.md). Their own workspace, because gtk4-rs 0.11 needs a newer glib than the host in ../host
 # (glib, gio and gdk-pixbuf 0.18, no GTK since D-G72), and Cargo allows one glib-sys per workspace. Crates and
 # build output live on the 22 TB disk (Robin, 12-11): CARGO_HOME and CARGO_TARGET_DIR under
-# /run/media/robin/22TB/win11-gnome-build.
+# /run/media/robin/22TB/winp-gnome-build.
 [workspace]
 members = [
     "shell",

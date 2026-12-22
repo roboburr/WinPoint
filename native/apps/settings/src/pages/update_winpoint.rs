@@ -1,6 +1,6 @@
 //! Instellingen › Update en herstel: WinPoint's own updater (notes/claude/plan.md D-G74a and D-G74), the card at the
 //! top of the page (the updater design §7.1). It shows `winpoint.status`, which every host reads from the owner's
-//! files (the owner is win11-shell's backend):
+//! files (the owner is winp-shell's backend):
 //!
 //! * the check (phase 1): never checked, checking, up to date with the time of the last check, or why the last check
 //!   failed (offline, GitHub's rate limit, the releases gone, a failed request with its raw detail in an expander)
@@ -100,7 +100,7 @@ enum Act {
 }
 
 impl Act {
-    /// Needs the owner (win11-shell's backend): the winpoint.* writes. A restart and a sign-out do not.
+    /// Needs the owner (winp-shell's backend): the winpoint.* writes. A restart and a sign-out do not.
     fn owned(self) -> bool {
         matches!(self, Act::Check | Act::Install | Act::Cancel | Act::Retry)
     }
@@ -1113,11 +1113,11 @@ mod tests {
         assert!(texts(&m)[0].contains("Downloadgrootte: "), "the size of the download by hand");
         s["latest"]["reason"] = json!("incompatible");
         s["latest"]["message"] = json!("WinPoint 0.9.1 werkt niet met de systeembibliotheken van deze pc");
-        s["latest"]["detail"] = json!("win11-shell: version `GLIBC_2.45' not found");
+        s["latest"]["detail"] = json!("winp-shell: version `GLIBC_2.45' not found");
         let m = model(&s, false);
         assert_eq!(texts(&m).len(), 2, "no how-to for a release that does not work here");
         assert!(!m.download && m.notes.is_some());
-        assert_eq!(m.detail.as_deref(), Some("win11-shell: version `GLIBC_2.45' not found"));
+        assert_eq!(m.detail.as_deref(), Some("winp-shell: version `GLIBC_2.45' not found"));
         s["latest"]["reason"] = json!("manual");
         s["latest"]["detail"] = Value::Null;
         let m = model(&s, false);
@@ -1291,7 +1291,7 @@ mod tests {
         assert!(m.detail.is_none(), "no empty expander");
     }
 
-    /// Without the owner (win11-shell's backend) the button is off and says why; a dry run keeps it, and so does a status
+    /// Without the owner (winp-shell's backend) the button is off and says why; a dry run keeps it, and so does a status
     /// that cannot tell (`ownerRunning` null).
     #[test]
     fn no_owner() {

@@ -101,7 +101,7 @@ pub fn tr(key: &str) -> &'static str {
         "restartShell" => ("Win11 Shell opnieuw starten", "Restart Win11 Shell"),
         "restartWinPoint" => ("WinPoint herstarten", "Restart WinPoint"),
         "winpointRestarted" => ("WinPoint is opnieuw gestart", "WinPoint has restarted"),
-        "winpointStartFailed" => ("Kon win11-panel niet starten", "Couldn\u{2019}t start win11-panel"),
+        "winpointStartFailed" => ("Kon winp-panel niet starten", "Couldn\u{2019}t start winp-panel"),
         "restartTitle" => ("\u{2018}{name}\u{2019} opnieuw starten?", "Restart \u{2018}{name}\u{2019}?"),
         "restartBody" => (
             "{name} wordt gestopt en meteen weer gestart. Dat helpt vaak als iets is blijven hangen.",
@@ -615,7 +615,7 @@ fn has_panel_desktop_entry() -> bool {
 #[cfg(unix)]
 fn is_shell_running() -> bool {
     std::process::Command::new("pgrep")
-        .args(["-x", "win11-shell"])
+        .args(["-x", "winp-shell"])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
@@ -629,7 +629,7 @@ fn restart_shell_process(start_failed: String) -> Result<(), String> {
 
     if is_shell_running() {
         let _ = Command::new("pkill")
-            .args(["-x", "-TERM", "win11-shell"])
+            .args(["-x", "-TERM", "winp-shell"])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
@@ -643,7 +643,7 @@ fn restart_shell_process(start_failed: String) -> Result<(), String> {
         }
         if alive {
             let _ = Command::new("pkill")
-                .args(["-x", "-KILL", "win11-shell"])
+                .args(["-x", "-KILL", "winp-shell"])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status();
@@ -664,11 +664,11 @@ fn restart_shell_process(start_failed: String) -> Result<(), String> {
 
     let candidate = std::env::current_exe()
         .ok()
-        .map(|p| p.with_file_name("win11-panel"))
+        .map(|p| p.with_file_name("winp-panel"))
         .filter(|p| p.is_file());
     let mut cmd = match candidate {
         Some(path) => Command::new(path),
-        None => Command::new("win11-panel"),
+        None => Command::new("winp-panel"),
     };
     cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     // SAFETY: setsid() is async-signal-safe and detaches the relaunched shell from Task Manager.
@@ -686,7 +686,7 @@ fn restart_shell_process(start_failed: String) -> Result<(), String> {
     Err(start_failed)
 }
 
-/// Restart (or recover after a crash) `win11-shell` locally without relying on the shell's HTTP backend.
+/// Restart (or recover after a crash) `winp-shell` locally without relying on the shell's HTTP backend.
 pub fn restart_winpoint(app: &Rc<App>) {
     if app.dry_run() {
         app.toast_info(tr("shellDryRun"), "");

@@ -5,7 +5,7 @@
 //! red); dragged by the title bar (gtk::WindowHandle: double-click maximises, right-click is the window menu),
 //! resized from invisible edges, square corners while maximized, tiled or fullscreen, the Mica background with
 //! the extension's blur (`w11-glass`), the size and maximized state remembered per key in
-//! $XDG_CONFIG_HOME/win11-gnome/native-windows.json, and an overlay layer for dialogs and toasts.
+//! $XDG_CONFIG_HOME/winp-gnome/native-windows.json, and an overlay layer for dialogs and toasts.
 //!
 //! Widget names for the dev channel: "<kind>-window", "<kind>-minimize", "<kind>-maximize", "<kind>-close",
 //! "<kind>-back".
@@ -488,7 +488,7 @@ impl AppWindow {
     /// handled the key. Not while a dialog is open. The dev channel's "key" command uses these too.
     pub fn add_shortcut(&self, accel: &str, f: impl Fn() -> bool + 'static) {
         let Some((key, mods)) = gtk::accelerator_parse(accel) else {
-            eprintln!("win11-kit: bad accelerator {accel}");
+            eprintln!("winp-kit: bad accelerator {accel}");
             return;
         };
         self.inner.shortcuts.borrow_mut().push(Shortcut { accel: accel.to_owned(), key, mods, f: Rc::new(f) });
@@ -730,7 +730,7 @@ fn sizes_path() -> std::path::PathBuf {
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_absolute())
         .unwrap_or_else(glib::user_config_dir);
-    base.join("win11-gnome").join("native-windows.json")
+    base.join("winp-gnome").join("native-windows.json")
 }
 
 fn read_sizes() -> Value {

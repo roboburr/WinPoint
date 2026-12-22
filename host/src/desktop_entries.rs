@@ -1,8 +1,8 @@
 //! Names of the own desktop entries in the current Win11 language (contracts C6, decision D-G4).
 //!
 //! `scripts/install.py` writes the nine `io.github.win11shell.<Name>.desktop` files; GNOME's own surfaces (the
-//! overview, the app grid, "… is ready" banners) show their plain `Name=`. Only win11-panel rewrites them
-//! (bin/panel.rs → `enable_desktop_entries`), as `win11-panel --http-only`, the backend of win11-shell (D-G70): at
+//! overview, the app grid, "… is ready" banners) show their plain `Name=`. Only winp-panel rewrites them
+//! (bin/panel.rs → `enable_desktop_entries`), as `winp-panel --http-only`, the backend of winp-shell (D-G70): at
 //! start and after a language switch, debounced. It changes only the
 //! `Name=` and `Comment=` lines of the `[Desktop Entry]` group, only in files under `$XDG_DATA_HOME/applications`
 //! that are regular files of this user whose `StartupWMClass` is `io.github.win11shell.<Name>`, atomically
@@ -269,15 +269,15 @@ mod tests {
     // The bytes scripts/install.py writes at 3b898e6 (install.py:110-131) for a given prefix.
     fn installed(name: &str, title: &str) -> String {
         let (binary, icon, extra, args) = match name {
-            "Panel" => ("win11-panel", "view-app-grid-symbolic", "NoDisplay=true\nCategories=Utility;\n", ""),
-            "Settings" => ("win11-app", "/p/share/win11-gnome/ui/assets/icons/settings.svg", "NoDisplay=true\nCategories=Settings;\n", " --app settings"),
-            "DefaultApps" => ("win11-default-apps", "/p/share/win11-gnome/ui/assets/icons/settings.svg", "Categories=Settings;System;\n", ""),
-            "Installer" => ("win11-installer", "system-software-install", "Categories=System;PackageManager;\n", ""),
-            "Search" => ("win11-app", "system-search", "NoDisplay=true\nCategories=Utility;\n", " --app alles"),
-            "Disks" => ("win11-app", "drive-harddisk", "NoDisplay=true\nCategories=System;\n", " --app disks"),
-            "TaskManager" => ("win11-app", "utilities-system-monitor", "NoDisplay=true\nCategories=System;Monitor;\n", " --app taskmgr"),
-            "Calendar" => ("win11-calendar", "/p/share/win11-gnome/icons/Win11/apps/scalable/office-calendar.svg", "Categories=Office;Calendar;\nMimeType=x-scheme-handler/win11-calendar;\n", " %u"),
-            _ => ("win11-explorer", "system-file-manager", "Categories=System;FileTools;FileManager;\nMimeType=inode/directory;\n", " %U"),
+            "Panel" => ("winp-panel", "view-app-grid-symbolic", "NoDisplay=true\nCategories=Utility;\n", ""),
+            "Settings" => ("winp-app", "/p/share/winp-gnome/ui/assets/icons/settings.svg", "NoDisplay=true\nCategories=Settings;\n", " --app settings"),
+            "DefaultApps" => ("winp-default-apps", "/p/share/winp-gnome/ui/assets/icons/settings.svg", "Categories=Settings;System;\n", ""),
+            "Installer" => ("winp-installer", "system-software-install", "Categories=System;PackageManager;\n", ""),
+            "Search" => ("winp-app", "system-search", "NoDisplay=true\nCategories=Utility;\n", " --app alles"),
+            "Disks" => ("winp-app", "drive-harddisk", "NoDisplay=true\nCategories=System;\n", " --app disks"),
+            "TaskManager" => ("winp-app", "utilities-system-monitor", "NoDisplay=true\nCategories=System;Monitor;\n", " --app taskmgr"),
+            "Calendar" => ("winp-calendar", "/p/share/winp-gnome/icons/Win11/apps/scalable/office-calendar.svg", "Categories=Office;Calendar;\nMimeType=x-scheme-handler/winp-calendar;\n", " %u"),
+            _ => ("winp-explorer", "system-file-manager", "Categories=System;FileTools;FileManager;\nMimeType=inode/directory;\n", " %U"),
         };
         format!(
             "[Desktop Entry]\nType=Application\nName={title}\nComment=Bestaande Win11Shell-interface in een zelfstandige Rust-host voor GNOME\nExec=/usr/bin/env -- \"/p with space/bin/{binary}\"{args}\nIcon={icon}\nTerminal=false\nStartupNotify=true\nStartupWMClass=io.github.win11shell.{name}\n{extra}"

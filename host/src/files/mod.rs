@@ -179,7 +179,7 @@ pub(crate) struct Files {
 pub(crate) const IDLE_EVENT: &str = "files.idle";
 impl Files {
     pub(crate) fn new(backend: &Backend) -> Result<Arc<Self>, String> {
-        let runtime = glib::user_runtime_dir().join("win11-gnome");
+        let runtime = glib::user_runtime_dir().join("winp-gnome");
         events::private_dir(&runtime).map_err(|error| error.to_string())?;
         let socket_root = socket_root(&runtime);
         let events = Events::new(&socket_root)
@@ -198,7 +198,7 @@ impl Files {
             });
         let config = std::env::var_os("WIN11_GNOME_CONFIG_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| glib::user_config_dir().join("win11-gnome"));
+            .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"));
         let watcher = if external.is_none() {
             Some(watch::Watcher::new(
                 events.clone(),

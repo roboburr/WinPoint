@@ -1,5 +1,5 @@
 //! The host's Rust services through their JSON API (native/shell/src/backend.rs, generalised): the app starts
-//! `win11-app --app <kind> --http-only` from its own directory as a child with WIN11_NATIVE_INSTANCE=<file>; the
+//! `winp-app --app <kind> --http-only` from its own directory as a child with WIN11_NATIVE_INSTANCE=<file>; the
 //! backend writes `{port, token, pid}` there and serves `POST /api/call/<method>` (`{"args"}` -> `{"ok","result"|"error"}`,
 //! headers X-Shell-Token and X-Shell-Lang), the SSE stream `GET /api/events?token=` and GET paths such as
 //! `/icon?name=..&size=..`, `/icon?mime=..`, `/thumb?path=..&size=..` and `/file?path=..`. The child gets
@@ -12,7 +12,7 @@
 //!
 //! # Lifecycle
 //!
-//! One supervisor thread ("win11-kit-backend", alive as long as the app, so PR_SET_PDEATHSIG of the backends it
+//! One supervisor thread ("winp-kit-backend", alive as long as the app, so PR_SET_PDEATHSIG of the backends it
 //! starts holds) waits on the backend:
 //! * it exits after leaving `<instance>.restart` (host lib.rs `restart_note`, exit status [`RESTART_EXIT`]): a
 //!   `shell.restartAll` (or `shell.restart`) whose waits are over. The main thread decides (kit app.rs
@@ -179,7 +179,7 @@ fn text(key: &str, en: bool) -> &'static str {
     }
 }
 
-/// How the app starts a backend (`win11-app --app <kind> --http-only` next to the app).
+/// How the app starts a backend (`winp-app --app <kind> --http-only` next to the app).
 struct Spawner {
     host: PathBuf,
     kind: String,
@@ -198,7 +198,7 @@ impl Spawner {
             .env("WIN11_NATIVE_INSTANCE", &self.instance)
             .env_remove("WIN11_DEV_COMMAND")
             .env_remove("WIN11_DEV_REPORT");
-        // `win11-app --app <kind> --dry-run` execs the app with --dry-run (host lib.rs exec_native_app): the backend
+        // `winp-app --app <kind> --dry-run` execs the app with --dry-run (host lib.rs exec_native_app): the backend
         // is the one that acts, so it must get the flag too (WIN11SHELL_DRY_RUN reaches it through the environment).
         if self.dry {
             command.arg("--dry-run");
@@ -265,7 +265,7 @@ impl Backend {
         }
     }
 
-    /// Start `win11-app --app <kind> --http-only` (or take WIN11_APP_BACKEND) and return at once; `on_ready`
+    /// Start `winp-app --app <kind> --http-only` (or take WIN11_APP_BACKEND) and return at once; `on_ready`
     /// runs on a helper thread once it answers (a later backend sends "backend.ready" {respawn: true}).
     pub fn start(kind: &str, on_ready: impl FnOnce() + Send + 'static) -> Result<Backend, String> {
         let backend = Backend::empty();
@@ -277,9 +277,9 @@ impl Backend {
             return Ok(backend);
         }
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let host = exe.with_file_name("win11-app");
+        let host = exe.with_file_name("winp-app");
         let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-        let dir = runtime.join("win11-gnome");
+        let dir = runtime.join("winp-gnome");
         // Private (0700), as the host demands of it (host events.rs private_dir): a folder made here with the umask's
         // mode made every backend refuse to start ("De runtime-map moet privé zijn").
         let _ = std::os::unix::fs::DirBuilderExt::mode(std::fs::DirBuilder::new().recursive(true), 0o700).create(&dir);
@@ -294,7 +294,7 @@ impl Backend {
         *lock(&backend.life.instance) = Some(spawner.instance.clone());
         let supervisor = backend.clone();
         std::thread::Builder::new()
-            .name("win11-kit-backend".into())
+            .name("winp-kit-backend".into())
             .spawn(move || supervisor.supervise(spawner, child, Box::new(on_ready)))
             .map_err(|e| e.to_string())?;
         Ok(backend)
@@ -309,7 +309,7 @@ impl Backend {
             let mut child = match next.take().map(Ok).unwrap_or_else(|| spawner.spawn()) {
                 Ok(child) => child,
                 Err(error) => {
-                    eprintln!("win11-kit: backend: {error}");
+                    eprintln!("winp-kit: backend: {error}");
                     if !self.wait_before_respawn(&mut failures) {
                         return;
                     }
@@ -341,12 +341,12 @@ impl Backend {
                         Ok(s) => s.to_string(),
                         Err(e) => e.to_string(),
                     };
-                    eprintln!("win11-kit: the backend ended ({status}); starting a new one");
+                    eprintln!("winp-kit: the backend ended ({status}); starting a new one");
                     if up.elapsed() >= STABLE {
                         failures = 0;
                     }
                 }
-                Err(error) => eprintln!("win11-kit: backend: {error}"),
+                Err(error) => eprintln!("winp-kit: backend: {error}"),
             }
             if !self.wait_before_respawn(&mut failures) {
                 return;
@@ -358,7 +358,7 @@ impl Backend {
     fn wait_before_respawn(&self, failures: &mut u32) -> bool {
         *failures += 1;
         if *failures > MAX_RESPAWNS {
-            eprintln!("win11-kit: the backend failed {MAX_RESPAWNS} times in a row; staying offline");
+            eprintln!("winp-kit: the backend failed {MAX_RESPAWNS} times in a row; staying offline");
             self.set_ready(Err("the backend keeps failing".into()));
             return false;
         }
@@ -515,7 +515,7 @@ impl Backend {
     pub fn events(&self, on: fn(String, Value), status: fn(bool)) {
         let me = self.clone();
         std::thread::Builder::new()
-            .name("win11-kit-events".into())
+            .name("winp-kit-events".into())
             .spawn(move || {
                 let mut wait = 1000u64;
                 loop {
@@ -644,7 +644,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!("win11-kit-{name}-{}-{nanos}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("winp-kit-{name}-{}-{nanos}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -662,8 +662,8 @@ mod tests {
         let bad = json!({"pid":42,"all":true,"token":"a\u{0}b"});
         assert_eq!(RestartNote::parse(&bad, 42).and_then(|n| n.token), None, "no NUL in a token");
         assert_eq!(
-            restart_note_path(Path::new("/r/win11-gnome/native-explorer-7.json")),
-            PathBuf::from("/r/win11-gnome/native-explorer-7.json.restart")
+            restart_note_path(Path::new("/r/winp-gnome/native-explorer-7.json")),
+            PathBuf::from("/r/winp-gnome/native-explorer-7.json.restart")
         );
         let dir = scratch("instance");
         let file = dir.join("native-x-1.json");
@@ -736,7 +736,7 @@ mod tests {
         assert_eq!(asked.get(), 2, "gives up once the backend is gone");
     }
 
-    /// A stand-in for `win11-app --app <kind> --http-only`: run n writes its instance file, then
+    /// A stand-in for `winp-app --app <kind> --http-only`: run n writes its instance file, then
     /// 1: crashes (a new backend), 2: a plain shell.restart (a new backend), 3+: shell.restartAll.
     const FAKE: &str = r#"#!/bin/sh
 n=$(cat "$WIN11_NATIVE_INSTANCE.n" 2>/dev/null || echo 0)
@@ -773,7 +773,7 @@ esac
     #[test]
     fn the_supervisor_starts_a_new_backend_after_a_crash_and_hands_a_restart_to_the_app() {
         let dir = scratch("supervisor");
-        let host = dir.join("win11-app");
+        let host = dir.join("winp-app");
         std::fs::write(&host, FAKE).unwrap();
         std::fs::set_permissions(&host, std::fs::Permissions::from_mode(0o755)).unwrap();
         let spawner =

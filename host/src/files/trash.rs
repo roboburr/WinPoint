@@ -58,7 +58,7 @@ impl Layout {
                 mount_points()
             },
             manual: overridden.is_some(),
-            lock_root: glib::user_runtime_dir().join("win11-gnome/trash-locks"),
+            lock_root: glib::user_runtime_dir().join("winp-gnome/trash-locks"),
         }
     }
     fn dirs(&self) -> Vec<TrashDir> {

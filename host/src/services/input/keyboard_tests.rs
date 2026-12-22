@@ -1004,10 +1004,10 @@ fn extension_schema() -> PathBuf {
 fn extension_schema_in(dir: PathBuf) -> PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     let xml = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../extension/schemas/org.gnome.shell.extensions.win11-gnome.gschema.xml");
+        .join("../extension/schemas/org.gnome.shell.extensions.winp-gnome.gschema.xml");
     std::fs::copy(
         &xml,
-        dir.join("org.gnome.shell.extensions.win11-gnome.gschema.xml"),
+        dir.join("org.gnome.shell.extensions.winp-gnome.gschema.xml"),
     )
     .unwrap();
     assert!(

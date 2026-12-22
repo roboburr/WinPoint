@@ -272,7 +272,7 @@ impl FlyoutHost {
         // The name first: an unknown one changes nothing (it used to close the open flyout without telling anyone,
         // which left its input region and the panel's keyboard behind: an invisible wall over the monitor).
         if !self.items.borrow().iter().any(|(f, _)| f.name() == name) {
-            eprintln!("win11-shell: no flyout {name}");
+            eprintln!("winp-shell: no flyout {name}");
             return;
         }
         self.close_quietly();

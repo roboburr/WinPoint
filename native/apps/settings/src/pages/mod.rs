@@ -563,7 +563,7 @@ impl Page {
                 Ok(v) => Some(v),
                 Err(e) => {
                     if e.code != "unknown_method" && e.code != "unsupported" {
-                        eprintln!("win11-gtk-settings: {method} failed: {e}");
+                        eprintln!("winp-gtk-settings: {method} failed: {e}");
                     }
                     None
                 }

@@ -65,7 +65,7 @@ impl Remote {
             let Some(me) = weak.upgrade() else { return };
             match res {
                 Ok(conn) => me.connected(conn),
-                Err(e) => eprintln!("win11-calendar: session bus: {e}"),
+                Err(e) => eprintln!("winp-calendar: session bus: {e}"),
             }
         });
     }

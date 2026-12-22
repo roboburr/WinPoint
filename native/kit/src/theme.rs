@@ -193,13 +193,13 @@ pub(crate) fn install() {
     let Some(display) = gdk::Display::default() else { return };
     let fixed = gtk::CssProvider::new();
     fixed.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-kit: css {}: {}", section.to_str(), error);
+        eprintln!("winp-kit: css {}: {}", section.to_str(), error);
     });
     fixed.load_from_string(&SHEETS.join("\n"));
     gtk::style_context_add_provider_for_display(&display, &fixed, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
     let dynamic = gtk::CssProvider::new();
     dynamic.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-kit: theme css {}: {}", section.to_str(), error);
+        eprintln!("winp-kit: theme css {}: {}", section.to_str(), error);
     });
     gtk::style_context_add_provider_for_display(&display, &dynamic, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
     let toplevels = gtk::Window::toplevels();
@@ -267,7 +267,7 @@ pub fn install_app_css(css: &str) {
     let provider = ST.with(|s| s.borrow().app.clone()).unwrap_or_else(|| {
         let p = gtk::CssProvider::new();
         p.connect_parsing_error(|_, section, error| {
-            eprintln!("win11-kit: app css {}: {}", section.to_str(), error);
+            eprintln!("winp-kit: app css {}: {}", section.to_str(), error);
         });
         gtk::style_context_add_provider_for_display(&display, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 2);
         ST.with(|s| s.borrow_mut().app = Some(p.clone()));

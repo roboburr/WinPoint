@@ -72,8 +72,8 @@ const SYSTEM_TOOLS: &[(Tool, &str, &str)] = &[
     (Tool::Ionice, "ionice", "/usr/bin/ionice"),
     (Tool::Sh, "sh", "/bin/sh"),
     (Tool::DoReleaseUpgrade, "do-release-upgrade", "/usr/bin/do-release-upgrade"),
-    (Tool::PromptHelper, "release-upgrades-helper", "/usr/libexec/win11-gnome/release-upgrades-helper"),
-    (Tool::AttachHelper, "release-upgrade-attach", "/usr/libexec/win11-gnome/release-upgrade-attach"),
+    (Tool::PromptHelper, "release-upgrades-helper", "/usr/libexec/winp-gnome/release-upgrades-helper"),
+    (Tool::AttachHelper, "release-upgrade-attach", "/usr/libexec/winp-gnome/release-upgrade-attach"),
 ];
 /// The soname directory (compat, post-upgrade check); re-rooted in test mode.
 const SONAME_DIR: &str = "/usr/lib/x86_64-linux-gnu";

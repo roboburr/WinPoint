@@ -50,9 +50,9 @@ core.unknownMethod	Deze functie bestaat niet.	This function doesn’t exist.
 core.starting	De dienst wordt gestart.	The service is starting.
 
 # --- host/src/lib.rs
-# native_app(): one line on stderr, then exit 127: the native GTK 4 app win11-gtk-<kind> is not next to the host
+# native_app(): one line on stderr, then exit 127: the native GTK 4 app winp-gtk-<kind> is not next to the host
 # binaries, and there is no other app to start; also portal.rs (picker.rs show_native) for a missing
-# win11-gtk-explorer. {path} is the full path of the missing binary
+# winp-gtk-explorer. {path} is the full path of the missing binary
 #@ new
 core.nativeAppMissing	Win11 voor GNOME: {path} ontbreekt; installeer WinPoint opnieuw.	Win11 for GNOME: {path} is missing; reinstall WinPoint.
 

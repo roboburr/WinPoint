@@ -4,7 +4,7 @@ use std::{
     os::unix::fs::{PermissionsExt, symlink},
     process::Command,
 };
-// This file is compiled into the library and into the win11-launch binary (bin/launch.rs includes
+// This file is compiled into the library and into the winp-launch binary (bin/launch.rs includes
 // launch_context.rs by #[path]); the binary has no crate::events, so the fixture keeps its own nonce.
 fn nonce() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -38,9 +38,9 @@ impl Fixture {
         let data = root.join("data");
         let config = root.join("config");
         fs::create_dir_all(prefix.join("bin")).unwrap();
-        fs::copy("/usr/bin/true", prefix.join("bin/win11-file-portal")).unwrap();
+        fs::copy("/usr/bin/true", prefix.join("bin/winp-file-portal")).unwrap();
         fs::set_permissions(
-            prefix.join("bin/win11-file-portal"),
+            prefix.join("bin/winp-file-portal"),
             fs::Permissions::from_mode(0o755),
         )
         .unwrap();
@@ -54,7 +54,7 @@ impl Fixture {
         result
     }
     fn payload(&self) -> PathBuf {
-        self.prefix.join("share/win11-gnome")
+        self.prefix.join("share/winp-gnome")
     }
     fn write(&self) {
         fs::create_dir_all(self.payload()).unwrap();
@@ -63,7 +63,7 @@ impl Fixture {
             b"win11-gnome-rust-host-v1\n",
         )
         .unwrap();
-        let binary = self.prefix.join("bin/win11-file-portal");
+        let binary = self.prefix.join("bin/winp-file-portal");
         let quoted = glib::shell_quote(&binary)
             .to_string_lossy()
             .replace('\\', "\\\\");
@@ -164,7 +164,7 @@ fn backend_selection_and_native_executable_are_required() {
     fs::write(&selector, format!("[preferred]\n{IFACE}=gtk;\n")).unwrap();
     assert!(!f.present());
     f.write();
-    let binary = f.prefix.join("bin/win11-file-portal");
+    let binary = f.prefix.join("bin/winp-file-portal");
     fs::write(&binary, b"#!/bin/sh\nexit 0\n").unwrap();
     assert!(!f.present());
     fs::copy("/usr/bin/true", &binary).unwrap();

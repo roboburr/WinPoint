@@ -101,12 +101,12 @@ pub(super) fn resolve(
     if id.starts_with("io.github.win11shell.")
         || [
             "win11-settings.desktop",
-            "win11-explorer.desktop",
+            "winp-explorer.desktop",
             "win11-task-manager.desktop",
             "win11-search.desktop",
             "win11-disks.desktop",
-            "win11-default-apps.desktop",
-            "win11-installer.desktop",
+            "winp-default-apps.desktop",
+            "winp-installer.desktop",
         ]
         .contains(&id)
     {

@@ -200,7 +200,7 @@ impl Portal {
         let Some(request) = self.pending.borrow().get(handle).map(|p| p.request.clone()) else {
             return;
         };
-        // The native GTK 4 picker (win11-gtk-explorer) parents itself to the caller's window. Without it (a broken
+        // The native GTK 4 picker (winp-gtk-explorer) parents itself to the caller's window. Without it (a broken
         // install; show_native says so) the request ends as failed, response 2.
         let Some((native, rx)) =
             crate::picker::show_native(&options, &request.parent, &self.backend)

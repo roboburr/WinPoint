@@ -398,12 +398,12 @@ fn export_bus() {
         gio::BusNameOwnerFlags::REPLACE,
         move |conn, _| {
             if let Err(e) = conn.export_action_group(PATH, &group) {
-                eprintln!("win11-shell: Start actions: {e}");
+                eprintln!("winp-shell: Start actions: {e}");
             }
             register_application(&conn, &group);
         },
         |_, _| {},
-        |_, name| eprintln!("win11-shell: lost the bus name {name}"),
+        |_, name| eprintln!("winp-shell: lost the bus name {name}"),
     );
     BUS.with(|b| *b.borrow_mut() = Some(id));
 }
@@ -453,7 +453,7 @@ fn register_application(conn: &gio::DBusConnection, group: &gio::SimpleActionGro
         .build();
     match result {
         Ok(id) => std::mem::forget(id),
-        Err(e) => eprintln!("win11-shell: Start application object: {e}"),
+        Err(e) => eprintln!("winp-shell: Start application object: {e}"),
     }
 }
 
@@ -1397,7 +1397,7 @@ impl Start {
                     s.search.set_apps(&list);
                     *s.apps.borrow_mut() = list;
                 }
-                Err(e) => eprintln!("win11-shell: apps.list: {e}"),
+                Err(e) => eprintln!("winp-shell: apps.list: {e}"),
             }
             s.all_dirty.set(true);
             s.render_pinned(0);

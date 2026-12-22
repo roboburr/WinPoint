@@ -3,11 +3,11 @@
 //! * The origin asks `update/guard.rs::restart_all_blocked` (an upgrader, an own update job in any phase, an active
 //!   Software job) and then emits `shell.restartAll {nonce, origin, at, reason}` to every host (and to itself).
 //! * Every host re-execs itself through its own `request_shutdown(true)` after a per-kind delay, so the screen
-//!   stays usable: the apps 300 ms → panel 1200 ms (`win11-panel --http-only`, win11-shell's backend) → the origin
-//!   2000 ms. We never signal another process. win11-file-portal exits instead (D-Bus activation brings the new
+//!   stays usable: the apps 300 ms → panel 1200 ms (`winp-panel --http-only`, winp-shell's backend) → the origin
+//!   2000 ms. We never signal another process. winp-file-portal exits instead (D-Bus activation brings the new
 //!   build on the next request).
-//! * The backend of a native program (`--http-only` with WIN11_NATIVE_INSTANCE: win11-shell's and each
-//!   win11-gtk-<kind>'s) does not re-exec itself: after every wait below (and Explorer's own file operations,
+//! * The backend of a native program (`--http-only` with WIN11_NATIVE_INSTANCE: winp-shell's and each
+//!   winp-gtk-<kind>'s) does not re-exec itself: after every wait below (and Explorer's own file operations,
 //!   lib.rs `http_only_shutdown`) it writes `<instance>.restart` {all, origin, token} and exits with
 //!   `RESTART_EXIT` (75). Its GUI waits on it, saves its state and execs itself with its own restart argv and the
 //!   token (native/kit/src/app.rs, native/shell/src/main.rs), so the GUI and a new backend both run the new build;
@@ -51,7 +51,7 @@ const MAX_JOB_FILES: usize = 500;
 /// What one host does with the event (design §5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Plan {
-    /// win11-file-portal: exit, D-Bus activation starts the new build on the next request
+    /// winp-file-portal: exit, D-Bus activation starts the new build on the next request
     Exit,
     /// re-exec after this delay
     Exec(Duration),
@@ -247,7 +247,7 @@ impl NativeCore {
     /// Every host (NativeCore::new): act on the event; resume a deferred restart on its job's events.
     pub(super) fn watch_restart_all(self: &Arc<Self>) {
         if self.ctx.kind == "picker" && !self.ctx.dry_run {
-            // win11-file-portal: count its FileChooser calls from the first one on (portal.rs registers its
+            // winp-file-portal: count its FileChooser calls from the first one on (portal.rs registers its
             // backend right after this), so the event never ends a request that has no window yet
             crate::count_portal_calls();
         }
@@ -532,7 +532,7 @@ mod tests {
         assert_eq!(plan("panel", false), ms(1200));
         assert_eq!(plan("settings", true), ms(2000), "the origin goes last");
         assert_eq!(plan("taskmgr", true), ms(2000), "any origin goes last");
-        assert_eq!(plan("picker", false), Plan::Exit, "win11-file-portal exits");
+        assert_eq!(plan("picker", false), Plan::Exit, "winp-file-portal exits");
         // the order of design §5 holds for every pair
         let order = [
             plan("explorer", false),

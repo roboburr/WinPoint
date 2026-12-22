@@ -1,4 +1,4 @@
-//! The host's Rust services, reached through their existing JSON API: `win11-panel --http-only` (host/src/lib.rs
+//! The host's Rust services, reached through their existing JSON API: `winp-panel --http-only` (host/src/lib.rs
 //! run_http_only) serves `/api/call/<method>` and the `/api/events` stream on 127.0.0.1 with a token. The shell
 //! starts that backend as its child (it dies with the shell) unless WIN11_SHELL_BACKEND="port:token" names a
 //! running one. In a systemd session the child moves a copy of itself
@@ -7,7 +7,7 @@
 //!
 //! A supervisor thread (alive as long as the shell, so PR_SET_PDEATHSIG of the backends it starts holds) waits on
 //! the backend. It ends after leaving `<instance>.restart` (host lib.rs `restart_note`, exit status
-//! [`RESTART_EXIT`]): for a `shell.restartAll` the main thread execs win11-shell again (main.rs `restart`: the new
+//! [`RESTART_EXIT`]): for a `shell.restartAll` the main thread execs winp-shell again (main.rs `restart`: the new
 //! build, a new backend), for a plain `shell.restart` a new backend starts. Any other end: a new backend after
 //! 0.5 s, 1 s, 2 s, ... (at most [`MAX_RESPAWNS`] in a row that end within a minute); calls wait meanwhile, and
 //! "backend.ready" comes again. A call under way does not time out while its backend lives.
@@ -193,13 +193,13 @@ impl Backend {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let spawner = Spawner {
-            host: exe.with_file_name("win11-panel"),
-            instance: runtime.join("win11-gnome").join(format!("native-backend-{}.json", std::process::id())),
+            host: exe.with_file_name("winp-panel"),
+            instance: runtime.join("winp-gnome").join(format!("native-backend-{}.json", std::process::id())),
         };
         let child = spawner.spawn()?;
         let supervisor = backend.clone();
         std::thread::Builder::new()
-            .name("win11-shell-backend".into())
+            .name("winp-shell-backend".into())
             .spawn(move || supervisor.supervise(spawner, child, on_ready))
             .map_err(|e| e.to_string())?;
         Ok(backend)
@@ -213,7 +213,7 @@ impl Backend {
             let mut child = match next.take().map(Ok).unwrap_or_else(|| spawner.spawn()) {
                 Ok(child) => child,
                 Err(error) => {
-                    eprintln!("win11-shell: backend: {error}");
+                    eprintln!("winp-shell: backend: {error}");
                     if !self.wait_before_respawn(&mut failures) {
                         return;
                     }
@@ -250,12 +250,12 @@ impl Backend {
                         failures = 0;
                         continue;
                     }
-                    eprintln!("win11-shell: the backend ended ({status}); starting a new one");
+                    eprintln!("winp-shell: the backend ended ({status}); starting a new one");
                     if up.elapsed() >= STABLE {
                         failures = 0;
                     }
                 }
-                Err(error) => eprintln!("win11-shell: backend: {error}"),
+                Err(error) => eprintln!("winp-shell: backend: {error}"),
             }
             if !self.wait_before_respawn(&mut failures) {
                 return;
@@ -266,7 +266,7 @@ impl Backend {
     fn wait_before_respawn(&self, failures: &mut u32) -> bool {
         *failures += 1;
         if *failures > MAX_RESPAWNS {
-            eprintln!("win11-shell: the backend failed {MAX_RESPAWNS} times in a row; staying offline");
+            eprintln!("winp-shell: the backend failed {MAX_RESPAWNS} times in a row; staying offline");
             self.set_ready(Err("the backend keeps failing".into()));
             return false;
         }
@@ -405,7 +405,7 @@ impl Backend {
     pub fn events(&self, on: fn(String, Value)) {
         let me = self.clone();
         std::thread::Builder::new()
-            .name("win11-shell-events".into())
+            .name("winp-shell-events".into())
             .spawn(move || loop {
                 // Ok: the stream was up and its backend ended (a restart, a new backend): back soon
                 let wait = if me.read_events(on).is_ok() { 300 } else { 1500 };

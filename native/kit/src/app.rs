@@ -28,7 +28,7 @@ pub struct AppSpec {
     pub icon: &'static str,
     /// The text `--help` prints (also without a display); empty: a one-line default.
     pub usage: &'static str,
-    /// Start the backend (`win11-app --app <kind> --http-only`); true by default.
+    /// Start the backend (`winp-app --app <kind> --http-only`); true by default.
     pub backend: bool,
 }
 
@@ -58,7 +58,7 @@ impl AppSpec {
 
     fn help(&self) -> String {
         if self.usage.is_empty() {
-            format!("win11-gtk-{} [arguments]\n", self.kind)
+            format!("winp-gtk-{} [arguments]\n", self.kind)
         } else if self.usage.ends_with('\n') {
             self.usage.to_owned()
         } else {
@@ -147,7 +147,7 @@ pub(crate) fn backend_restarted(ctx: &Ctx) {
     match plan {
         RestartPlan::Stay => backend.answer_restart(true),
         RestartPlan::Quit => {
-            eprintln!("win11-kit: {}: restart: no window to reopen; quitting (the next start runs the new build)", ctx.kind());
+            eprintln!("winp-kit: {}: restart: no window to reopen; quitting (the next start runs the new build)", ctx.kind());
             backend.answer_restart(false);
             backend.close();
             ctx.app().quit();
@@ -157,7 +157,7 @@ pub(crate) fn backend_restarted(ctx: &Ctx) {
                 window.save_size();
             }
             let error = exec_self(ctx.app(), &args, note.token.as_deref());
-            eprintln!("win11-kit: {}: restart: {error}; staying on a new backend", ctx.kind());
+            eprintln!("winp-kit: {}: restart: {error}; staying on a new backend", ctx.kind());
             after_failed_exec(ctx.app(), ctx.kind());
             backend.answer_restart(true);
         }
@@ -189,9 +189,9 @@ fn after_failed_exec(app: &gtk::Application, kind: &str) {
         // 1 PRIMARY_OWNER, 4 ALREADY_OWNER
         Ok(Some(1 | 4)) => {}
         Ok(code) => {
-            eprintln!("win11-kit: {kind}: restart: {id} was taken by another instance while the exec failed (RequestName {code:?})")
+            eprintln!("winp-kit: {kind}: restart: {id} was taken by another instance while the exec failed (RequestName {code:?})")
         }
-        Err(error) => eprintln!("win11-kit: {kind}: restart: taking {id} back: {error}"),
+        Err(error) => eprintln!("winp-kit: {kind}: restart: taking {id} back: {error}"),
     }
 }
 

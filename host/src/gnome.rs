@@ -93,7 +93,7 @@ fn call_on(
     Ok(value)
 }
 
-/// GNOME events that reach the event stream. Only the panel (win11-shell's backend) asks for the window list:
+/// GNOME events that reach the event stream. Only the panel (winp-shell's backend) asks for the window list:
 /// the extension pushes it, so the shell does not have to poll `windows.list`. The settings-parity bridges
 /// (notes/claude/settings-parity.md §6.6): displayBridge.js's keep-changes request and identify labels (D),
 /// inputBridge.js's captured keys and pad OSD (A), launchBridge.js's launch results.

@@ -14,7 +14,7 @@ use std::{
 #[path = "launch_context/portal.rs"]
 mod portal;
 
-const TOKEN_KEY: &str = "win11-gnome-launch-token";
+const TOKEN_KEY: &str = "winp-gnome-launch-token";
 
 unsafe extern "C" fn startup_id(
     context: *mut gio::ffi::GAppLaunchContext,

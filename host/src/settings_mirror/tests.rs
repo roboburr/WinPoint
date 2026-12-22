@@ -328,7 +328,7 @@ fn the_accent_goes_to_gnome_as_a_look_key_only_while_synced() {
 
 #[test]
 fn gnome_look_puts_the_accent_back_in_other_sessions() {
-    // the record `win11-app --gnome-look` reads (gnome_look.rs), on a private backend and an in-memory record
+    // the record `winp-app --gnome-look` reads (gnome_look.rs), on a private backend and an in-memory record
     let backend = gio::memory_settings_backend_new();
     let schema = gio::SettingsSchemaSource::default()
         .unwrap()
@@ -472,7 +472,7 @@ fn the_accent_is_a_name_gnome_takes_and_never_goes_to_a_locked_key() {
     assert!(!live.accepts(INTERFACE, ACCENT_KEY, &nonsense));
     assert!(!live.write_look(INTERFACE, ACCENT_KEY, &nonsense));
     let record = std::env::var_os("XDG_CONFIG_HOME")
-        .map(|d| std::path::PathBuf::from(d).join("win11-gnome/gnome-look.json"));
+        .map(|d| std::path::PathBuf::from(d).join("winp-gnome/gnome-look.json"));
     if let Some(text) = record.and_then(|p| std::fs::read_to_string(p).ok()) {
         assert!(
             !text.contains("nonsense-accent"),

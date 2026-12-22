@@ -125,7 +125,7 @@ uniform vec4  u_box;   // surface box in framebuffer pixels, top-left origin
 uniform float u_scale;
 uniform int   u_mode;
 uniform int   u_card_count;
-uniform vec4  u_cards[16]; // open flyout cards inside win11-panel (x, y, w, h in fb px)
+uniform vec4  u_cards[16]; // open flyout cards inside winp-panel (x, y, w, h in fb px)
 
 vec4 glass(vec2 px, vec2 size, vec4 edges, vec2 bevelW, vec2 strength, vec2 uv, vec2 uvMin, vec2 uvMax) {
     float s = max(u_scale, 1.0);
@@ -306,8 +306,8 @@ bool fileExists(const char* path) {
 
 std::string flyoutRectsPath() {
     if (const char* xdg = std::getenv("XDG_RUNTIME_DIR"); xdg && *xdg)
-        return std::string(xdg) + "/win11-gnome/flyout-rects.txt";
-    return "/run/user/" + std::to_string(::geteuid()) + "/win11-gnome/flyout-rects.txt";
+        return std::string(xdg) + "/winp-gnome/flyout-rects.txt";
+    return "/run/user/" + std::to_string(::geteuid()) + "/winp-gnome/flyout-rects.txt";
 }
 
 struct SFlyoutCache {

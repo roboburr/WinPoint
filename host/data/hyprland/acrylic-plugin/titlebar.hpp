@@ -1,5 +1,5 @@
 // WinPoint per-app titlebar decoration for Hyprland 0.57+ (mirrors extension/titlebarBridge.js).
-// Reads per-app title bar preferences and theme.mode from ~/.config/win11-gnome/settings.json.
+// Reads per-app title bar preferences and theme.mode from ~/.config/winp-gnome/settings.json.
 // Draws the 32 px WinPoint bar natively as a sticky top window decoration so dragging, resizing, snapping,
 // maximizing, stacking and animations stay locked to the window with zero frame drift.
 #pragma once
@@ -145,7 +145,7 @@ struct SConfig : TitlebarPolicy {
     const SConfig& load() {
         if (path.empty()) {
             const char* home = std::getenv("HOME");
-            path = (home && *home) ? (std::string(home) + "/.config/win11-gnome/settings.json") : "";
+            path = (home && *home) ? (std::string(home) + "/.config/winp-gnome/settings.json") : "";
         }
         if (path.empty())
             return *this;

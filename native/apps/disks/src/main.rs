@@ -14,7 +14,7 @@ mod widgets;
 use kit::prelude::*;
 
 const USAGE: &str = concat!(
-    "win11-gtk-disks [--params JSON]\n",
+    "winp-gtk-disks [--params JSON]\n",
     "\n",
     "  --params '{\"volume\":\"<id or /dev/...>\"}'   open a volume's properties\n",
     "  --params '{\"disk\":\"<id or /dev/...>\"}'     open a disk's properties\n",

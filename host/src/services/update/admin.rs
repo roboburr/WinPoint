@@ -6,7 +6,7 @@
 //!   euid): every program there is a stub of the marked tool directory anyway (`paths.rs`).
 //! * `update.release.setPrompt`: `pkexec <release-upgrades-helper> set-prompt <v>` (polkit action
 //!   `io.github.win11shell.gnome.release-upgrades`, auth_admin_keep). Without a trusted helper, the same script
-//!   text ([`PROMPT_SCRIPT`], the helper file itself) through `pkexec /bin/sh -c '<script>' win11-gnome-prompt
+//!   text ([`PROMPT_SCRIPT`], the helper file itself) through `pkexec /bin/sh -c '<script>' winp-gnome-prompt
 //!   set-prompt <v>`, and the page shows `promptShInfo` (snapshot `release.helper.prompt` false). pkexec and `sh`
 //!   come from the tool table only. pkexec 126 (the dialog was dismissed) → `update.release.err.noPassword`, 127
 //!   (not authorised, a wrong password) → `.wrongPassword`, both only when no `@@` marker was printed; any other
@@ -35,8 +35,8 @@ use std::{
 
 /// The Prompt helper's own text: the `/bin/sh -c` fallback runs exactly the tested script (design §6.3).
 pub(crate) const PROMPT_SCRIPT: &str = include_str!("../../../data/release-upgrades-helper");
-/// `$0` of the fallback (`sh -c <script> win11-gnome-prompt set-prompt <v>`).
-pub(crate) const FALLBACK_NAME: &str = "win11-gnome-prompt";
+/// `$0` of the fallback (`sh -c <script> winp-gnome-prompt set-prompt <v>`).
+pub(crate) const FALLBACK_NAME: &str = "winp-gnome-prompt";
 const TIMEOUT: Duration = Duration::from_secs(600);
 const MAX_OUTPUT: u64 = 64 << 10;
 
@@ -363,7 +363,7 @@ pub(super) mod tests {
             default.replace("Prompt=normal\n", "Prompt=lts\n"),
             "only the Prompt line"
         );
-        // no trusted helper: pkexec /bin/sh -c <the helper's text> win11-gnome-prompt set-prompt normal
+        // no trusted helper: pkexec /bin/sh -c <the helper's text> winp-gnome-prompt set-prompt normal
         fs::remove_file(f.tools.join("release-upgrades-helper")).unwrap();
         let ok = run(
             &shared,

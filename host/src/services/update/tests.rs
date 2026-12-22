@@ -1026,7 +1026,7 @@ fn the_release_upgrader_is_detected_but_not_our_wrapper_or_the_pkexec_prompt() {
     assert!(guard::is_upgrader(&args(&["do-release-upgrade"])));
     assert!(guard::is_upgrader(&args(&["python3", "-s", "/tmp/ubuntu-release-upgrader-x1y2/stonking", "--mode=server"])));
     assert!(guard::is_upgrader(&args(&["SCREEN", "-e", "\\0\\0", "-c", "screenrc", "-S", guard::UPGRADE_SCREEN])));
-    assert!(!guard::is_upgrader(&args(&["sh", "-c", "status=$1", "win11-gnome-upgrade", "/run/x", "fail", "pkexec", "do-release-upgrade"])));
+    assert!(!guard::is_upgrader(&args(&["sh", "-c", "status=$1", "winp-gnome-upgrade", "/run/x", "fail", "pkexec", "do-release-upgrade"])));
     assert!(!guard::is_upgrader(&args(&["pkexec", "do-release-upgrade"])));
     assert!(!guard::is_upgrader(&args(&["vim", "do-release-upgrade.txt"])));
     assert!(!guard::is_upgrader(&[]));
@@ -1552,9 +1552,9 @@ fn the_maps_scan_on_a_fixture_procfs() {
     // a Win11 panel with only noise and one healthy GTK mapping
     let panel = proc.join("100");
     write(&panel.join("status"), &status(1));
-    write(&panel.join("comm"), "win11-panel\n");
+    write(&panel.join("comm"), "winp-panel\n");
     write(&panel.join("maps"), noise);
-    std::os::unix::fs::symlink(own_dir.join("win11-panel"), panel.join("exe")).unwrap();
+    std::os::unix::fs::symlink(own_dir.join("winp-panel"), panel.join("exe")).unwrap();
     // gnome-shell with today's deleted binary, but not in GNOME Shell's cgroup → ignored
     let shell = proc.join("200");
     write(&shell.join("status"), &status(1));
@@ -1566,9 +1566,9 @@ fn the_maps_scan_on_a_fixture_procfs() {
     write(&shell.join("cgroup"), "0::/user.slice/user-1000.slice/user@1000.service/session.slice/org.gnome.Shell@wayland.service\n");
     let settings = proc.join("101");
     write(&settings.join("status"), &status(1));
-    write(&settings.join("comm"), "win11-gtk-setti\n");
+    write(&settings.join("comm"), "winp-gtk-setti\n");
     write(&settings.join("maps"), &format!("{noise}7f10-7f11 r-xp 00000000 08:02 31 /usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2200.4 (deleted)\n"));
-    std::os::unix::fs::symlink(own_dir.join("win11-gtk-settings"), settings.join("exe")).unwrap();
+    std::os::unix::fs::symlink(own_dir.join("winp-gtk-settings"), settings.join("exe")).unwrap();
     // a child of the panel that is no program of ours (a terminal it started) is not read
     let child = proc.join("102");
     write(&child.join("status"), &status(100));
@@ -1578,16 +1578,16 @@ fn the_maps_scan_on_a_fixture_procfs() {
     // a process of another user is never scanned
     let other = proc.join("300");
     write(&other.join("status"), "Name:\tx\nPPid:\t1\nUid:\t0\t0\t0\t0\n");
-    write(&other.join("comm"), "win11-panel\n");
+    write(&other.join("comm"), "winp-panel\n");
     write(&other.join("maps"), "7f-80 r-xp 0 08:02 41 /usr/lib/x86_64-linux-gnu/libcairo.so.2.11800.0 (deleted)\n");
-    std::os::unix::fs::symlink(own_dir.join("win11-panel"), other.join("exe")).unwrap();
+    std::os::unix::fs::symlink(own_dir.join("winp-panel"), other.join("exe")).unwrap();
     let scan = restart::scan(&setup.paths, uid, &own_dir);
     assert!(scan.gnome);
     assert_eq!(scan.shell_parts, ["gtk4"]);
     assert_eq!(scan.json()["shell"], true);
     // our own binary replaced: "self"
     fs::remove_file(panel.join("exe")).unwrap();
-    std::os::unix::fs::symlink(format!("{} (deleted)", own_dir.join("win11-panel").display()), panel.join("exe")).unwrap();
+    std::os::unix::fs::symlink(format!("{} (deleted)", own_dir.join("winp-panel").display()), panel.join("exe")).unwrap();
     assert_eq!(restart::scan(&setup.paths, uid, &own_dir).shell_parts, ["gtk4", "self"]);
     // unreadable maps add nothing (the replaced binary still counts)
     write(&settings.join("maps"), "");
@@ -1596,12 +1596,12 @@ fn the_maps_scan_on_a_fixture_procfs() {
     // add nothing, or the InfoBar would stay while it is open
     let calendar = proc.join("103");
     write(&calendar.join("status"), &status(1));
-    write(&calendar.join("comm"), "win11-calendar\n");
+    write(&calendar.join("comm"), "winp-calendar\n");
     write(&calendar.join("maps"), "7f10-7f11 r-xp 00000000 08:02 31 /usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2200.4 (deleted)\n");
-    std::os::unix::fs::symlink(format!("{} (deleted)", own_dir.join("win11-calendar").display()), calendar.join("exe")).unwrap();
+    std::os::unix::fs::symlink(format!("{} (deleted)", own_dir.join("winp-calendar").display()), calendar.join("exe")).unwrap();
     assert_eq!(restart::scan(&setup.paths, uid, &own_dir).shell_parts, ["self"]);
     fs::remove_file(panel.join("exe")).unwrap();
-    std::os::unix::fs::symlink(own_dir.join("win11-panel"), panel.join("exe")).unwrap();
+    std::os::unix::fs::symlink(own_dir.join("winp-panel"), panel.join("exe")).unwrap();
     assert!(restart::scan(&setup.paths, uid, &own_dir).shell_parts.is_empty(), "only the Calendar is replaced");
 }
 

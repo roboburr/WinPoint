@@ -72,13 +72,13 @@ pub fn install(shell: &Rc<Shell>) {
     let Some(display) = gdk::Display::default() else { return };
     let fixed = gtk::CssProvider::new();
     fixed.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-shell: css {}: {}", section.to_str(), error);
+        eprintln!("winp-shell: css {}: {}", section.to_str(), error);
     });
     fixed.load_from_string(&SHEETS.join("\n"));
     gtk::style_context_add_provider_for_display(&display, &fixed, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
     let dynamic = gtk::CssProvider::new();
     dynamic.connect_parsing_error(|_, section, error| {
-        eprintln!("win11-shell: theme css {}: {}", section.to_str(), error);
+        eprintln!("winp-shell: theme css {}: {}", section.to_str(), error);
     });
     gtk::style_context_add_provider_for_display(&display, &dynamic, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
     DYNAMIC.with(|d| *d.borrow_mut() = Some(dynamic));

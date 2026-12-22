@@ -1,6 +1,6 @@
 //! In-window Acrylic blur backdrop for `gtk::Popover` menus and dropdown popups.
 //!
-//! Shell menus (`win11-shell`) sit on their own compositor surface and are blurred by
+//! Shell menus (`winp-shell`) sit on their own compositor surface and are blurred by
 //! `extension/frostedBridge.js`. In-app `gtk::Popover`s sit inside an `AppWindow` whose own UI
 //! (file lists, sidebars, cards) sits underneath them, so we capture the underlying window
 //! layer right before `popup()` and render a cached Gaussian-blurred slice behind

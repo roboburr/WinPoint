@@ -1436,7 +1436,7 @@ mod tests {
         assert!(debian_architecture("arm").is_err());
     }
 
-    const TESTED: &str = r#"{"version":1,"extension":"win11-gnome@win11shell.local","releases":{
+    const TESTED: &str = r#"{"version":1,"extension":"winp-gnome@win11shell.local","releases":{
         "stonking":{"version":"26.10","gnomeShell":"50","status":"tested","allowAnyway":false}}}"#;
 
     /// A file of tests/update/fixtures/compat (read at run time: the source tarball has no tests/).
@@ -1474,7 +1474,7 @@ mod tests {
     fn the_embedded_releases_json_is_the_designs() {
         let r: Value = serde_json::from_str(RELEASES).unwrap();
         assert_eq!(r["version"], 1);
-        assert_eq!(r["extension"], "win11-gnome@win11shell.local");
+        assert_eq!(r["extension"], "winp-gnome@win11shell.local");
         assert_eq!(
             r["releases"]["resolute"],
             json!({"version":"26.04","gnomeShell":"50","status":"tested"})
@@ -1987,8 +1987,8 @@ mod tests {
             &release_fixture(meta),
         );
         write(
-            &f.root.join("home/.local/share/gnome-shell/extensions/win11-gnome@win11shell.local/metadata.json"),
-            &fixture("root/home/.local/share/gnome-shell/extensions/win11-gnome@win11shell.local/metadata.json"),
+            &f.root.join("home/.local/share/gnome-shell/extensions/winp-gnome@win11shell.local/metadata.json"),
+            &fixture("root/home/.local/share/gnome-shell/extensions/winp-gnome@win11shell.local/metadata.json"),
         );
         for name in ["ubuntu.sources", "google-chrome.sources", "vscode.list"] {
             let text = fixture(&format!("root/etc/apt/sources.list.d/{name}"));
@@ -1999,17 +1999,17 @@ mod tests {
         if let Some(text) = releases {
             write(&f.root.join("releases.json"), text);
         }
-        // our programs: a tiny ELF with win11-app's recorded NEEDED (no build needed)
+        // our programs: a tiny ELF with winp-app's recorded NEEDED (no build needed)
         let recorded = fixture("readelf-needed.txt");
         let needed: Vec<&str> = recorded
             .lines()
-            .find_map(|l| l.strip_prefix("win11-app: "))
+            .find_map(|l| l.strip_prefix("winp-app: "))
             .unwrap()
             .split_whitespace()
             .collect();
         write(&f.root.join("bin/README"), "not a program\n");
         fs::write(
-            f.root.join("bin/win11-app"),
+            f.root.join("bin/winp-app"),
             super::super::elf::tests::tiny(&needed, &[]),
         )
         .unwrap();

@@ -106,11 +106,11 @@ pub fn touches(data: &Value, keys: &[&str]) -> bool {
     changed.iter().filter_map(Value::as_str).any(|path| keys.iter().any(|key| under(path, key) || under(key, path)))
 }
 
-/// The user's settings.json as the host keeps it (XDG_CONFIG_HOME or ~/.config, win11-gnome/settings.json).
+/// The user's settings.json as the host keeps it (XDG_CONFIG_HOME or ~/.config, winp-gnome/settings.json).
 fn settings_file() -> Option<Value> {
     let dir = std::env::var_os("WIN11_GNOME_CONFIG_DIR")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| glib::user_config_dir().join("win11-gnome"));
+        .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"));
     serde_json::from_slice(&std::fs::read(dir.join("settings.json")).ok()?).ok()
 }
 
@@ -209,7 +209,7 @@ impl Shell {
     pub fn fire(&self, method: &str, args: Value) {
         self.call(method, args, |result| {
             if let Err(error) = result {
-                eprintln!("win11-shell: {error}");
+                eprintln!("winp-shell: {error}");
             }
         });
     }

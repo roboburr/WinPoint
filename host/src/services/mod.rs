@@ -366,7 +366,7 @@ impl NativeServices {
             _ => None,
         }
     }
-    /// D-G74a: this host (win11-shell's backend, lib.rs run_http_only) owns WinPoint's update check: the service
+    /// D-G74a: this host (winp-shell's backend, lib.rs run_http_only) owns WinPoint's update check: the service
     /// starts now, not on the first call, so its owner lock and daily schedule run from the start.
     pub fn winpoint_start(&self) {
         if let Ok(s) = self.winpoint.load(&self.ctx, winpoint::WinPoint::new) {

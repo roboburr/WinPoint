@@ -76,12 +76,12 @@ files_launch.terminalNotFound	De terminal-app is niet gevonden.	The terminal app
 # open_terminal(): ApiError "launch_failed"
 #@ host/src/files/actions.rs 225 0173a3df3fbdbe61 plain
 files_launch.terminalFailed	De terminal kon niet worden gestart.	The terminal couldn’t be started.
-# launch_gio(): win11-launch is not next to this program (data of files_launch.noAppForFile and others)
+# launch_gio(): winp-launch is not next to this program (data of files_launch.noAppForFile and others)
 #@ host/src/files/actions.rs 232 2bc6bd5d0a5b8148 plain
 files_launch.launcherMissing	De zelfstandige appstarter ontbreekt. Installeer het volledige pakket opnieuw.	The standalone app launcher is missing. Reinstall the full package.
-# launch_gio(): win11-launch reported a failure without its own text (data)
+# launch_gio(): winp-launch reported a failure without its own text (data)
 #@ host/src/files/actions.rs 240 ea5926d215ba9737 plain
 files_launch.launchFailed	De app kon niet worden gestart.	The app couldn’t be started.
-# launch_gio(): win11-launch did not answer within 12 s (data)
+# launch_gio(): winp-launch did not answer within 12 s (data)
 #@ host/src/files/actions.rs 241 91724214c33cf07d plain
 files_launch.launcherNoReply	De zelfstandige appstarter reageerde niet.	The standalone app launcher didn’t respond.

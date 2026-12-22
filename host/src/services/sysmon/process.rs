@@ -382,7 +382,7 @@ fn application_directory(executable: &str) -> Option<String> {
 }
 
 fn external_unit(unit: &Unit) -> bool {
-    unit.name.starts_with("app-win11-external-") && unit.name.ends_with(".service")
+    unit.name.starts_with("app-winp-external-") && unit.name.ends_with(".service")
 }
 fn parse_smaps_rollup(text: &str) -> Option<(u64, u64, u64)> {
     let mut pss: Option<u64> = None;
@@ -1541,29 +1541,29 @@ const OWN_KINDS: [&str; 7] = [
 ];
 /// The own app whose window a process is, from its argv and its parent's (empty when unknown). Task Manager shows
 /// it as that app and restarts it through apps.launch (actions.rs own_window).
-/// - The native app (native/apps): `win11-gtk-<kind>`, which `win11-app --app <kind>`, `win11-explorer`,
-///   `win11-default-apps` and `win11-installer` exec with the same pid (host lib.rs exec_native_app).
+/// - The native app (native/apps): `winp-gtk-<kind>`, which `winp-app --app <kind>`, `winp-explorer`,
+///   `winp-default-apps` and `winp-installer` exec with the same pid (host lib.rs exec_native_app).
 /// - One of those launchers in the moment before its exec (the same pid, so the same app).
 ///
-/// Never an app of its own: a backend (`--http-only`; a native app's `win11-app --app <kind> --http-only` runs
-/// below its window and is counted under it, own_window_of), and the portal's file picker (`win11-gtk-explorer
-/// --picker-stdio`, an Explorer with picker params, or any Explorer that win11-file-portal started), which must not
+/// Never an app of its own: a backend (`--http-only`; a native app's `winp-app --app <kind> --http-only` runs
+/// below its window and is counted under it, own_window_of), and the portal's file picker (`winp-gtk-explorer
+/// --picker-stdio`, an Explorer with picker params, or any Explorer that winp-file-portal started), which must not
 /// be shown, ended or restarted as Explorer.
 pub(super) fn own_app(argv: &[String], parent: &[String]) -> Option<String> {
     if argv.iter().any(|s| s == "--http-only") {
         return None;
     }
     let program = basename(argv.first()?);
-    let kind = if let Some(kind) = program.strip_prefix("win11-gtk-") {
+    let kind = if let Some(kind) = program.strip_prefix("winp-gtk-") {
         kind
-    } else if program == "win11-app" {
+    } else if program == "winp-app" {
         let i = argv.iter().position(|s| s == "--app")?;
         argv.get(i + 1)?.as_str()
     } else {
         match program {
-            "win11-explorer" => "explorer",
-            "win11-default-apps" => "defaultapps",
-            "win11-installer" => "installer",
+            "winp-explorer" => "explorer",
+            "winp-default-apps" => "defaultapps",
+            "winp-installer" => "installer",
             _ => return None,
         }
     };
@@ -1573,7 +1573,7 @@ pub(super) fn own_app(argv: &[String], parent: &[String]) -> Option<String> {
     Some(kind.into())
 }
 /// An Explorer process that is the portal's file picker (host picker.rs show_native, native/apps/explorer
-/// picker.rs prepare): `--picker-stdio`, `--params` with picker options, or started by win11-file-portal.
+/// picker.rs prepare): `--picker-stdio`, `--params` with picker options, or started by winp-file-portal.
 fn picker(argv: &[String], parent: &[String]) -> bool {
     let options = |raw: &str| {
         serde_json::from_str::<Value>(raw).is_ok_and(|v| match &v["picker"] {
@@ -1585,7 +1585,7 @@ fn picker(argv: &[String], parent: &[String]) -> bool {
     argv.iter().any(|s| s == "--picker-stdio")
         || parent
             .first()
-            .is_some_and(|s| basename(s) == "win11-file-portal")
+            .is_some_and(|s| basename(s) == "winp-file-portal")
         || argv
             .windows(2)
             .any(|w| w[0] == "--params" && options(&w[1]))
@@ -1802,7 +1802,7 @@ mod tests {
     }
     #[test]
     fn only_old_external_launcher_units_get_the_external_fallback() {
-        for (name,wanted) in [("app-win11-external-123.service",true),("app-win11-panel-123.service",false),("other-external.service",false)] {
+        for (name,wanted) in [("app-winp-external-123.service",true),("app-winp-panel-123.service",false),("other-external.service",false)] {
             let unit=parse_cgroup(&format!("/user.slice/user-1000.slice/user@1000.service/app.slice/{name}")).unwrap();assert_eq!(external_unit(&unit),wanted);
         }
     }
@@ -1827,7 +1827,7 @@ mod tests {
     #[test]
     fn window_runtime_identity_reaches_other_units_without_a_desktop_file() {
         let (procs,mut statics)=service_fixture(&[(100,1,"/app.slice/app-generic-runtime.scope"),
-            (101,100,"/app.slice/app-win11-external-1.service"),(102,1,"/app.slice/app-win11-external-1.service")]);
+            (101,100,"/app.slice/app-winp-external-1.service"),(102,1,"/app.slice/app-winp-external-1.service")]);
         for (pid,path) in [(100,"/opt/notebird/NoteBird"),(101,"/opt/notebird/NoteBird"),(102,"/opt/notebird/crash-reporter")] {
             statics.get_mut(&(pid,u64::from(pid))).unwrap().exe=Some(path.into());
         }
@@ -1959,8 +1959,8 @@ mod tests {
         let processes=scan_proc();
         for (pid,path,unit) in [
             (main.root(),"/opt/notebird/NoteBird","/app.slice/app-generic-runtime-1.scope"),
-            (child.root(),"/opt/notebird/NoteBird","/app.slice/app-win11-external-1.service"),
-            (orphan.root(),"/opt/notebird/crash-reporter","/app.slice/app-win11-external-1.service"),
+            (child.root(),"/opt/notebird/NoteBird","/app.slice/app-winp-external-1.service"),
+            (orphan.root(),"/opt/notebird/crash-reporter","/app.slice/app-winp-external-1.service"),
         ] {
             let p=&processes[&pid];let mut st=static_of(p);st.exe=Some(path.into());st.cgroup=unit.into();st.unit=parse_cgroup(unit);
             state.statics.insert((pid,p.start),st);
@@ -1997,10 +1997,10 @@ mod tests {
         for pid in [parent, host, worker.root()] {
             let p = &procs[&pid];
             let mut st = static_of(p);
-            st.cgroup = "/user.slice/user@1000.service/app.slice/app-win11-taskmgr-fixture.service".into();
+            st.cgroup = "/user.slice/user@1000.service/app.slice/app-winp-taskmgr-fixture.service".into();
             st.unit = parse_cgroup(&st.cgroup);
-            if pid == parent { st.argv = args(&["/nonexistent/win11-gtk-taskmgr"]); }
-            if pid == host { st.argv = args(&["/nonexistent/win11-app", "--app", "taskmgr", "--http-only"]); }
+            if pid == parent { st.argv = args(&["/nonexistent/winp-gtk-taskmgr"]); }
+            if pid == host { st.argv = args(&["/nonexistent/winp-app", "--app", "taskmgr", "--http-only"]); }
             pm.statics.insert((pid, p.start), st);
         }
         let data = pm.processes(&ctx, true);
@@ -2015,7 +2015,7 @@ mod tests {
     #[test]
     fn own_app_knows_the_native_apps_and_their_launchers() {
         for kind in OWN_KINDS {
-            let native = format!("/home/u/.local/bin/win11-gtk-{kind}");
+            let native = format!("/home/u/.local/bin/winp-gtk-{kind}");
             assert_eq!(own_app(&args(&[&native]), &[]).as_deref(), Some(kind));
             // as host lib.rs exec_native_app execs it: the launcher's arguments after `--app <kind>`
             assert_eq!(
@@ -2028,14 +2028,14 @@ mod tests {
             );
             // the launcher before its exec
             assert_eq!(
-                own_app(&args(&["/usr/bin/win11-app", "--app", kind]), &[]).as_deref(),
+                own_app(&args(&["/usr/bin/winp-app", "--app", kind]), &[]).as_deref(),
                 Some(kind)
             );
         }
         for (launcher, kind) in [
-            ("win11-explorer", "explorer"),
-            ("win11-default-apps", "defaultapps"),
-            ("win11-installer", "installer"),
+            ("winp-explorer", "explorer"),
+            ("winp-default-apps", "defaultapps"),
+            ("winp-installer", "installer"),
         ] {
             assert_eq!(
                 own_app(&args(&[&format!("/opt/w/{launcher}")]), &[]).as_deref(),
@@ -2049,17 +2049,17 @@ mod tests {
         assert_eq!(kinds, launch);
         let none: [&[&str]; 13] = [
             &[],
-            &["/x/win11-gtk-"],
-            &["/x/win11-gtk-calendar"],
-            &["/x/win11-gtk-panel"],
-            &["/x/win11-shell"],
-            &["/x/win11-calendar"],
-            &["/x/win11-panel"],
-            &["/x/win11-file-portal"],
-            &["/x/win11-index-worker"],
-            &["/x/win11-app", "--app", "panel"],
-            &["/x/win11-app", "--app"],
-            &["/x/win11-app", "--gnome-look"],
+            &["/x/winp-gtk-"],
+            &["/x/winp-gtk-calendar"],
+            &["/x/winp-gtk-panel"],
+            &["/x/winp-shell"],
+            &["/x/winp-calendar"],
+            &["/x/winp-panel"],
+            &["/x/winp-file-portal"],
+            &["/x/winp-index-worker"],
+            &["/x/winp-app", "--app", "panel"],
+            &["/x/winp-app", "--app"],
+            &["/x/winp-app", "--gnome-look"],
             &["/usr/bin/nautilus", "--app", "explorer"],
         ];
         for argv in none {
@@ -2069,17 +2069,17 @@ mod tests {
     #[test]
     fn a_backend_is_part_of_its_window_not_an_app_of_its_own() {
         for kind in OWN_KINDS {
-            let window = args(&[&format!("/x/win11-gtk-{kind}")]);
+            let window = args(&[&format!("/x/winp-gtk-{kind}")]);
             assert_eq!(
                 own_app(
-                    &args(&["/x/win11-app", "--app", kind, "--http-only"]),
+                    &args(&["/x/winp-app", "--app", kind, "--http-only"]),
                     &window
                 ),
                 None
             );
             assert_eq!(
                 own_app(
-                    &args(&["/x/win11-app", "--app", kind, "--http-only", "--dry-run"]),
+                    &args(&["/x/winp-app", "--app", kind, "--http-only", "--dry-run"]),
                     &window
                 ),
                 None
@@ -2088,8 +2088,8 @@ mod tests {
         }
         assert_eq!(
             own_app(
-                &args(&["/x/win11-panel", "--http-only"]),
-                &args(&["/x/win11-shell"])
+                &args(&["/x/winp-panel", "--http-only"]),
+                &args(&["/x/winp-shell"])
             ),
             None
         );
@@ -2097,11 +2097,11 @@ mod tests {
     #[test]
     fn the_portal_file_picker_is_not_explorer() {
         let explorer = |extra: &[&str], parent: &[&str]| {
-            let mut argv = vec!["/x/win11-gtk-explorer"];
+            let mut argv = vec!["/x/winp-gtk-explorer"];
             argv.extend(extra);
             own_app(&args(&argv), &args(parent))
         };
-        let portal = ["/home/u/.local/bin/win11-file-portal"];
+        let portal = ["/home/u/.local/bin/winp-file-portal"];
         assert_eq!(explorer(&["--picker-stdio"], &portal), None);
         assert_eq!(explorer(&["--picker-stdio"], &[]), None);
         assert_eq!(explorer(&[], &portal), None);
@@ -2114,7 +2114,7 @@ mod tests {
             None
         );
         assert_eq!(
-            own_app(&args(&["/x/win11-explorer", "--picker-stdio"]), &[]),
+            own_app(&args(&["/x/winp-explorer", "--picker-stdio"]), &[]),
             None
         );
         // a regular Explorer: other params, broken params, another parent
@@ -2124,7 +2124,7 @@ mod tests {
             (&["--params", r#"{"picker":"open"}"#], &[]),
             (&["--params", "{"], &[]),
             (&["/tmp", "--params"], &[]),
-            (&["/tmp"], &["/x/win11-file-portal-old"]),
+            (&["/tmp"], &["/x/winp-file-portal-old"]),
         ];
         for (extra, parent) in regular {
             assert_eq!(
@@ -2136,7 +2136,7 @@ mod tests {
         // only Explorer can be the picker
         assert_eq!(
             own_app(
-                &args(&["/x/win11-gtk-settings", "--picker-stdio"]),
+                &args(&["/x/winp-gtk-settings", "--picker-stdio"]),
                 &args(&portal)
             )
             .as_deref(),
@@ -2183,29 +2183,29 @@ mod tests {
     }
     #[test]
     fn processes_below_an_own_window_in_its_unit_belong_to_it() {
-        let unit = "/user.slice/user-1000.slice/user@1000.service/app.slice/app-win11-explorer-7-1-0.service";
+        let unit = "/user.slice/user-1000.slice/user@1000.service/app.slice/app-winp-explorer-7-1-0.service";
         let other = "/user.slice/user-1000.slice/user@1000.service/app.slice/app-gnome-org.gnome.TextEditor-9.scope";
         // 10 this host; 100 Explorer's window, 101 its backend, 102 a worker of the backend; 103 an app the window
         // started in a unit of its own, 104 that app's child; 105 another app's window in Explorer's unit (no
         // systemd: one cgroup for all), 106 its child; 107 a child of the host in the same cgroup
         let rows: [(u32, u32, &[&str], &str); 9] = [
-            (100, 1, &["/x/win11-gtk-explorer"], unit),
+            (100, 1, &["/x/winp-gtk-explorer"], unit),
             (
                 101,
                 100,
-                &["/x/win11-app", "--app", "explorer", "--http-only"],
+                &["/x/winp-app", "--app", "explorer", "--http-only"],
                 unit,
             ),
-            (102, 101, &["/x/win11-index-worker"], unit),
+            (102, 101, &["/x/winp-index-worker"], unit),
             (103, 100, &["/usr/bin/gnome-text-editor"], other),
             (104, 103, &["/usr/bin/aspell"], other),
             (105, 100, &["/usr/bin/gedit"], unit),
             (106, 105, &["/usr/bin/aspell"], unit),
-            (107, 10, &["/x/win11-image-worker"], unit),
+            (107, 10, &["/x/winp-image-worker"], unit),
             (
                 10,
                 100,
-                &["/x/win11-app", "--app", "taskmgr", "--http-only"],
+                &["/x/winp-app", "--app", "taskmgr", "--http-only"],
                 unit,
             ),
         ];
@@ -2259,25 +2259,25 @@ mod tests {
             assert_eq!(of(pid), None, "{pid}");
         }
     }
-    // The native app as it runs (host lib.rs exec_native_app, native/kit backend.rs): its window `win11-gtk-disks`
-    // with the backend `win11-app --app disks --http-only` below it, and that backend's own child, is one app row;
-    // an Explorer started by win11-file-portal (the file picker) is no Explorer row.
+    // The native app as it runs (host lib.rs exec_native_app, native/kit backend.rs): its window `winp-gtk-disks`
+    // with the backend `winp-app --app disks --http-only` below it, and that backend's own child, is one app row;
+    // an Explorer started by winp-file-portal (the file picker) is no Explorer row.
     #[test]
     fn task_manager_shows_a_native_app_with_its_backend_and_not_the_portal_picker() {
         let dir = "/nonexistent/winpoint-test";
         let app = tree::Tree::spawn(
-            &format!("{dir}/win11-gtk-disks"),
+            &format!("{dir}/winp-gtk-disks"),
             &format!(
-                "(exec -a {dir}/win11-app bash -c 'sleep 30; :' x --app disks --http-only) & wait"
+                "(exec -a {dir}/winp-app bash -c 'sleep 30; :' x --app disks --http-only) & wait"
             ),
         );
-        let backend = app.child(app.root(), &format!("{dir}/win11-app"));
+        let backend = app.child(app.root(), &format!("{dir}/winp-app"));
         let worker = app.child(backend, "sleep");
         let portal = tree::Tree::spawn(
-            &format!("{dir}/win11-file-portal"),
-            &format!("(exec -a {dir}/win11-gtk-explorer sleep 30) & wait"),
+            &format!("{dir}/winp-file-portal"),
+            &format!("(exec -a {dir}/winp-gtk-explorer sleep 30) & wait"),
         );
-        let picker = portal.child(portal.root(), &format!("{dir}/win11-gtk-explorer"));
+        let picker = portal.child(portal.root(), &format!("{dir}/winp-gtk-explorer"));
         let root =
             std::env::temp_dir().join(format!("win11-sysmon-own-{}", crate::events::nonce()));
         let config = root.join("config");
@@ -2483,7 +2483,7 @@ SwapPss:              64 kB
         assert_eq!(nv.get(&5678), Some(&(0.0, 85 * 1_048_576)));
 
         let ss_out = "\
-ESTAB 0 0 127.0.0.1:41563 127.0.0.1:35748 users:((\"win11-panel\",pid=100,fd=26)) bytes_sent:5000 bytes_received:9000
+ESTAB 0 0 127.0.0.1:41563 127.0.0.1:35748 users:((\"winp-panel\",pid=100,fd=26)) bytes_sent:5000 bytes_received:9000
 ESTAB 0 0 192.168.1.2:44394 172.217.119.4:443 users:((\"firefox\",pid=200,fd=53)) bytes_sent:4000 bytes_received:12000
 ";
         let net = parse_ss_net(ss_out);

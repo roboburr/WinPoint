@@ -513,7 +513,7 @@ impl Tray {
             Err((code, _)) if code == "not_found" => {
                 crate::core::shell().emit("tray.stale", &json!({"id": id2}));
             }
-            Err((_, e)) => eprintln!("win11-shell: tray.activate: {e}"),
+            Err((_, e)) => eprintln!("winp-shell: tray.activate: {e}"),
         });
     }
 

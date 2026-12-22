@@ -1,11 +1,11 @@
 The Rust FileChooser implementation
 =================================
 
-`win11-file-portal` owns `org.freedesktop.impl.portal.desktop.win11shell` and
+`winp-file-portal` owns `org.freedesktop.impl.portal.desktop.win11shell` and
 implements OpenFile, SaveFile and SaveFiles at `/org/freedesktop/portal/desktop`.
 The existing xdg-desktop-portal frontend keeps its own name and remains responsible
 for identifying callers and granting sandboxed applications document access.
-Selection uses the native GTK 4 Explorer in picker mode (`win11-gtk-explorer
+Selection uses the native GTK 4 Explorer in picker mode (`winp-gtk-explorer
 --picker-stdio`, one child process per request, on the portal's own backend) and the
 host's picker validation (picker.rs). The backend creates or truncates no selected file.
 
@@ -14,7 +14,7 @@ filesystem workers. Request.Close, caller disappearance, user cancellation, inva
 options and idle termination release the request and end its picker process. It exits
 after 15 idle seconds; it does not launch an indexing worker as part of startup. The
 process itself runs no GTK: a GIO service application, its runtime and HTTP server.
-Without win11-gtk-explorer (a broken install) a request fails and stderr says so.
+Without winp-gtk-explorer (a broken install) a request fails and stderr says so.
 
 Typed options include glob/MIME filters, current filter, multiple/folder selection,
 NUL-terminated filesystem hints, current filename, custom accept label, modal state,

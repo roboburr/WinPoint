@@ -1,15 +1,15 @@
-//! Win11 GNOME Calendar (`win11-calendar`): a Windows 11 style calendar app in GTK 4, opened from the taskbar
+//! Win11 GNOME Calendar (`winp-calendar`): a Windows 11 style calendar app in GTK 4, opened from the taskbar
 //! clock's calendar on the day that was clicked.
 //!
 //! One instance per session (GApplication "io.github.win11shell.Calendar"); a second launch hands its command
 //! line or URIs to the running one, which goes to that day and comes to the front.
 //!
-//!   win11-calendar                          today
-//!   win11-calendar --date 2026-11-13        that day (also --date=2026-11-13, or a bare 2026-11-13)
-//!   win11-calendar win11-calendar:2026-11-13
-//!   win11-calendar --view day|week|month    a view (with or without a date; ?view=day in a URI)
-//!   win11-calendar --new [--date ...]       a new event on that day
-//!   gio open win11-calendar:2026-11-13      through the desktop file's x-scheme-handler/win11-calendar
+//!   winp-calendar                          today
+//!   winp-calendar --date 2026-11-13        that day (also --date=2026-11-13, or a bare 2026-11-13)
+//!   winp-calendar winp-calendar:2026-11-13
+//!   winp-calendar --view day|week|month    a view (with or without a date; ?view=day in a URI)
+//!   winp-calendar --new [--date ...]       a new event on that day
+//!   gio open winp-calendar:2026-11-13      through the desktop file's x-scheme-handler/winp-calendar
 //!
 //! Environment: WIN11_CALENDAR_GL=1 keeps GTK's GL renderer (the cairo renderer is the default, for RAM).
 mod backdrop;
@@ -25,7 +25,8 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 pub const APP_ID: &str = "io.github.win11shell.Calendar";
-pub const SCHEME: &str = "win11-calendar";
+pub const SCHEME: &str = "winp-calendar";
+const LEGACY_SCHEME: &str = "win11-calendar";
 
 fn main() -> glib::ExitCode {
     if std::env::var_os("GSK_RENDERER").is_none() && std::env::var("WIN11_CALENDAR_GL").as_deref() != Ok("1") {
@@ -53,7 +54,7 @@ fn main() -> glib::ExitCode {
         let args: Vec<String> = cl.arguments().iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
         if args.iter().any(|a| a == "--help" || a == "-h") {
             cl.print_literal(
-                "win11-calendar [--date YYYY-MM-DD] [--view day|week|month] [--new] [win11-calendar:YYYY-MM-DD]\n",
+                "winp-calendar [--date YYYY-MM-DD] [--view day|week|month] [--new] [winp-calendar:YYYY-MM-DD]\n",
             );
             return glib::ExitCode::SUCCESS;
         }
@@ -102,11 +103,11 @@ fn parse_args(args: &[String]) -> ui::Request {
     req
 }
 
-/// win11-calendar:2026-11-13, win11-calendar://2026-11-13, win11-calendar:2026-11-13?view=day,
-/// win11-calendar:?date=2026-11-13&view=week (also a file:// or other URI is ignored).
+/// winp-calendar:2026-11-13, winp-calendar://2026-11-13, winp-calendar:2026-11-13?view=day,
+/// winp-calendar:?date=2026-11-13&view=week (also a file:// or other URI is ignored).
 fn parse_uri(uri: &str, req: &mut ui::Request) {
     let Some((scheme, rest)) = uri.trim().split_once(':') else { return };
-    if !scheme.eq_ignore_ascii_case(SCHEME) {
+    if !scheme.eq_ignore_ascii_case(SCHEME) && !scheme.eq_ignore_ascii_case(LEGACY_SCHEME) {
         return;
     }
     let rest = rest.trim_start_matches('/');
@@ -125,5 +126,20 @@ fn parse_uri(uri: &str, req: &mut ui::Request) {
             "new" => req.new_event = v != "0" && v != "false",
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod uri_tests {
+    use super::*;
+
+    #[test]
+    fn current_and_legacy_calendar_links_open_the_same_day() {
+        let date = dates::parse_ymd("2026-12-22");
+        for scheme in [SCHEME, LEGACY_SCHEME] {
+            let request = parse_args(&[format!("{scheme}:2026-12-22")]);
+            assert_eq!(request.date, date);
+        }
+        assert_eq!(parse_args(&["file:2026-12-22".into()]).date, None);
     }
 }

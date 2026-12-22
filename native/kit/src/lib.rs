@@ -1,4 +1,4 @@
-//! # win11-kit (`kit`): the shared GTK 4 toolkit of the native Win11 GNOME apps
+//! # winp-kit (`kit`): the shared GTK 4 toolkit of the native Win11 GNOME apps
 //!
 //! Explorer, Settings, Task Manager, Alles, Disks, Default apps and the Installer are built on this crate (see
 //! ../APPS.md). It gives them the process setup, the backend client, the settings with live language and theme,
@@ -12,7 +12,7 @@
 //!
 //! const SPEC: kit::AppSpec = kit::AppSpec::new("taskmgr", "io.github.win11shell.TaskManager", "Taakbeheer", "Task Manager")
 //!     .icon("process")
-//!     .usage("win11-gtk-taskmgr [--page processes|performance|startup|services]");
+//!     .usage("winp-gtk-taskmgr [--page processes|performance|startup|services]");
 //!
 //! fn main() -> glib::ExitCode {
 //!     kit::run(SPEC, |ctx, args, first| {
@@ -46,7 +46,7 @@
 //! - [`run`]`(spec, handler) -> glib::ExitCode`: GSK_RENDERER=cairo (unless set or WIN11_APP_GL=1; with cairo,
 //!   manual font rendering) and GDK_DEBUG=portals (unless set: the file dialog is the desktop's portal), prgname
 //!   and GApplication id = `spec.id`, HANDLES_COMMAND_LINE (a second launch reaches the running process); at startup
-//!   the settings, the theme, the backend (`win11-app --app <kind> --http-only`, or WIN11_APP_BACKEND=port:token)
+//!   the settings, the theme, the backend (`winp-app --app <kind> --http-only`, or WIN11_APP_BACKEND=port:token)
 //!   and the dev channel. `handler(&Rc<Ctx>, args: Vec<String> (argv[1..]), first: bool)` runs per launch; the app
 //!   makes its windows (synchronously on the first launch). `--help`/`-h` print `spec.usage`, also headless.
 //! - [`AppSpec`]: `kind`, `id`, `title` (nl, en), `icon`, `usage`, `backend`; `AppSpec::new(kind, id, nl, en)`,

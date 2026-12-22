@@ -3,12 +3,12 @@
 //!
 //! Every write of a GNOME key by WinPoint goes through [`note`] first. It keeps, per key, the value GNOME had
 //! ("gnome", GVariant text, or null for the key's default) next to WinPoint's last value ("winpoint") in
-//! `$XDG_CONFIG_HOME/win11-gnome/gnome-look.json`. A later write keeps "gnome" while the key still holds WinPoint's last
+//! `$XDG_CONFIG_HOME/winp-gnome/gnome-look.json`. A later write keeps "gnome" while the key still holds WinPoint's last
 //! value, and takes the current value as the new "gnome" when someone changed it outside WinPoint (in a GNOME session).
 //! A key that already held WinPoint's value before this record existed (an install from before the session) gets
 //! null: back to GNOME's default.
 //!
-//! [`restore`] is `win11-app --gnome-look`, run by the autostart entry io.github.win11shell.GnomeLook.desktop in every
+//! [`restore`] is `winp-app --gnome-look`, run by the autostart entry io.github.win11shell.GnomeLook.desktop in every
 //! session but WinPoint's (NotShowIn=WinPoint): each key that still holds WinPoint's value goes back to GNOME's; the
 //! GTK CSS blocks (Windows 11 caption buttons, Fluent theme) leave ~/.config/gtk-3.0 and gtk-4.0; the keybindings the
 //! extension took (logout, Alt+Tab for Task View) go back as scripts/uninstall.py restores them. The WinPoint session
@@ -17,7 +17,7 @@ use gio::prelude::*;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
-const UUID: &str = "win11-gnome@win11shell.local";
+const UUID: &str = "winp-gnome@win11shell.local";
 const EXTENSION_SCHEMA: &str = "org.gnome.shell.extensions.win11-gnome";
 /// One of the four files of scripts/install-session.py: the WinPoint login session is installed.
 const SESSION: &str = "/usr/share/wayland-sessions/winpoint.desktop";
@@ -30,7 +30,7 @@ fn config_home() -> PathBuf {
 }
 
 fn record_path() -> PathBuf {
-    config_home().join("win11-gnome/gnome-look.json")
+    config_home().join("winp-gnome/gnome-look.json")
 }
 
 fn load() -> Value {
@@ -99,7 +99,7 @@ fn schema(id: &str) -> Option<gio::Settings> {
         .map(|_| gio::Settings::new(id))
 }
 
-/// `win11-app --gnome-look`: GNOME's own look in a session that is not WinPoint's (module docs). Exit code 0, or 1
+/// `winp-app --gnome-look`: GNOME's own look in a session that is not WinPoint's (module docs). Exit code 0, or 1
 /// when something could not be put back (the rest still is).
 pub fn restore() -> i32 {
     let mut ok = true;

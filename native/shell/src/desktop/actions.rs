@@ -83,7 +83,7 @@ impl Desk {
     pub fn error_alert(self: &Rc<Self>, error: Option<&str>, fallback: Option<&str>) {
         let generic = self.t("Er ging iets mis. Probeer het opnieuw.", "Something went wrong. Try again.");
         let message = error.filter(|e| !e.is_empty()).or(fallback).unwrap_or(&generic).to_owned();
-        eprintln!("win11-shell: desktop: {message}");
+        eprintln!("winp-shell: desktop: {message}");
         super::dialogs::alert(self, &self.t("Dat lukte niet", "That didn’t work"), &message);
     }
 

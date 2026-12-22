@@ -392,7 +392,7 @@ pub fn s(key: &str) -> &'static str {
     INDEX.with(|i| match i.get(key) {
         Some((nl, en)) => kit::t(nl, en),
         None => {
-            eprintln!("win11-gtk-explorer: no text for {key}");
+            eprintln!("winp-gtk-explorer: no text for {key}");
             Box::leak(key.to_owned().into_boxed_str())
         }
     })

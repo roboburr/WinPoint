@@ -295,7 +295,7 @@ update.part.dock	Ubuntu Dock	Ubuntu Dock
 #@ new
 update.feature.dock	het vangnet na een upgrade	the safety net after an upgrade
 
-# --- after a release upgrade: win11-launch --post-upgrade-check (design §6.6, GW7)
+# --- after a release upgrade: winp-launch --post-upgrade-check (design §6.6, GW7)
 # post-upgrade notification title: first login on a new release, extension active
 #@ new
 update.post.upgraded	Ubuntu is bijgewerkt naar {version}	Ubuntu was upgraded to {version}
@@ -390,7 +390,7 @@ update.winpoint.reason.noSource	Voor deze versie is nog geen volledig bronpakket
 # GitHub's rate limit; {time} is the local time of day it allows the next request, e.g. 14:05 (no promise of an automatic retry: checks run on hourly ticks, and not at all with automatic checks off)
 #@ new
 update.winpoint.err.rateLimited	GitHub vraagt WinPoint te wachten tot {time}	GitHub asks WinPoint to wait until {time}
-# the update check's state folder (or a lock file in it) has group or other permissions, another owner or a symbolic link; {path} is the folder, e.g. /home/robin/.cache/win11-gnome/winpoint
+# the update check's state folder (or a lock file in it) has group or other permissions, another owner or a symbolic link; {path} is the folder, e.g. /home/robin/.cache/winp-gnome/winpoint
 #@ new
 update.winpoint.err.cache	WinPoint kan zijn map {path} niet gebruiken. De map en de bestanden erin moeten van jou zijn en mogen alleen voor jou toegankelijk zijn.	WinPoint can’t use its folder {path}. The folder and the files in it must be yours and accessible only to you.
 
