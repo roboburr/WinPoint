@@ -133,8 +133,12 @@ def missing_packages(arch: bool) -> set[str]:
     packages.update(runtime[name] for name in install.DLOPENED if name not in known and name in runtime)
     if not rust_ready():
         packages.update(("rust",) if arch else ("rustc", "cargo"))
-    if not shutil.which("cc") or not shutil.which("make"):
-        packages.update(("gcc", "make") if arch else ("build-essential",))
+    if not shutil.which("cc"):
+        packages.add("gcc")
+    if not shutil.which("make"):
+        packages.add("make")
+    if not arch and not Path("/usr/include/stdlib.h").is_file():
+        packages.add("libc6-dev")
     pkg_config = shutil.which("pkg-config")
     if not pkg_config:
         packages.add("pkgconf" if arch else "pkg-config")
@@ -161,6 +165,7 @@ def ensure_dependencies(allow_install: bool) -> None:
     package_env = os.environ.copy()
     package_env.pop("APT_CONFIG", None)
     package_env.update(LC_ALL="C", PATH="/usr/sbin:/usr/bin:/sbin:/bin")
+    upgrades = []
     if arch and os.access("/usr/bin/pacman", os.X_OK):
         installed = set(output(["/usr/bin/pacman", "-Qq"], env=package_env).splitlines())
         packages -= installed
@@ -172,17 +177,25 @@ def ensure_dependencies(allow_install: bool) -> None:
                                            "Update Omarchy with its system updater first to install the build packages safely."))
         args = [*sync, *sorted(packages)]
     elif os.access("/usr/bin/apt-get", os.X_OK):
-        args = ["/usr/bin/apt-get", "--no-remove", "--no-upgrade", "install", "-y", "--no-install-recommends", *sorted(packages)]
+        # A fresh Ubuntu ISO can need a newer version of an installed dependency.
+        # Allow only the package manager's necessary dependency upgrades, forbid removals,
+        # and never request an upgrade of the distribution itself.
+        args = ["/usr/bin/apt-get", "--no-remove", "install", "-y", "--no-install-recommends", *sorted(packages)]
         plan = output([args[0], "--simulate", *args[1:]], env=package_env)
-        if any(line.startswith(("Remv ", "Purg ")) or re.match(r"^Inst \S+ \[", line) for line in plan.splitlines()):
-            raise BuildError(localized("Werk Ubuntu eerst bij via de systeemupdater om de bouwpakketten veilig te installeren.",
-                                       "Update Ubuntu with its system updater first to install the build packages safely."))
+        if any(line.startswith(("Remv ", "Purg ")) for line in plan.splitlines()):
+            raise BuildError(localized("De bouwpakketten vereisen het verwijderen van systeempakketten. Werk Ubuntu bij via de systeemupdater en probeer opnieuw.",
+                                       "The build packages require system packages to be removed. Update Ubuntu with its system updater and retry."))
+        upgrades = sorted(set(re.findall(r"^Inst (\S+) \[", plan, re.M)))
     else:
         raise BuildError(localized(f"Installeer de bouwpakketten voor jouw distributie: {names}.",
                                    f"Install the build packages for your distribution: {names}."))
     if packages:
         notice(f"WinPoint vraagt toestemming om de benodigde bouwpakketten te installeren ({names}). Dit is meestal eenmalig.",
                f"WinPoint is requesting permission to install the required build packages ({names}). This is usually a one-time step.")
+        if upgrades:
+            changed = ", ".join(upgrades)
+            notice(f"Ubuntu moet voor deze bouwpakketten ook de volgende bestaande pakketten bijwerken: {changed}.",
+                   f"Ubuntu also needs to update the following installed packages for these build tools: {changed}.")
         check_cancelled()
         # Allow the privileged package manager to finish its transaction if cancellation is requested.
         result = subprocess.run([*auth, *args], env=package_env, stdin=None if terminal else subprocess.DEVNULL, check=False)
