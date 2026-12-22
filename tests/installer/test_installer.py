@@ -3116,6 +3116,47 @@ class Units(unittest.TestCase):
         self.assertGreater(path.stat().st_mtime, 20)
         self.assertFalse((cached/"removed.rs").exists())
 
+    def test_packages_are_asked_for_in_a_terminal_when_the_session_has_no_password_prompt(self):
+        spec = importlib.util.spec_from_file_location("build_source", SCRIPTS/"build-source.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        # A WinPoint session before 1.0.5 on Hyprland has no polkit agent, so pkexec cannot ask.
+        no_agent = subprocess.CompletedProcess([], 127, stderr="Error executing command as another user: No authentication agent found.\n")
+        for answer in (0, None):
+            missing = iter([{"webkitgtk-6.0"}, set()])
+            with mock.patch.object(helper.install, "is_arch_system", return_value=True), \
+                 mock.patch.object(helper, "missing_packages", side_effect=lambda arch: next(missing)), \
+                 mock.patch.object(helper, "output", side_effect=lambda args, env=None: "" if "-Qq" in args else "webkitgtk-6.0\n"), \
+                 mock.patch.object(helper.os, "access", return_value=True), \
+                 mock.patch.dict(os.environ, {"WINPOINT_SETUP_GUI": "1", "WIN11_LANG": "en"}), \
+                 mock.patch.object(helper.subprocess, "run", return_value=no_agent), \
+                 mock.patch.object(helper, "ask_in_terminal", return_value=answer) as ask, \
+                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                if answer is None:
+                    with self.assertRaisesRegex(helper.BuildError, r"`sudo /usr/bin/pacman -S .* webkitgtk-6.0`"):
+                        helper.ensure_dependencies(True)
+                else:
+                    helper.ensure_dependencies(True)
+            self.assertEqual(ask.call_args.args, (["/usr/bin/pacman", "-S", "--needed", "--ignore", "hyprland", "--noconfirm", "webkitgtk-6.0"], "webkitgtk-6.0"))
+
+    def test_the_password_terminal_reports_sudos_answer_and_a_closed_window(self):
+        spec = importlib.util.spec_from_file_location("build_source", SCRIPTS/"build-source.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        here = RUN/"units/password-terminal"
+        shutil.rmtree(here, ignore_errors=True)
+        here.mkdir(parents=True)
+        # The launcher runs the shell itself and env stands in for sudo.
+        with mock.patch.object(helper, "terminal_launcher", return_value=["/usr/bin/env", "--"]), \
+             mock.patch.object(helper, "SUDO", "/usr/bin/env"), \
+             mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(here), "WIN11_LANG": "en"}), \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(helper.ask_in_terminal(["/bin/true"], "x"), 0)
+            self.assertEqual(helper.ask_in_terminal(["/bin/false"], "x"), 1)
+            # Closing the window ends the shell before sudo leaves an answer.
+            self.assertIsNone(helper.ask_in_terminal(["/bin/sh", "-c", "kill -9 $PPID"], "x"))
+        self.assertEqual(list(here.iterdir()), [])
+
     def test_uninstall_preserves_cache_during_build(self):
         here = RUN/"units/source-build-uninstall"
         shutil.rmtree(here, ignore_errors=True)

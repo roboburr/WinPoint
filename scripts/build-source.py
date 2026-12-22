@@ -150,6 +150,72 @@ def missing_packages(arch: bool) -> set[str]:
     return packages
 
 
+SUDO = "/usr/bin/sudo"
+# Runs in the terminal: remember the shell's pid, ask sudo, then leave the exit code for the build.
+TERMINAL_SCRIPT = r"""status=$1; message=$2; failed=$3; sudo=$4; shift 4
+echo $$ > "$status.pid"
+printf '%s\n\n' "$message"
+"$sudo" -- "$@"
+code=$?
+echo $code > "$status.tmp" && mv -f "$status.tmp" "$status"
+if [ $code -ne 0 ]; then printf '\n%s' "$failed"; read -r _; fi
+"""
+
+
+def terminal_launcher() -> list[str] | None:
+    for launcher in (["/usr/bin/xdg-terminal-exec", "--"], ["/usr/bin/x-terminal-emulator", "-e"]):
+        if os.access(launcher[0], os.X_OK):
+            return launcher
+    return None
+
+
+def exit_code(status: Path) -> int:
+    text = status.read_text().strip()
+    return int(text) if text.isdigit() else 1
+
+
+def ask_in_terminal(args: list[str], names: str) -> int | None:
+    """Ask for the password in a terminal, as sudo does, when the session has no password prompt.
+
+    A WinPoint session before 1.0.5 on Hyprland has no polkit agent, so pkexec cannot ask; the
+    update then opens the default terminal. Returns sudo's exit code, or None when no terminal
+    opened or it was closed before sudo finished."""
+    launcher = terminal_launcher()
+    if not launcher:
+        return None
+    folder = Path(tempfile.mkdtemp(prefix="winpoint-packages-", dir=os.environ.get("XDG_RUNTIME_DIR") or None))
+    status = folder/"status"
+    message = localized(f"WinPoint installeert de bouwpakketten voor de update: {names}.\nTyp je wachtwoord en druk op Enter.",
+                        f"WinPoint is installing the build packages for the update: {names}.\nType your password and press Enter.")
+    failed = localized("Installeren is mislukt. Druk op Enter om dit venster te sluiten.",
+                       "Installation failed. Press Enter to close this window.")
+    try:
+        launched = subprocess.Popen([*launcher, "/bin/sh", "-c", TERMINAL_SCRIPT, "sh", str(status), message, failed, SUDO, *args],
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    start_new_session=True)
+        notice("Er is geen wachtwoordvenster, dus WinPoint vraagt je wachtwoord in een terminalvenster.",
+               "There is no password prompt, so WinPoint asks for your password in a terminal window.")
+        opened = time.monotonic()
+        while True:
+            check_cancelled()
+            launched.poll()  # reap the launcher, which can be the shell itself
+            if status.exists():
+                return exit_code(status)
+            pid = folder/"status.pid"
+            if pid.exists():
+                try:
+                    os.kill(int(pid.read_text().strip() or 0), 0)
+                except (ValueError, ProcessLookupError):
+                    return exit_code(status) if status.exists() else None
+                except PermissionError:
+                    pass
+            elif time.monotonic() - opened > 60:
+                return None
+            time.sleep(0.5)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def ensure_dependencies(allow_install: bool) -> None:
     arch = install.is_arch_system()
     packages = missing_packages(arch)
@@ -200,9 +266,18 @@ def ensure_dependencies(allow_install: bool) -> None:
                    f"Ubuntu also needs to update the following installed packages for these build tools: {changed}.")
         check_cancelled()
         # Allow the privileged package manager to finish its transaction if cancellation is requested.
-        result = subprocess.run([*auth, *args], env=package_env, stdin=None if terminal else subprocess.DEVNULL, check=False)
+        result = subprocess.run([*auth, *args], env=package_env, stdin=None if terminal else subprocess.DEVNULL,
+                                stderr=None if terminal else subprocess.PIPE, text=True, check=False)
         check_cancelled()
-        if result.returncode:
+        code = result.returncode
+        if not terminal:
+            sys.stderr.write(result.stderr or "")
+            if code == 127 and "No authentication agent found" in (result.stderr or ""):
+                code = ask_in_terminal(args, names)
+                if code is None:
+                    raise BuildError(localized(f"Er kon niet om je wachtwoord worden gevraagd. Open een terminal, voer `sudo {' '.join(args)}` uit en probeer de update opnieuw.",
+                                               f"Your password could not be requested. Open a terminal, run `sudo {' '.join(args)}` and retry the update."))
+        if code:
             raise BuildError(localized("Installatie van de bouwpakketten is geannuleerd of mislukt. Controleer je internetverbinding en systeemupdates, en probeer opnieuw.",
                                        "Build package installation was cancelled or failed. Check your internet connection and system updates, then retry."))
     if missing_packages(arch):
