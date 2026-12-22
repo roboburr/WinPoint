@@ -382,8 +382,11 @@ def build(root: Path, destination: Path, allow_install: bool) -> None:
                                                "Rust crates could not be downloaded. Check your internet connection and retry."))
         # Lower priority keeps the existing desktop responsive while Cargo is working.
         os.nice(10)
-        notice(f"WinPoint {identity['version']} wordt lokaal gebouwd ({env['WIN11_BUILD_JOBS']} bouwtaken). De eerste keer kan dit lang duren.",
-               f"WinPoint {identity['version']} is building locally ({env['WIN11_BUILD_JOBS']} build jobs). The first build can take a long time.")
+        jobs = int(env["WIN11_BUILD_JOBS"])
+        tasks_nl = "bouwtaak" if jobs == 1 else "bouwtaken"
+        tasks_en = "build job" if jobs == 1 else "build jobs"
+        notice(f"WinPoint {identity['version']} wordt lokaal gebouwd ({jobs} {tasks_nl}). De eerste keer kan dit lang duren.",
+               f"WinPoint {identity['version']} is building locally ({jobs} {tasks_en}). The first build can take a long time.")
         if command(["/bin/bash", str(workspace/"scripts/build.sh")], cwd=workspace, env=env):
             raise BuildError(localized("De lokale build is mislukt. Bekijk de bouwdetails en probeer na een systeem- of WinPoint-update opnieuw.",
                                        "The local build failed. Review the build details and retry after a system or WinPoint update."))
