@@ -28,7 +28,6 @@ LIBRARIES = (
     ("gio-2.0", "libglib2.0-dev", "glib2"),
     ("gdk-pixbuf-2.0", "libgdk-pixbuf-2.0-dev", "gdk-pixbuf2"),
     ("gtk4 >= 4.22", "libgtk-4-dev", "gtk4"),
-    ("libarchive", "libarchive-dev", "libarchive"),
 )
 SOURCE_FILES = ("Cargo.toml", "Cargo.lock", "host", "native", "extension", "scripts/build.sh")
 IGNORED = {"target", ".git", "__pycache__", "prebuilt"}
@@ -102,6 +101,10 @@ def rust_version() -> tuple[int, int]:
 
 def missing_packages(arch: bool) -> set[str]:
     packages = {package for _, package in install.missing_runtime_tools(arch)}
+    # libarchive is dynamically loaded by the host. Only its runtime is needed.
+    runtime = install.ARCH_PACKAGES if arch else install.PACKAGES
+    known = install.known_libraries()
+    packages.update(runtime[name] for name in install.DLOPENED if name not in known and name in runtime)
     if not shutil.which("cargo") or rust_version() < MIN_RUST:
         packages.update(("rust",) if arch else ("rustc", "cargo"))
     if not shutil.which("cc") or not shutil.which("make"):
