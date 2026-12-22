@@ -941,13 +941,22 @@ fn page(p: Page) -> PageFuture {
         group.add(items.widget());
         group.add(section.exp.widget());
         group.add(behavior.widget());
+        let mut page: Vec<gtk::Widget> = Vec::new();
         // GNOME Settings' Ubuntu Desktop panel has the dock's settings; WinPoint's taskbar replaces the Ubuntu Dock,
-        // which the WinPoint session never loads (settings parity, amendment 27)
-        let dock = common::notice(t(
-            "De Ubuntu Dock wordt in WinPoint niet gebruikt. Deze instellingen gelden voor de taakbalk van WinPoint.",
-            "The Ubuntu Dock isn’t used in WinPoint. These settings apply to WinPoint’s taskbar.",
-        ));
-        dock.widget().set_widget_name("taskbar-ubuntu-dock");
-        vec![dock.widget().clone().upcast(), preview.root.clone().upcast(), group.widget().clone().upcast()]
+        // which the WinPoint session never loads (settings parity, amendment 27). Under Hyprland (Omarchy) there is
+        // no Ubuntu Dock to explain. The environment answers before shell.info has loaded (a direct open of this page).
+        let hyprland = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty())
+            || common::shell_info()["compositor"] == "hyprland";
+        if !hyprland {
+            let dock = common::notice(t(
+                "De Ubuntu Dock wordt in WinPoint niet gebruikt. Deze instellingen gelden voor de taakbalk van WinPoint.",
+                "The Ubuntu Dock isn’t used in WinPoint. These settings apply to WinPoint’s taskbar.",
+            ));
+            dock.widget().set_widget_name("taskbar-ubuntu-dock");
+            page.push(dock.widget().clone().upcast());
+        }
+        page.push(preview.root.clone().upcast());
+        page.push(group.widget().clone().upcast());
+        page
     })
 }
