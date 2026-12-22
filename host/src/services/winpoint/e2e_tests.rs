@@ -591,6 +591,40 @@ finally:
 sys.exit(code)
 "#;
 
+/// Run a real Python child with the updater's exact source build arguments. Its outputs and
+/// coordination files live only in this test's temporary tree. No compilers or system packages.
+const FAKE_BUILD: &str = r#"import json, os, signal, sys, time
+from pathlib import Path
+root = Path.cwd()
+out = root / "bin"
+assert sys.argv[1:] == ["--source-root", str(root), "--output", str(out)]
+assert sys.flags.ignore_environment and sys.flags.no_user_site and sys.flags.dont_write_bytecode
+assert os.environ["WIN11_LANG"] == "en" and "WIN11_BUILD_DIR" not in os.environ
+assert not out.exists()
+out.mkdir()
+fake = json.loads((root / "fake.json").read_text())
+control = Path(os.environ["WIN11_INSTALL_PREFIX"]).parent
+def cancel(*_):
+    (control / "stopping").touch()
+    for _ in range(500):
+        if (control / "ack").exists():
+            break
+        time.sleep(0.02)
+    raise SystemExit(130)
+signal.signal(signal.SIGTERM, cancel)
+if fake.get("pauseOnce") and not (control / "started").exists():
+    (control / "started").write_text(str(root))
+    time.sleep(20)
+    raise SystemExit(1)
+(control / "built").write_text(str(root))
+if fake.get("buildExit"):
+    print("fixture compiler failure", file=sys.stderr)
+    raise SystemExit(fake["buildExit"])
+(out / "win11-panel").write_bytes(b"\x7fELF...WinPoint 9.9.9\n...")
+if not fake.get("skipMarker"):
+    (out / ".winpoint-local-build.json").write_text("{}")
+"#;
+
 const V: &str = "9.9.9";
 fn tarball_name() -> String {
     feed::tarball_name(&v(V), &feed::machine())
@@ -600,7 +634,7 @@ fn tarball_name() -> String {
 fn release_tarball(root: &std::path::Path, fake: &Value) -> Vec<u8> {
     let tree = root.join(format!("tree-{}", crate::events::nonce()));
     let top = tree.join(format!("winpoint-{V}"));
-    for dir in ["bin", "scripts", "extension", "icons"] {
+    for dir in ["scripts", "extension", "icons"] {
         std::fs::create_dir_all(top.join(dir)).unwrap();
     }
     std::fs::write(
@@ -613,11 +647,24 @@ fn release_tarball(root: &std::path::Path, fake: &Value) -> Vec<u8> {
         format!(r#"{{"uuid":"w@x","version-name":"{V}","shell-version":["50"]}}"#),
     )
     .unwrap();
-    std::fs::write(
-        top.join("bin/win11-panel"),
-        format!("\x7fELF...WinPoint {V}\n..."),
-    )
-    .unwrap();
+    if fake["source"] == true {
+        std::fs::create_dir(top.join("native")).unwrap();
+        for file in ["Cargo.lock", "native/Cargo.toml", "native/Cargo.lock", "scripts/build.sh"] {
+            std::fs::write(top.join(file), "").unwrap();
+        }
+        let version = fake["sourceVersion"].as_str().unwrap_or(V);
+        let identity = json!({"version": version, "commit": "f".repeat(40)});
+        std::fs::write(top.join("SOURCE.json"), identity.to_string()).unwrap();
+        std::fs::write(top.join("scripts/build-source.py"), FAKE_BUILD).unwrap();
+    }
+    if fake["source"] != true || fake["prebuilt"] == true {
+        std::fs::create_dir(top.join("bin")).unwrap();
+        std::fs::write(
+            top.join("bin/win11-panel"),
+            format!("\x7fELF...WinPoint {V}\n..."),
+        )
+        .unwrap();
+    }
     std::fs::write(top.join("scripts/install.py"), FAKE_INSTALL).unwrap();
     std::fs::write(top.join("fake.json"), fake.to_string()).unwrap();
     std::fs::write(top.join("icons/go-up.svg"), "<svg/>").unwrap();
@@ -677,6 +724,7 @@ impl Releases {
             "/roboburr/WinPoint/releases/download/v{V}/{}",
             tarball_name()
         );
+        let source = format!("/roboburr/WinPoint/releases/download/v{V}/{}", feed::source_tarball_name(&v(V)));
         let thread = std::thread::spawn(move || {
             while !stopping.load(Ordering::SeqCst) {
                 let request = match server.recv_timeout(Duration::from_millis(100)) {
@@ -702,7 +750,7 @@ impl Releases {
                 };
                 let response = if url == FEED {
                     body(200, serve.list.clone().into_bytes(), false)
-                } else if url == download {
+                } else if url == download || url == source {
                     tiny_http::Response::from_string("")
                         .with_status_code(302)
                         .with_header(header("Location", "/cdn/blob?id=1"))
@@ -719,7 +767,7 @@ impl Releases {
                         )
                         .boxed(),
                     }
-                } else if url == format!("{download}.sha256") {
+                } else if url == format!("{download}.sha256") || url == format!("{source}.sha256") {
                     body(200, serve.sha256.clone(), true)
                 } else {
                     body(404, b"not here".to_vec(), true)
@@ -741,7 +789,9 @@ impl Releases {
     /// Serve `tarball` as release 9.9.9, its `.sha256` saying `sha` (None: the true hash) and GitHub's digest
     /// saying `digest` (None: no digest field; Some(None): the true hash).
     fn publish(&self, tarball: &[u8], sha: Option<&str>, digest: Option<Option<&str>>) {
-        let name = tarball_name();
+        self.publish_as(tarball_name(), tarball, sha, digest);
+    }
+    fn publish_as(&self, name: String, tarball: &[u8], sha: Option<&str>, digest: Option<Option<&str>>) {
         let truth = sha256(tarball);
         let sha_file = format!("{}  {name}\n", sha.unwrap_or(&truth));
         let digest = match digest {
@@ -757,7 +807,8 @@ impl Releases {
                 {"name": name, "size": tarball.len(), "state": "uploaded",
                  "browser_download_url": format!("{base}{name}"), "digest": digest},
                 {"name": format!("{name}.sha256"), "size": sha_file.len(), "state": "uploaded",
-                 "browser_download_url": format!("{base}{name}.sha256"), "digest": null},
+                 "browser_download_url": format!("{base}{name}.sha256"),
+                 "digest": format!("sha256:{}", sha256(sha_file.as_bytes()))},
             ],
         }]);
         let mut serve = self.serve.lock().unwrap();
@@ -934,7 +985,11 @@ impl Rig {
     /// Publish `fake`'s release and let a check find it.
     fn offer(&self, fake: &Value) -> Vec<u8> {
         let tarball = release_tarball(&self.root.0, fake);
-        self.github.publish(&tarball, None, Some(None));
+        if fake["source"] == true {
+            self.github.publish_as(feed::source_tarball_name(&v(V)), &tarball, None, Some(None));
+        } else {
+            self.github.publish(&tarball, None, Some(None));
+        }
         self.check();
         tarball
     }
@@ -1022,6 +1077,75 @@ impl Drop for Rig {
             ctx.events.shutdown();
         }
     }
+}
+
+#[test]
+fn a_source_update_cancels_gracefully_then_builds_a_fresh_tree_before_installing() {
+    let rig = Rig::new("source-retry");
+    rig.offer(&json!({"source":true, "pauseOnce":true}));
+    let offered = status(&rig.reader);
+    assert_eq!(offered["latest"]["asset"], feed::source_tarball_name(&v(V)));
+    let root = &rig.root.0;
+    assert!(!root.join("started").exists());
+    let start = rig.reader.call("winpoint.install", &json!({"version": V})).unwrap().unwrap();
+    let id = start["jobId"].as_str().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(15);
+    while !root.join("started").is_file() {
+        assert!(Instant::now() < deadline, "builder not started: {}", status(&rig.reader));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let preparing = status(&rig.reader);
+    assert_eq!(preparing["state"], "preparing");
+    assert_eq!(preparing["job"]["building"], true);
+    assert_eq!(preparing["job"]["canCancel"], true);
+    rig.reader.call("winpoint.cancel", &json!({"jobId": id})).unwrap().unwrap();
+    while !root.join("stopping").is_file() || status(&rig.reader)["job"]["stopping"] != true {
+        assert!(Instant::now() < deadline, "builder not stopping: {}", status(&rig.reader));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(status(&rig.reader)["job"]["canCancel"], false);
+    std::fs::write(root.join("ack"), "").unwrap();
+    let done = rig.wait(id);
+    assert_eq!(done["state"], "available", "{done}");
+    assert_eq!(rig.record()["state"], "cancelled");
+    assert_eq!(rig.children.counts(), (0, 0));
+    assert!(!rig.work().join("bundle.partial").exists());
+    let done = rig.install();
+    assert_eq!(done["state"], "installed", "{done}");
+    assert_eq!(rig.children.counts(), (1, 1));
+    assert_ne!(std::fs::read(root.join("started")).unwrap(), std::fs::read(root.join("built")).unwrap());
+    assert_eq!(rig.github.count("/cdn/blob"), 1, "retry reuses only the verified download");
+    assert!(!rig.work().join("bundle.partial").exists());
+}
+
+#[test]
+fn a_source_update_requires_identity_no_prebuilts_and_a_successful_marked_build() {
+    for (case, expected, ran) in [
+        (json!({"source":true,"sourceVersion":"9.9.8"}), "bundle", false),
+        (json!({"source":true,"prebuilt":true}), "bundle", false),
+        (json!({"source":true,"buildExit":42}), "build", true),
+        (json!({"source":true,"skipMarker":true}), "bundle", true),
+    ] {
+        let rig = Rig::new("source-identity");
+        rig.offer(&case);
+        let done = rig.install();
+        assert_eq!(done["job"]["error"]["code"], expected, "{case}: {done}");
+        assert_eq!(rig.root.0.join("built").is_file(), ran, "{case}");
+        assert_eq!(rig.children.counts(), (0, 0));
+        assert!(!rig.work().join("bundle.partial").exists());
+        assert_eq!(std::fs::read_to_string(rig.prefix.join("share/win11-gnome/VERSION")).unwrap(), "9.9.8\n");
+    }
+}
+
+#[test]
+fn a_changed_source_checksum_file_stops_before_downloading_the_tarball() {
+    let rig = Rig::new("source-checksum");
+    rig.offer(&json!({"source":true}));
+    *rig.github.serve.lock().unwrap().sha256.last_mut().unwrap() = b' ';
+    let done = rig.install();
+    assert_eq!(done["job"]["error"]["code"], "mismatch", "{done}");
+    assert_eq!(rig.github.count("/cdn/blob"), 0);
+    assert_eq!(rig.children.counts(), (0, 0));
 }
 
 #[test]

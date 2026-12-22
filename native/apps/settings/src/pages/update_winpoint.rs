@@ -1055,6 +1055,25 @@ mod tests {
         assert_eq!(texts(&m).last(), Some(&"WinPoint kan alleen worden bijgewerkt terwijl de taakbalk draait"));
     }
 
+    #[test]
+    fn a_source_release_discloses_local_compilation_and_respects_the_build_stopping_state() {
+        let mut s = status("available");
+        s["latest"] = installable();
+        s["latest"]["asset"] = json!("winpoint-0.9.1-source.tar.gz");
+        let offer = model(&s, false);
+        assert!(texts(&offer).iter().any(|line| line.contains("op deze pc gebouwd")));
+        assert_eq!(offer.buttons, [(Act::Check, true), (Act::Install, true)]);
+        assert!(!offer.download);
+        let mut s = with_job("preparing");
+        s["job"]["building"] = json!(true);
+        s["job"]["stopping"] = json!(true);
+        s["job"]["canCancel"] = json!(false);
+        let m = model(&s, false);
+        assert_eq!(m.title, "Het bouwen stoppen…");
+        assert_eq!(m.buttons, [(Act::Cancel, false)]);
+        assert!(texts(&m).iter().any(|line| line.contains("systeempakketten")));
+    }
+
     /// A newer release the updater does not install (phase 1's card): the facts, the how-to and both links on the
     /// release page; without a download for this PC the host's reason instead, and no download link.
     #[test]
