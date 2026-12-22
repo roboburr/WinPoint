@@ -60,13 +60,6 @@ def check_cancelled() -> None:
     sentinel = os.environ.get("WINPOINT_SETUP_CANCEL_FILE")
     if CANCELLED or (sentinel and Path(sentinel).is_absolute() and Path(sentinel).exists()):
         raise Cancelled
-    # An updater can run the helper in a different systemd scope. A PID plus
-    # its start time lets the build stop if that updater owner disappears.
-    parent = os.environ.get("WINPOINT_BUILD_PARENT")
-    if parent:
-        pid, _, start = parent.partition(":")
-        if not pid.isdecimal() or not start or install.process_start(int(pid)) != start:
-            raise Cancelled
 
 
 def command(args, *, env=None, cwd=None, quiet=False) -> int:
