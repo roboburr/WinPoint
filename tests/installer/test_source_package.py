@@ -40,10 +40,10 @@ class SourcePackage(unittest.TestCase):
 
     def test_no_prebuilt_contents_even_in_a_tracked_tree(self):
         for name, prefix in (
-            ("bin/win11-shell", b"script"),
+            ("bin/winp-shell", b"script"),
             ("host/data/hyprland/prebuilt/metadata.json", b"{}"),
             ("host/data/hyprland/winpoint-acrylic.so", b"anything"),
-            ("native/target/release/win11-shell", b""),
+            ("native/target/release/winp-shell", b""),
             ("tools/appimage-installer/setup", b"\x7fELF\x02\x01"),
             ("extension/schemas/gschemas.compiled", b""),
             ("tools/old.AppImage", b""),

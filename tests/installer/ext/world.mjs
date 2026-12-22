@@ -215,7 +215,7 @@ const appSystem = Object.assign(new Signals(), {
 });
 world.appSystem = appSystem;
 // The own File Explorer entry, as GNOME reads it from io.github.win11shell.Explorer.desktop (Name= in the
-// language install.py or win11-panel wrote, contracts C6); the default pins of settings-defaults.json show it.
+// language install.py or winp-panel wrote, contracts C6); the default pins of settings-defaults.json show it.
 world.explorerName = 'Win11 Verkenner';
 world.apps['io.github.win11shell.Explorer.desktop'] = {
     get_id: () => 'io.github.win11shell.Explorer.desktop', get_name: () => world.explorerName,

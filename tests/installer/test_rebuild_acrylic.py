@@ -31,7 +31,7 @@ class Recovery(unittest.TestCase):
         base = Path(tmp.name) / "prefix with spaces"
         self.cfg = base / "config/winpoint"
         self.plugin = base / "lib/winpoint/winpoint-acrylic.so"
-        self.payload = base / "share/win11-gnome"
+        self.payload = base / "share/winp-gnome"
         self.source = self.payload / "hyprland/acrylic-plugin"
         self.fp = self.cfg / "acrylic.sha256"
         self.block = self.cfg / "acrylic-disabled"
@@ -108,7 +108,7 @@ class Recovery(unittest.TestCase):
         self.assertEqual(self.plugin.read_bytes(), FAKE_ELF)
 
     def test_invalid_export_and_english_failure(self):
-        settings = self.cfg.parent / "win11-gnome/settings.json"
+        settings = self.cfg.parent / "winp-gnome/settings.json"
         settings.parent.mkdir()
         settings.write_text('{"language":"en"}')
         self.command.side_effect = lambda argv, *a, **k: "" if argv[0] == "nm" else self.tools(argv)

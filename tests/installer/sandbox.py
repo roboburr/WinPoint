@@ -71,7 +71,7 @@ def strace_paths(line: str):
 
 
 # scripts/install.py SYSTEM_FILES (install-system.py's four files; read here so sandbox needs no import of install.py)
-SYSTEM_FILES = ("usr/libexec/win11-gnome/release-upgrades-helper", "usr/libexec/win11-gnome/release-upgrade-attach",
+SYSTEM_FILES = ("usr/libexec/winp-gnome/release-upgrades-helper", "usr/libexec/winp-gnome/release-upgrade-attach",
                 "usr/share/polkit-1/actions/io.github.win11shell.gnome.release-upgrades.policy",
                 "usr/share/polkit-1/actions/io.github.win11shell.gnome.release-upgrade-attach.policy")
 
@@ -85,7 +85,10 @@ def hide_system_session() -> list[str]:
     session = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(session)
     args = []
-    for path in [Path(directory)/name for name, directory in session.FILES] + [Path("/")/rel for rel in SYSTEM_FILES]:
+    # Historical installers still look for their two helpers under the old libexec directory.
+    paths = [Path(directory)/name for name, directory in session.FILES] + [Path("/")/rel for rel in SYSTEM_FILES]
+    paths += [Path("/")/rel.replace("/winp-gnome/", "/win11-gnome/") for rel in SYSTEM_FILES if "/winp-gnome/" in rel]
+    for path in paths:
         if path.is_file():
             args += ["--ro-bind", "/dev/null", str(path)]
     return args
@@ -390,10 +393,10 @@ def settings_doc(language) -> dict:
 
 def bins_of(text: str) -> list[str]:
     """The names in an install.py's BINS tuple, plus its NATIVE_BINS when it has one (D-G63)."""
-    names = re.findall(r'"(win11-[a-z-]+)"', re.search(r"^BINS = \((.*?)\)", text, re.S | re.M).group(1))
+    names = re.findall(r'"((?:win11|winp)-[a-z-]+)"', re.search(r"^BINS = \((.*?)\)", text, re.S | re.M).group(1))
     native = re.search(r"^NATIVE_BINS = \((.*?)\)", text, re.S | re.M)
     if native:
-        names += re.findall(r'"(win11-[a-z-]+)"', native.group(1))
+        names += re.findall(r'"((?:win11|winp)-[a-z-]+)"', native.group(1))
     return list(dict.fromkeys(names))
 
 

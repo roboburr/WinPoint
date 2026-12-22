@@ -52,8 +52,8 @@ def config_dir(name: str, settings=None, raw: str | None = None, hyprland=None) 
     config.mkdir(parents=True)
     (base/"home").mkdir()
     if settings is not None or raw is not None:
-        (config/"win11-gnome").mkdir(mode=0o700)
-        (config/"win11-gnome/settings.json").write_text(raw if raw is not None else json.dumps(settings, indent=2) + "\n")
+        (config/"winp-gnome").mkdir(mode=0o700)
+        (config/"winp-gnome/settings.json").write_text(raw if raw is not None else json.dumps(settings, indent=2) + "\n")
     if hyprland is not None:
         (base/"home/.config/win11shell").mkdir(parents=True)
         (base/"home/.config/win11shell/settings.json").write_text(json.dumps(hyprland))
@@ -149,7 +149,7 @@ class ExtensionText(unittest.TestCase):
                 self.assertEqual(out["failure.notificationOffline"], fresh["failure.notificationOffline"])
                 self.assertEqual(out["meta.monitorsAfterDisable"], "0")
                 self.assertEqual(out["meta.timersAfterDisable"], "0")
-                self.assertEqual(out["meta.monitors"], "win11-gnome:8")
+                self.assertEqual(out["meta.monitors"], "winp-gnome:8")
 
     def test_slow_writer_is_read_once_after_its_last_event(self):
         """ge1c-review m4: a debounce, not a throttle. A writer that rewrites settings.json in place in three steps
@@ -170,7 +170,7 @@ class ExtensionText(unittest.TestCase):
         self.assertEqual(out["after.button.1"], "Search")
         self.assertEqual(out["after.ctrlAltTab"], "Win11 Taskbar")
         self.assertEqual(out["after.clockFormat"], "%H:%M\\n%d/%m/%Y")
-        self.assertEqual(out["meta.monitors"], "win11-gnome:8")        # the parent watch ended with the folder
+        self.assertEqual(out["meta.monitors"], "winp-gnome:8")        # the parent watch ended with the folder
         self.assertEqual(out["meta.monitorsAfterDisable"], "0")
 
     def test_language_values_and_sources(self):
@@ -184,18 +184,22 @@ class ExtensionText(unittest.TestCase):
                 self.assertEqual(out["button.1"], "Zoeken")
                 self.assertEqual(out["failure.argsObject"], self.nl["failure.argsObject"])
         out = dump(self.new, config_dir("value-en", doc("en")))
-        self.assertEqual(out["meta.reads"].split()[0], "win11-gnome/settings.json")
+        self.assertEqual(out["meta.reads"].split()[0], "winp-gnome/settings.json")
 
     def test_extension_creates_no_files(self):
         writes = re.compile(r"\b(replace_contents|make_directory|make_directory_with_parents|create_readwrite|"
                             r"set_contents|file_set_contents|\.create\(|\.replace\(null)")
-        # D-G69: the one allowed write is AccentPreview's generated .tile-preview sheet in $XDG_RUNTIME_DIR/win11-gnome
-        # (runtime only, never in the config or data dirs).
-        allowed = {"extension.js": ["replace_contents"]}
+        # The accent preview stylesheet and Task View thumbnails belong in the runtime folder only.
+        allowed = {"extension.js": ["replace_contents"], "panelBridge.js": ["file_set_contents"]}
         for path in sorted((G/"extension").glob("*.js")):
             text = path.read_text()
             self.assertEqual(writes.findall(text), allowed.get(path.name, []), path.name)
-        self.assertIn("GLib.get_user_runtime_dir(), 'win11-gnome'", (G/"extension/extension.js").read_text())
+        self.assertIn("GLib.get_user_runtime_dir(), 'winp-gnome'", (G/"extension/extension.js").read_text())
+        bridge = (G/"extension/panelBridge.js").read_text()
+        self.assertIn("this._tvDir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'winp-gnome', 'tv']);", bridge)
+        self.assertIn("const path = GLib.build_filenamev([this._tvDir, `${id}.png`]); "
+                      "const tmp = `${path}.tmp`; GLib.file_set_contents(tmp, bufPng); GLib.rename(tmp, path);",
+                      " ".join(bridge.split()))
         before = sorted(p.relative_to(RUN) for p in (RUN/"value-no-file").rglob("*"))
         dump(self.new, RUN/"value-no-file/config")
         self.assertEqual(sorted(p.relative_to(RUN) for p in (RUN/"value-no-file").rglob("*")), before)

@@ -1,6 +1,6 @@
 // GE1c extension text dump: every text the extension shows or returns, in the language of the fake settings.json.
 //   node --import ./register.mjs dump.mjs EXTENSION_DIR CONFIG_DIR [--switch-to en|nl] [--rewrite-in-place|--burst]
-// CONFIG_DIR is the fake XDG config dir (its win11-gnome/settings.json decides the language). Output lines:
+// CONFIG_DIR is the fake XDG config dir (its winp-gnome/settings.json decides the language). Output lines:
 //   id<TAB>value      (ids are stable: tests/i18n/BASELINE-CHANGES.ext names them as key:ext.<id>)
 // With --switch-to the dump is taken again after the settings file is replaced by rename (the store's way) and
 // the directory monitor fires; the second half's ids start with "after.". --burst: a slow writer rewrites the
@@ -22,13 +22,13 @@ const emit = (id, value) => out.push(`${id}\t${String(value).replace(/\n/g, '\\n
 const ENTRY = {nl: 'Win11 Verkenner', en: 'Win11 File Explorer'};
 const fileLanguage = () => {
     try {
-        return JSON.parse(fs.readFileSync(path.join(configDir, 'win11-gnome/settings.json'), 'utf8'))?.language === 'en' ? 'en' : 'nl';
+        return JSON.parse(fs.readFileSync(path.join(configDir, 'winp-gnome/settings.json'), 'utf8'))?.language === 'en' ? 'en' : 'nl';
     } catch {
         return 'nl';
     }
 };
 world.explorerName = ENTRY[fileLanguage()];
-// What win11-panel does after a switch (C6): rewrite Name= of the own entries; GNOME then emits installed-changed.
+// What winp-panel does after a switch (C6): rewrite Name= of the own entries; GNOME then emits installed-changed.
 const panelRewrite = () => {
     world.explorerName = ENTRY[fileLanguage()];
     world.appSystem.emit('installed-changed');
@@ -36,7 +36,7 @@ const panelRewrite = () => {
 };
 const {default: Win11Taskbar} = await import(pathToFileURL(path.join(extDir, 'extension.js')).href);
 const {NativePanelBridge} = await import(pathToFileURL(path.join(extDir, 'panelBridge.js')).href);
-const ext = new Win11Taskbar({path: extDir, uuid: 'win11-gnome@win11shell.local'});
+const ext = new Win11Taskbar({path: extDir, uuid: 'winp-gnome@win11shell.local'});
 ext.enable();
 runTimers();
 
@@ -175,11 +175,11 @@ await failures('');
 const created = option('--create-later');
 if (created) {
     // The config folder did not exist at enable(); the store creates it with its first save (C1).
-    const dir = path.join(configDir, 'win11-gnome');
+    const dir = path.join(configDir, 'winp-gnome');
     fs.mkdirSync(dir, {recursive: true, mode: 0o700});
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({version: 1, language: created}, null, 2) + '\n');
     for (const monitor of world.monitors.filter(m => m.file.get_path() === configDir))
-        monitor.fire('win11-gnome', null, FileMonitorEvent.CREATED);
+        monitor.fire('winp-gnome', null, FileMonitorEvent.CREATED);
     runTimers();
     panelRewrite();
     bar('after.');
@@ -187,7 +187,7 @@ if (created) {
 }
 const target = option('--switch-to');
 if (target) {
-    const dir = path.join(configDir, 'win11-gnome');
+    const dir = path.join(configDir, 'winp-gnome');
     const file = path.join(dir, 'settings.json');
     const data = {...JSON.parse(fs.readFileSync(file, 'utf8')), language: target};
     if (rest.includes('--burst')) {

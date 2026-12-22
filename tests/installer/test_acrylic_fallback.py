@@ -76,7 +76,7 @@ class AcrylicFallback(unittest.TestCase):
         self.launcher = prefix/"bin/winpoint-hyprland"
         self.launcher.parent.mkdir(parents=True)
         self.plan = install.Plan(ROOT, None, prefix, home/"data", home/".config", home/"cache",
-                                 prefix/"share/win11-gnome", hyprland=True)
+                                 prefix/"share/winp-gnome", hyprland=True)
         self.tx = install.Transaction(home)
         self.tx.begin()
         self.digest = hashlib.sha256(Path(LUA or sys.executable).read_bytes()).hexdigest()

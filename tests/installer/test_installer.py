@@ -10,7 +10,7 @@ cases are skipped and say which.
 The byte-for-byte cases run scripts/*.py of 3b898e6 (git show) and the current ones in the same case dir. What
 differs from 3b898e6 by design is left out of those comparisons (SHELL_SPLIT, same_as_baseline): D-G70 removed the
 WebKit Start and desktop (win11-start, win11-desktop and their entries), the native shell, the Calendar app and the
-native apps came with D-G63/D-G68 and 13-11 (win11-shell, win11-calendar, win11-gtk-<kind>, the Calendar entry and its
+native apps came with D-G63/D-G68 and 13-11 (winp-shell, winp-calendar, winp-gtk-<kind>, the Calendar entry and its
 URI scheme default), D-G65 the payload's config/ folder, and since the HTML apps went (commit 6ebf169f) the payload
 has no host/ (vendor/host left the tree with D-G73; the test trees give 3b898e6's installer a placeholder,
 sandbox.old_installer_host) and only ui/assets of ui/; the done2 line of the closing text follows install.py; and since
@@ -27,6 +27,7 @@ Every case without a tty runs with WIN11_NO_SESSION=1 (sandbox.Case.env): 0.9.0'
 Environment: W11_INSTALLER_REAL=0 skips the two REAL cases.
 """
 from __future__ import annotations
+import base64
 import configparser
 import contextlib
 import hashlib
@@ -81,6 +82,8 @@ class Shared:
         cls.stubs = sandbox.stub_build(RUN/"stub-build")
         cls.root = sandbox.fixture_root(RUN/"fixture-root")
         cls.old = sandbox.old_scripts(RUN/"old-scripts")
+        cls.legacy = sandbox.fixture_root(RUN/"legacy-root")
+        historical_inputs(cls.legacy)
         cls.built = True
 
 
@@ -106,10 +109,76 @@ REMOVED_EN = "WinPoint removed. Your settings and the original Win11Shell were k
 UNINSTALLER_PATHS = {f"prefix/bin/{install.UNINSTALLER}"}
 
 
+def historical_inputs(root: Path) -> None:
+    """Supply the filename and extension UUID expected by the frozen historical scripts."""
+    schemas = root/"extension/schemas"
+    (schemas/"org.gnome.shell.extensions.winp-gnome.gschema.xml").rename(
+        schemas/"org.gnome.shell.extensions.win11-gnome.gschema.xml")
+    metadata = root/"extension/metadata.json"
+    metadata.write_text(metadata.read_text().replace(install.UUID, install.OLD_UUID))
+
+
+def current_names(text: str) -> str:
+    """Only the deliberately renamed paths. Keep the ownership marker and the two retired WebKit programs."""
+    text = text.replace(install.OLD_ROOT, "winp-gnome").replace(".winp-gnome-owned", install.MARKER)
+    for old, new in zip(install.OLD_BINS, install.BINS, strict=True):
+        text = text.replace(old, new)
+    return text
+
+
+def current_portal_bytes(name: str, data: bytes) -> bytes:
+    if name.endswith("/file-portal.json"):
+        # The saved activation and systemd service copies are base64 encoded.
+        files = json.loads(data)["files"]
+        for part in ("unit", "activation"):
+            encoded = files[part]["owned"].encode()
+            updated = base64.b64encode(current_names(base64.b64decode(encoded).decode()).encode())
+            data = data.replace(encoded, updated)
+        return data.replace(b"app-win11-file-portal.service", b"app-winp-file-portal.service")
+    if name.endswith(".service"):
+        return current_names(data.decode()).encode()
+    return data
+
+
+def historical_tree(case: Case, *, autostart=False) -> dict[str, str]:
+    """Compare the unmodified historical install after translating generated paths and stub labels.
+    Actual binary bytes, shipped files, permission bits and the new install are compared as-is."""
+    out = {}
+    for name, value in case.tree(autostart=autostart).items():
+        if value.startswith("link "):
+            value = current_names(value)
+        elif value.startswith("file ") and name in ("config/mimeapps.list", "data/applications/mimeinfo.cache"):
+            # Existing Calendar defaults stay in place alongside the new URI scheme.
+            lines = (case.dir/name).read_text().splitlines(keepends=True)
+            data = "".join(line + (current_names(line) if line.startswith("x-scheme-handler/win11-calendar=") else "")
+                           for line in lines)
+            value = value.rsplit(" ", 1)[0] + " " + hashlib.sha256(data.encode()).hexdigest()
+        elif value.startswith("file ") and (name.endswith((".desktop", ".service", "/file-portal.json",
+                                                           "/metadata.json")) or name.startswith("prefix/bin/")):
+            data = (case.dir/name).read_bytes()
+            if not name.startswith("prefix/bin/") or data.startswith(b"#!/bin/sh\n# GE1c placeholder "):
+                if name.endswith(("/file-portal.json", ".service")):
+                    data = current_portal_bytes(name, data)
+                elif name.endswith("/metadata.json"):
+                    data = data.replace(install.OLD_UUID.encode(), install.UUID.encode())
+                else:
+                    data = current_names(data.decode()).encode()
+                    if name.endswith(".Calendar.desktop"):
+                        data = data.replace(b"MimeType=x-scheme-handler/winp-calendar;",
+                                            b"MimeType=x-scheme-handler/winp-calendar;x-scheme-handler/win11-calendar;")
+                digest = hashlib.sha256(data).hexdigest()
+                value = value.rsplit(" ", 1)[0] + " " + digest
+        key = current_names(name)
+        if key in out:
+            raise AssertionError(f"duplicate historical path {key}")
+        out[key] = value
+    return out
+
+
 def shell_split() -> set[str]:
     """Paths of a case dir that differ from 3b898e6's install by design (module docstring): the binaries and entries
     of one installer only, and what goes with them."""
-    bins = set(sandbox.baseline_bins()) ^ (set(install.BINS) | set(getattr(install, "NATIVE_BINS", ())))
+    bins = set(map(current_names, sandbox.baseline_bins())) ^ (set(install.BINS) | set(getattr(install, "NATIVE_BINS", ())))
     entries = set(BASELINE_ENTRIES) ^ (set(install.ENTRIES) | set(getattr(install, "NATIVE_ENTRIES", {})))
     out = {f"prefix/bin/{name}" for name in bins}
     out |= {f"data/applications/io.github.win11shell.{name}.desktop" for name in entries}
@@ -121,7 +190,7 @@ def shell_split() -> set[str]:
 SHELL_SPLIT = shell_split()
 
 
-PAYLOAD = "prefix/share/win11-gnome/"
+PAYLOAD = "prefix/share/winp-gnome/"
 # 3b898e6 did not ship these settings or window bridges. Check their installed contents separately.
 NEW_EXTENSION_FILES = {"launchBridge.js", "displayBridge.js", "inputBridge.js", "cloneBridge.js", "titlebarBridge.js"}
 
@@ -145,7 +214,7 @@ def same_as_baseline(tree: dict[str, str]) -> dict[str, str]:
 
 def as_now(old_stdout: str) -> str:
     """3b898e6's Dutch closing text with install.py's current line 2."""
-    return old_stdout.replace(BASELINE_DONE2_NL + "\n", install.t("done2", "nl") + "\n")
+    return current_names(old_stdout).replace(BASELINE_DONE2_NL + "\n", install.t("done2", "nl") + "\n")
 
 
 def nl_done(prefix: Path) -> str:
@@ -166,7 +235,8 @@ class Installer(unittest.TestCase):
     # ---- helpers -------------------------------------------------------------------------------------------
     def install(self, case: Case, args=(), locale=None, root=None, build=None, script=None, strace=False, extra=None):
         env = case.env(build or Shared.stubs, locale, extra)
-        return case.run(script or SCRIPTS/"install.py", root or Shared.root, list(args), env, strace=strace)
+        fixture = Shared.legacy if script == Shared.old/"install.py" else Shared.root
+        return case.run(script or SCRIPTS/"install.py", root or fixture, list(args), env, strace=strace)
 
     def assertOk(self, proc):
         self.assertEqual(proc.returncode, 0, f"exit {proc.returncode}\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
@@ -190,12 +260,13 @@ class Installer(unittest.TestCase):
         for script in (Shared.old/"install.py", SCRIPTS/"install.py"):
             case = Case(name)
             if settings is not None:
-                write_json(case.config/"win11-gnome/settings.json", settings)
-                os.chmod(case.config/"win11-gnome", 0o700)
+                write_json(case.config/"winp-gnome/settings.json", settings)
+                os.chmod(case.config/"winp-gnome", 0o700)
             if prepare:
                 prepare(case)
             proc = self.install(case, args, locale, root, build, script=script, strace=strace and script.parent == SCRIPTS)
-            results.append((case, proc, same_as_baseline(case.tree()), case.stub_calls()))
+            tree = historical_tree(case) if script.parent == Shared.old else case.tree()
+            results.append((case, proc, same_as_baseline(tree), case.stub_calls()))
         return results
 
     # ---- byte-for-byte with 3b898e6 ------------------------------------------------------------------------------
@@ -223,13 +294,13 @@ class Installer(unittest.TestCase):
         self.assertEqual(new.stdout, banner + as_now(old.stdout))
         self.assertEqual(new.stderr, old.stderr)
         extra = {k: v for k, v in new_tree.items() if k not in old_tree}
-        self.assertEqual(sorted(extra), ["config/win11-gnome", "config/win11-gnome/.settings.lock",
-                                         "config/win11-gnome/settings.json"])
+        self.assertEqual(sorted(extra), ["config/winp-gnome", "config/winp-gnome/.settings.lock",
+                                         "config/winp-gnome/settings.json"])
         self.assertEqual({k: v for k, v in new_tree.items() if k in old_tree}, old_tree)
-        settings = case.config/"win11-gnome/settings.json"
+        settings = case.config/"winp-gnome/settings.json"
         self.assertEqual(json.loads(settings.read_text()), settings_doc("nl"))
         self.assertEqual(oct(settings.stat().st_mode & 0o777), "0o600")
-        self.assertEqual(oct((case.config/"win11-gnome").stat().st_mode & 0o777), "0o700")
+        self.assertEqual(oct((case.config/"winp-gnome").stat().st_mode & 0o777), "0o700")
         self.assertEqual({n: e["Name"] for n, e in entries_in(case).items()}, entry_names("nl"))
 
     def test_update_without_settings_stays_nl_and_writes_nothing(self):
@@ -242,27 +313,28 @@ class Installer(unittest.TestCase):
         self.assertOk(new)
         self.assertEqual(new.stdout, as_now(old.stdout))
         self.assertEqual(new_tree, old_tree)
-        self.assertFalse((case.config/"win11-gnome").exists())
+        self.assertFalse((case.config/"winp-gnome").exists())
 
     def test_missing_binary_message_as_baseline(self):
         broken = RUN/"build-missing-one"
         shutil.rmtree(broken, ignore_errors=True)
         shutil.copytree(Shared.stubs, broken)
         (broken/"win11-installer").unlink()
+        (broken/"winp-installer").unlink()
         (_, old, old_tree, _), (case, new, new_tree, _) = self.compare_with_baseline(
             "missing-one", NL_LOCALE, settings_doc("nl"), build=broken)
         self.assertEqual((old.returncode, new.returncode), (1, 1))
-        self.assertEqual(new.stderr, old.stderr)
-        self.assertEqual(new.stderr, f"Ontbreekt: {broken}/win11-installer. Bouw eerst met scripts/build.sh.\n")
+        self.assertEqual(new.stderr, current_names(old.stderr))
+        self.assertEqual(new.stderr, f"Ontbreekt: {broken}/winp-installer. Bouw eerst met scripts/build.sh.\n")
         self.assertEqual(new_tree, old_tree)
-        (broken/"win11-panel").unlink()
-        (broken/"win11-launch").unlink()
+        (broken/"winp-panel").unlink()
+        (broken/"winp-launch").unlink()
         case = Case("missing-three")
         proc = self.install(case, locale=EN_LOCALE, build=broken, args=["--lang", "en"])
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(proc.stderr.splitlines(), [f"Missing: {broken}/{n}. Build it first with scripts/build.sh."
                                                     for n in install.BINS
-                                                    if n in ("win11-panel", "win11-launch", "win11-installer")])
+                                                    if n in ("winp-panel", "winp-launch", "winp-installer")])
 
     # ---- languages -----------------------------------------------------------------------------------------------
     def test_lang_en_first_install_is_english_everywhere(self):
@@ -275,13 +347,13 @@ class Installer(unittest.TestCase):
         entries = entries_in(case)
         self.assertEqual({n: e["Name"] for n, e in entries.items()}, entry_names("en"))
         self.assertEqual({e["Comment"] for e in entries.values()}, {ENTRY_NAMES["comment"]["en"]})
-        self.assertEqual(json.loads((case.config/"win11-gnome/settings.json").read_text()), settings_doc("en"))
+        self.assertEqual(json.loads((case.config/"winp-gnome/settings.json").read_text()), settings_doc("en"))
         self.assertNoOutsideWrites(case, proc)
         # An update without --lang keeps English: settings.json untouched, English names and messages, no banner.
-        before = (case.config/"win11-gnome/settings.json").read_bytes()
+        before = (case.config/"winp-gnome/settings.json").read_bytes()
         again = self.install(case, locale=NL_LOCALE)
         self.assertOk(again)
-        self.assertEqual((case.config/"win11-gnome/settings.json").read_bytes(), before)
+        self.assertEqual((case.config/"winp-gnome/settings.json").read_bytes(), before)
         self.assertEqual(again.stdout, proc.stdout)
         self.assertEqual({n: e["Name"] for n, e in entries_in(case).items()}, entry_names("en"))
         # An explicit --lang nl on that install speaks Dutch but keeps the stored English (C6), and says so.
@@ -289,9 +361,9 @@ class Installer(unittest.TestCase):
         self.assertOk(third)
         self.assertEqual(third.stdout.splitlines()[0],
                          f"Let op: --lang nl geldt alleen zonder opgeslagen keuze. Win11 blijft Engels "
-                         f"({case.config}/win11-gnome/settings.json); wijzig de taal in Settings › Time & language › Language & region.")
+                         f"({case.config}/winp-gnome/settings.json); wijzig de taal in Settings › Time & language › Language & region.")
         self.assertEqual(third.stdout.splitlines()[1:], nl_done(case.prefix).splitlines())
-        self.assertEqual((case.config/"win11-gnome/settings.json").read_bytes(), before)
+        self.assertEqual((case.config/"winp-gnome/settings.json").read_bytes(), before)
         self.assertEqual(entries_in(case)["Explorer"]["Name"], "Win11 File Explorer")
 
     def test_switch_then_reinstall_keeps_english_names(self):
@@ -299,7 +371,7 @@ class Installer(unittest.TestCase):
         case = Case("switch-reinstall")
         self.assertOk(self.install(case, locale=NL_LOCALE))
         self.assertEqual(entries_in(case)["TaskManager"]["Name"], "Win11 Taakbeheer")
-        write_json(case.config/"win11-gnome/settings.json", settings_doc("en"))
+        write_json(case.config/"winp-gnome/settings.json", settings_doc("en"))
         proc = self.install(case, locale=NL_LOCALE)
         self.assertOk(proc)
         self.assertEqual(entries_in(case)["TaskManager"]["Name"], "Win11 Task Manager")
@@ -317,18 +389,18 @@ class Installer(unittest.TestCase):
         before = case.tree()
         first = self.install(case, locale=EN_LOCALE)
         self.assertEqual(first.returncode, 3, first.stdout + first.stderr)
-        self.assertFalse((case.prefix/"share/win11-gnome").exists())                      # rolled back
+        self.assertFalse((case.prefix/"share/winp-gnome").exists())                      # rolled back
         self.assertEqual(first.stderr.splitlines()[-1], "The installation failed; everything was put back as it was.")
         after = case.tree()
         # besides the stored language, only the sandbox's keyfile GSettings folder, which GLib makes (empty) when the
         # checks read the icon theme of a first install (icon_bundle.preflight_aliases)
         self.assertEqual(sorted(k for k in after if k not in before),
-                         ["config/glib-2.0", "config/glib-2.0/settings", "config/win11-gnome",
-                          "config/win11-gnome/.settings.lock", "config/win11-gnome/settings.json"])
+                         ["config/glib-2.0", "config/glib-2.0/settings", "config/winp-gnome",
+                          "config/winp-gnome/.settings.lock", "config/winp-gnome/settings.json"])
         self.assertEqual({k: v for k, v in after.items() if k in before}, before)
         self.assertEqual(first.stdout.splitlines()[0],
                          "Language: English. In het Nederlands: kies Nederlands in Settings › Time & language › Language & region.")
-        settings = case.config/"win11-gnome/settings.json"
+        settings = case.config/"winp-gnome/settings.json"
         self.assertEqual(json.loads(settings.read_text()), settings_doc("en"))
         stored = settings.read_bytes()
         failing.unlink()
@@ -341,7 +413,7 @@ class Installer(unittest.TestCase):
         # A failed check before any change stores nothing: the conflict check refuses, no settings.json appears.
         blocked = Case("interrupted-preflight")
         (blocked.prefix/"bin").mkdir(parents=True)
-        (blocked.prefix/"bin/win11-panel").write_text("someone else's\n")
+        (blocked.prefix/"bin/winp-panel").write_text("someone else's\n")
         before = blocked.tree()
         refused = self.install(blocked, locale=EN_LOCALE)
         self.assertEqual(refused.returncode, 1)
@@ -366,7 +438,7 @@ class Installer(unittest.TestCase):
                 proc = self.install(case, locale=locale)
                 self.assertOk(proc)
                 self.assertEqual(proc.stdout.splitlines()[0], banner)
-                self.assertEqual(json.loads((case.config/"win11-gnome/settings.json").read_text())["language"], lang)
+                self.assertEqual(json.loads((case.config/"winp-gnome/settings.json").read_text())["language"], lang)
                 self.assertEqual(entries_in(case)["Settings"]["Name"], ENTRY_NAMES["entries"]["Settings"][lang])
                 body = "\n".join(proc.stdout.splitlines()[1:]) + proc.stderr
                 if lang == "en":
@@ -383,14 +455,14 @@ class Installer(unittest.TestCase):
         self.assertOk(proc)
         self.assertEqual(proc.stdout.splitlines()[0],
                          f"Language: English, taken over from Win11 Shell for Hyprland ({case.config}/win11shell/settings.json).")
-        self.assertEqual(json.loads((case.config/"win11-gnome/settings.json").read_text()), settings_doc("en"))
+        self.assertEqual(json.loads((case.config/"winp-gnome/settings.json").read_text()), settings_doc("en"))
         self.assertEqual((case.config/"win11shell/settings.json").read_bytes(), h_before)
         self.assertEqual(entries_in(case)["Panel"]["Name"], "Win11 Taskbar")
         # A second install no longer looks at H's file: the new settings.json decides.
         write_json(case.config/"win11shell/settings.json", {"language": "nl"})
         again = self.install(case, locale=NL_LOCALE)
         self.assertOk(again)
-        self.assertEqual(json.loads((case.config/"win11-gnome/settings.json").read_text())["language"], "en")
+        self.assertEqual(json.loads((case.config/"winp-gnome/settings.json").read_text())["language"], "en")
         for name, prepare, banner in [
             ("hyprland-nolang", lambda c: write_json(c.config/"win11shell/settings.json", {"theme": {"mode": "dark"}}),
              "Taal: Nederlands, overgenomen van Win11 Shell voor Hyprland ({config}/win11shell/settings.json)."),
@@ -403,14 +475,14 @@ class Installer(unittest.TestCase):
                 proc = self.install(case, locale=EN_LOCALE)
                 self.assertOk(proc)
                 self.assertEqual(proc.stdout.splitlines()[0], banner.format(config=case.config, data=case.data))
-                self.assertEqual(json.loads((case.config/"win11-gnome/settings.json").read_text())["language"], "nl")
+                self.assertEqual(json.loads((case.config/"winp-gnome/settings.json").read_text())["language"], "nl")
         # An explicit --lang beats H's choice on a first install.
         case = Case("hyprland-arg")
         write_json(case.config/"win11shell/settings.json", h_doc)
         proc = self.install(case, ["--lang=NL"], EN_LOCALE)
         self.assertOk(proc)
         self.assertEqual(proc.stdout, nl_done(case.prefix))
-        self.assertEqual(json.loads((case.config/"win11-gnome/settings.json").read_text())["language"], "nl")
+        self.assertEqual(json.loads((case.config/"winp-gnome/settings.json").read_text())["language"], "nl")
 
     def test_settings_language_values(self):
         """C1: only exactly "en" is English; the object form, "EN", other strings, broken JSON mean nl."""
@@ -421,11 +493,11 @@ class Installer(unittest.TestCase):
         ]):
             with self.subTest(raw=raw[:40]):
                 case = Case(f"value-{index}")
-                (case.config/"win11-gnome").mkdir(mode=0o700)
-                (case.config/"win11-gnome/settings.json").write_text(raw)
+                (case.config/"winp-gnome").mkdir(mode=0o700)
+                (case.config/"winp-gnome/settings.json").write_text(raw)
                 proc = self.install(case, locale=EN_LOCALE if lang == "nl" else NL_LOCALE)
                 self.assertOk(proc)
-                self.assertEqual((case.config/"win11-gnome/settings.json").read_text(), raw)
+                self.assertEqual((case.config/"winp-gnome/settings.json").read_text(), raw)
                 self.assertEqual(entries_in(case)["Explorer"]["Name"], ENTRY_NAMES["entries"]["Explorer"][lang])
 
     def test_arguments(self):
@@ -463,11 +535,11 @@ class Installer(unittest.TestCase):
     def test_config_folder_must_be_own(self):
         case = Case("config-link")
         (case.dir/"elsewhere").mkdir()
-        (case.config/"win11-gnome").symlink_to(case.dir/"elsewhere", target_is_directory=True)
+        (case.config/"winp-gnome").symlink_to(case.dir/"elsewhere", target_is_directory=True)
         before = case.tree()
         proc = self.install(case, locale=NL_LOCALE)
         self.assertEqual(proc.returncode, 1)
-        self.assertEqual(proc.stderr, f"Niet overschreven: {case.config}/win11-gnome moet een gewone map van deze gebruiker zijn.\n")
+        self.assertEqual(proc.stderr, f"Niet overschreven: {case.config}/winp-gnome moet een gewone map van deze gebruiker zijn.\n")
         self.assertEqual(case.tree(), before)
 
     # ---- files ---------------------------------------------------------------------------------------------------
@@ -493,7 +565,7 @@ class Installer(unittest.TestCase):
         self.assertEqual(again.stdout, f"Verwijderd uit de extensiemap (geen bestand van deze versie): {target}/ge1c notes.txt\n"
                                        f"Verwijderd uit de extensiemap (geen bestand van deze versie): {target}/ge1cExtra.js\n"
                          + nl_done(case.prefix))
-        write_json(case.config/"win11-gnome/settings.json", settings_doc("en"))
+        write_json(case.config/"winp-gnome/settings.json", settings_doc("en"))
         (target/"old.js").write_text("// stale\n")
         english = self.install(case, root=root, locale=NL_LOCALE)
         self.assertOk(english)
@@ -511,8 +583,8 @@ class Installer(unittest.TestCase):
         check_entry_icons(self, case)
         entries = entries_in(case)
         for name, rel in install.BUNDLED_ICONS.items():
-            self.assertEqual(entries[name]["Icon"], str(case.prefix/"share/win11-gnome/icons/Win11"/rel))
-        self.assertEqual(entries["Calendar"]["Icon"], str(case.prefix/"share/win11-gnome/icons/Win11/apps/scalable/office-calendar.svg"))
+            self.assertEqual(entries[name]["Icon"], str(case.prefix/"share/winp-gnome/icons/Win11"/rel))
+        self.assertEqual(entries["Calendar"]["Icon"], str(case.prefix/"share/winp-gnome/icons/Win11/apps/scalable/office-calendar.svg"))
         case = Case("entry-icons-fallback")
         self.assertOk(self.install(case, locale=NL_LOCALE))
         self.assertEqual({name: entries_in(case)[name]["Icon"] for name in install.BUNDLED_ICONS},
@@ -560,7 +632,7 @@ class Installer(unittest.TestCase):
     def test_uninstall_removes_only_own_files_and_speaks_the_language(self):
         case = Case("uninstall")
         self.assertOk(self.install(case, ["--lang", "en"], NL_LOCALE))
-        settings = (case.config/"win11-gnome/settings.json").read_bytes()
+        settings = (case.config/"winp-gnome/settings.json").read_bytes()
         env = case.env(Shared.stubs, NL_LOCALE)
         usage = case.run(SCRIPTS/"uninstall.py", None, ["--bogus"], env)
         # 0.9.1: --keep-session is new, and the usage names winpoint-uninstall first
@@ -574,22 +646,22 @@ class Installer(unittest.TestCase):
                          + REMOVED_EN)
         self.assertNoOutsideWrites(case, proc)
         self.assertEqual(case.stub_calls(), [])
-        self.assertFalse((case.prefix/"share/win11-gnome").exists())
+        self.assertFalse((case.prefix/"share/winp-gnome").exists())
         self.assertFalse((case.data/"gnome-shell/extensions"/install.UUID).exists())
         self.assertEqual(sorted(p.name for p in (case.prefix/"bin").iterdir()), [])
         self.assertEqual(sorted(p.name for p in (case.data/"applications").glob("io.github.win11shell.*")), [])
-        self.assertEqual((case.config/"win11-gnome/settings.json").read_bytes(), settings)
+        self.assertEqual((case.config/"winp-gnome/settings.json").read_bytes(), settings)
         again = case.run(SCRIPTS/"uninstall.py", None, ["--lang", "nl"], env)
         self.assertEqual(again.returncode, 1)
-        self.assertEqual(again.stderr, f"Niets verwijderd: {case.prefix}/share/win11-gnome bevat geen installatiemarker van dit project.\n")
+        self.assertEqual(again.stderr, f"Niets verwijderd: {case.prefix}/share/winp-gnome bevat geen installatiemarker van dit project.\n")
 
     def test_calendar_events_survive_an_update_and_an_uninstall(self):
-        """13-11: with the default prefix the Calendar's old folder (win11-gnome/calendar) is the payload; an update and
-        an uninstall move it to win11-gnome-calendar first (install.rescue_calendar)."""
+        """13-11: with the default prefix the Calendar's old folder (winp-gnome/calendar) is the payload; an update and
+        an uninstall move it to winp-gnome-calendar first (install.rescue_calendar)."""
         case = Case("calendar-data")
         share = {"XDG_DATA_HOME": str(case.prefix/"share")}
         events = '{"version": 1, "events": []}\n'
-        old, new = case.prefix/"share/win11-gnome/calendar", case.prefix/"share/win11-gnome-calendar"
+        old, new = case.prefix/"share/winp-gnome/calendar", case.prefix/"share/winp-gnome-calendar"
         self.assertOk(self.install(case, ["--lang", "en"], NL_LOCALE, extra=share))
         old.mkdir()
         (old/"events.json").write_text(events)
@@ -601,7 +673,7 @@ class Installer(unittest.TestCase):
         (old/"events.json").write_text(events)
         proc = case.run(SCRIPTS/"uninstall.py", None, ["--files-only"], case.env(Shared.stubs, NL_LOCALE, share))
         self.assertOk(proc)
-        self.assertFalse((case.prefix/"share/win11-gnome").exists())
+        self.assertFalse((case.prefix/"share/winp-gnome").exists())
         self.assertEqual((new/"events.json").read_text(), events)
 
     def test_payload_has_only_the_ui_assets(self):
@@ -614,7 +686,7 @@ class Installer(unittest.TestCase):
         (root/"vendor/ui/js/main.js").write_text("// GE1c fixture\n")
         case = Case("payload-assets")
         self.assertOk(self.install(case, root=root, locale=NL_LOCALE))
-        payload = case.prefix/"share/win11-gnome"
+        payload = case.prefix/"share/winp-gnome"
         self.assertEqual(sorted(p.name for p in (payload/"ui").iterdir()), ["assets"])
         self.assertEqual(sorted(p.relative_to(payload/"ui/assets") for p in (payload/"ui/assets").rglob("*")),
                          sorted(p.relative_to(root/"vendor/ui/assets") for p in (root/"vendor/ui/assets").rglob("*")))
@@ -643,8 +715,8 @@ class Installer(unittest.TestCase):
         kept = ["data/win11shell-explorer", "cache/win11shell-settings", "data/w11gpuprobe-b-desk",
                 "cache/w11gpuprobe-L1-shell-shm-cpu", "data/webkit.py", "data/io.github.win11shell.Settings",
                 "cache/io.github.win11shell.Settings", "elsewhere/WebKitCache", "data/io.github.win11shell.Calendar",
-                "cache/win11-gnome/host.log", "cache/win11-gnome/index", "config/win11-gnome/window-state.json",
-                "config/win11-gnome/.window-state.lock"]
+                "cache/win11-gnome/host.log", "cache/win11-gnome/index", "config/winp-gnome/window-state.json",
+                "config/winp-gnome/.window-state.lock"]
 
         def seed(case: Case) -> None:
             webkit_data = {"hsts-storage.sqlite": "", "localstorage/http_127.0.0.1_1.localstorage": "",
@@ -661,7 +733,7 @@ class Installer(unittest.TestCase):
                       "data/w11gpuprobe-b-desk": webkit_data, "cache/w11gpuprobe-L1-shell-shm-cpu": webkit_cache,
                       "data/webkit.py": webkit_data, "data/io.github.win11shell.Settings": {**webkit_data, "notes.txt": "x"},
                       "elsewhere": webkit_cache, "data/io.github.win11shell.Calendar": {"localstorage/x": ""},
-                      "config/win11-gnome": {"window-state.json": "{}\n", ".window-state.lock": ""},
+                      "config/winp-gnome": {"window-state.json": "{}\n", ".window-state.lock": ""},
                       "tmp/win11-gnome": {"explorer-restart.lock": ""}}
             for folder, files in layout.items():
                 (case.dir/folder).mkdir(parents=True, exist_ok=True)
@@ -682,7 +754,7 @@ class Installer(unittest.TestCase):
             self.assertTrue((case.dir/"cache/io.github.win11shell.Settings").is_symlink(), what)
 
         case = Case("webkit-state")
-        write_json(case.config/"win11-gnome/settings.json", settings_doc("nl"))
+        write_json(case.config/"winp-gnome/settings.json", settings_doc("nl"))
         seed(case)
         first = self.install(case, locale=NL_LOCALE)
         self.assertOk(first)
@@ -710,7 +782,7 @@ class Installer(unittest.TestCase):
         probe = case.dir/"probe.py"
         probe.write_text(
             "import os, sys\n"
-            f"live = {str(sandbox.REAL_HOME/'.config/win11-gnome')!r}\n"
+            f"live = {str(sandbox.REAL_HOME/'.config/winp-gnome')!r}\n"
             "print('live-config-visible', os.path.exists(live))\n"
             f"repo = {str(G/'scripts/.ge1c-probe')!r}\n"
             "try:\n    open(repo, 'w').write('x')\n    print('repo-write ok')\nexcept OSError as e:\n    print('repo-write', e.errno)\n"
@@ -730,13 +802,14 @@ class Installer(unittest.TestCase):
         results = []
         for script in (Shared.old/"uninstall.py", SCRIPTS/"uninstall.py"):
             case = Case("uninstall-nl")
-            write_json(case.config/"win11-gnome/settings.json", settings_doc("nl"))
-            self.assertOk(self.install(case, locale=NL_LOCALE))
+            write_json(case.config/"winp-gnome/settings.json", settings_doc("nl"))
+            self.assertOk(self.install(case, locale=NL_LOCALE, script=script.with_name("install.py")))
             env = case.env(Shared.stubs, NL_LOCALE)
             proc = case.run(script, None, ["--files-only"], env)
             empty = Case("uninstall-nl-empty")
             nothing = empty.run(script, None, [], empty.env(Shared.stubs, NL_LOCALE))
-            results.append((proc, same_as_baseline(case.tree()), nothing, case.stub_calls()))
+            tree = historical_tree(case) if script.parent == Shared.old else case.tree()
+            results.append((proc, same_as_baseline(tree), nothing, case.stub_calls()))
         (old, old_tree, old_nothing, _), (new, new_tree, new_nothing, calls) = results
         # 3b898e6's uninstaller removes only the files it shipped, so the new bridges (NEW_EXTENSION_FILES,
         # filtered out above) keep its extension folder; the current one removes every file of it
@@ -748,14 +821,14 @@ class Installer(unittest.TestCase):
         self.assertEqual((new.stdout, new.stderr), (old.stdout.replace(BASELINE_REMOVED_NL, REMOVED_NL), old.stderr))
         self.assertEqual(new.stdout, REMOVED_NL)
         self.assertEqual(new_tree, old_tree)
-        self.assertEqual((new_nothing.returncode, new_nothing.stderr), (old_nothing.returncode, old_nothing.stderr))
+        self.assertEqual((new_nothing.returncode, new_nothing.stderr), (old_nothing.returncode, current_names(old_nothing.stderr)))
         self.assertEqual(calls, [])
 
     def test_payload_version_and_the_update_state_on_uninstall(self):
-        """D-G74a: a tree with a root Cargo.toml gets share/win11-gnome/VERSION, its [workspace.package] version and a
+        """D-G74a: a tree with a root Cargo.toml gets share/winp-gnome/VERSION, its [workspace.package] version and a
         newline (what WinPoint's update check compares with); a tree without one, as every other test's, or with a
         version that is no X.Y.Z[-pre], gets none, so those trees stay 3b898e6's. uninstall.py removes
-        $XDG_CACHE_HOME/win11-gnome/winpoint, a real folder of this user only, and nothing else of the cache."""
+        $XDG_CACHE_HOME/winp-gnome/winpoint, a real folder of this user only, and nothing else of the cache."""
         import tomllib
         workspace = tomllib.loads((G/"Cargo.toml").read_text())["workspace"]["package"]["version"]
         self.assertEqual(install.bundle_version(G), workspace)
@@ -763,14 +836,14 @@ class Installer(unittest.TestCase):
         (root/"Cargo.toml").write_text('[workspace]\nmembers = ["host"]\n\n[workspace.package]\nversion = "0.9.0"\n')
         case = Case("payload-version")
         self.assertOk(self.install(case, root=root, locale=NL_LOCALE))
-        self.assertEqual((case.prefix/"share/win11-gnome/VERSION").read_text(), "0.9.0\n")
+        self.assertEqual((case.prefix/"share/winp-gnome/VERSION").read_text(), "0.9.0\n")
         for text in ('[workspace.package]\nversion = "0.9"\n', '[package]\nversion = "0.9.0"\n', "not toml ["):
             (root/"Cargo.toml").write_text(text)
             other = Case("payload-version-none")
             self.assertOk(self.install(other, root=root, locale=NL_LOCALE))
-            self.assertFalse((other.prefix/"share/win11-gnome/VERSION").exists(), text)
+            self.assertFalse((other.prefix/"share/winp-gnome/VERSION").exists(), text)
         self.assertFalse((Shared.root/"Cargo.toml").exists())
-        cache = case.dir/"cache/win11-gnome"
+        cache = case.dir/"cache/winp-gnome"
         (cache/"winpoint").mkdir(parents=True, mode=0o700)
         (cache/"winpoint/state.json").write_text("{}\n")
         (cache/"update").mkdir(mode=0o700)
@@ -786,10 +859,10 @@ class Installer(unittest.TestCase):
         elsewhere = linked.dir/"home/elsewhere"
         elsewhere.mkdir()
         (elsewhere/"keep").write_text("x\n")
-        (linked.dir/"cache/win11-gnome").mkdir(parents=True)
-        (linked.dir/"cache/win11-gnome/winpoint").symlink_to(elsewhere)
+        (linked.dir/"cache/winp-gnome").mkdir(parents=True)
+        (linked.dir/"cache/winp-gnome/winpoint").symlink_to(elsewhere)
         self.assertOk(linked.run(SCRIPTS/"uninstall.py", None, ["--files-only"], linked.env(Shared.stubs, NL_LOCALE)))
-        self.assertTrue((linked.dir/"cache/win11-gnome/winpoint").is_symlink())
+        self.assertTrue((linked.dir/"cache/winp-gnome/winpoint").is_symlink())
         self.assertEqual((elsewhere/"keep").read_text(), "x\n")
 
     # ---- the real tree -------------------------------------------------------------------------------------------
@@ -845,7 +918,13 @@ def make_bundle(name: str, version: str, extension_extra: dict[str, str] | None 
     root = sandbox.fixture_root(RUN/name, extension_extra)
     (root/"host/data").mkdir()
     for rel in install.SYSTEM_FILES:
-        shutil.copy2(G/"host/data"/Path(rel).name, root/"host/data"/Path(rel).name)
+        name = Path(rel).name
+        if scripts_at:
+            # The migration retires only exact historical helpers. New bytes at an old path are foreign.
+            raw = subprocess.check_output(["git", "-C", str(G), "show", f"{scripts_at}:host/data/{name}"])
+            (root/"host/data"/name).write_bytes(raw)
+        else:
+            shutil.copy2(G/"host/data"/name, root/"host/data"/name)
     (root/"Cargo.toml").write_text(f'[workspace]\nmembers = ["host"]\n\n[workspace.package]\nversion = "{version}"\n')
     metadata = json.loads((root/"extension/metadata.json").read_text())
     metadata["version-name"] = version
@@ -855,13 +934,14 @@ def make_bundle(name: str, version: str, extension_extra: dict[str, str] | None 
     (root/"vendor/ui/assets/icons/settings.svg").write_text(f"<svg xmlns='http://www.w3.org/2000/svg'><!-- {version} --></svg>\n")
     (root/"scripts").mkdir()
     if scripts_at:
+        historical_inputs(root)
         sandbox.old_scripts(root/"scripts", scripts_at, ("install.py", "install-session.py", "install-system.py",
                                                          "uninstall.py", "icon_bundle.py", "file_portal.py"))
     else:
         for script in [*SCRIPTS.glob("*.py"), *SCRIPTS.glob("*.sh")]:
             shutil.copy2(script, root/"scripts"/script.name)
     (root/"bin").mkdir()
-    for binary in install.BINS:
+    for binary in (sandbox.baseline_bins(scripts_at) if scripts_at else install.BINS):
         (root/"bin"/binary).write_text(f"#!/bin/sh\n# GE1c placeholder for {binary} {version}; installer tests never run it\nexit 97\n")
         (root/"bin"/binary).chmod(0o755)
     return root
@@ -921,8 +1001,8 @@ class Updater(unittest.TestCase):
     def base(self, name: str, first: bool = False) -> Case:
         """A case with Win11's language stored (nl) and, unless first, 0.9.0 installed from a terminal."""
         case = Case(name)
-        write_json(case.config/"win11-gnome/settings.json", settings_doc("nl"))
-        os.chmod(case.config/"win11-gnome", 0o700)
+        write_json(case.config/"winp-gnome/settings.json", settings_doc("nl"))
+        os.chmod(case.config/"winp-gnome", 0o700)
         if not first:
             self.assertOk(self.terminal(case, self.old))
         return case
@@ -997,11 +1077,11 @@ class Updater(unittest.TestCase):
         self.assertEqual(fresh.tree(), before)
         # a refusal: its key, params and text in --lang; exit 1, still nothing written
         (fresh.prefix/"bin").mkdir()
-        (fresh.prefix/"bin/win11-panel").write_text("someone else's\n")
+        (fresh.prefix/"bin/winp-panel").write_text("someone else's\n")
         before = fresh.tree()
         refused = self.updater(fresh, self.new, ["--check"], lang="en")
         self.assertEqual(refused.returncode, 1)
-        panel = str(fresh.prefix/"bin/win11-panel")
+        panel = str(fresh.prefix/"bin/winp-panel")
         self.assertEqual(self.answer(refused), {"ok": False, "code": "conflicts", "params": {"paths": [panel]},
                                                 "message": install.t("conflicts", "en") + "\n" + panel})
         self.assertEqual(fresh.tree(), before)
@@ -1046,7 +1126,7 @@ class Updater(unittest.TestCase):
         self.assertEqual((proc.returncode, proc.stdout, proc.stderr, self.status(case)), (0, "", "", "0\n"))
         self.assertEqual(self.log(case), nl_done(case.prefix))
         self.assertEqual(case.tree(), want)
-        self.assertEqual((case.prefix/"share/win11-gnome/VERSION").read_text(), "0.9.1\n")
+        self.assertEqual((case.prefix/"share/winp-gnome/VERSION").read_text(), "0.9.1\n")
         self.assertEqual(self.leftovers(case), [])
         self.assertFalse(list(self.new.rglob("__pycache__")), "-B: no bytecode in the bundle")
 
@@ -1123,7 +1203,7 @@ class Updater(unittest.TestCase):
         an old copy aside before it removes it (uninstall.py: the interrupted uninstall case): a kill at any moment
         leaves a Transaction folder (which the next run removes) and never a payload without its marker."""
         case = self.base("aside")
-        payload = case.prefix/"share/win11-gnome"
+        payload = case.prefix/"share/winp-gnome"
         before = case.tree()
         tx = install.Transaction(payload.parent)
         tx.begin()
@@ -1177,19 +1257,19 @@ class Updater(unittest.TestCase):
         self.assertEqual(case.tree(), want)
 
     def test_repair_puts_a_lone_previous_payload_back_and_uninstall_takes_the_leftovers(self):
-        """Killed between the payload's two renames: only .win11-gnome-previous is there, and the repair renames it
+        """Killed between the payload's two renames: only .winp-gnome-previous is there, and the repair renames it
         back. uninstall.py removes what a killed install left (an own previous payload, stage and Transaction folders)
         and nothing else."""
         case = self.base("repair")
         before = case.tree()
-        payload = case.prefix/"share/win11-gnome"
+        payload = case.prefix/"share/winp-gnome"
         payload.rename(payload.with_name(install.PREVIOUS))
-        (case.prefix/"share/.win11-gnome-tx-ge1c/bin").mkdir(parents=True)
-        (case.prefix/"bin/.win11-panel.new").write_text("half a copy\n")
+        (case.prefix/"share/.winp-gnome-tx-ge1c/bin").mkdir(parents=True)
+        (case.prefix/"bin/.winp-panel.new").write_text("half a copy\n")
         self.assertEqual(self.answer(self.updater(case, self.old, ["--check"]))["ok"], True)
         self.assertEqual(case.tree(), before)
-        (case.prefix/"share/.win11-gnome-tx-ge1c").mkdir()
-        (case.prefix/"share/.win11-gnome-install-ge1c").mkdir()
+        (case.prefix/"share/.winp-gnome-tx-ge1c").mkdir()
+        (case.prefix/"share/.winp-gnome-install-ge1c").mkdir()
         shutil.copytree(payload, payload.with_name(install.PREVIOUS))
         (case.prefix/"share/someone-elses").mkdir()
         proc = case.run(SCRIPTS/"uninstall.py", None, ["--files-only"], case.env(Shared.stubs, NL_LOCALE))
@@ -1223,7 +1303,7 @@ shutil.rmtree = rmtree
         for stop in (1, 2):
             for then in ("install", "uninstall"):
                 case = self.base(f"uninstall-cut-{stop}-{then}")
-                payload = case.prefix/"share/win11-gnome"
+                payload = case.prefix/"share/winp-gnome"
                 previous = payload.with_name(install.PREVIOUS)
                 shutil.copytree(payload, previous)
                 shim = case.dir/"shim"
@@ -1295,7 +1375,7 @@ shutil.rmtree = rmtree
         if program[:4] != b"\x7fELF" or not match:
             self.skipTest("no dynamic /usr/bin/true with a GLIBC_2 version")
         bundle = make_bundle("bundle-abi", "0.9.1")
-        broken = bundle/"bin/win11-launch"
+        broken = bundle/"bin/winp-launch"
         broken.write_bytes(program[:match.start()] + b"GLIBC_9" + program[match.start() + 7:])
         broken.chmod(0o755)
         case = self.base("abi")
@@ -1303,7 +1383,7 @@ shutil.rmtree = rmtree
         refused = self.updater(case, bundle, ["--check"])
         answer = self.answer(refused)
         self.assertEqual((refused.returncode, answer["ok"], answer["code"], answer["params"]["binary"]),
-                         (1, False, "abi", "win11-launch"))
+                         (1, False, "abi", "winp-launch"))
         self.assertRegex(answer["params"]["detail"], r"version `GLIBC_9[0-9.]*' not found")
         self.assertEqual(answer["message"], install.t("abi", "nl", **answer["params"]))
         proc = self.terminal(case, bundle)
@@ -1315,8 +1395,8 @@ shutil.rmtree = rmtree
         """0.9.1 changes nothing on the updater's path (WIN11_NO_SESSION=1, --no-session, no tty) but the payload's
         additions: v0.9.0's own installer (git show v0.9.0) and this one, each over an install of v0.9.0's, give the
         same --check answer, exit code, status and log, and the same tree but UNINSTALLER_PATHS and the payload's
-        scripts/; neither runs pkexec or busctl. With the root files a 0.9.0 terminal install left (v0.9.0's
-        contents(), host/data), systemFiles stays empty and the session counts, still without either."""
+        scripts/ and the renamed paths; neither runs pkexec or busctl. An old login mode needs a terminal
+        refresh for its extension UUID. Once refreshed, systemFiles is empty again."""
         extra = {"ge1cNew.js": "export const GE1C_NEW = 1;\n"}
         base = make_bundle("bundle-0.9.0-as-released", "0.9.0", scripts_at="v0.9.0")
         old = make_bundle("bundle-0.9.1-v0.9.0-scripts", "0.9.1", extra, scripts_at="v0.9.0")
@@ -1325,12 +1405,16 @@ shutil.rmtree = rmtree
             return {k: v for k, v in tree.items() if k not in UNINSTALLER_PATHS and not k.startswith(PAYLOAD + "scripts")}
         results = []
         for bundle in (old, self.new):
-            case = self.base("updater-090", first=True)
+            case = Case("updater-090")
+            write_json(case.config/"win11-gnome/settings.json", settings_doc("nl"))
+            os.chmod(case.config/"win11-gnome", 0o700)
             self.assertOk(self.terminal(case, base))
             answer = self.answer(self.updater(case, bundle, ["--check"]))
             proc = self.updater(case, bundle, self.files(case))
-            results.append((answer, proc.returncode, self.status(case), self.log(case),
-                            without_additions(case.tree()), case.stub_calls()))
+            tree = historical_tree(case) if bundle == old else case.tree()
+            log = current_names(self.log(case)) if bundle == old else self.log(case)
+            results.append((answer, proc.returncode, self.status(case), log,
+                            without_additions(tree), case.stub_calls()))
         self.assertEqual(results[1], results[0])
         answer, code, status, log, _tree, calls = results[1]
         self.assertEqual((answer, code, status, log, calls),
@@ -1351,6 +1435,9 @@ shutil.rmtree = rmtree
             (system/rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(G/"host/data"/Path(rel).name, system/rel)
         seam = {"WIN11_SYSTEM_ROOT": str(system)}
+        self.assertEqual(self.answer(self.updater(case, self.new, ["--check"], extra=seam))["systemFiles"],
+                         ["session"])
+        (system/MODE.lstrip("/")).write_bytes(SESSION.contents(system)["winpoint.json"])
         self.assertEqual(self.answer(self.updater(case, self.new, ["--check"], extra=seam)),
                          {"ok": True, "version": "0.9.1", "extensionChanged": False, "systemFiles": []})
         proc = self.updater(case, self.new, self.files(case), extra=seam)
@@ -1468,12 +1555,14 @@ class Terminal(unittest.TestCase):
     def setUpClass(cls):
         Shared.build()
         cls.bundle = make_bundle("bundle-terminal", "0.9.1")
-        # the one program uninstall.py runs (win11-app --gnome-look): it notes each run with enabled-extensions as
+        # A wrapper-bearing release whose payload can still be removed by v0.9.0.
+        cls.legacy = make_bundle("bundle-terminal-legacy", "0.9.2", scripts_at="v0.9.2")
+        # the one program uninstall.py runs (winp-app --gnome-look): it notes each run with enabled-extensions as
         # GSettings has it then (app_runs)
-        (cls.bundle/"bin/win11-app").write_text(
-            "#!/bin/sh\n# GE1c stand-in for win11-app 0.9.1: logs its arguments, changes nothing\n"
+        (cls.bundle/"bin/winp-app").write_text(
+            "#!/bin/sh\n# GE1c stand-in for winp-app 0.9.1: logs its arguments, changes nothing\n"
             "printf '%s %s\\n' \"$*\" \"$(grep '^enabled-extensions=' \"$XDG_CONFIG_HOME/glib-2.0/settings/keyfile\")\" "
-            ">> \"$XDG_CONFIG_HOME/../logs/win11-app.log\"\n")
+            ">> \"$XDG_CONFIG_HOME/../logs/winp-app.log\"\n")
 
     def assertOk(self, proc):
         self.assertEqual(proc.returncode, 0, f"exit {proc.returncode}\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
@@ -1510,8 +1599,8 @@ class Terminal(unittest.TestCase):
 
     @staticmethod
     def app_runs(case: Case) -> list[str]:
-        """The runs of the bundle's win11-app stand-in: its arguments and enabled-extensions at that moment."""
-        log = case.dir/"logs/win11-app.log"
+        """The runs of the bundle's winp-app stand-in: its arguments and enabled-extensions at that moment."""
+        log = case.dir/"logs/winp-app.log"
         return log.read_text().splitlines() if log.exists() else []
 
     # ---- the install ---------------------------------------------------------------------------------------
@@ -1525,8 +1614,8 @@ class Terminal(unittest.TestCase):
         script = hashlib.sha256(SESSION.INSTALL_SCRIPT.encode()).hexdigest()[:16]
         sums = " ".join(hashlib.sha256(data).hexdigest() for data in wanted.values())
         self.assertEqual(len(calls), 4, calls)
-        self.assertRegex(calls[0], rf"^pkexec\t/bin/sh -c <script {script}> win11-gnome-session-install "
-                                   rf"{re.escape(str(case.dir/'tmp'))}/win11-gnome-session-[^/ ]+ {sums}$")
+        self.assertRegex(calls[0], rf"^pkexec\t/bin/sh -c <script {script}> winp-gnome-session-install "
+                                   rf"{re.escape(str(case.dir/'tmp'))}/winp-gnome-session-[^/ ]+ {sums}$")
         self.assertEqual(calls[1:], [FIND_USER, accounts_call("SetSession", "winpoint"),
                                      accounts_call("SetSessionType", "wayland")])
         self.assertEqual((case.accounts(), case.accounts("SessionType")), ("winpoint", "wayland"))
@@ -1534,7 +1623,7 @@ class Terminal(unittest.TestCase):
             path = case.system/rel.lstrip("/")
             self.assertEqual(path.read_bytes(), data, rel)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o755 if rel.startswith("/usr/libexec/") else 0o644, rel)
-        self.assertEqual([p.name for p in (case.dir/"tmp").iterdir() if p.name.startswith("win11-gnome-session-")], [])
+        self.assertEqual([p.name for p in (case.dir/"tmp").iterdir() if p.name.startswith("winp-gnome-session-")], [])
         # what it does first (install-session.py's lines only: each statement once, the /bin/sh and administrator
         # sentence in its password line), what the root step did (GDM's list entry last of the session's four), then
         # the language and the closing lines (no systemHint)
@@ -1668,7 +1757,7 @@ class Terminal(unittest.TestCase):
     def test_only_the_system_files_failing_is_one_warning(self):
         case = self.case("terminal-system-fails")
         (case.system/"usr/libexec").mkdir(parents=True)
-        (case.system/"usr/libexec/win11-gnome").write_text("not a folder\n")
+        (case.system/"usr/libexec/winp-gnome").write_text("not a folder\n")
         proc = self.terminal(case)
         self.assertOk(proc)
         # install's own complaint (the root script's stderr goes to the terminal), then the two lines
@@ -1709,15 +1798,15 @@ class Terminal(unittest.TestCase):
             self.skipTest("no ELF /usr/bin/true or python3")
         other = 183 if own != 183 else 62
         bundle = make_bundle("bundle-arch", "0.9.1")
-        (bundle/"bin/win11-launch").write_bytes(program[:18] + struct.pack("<H" if program[5] == 1 else ">H", other) + program[20:])
+        (bundle/"bin/winp-launch").write_bytes(program[:18] + struct.pack("<H" if program[5] == 1 else ">H", other) + program[20:])
         case = self.case("terminal-arch")
         before = case.tree()
         answer = self.check(case, bundle)
         detail = install.t("abiMachine", "nl", needs=install.MACHINES[other],
                            running=install.MACHINES.get(own, f"e_machine {own}"))
         self.assertEqual(dutch_words(install.t("abiMachine", "en", needs="x", running="y")), [])
-        self.assertEqual(answer, {"ok": False, "code": "abi", "params": {"binary": "win11-launch", "detail": detail},
-                                  "message": install.t("abi", "nl", binary="win11-launch", detail=detail)})
+        self.assertEqual(answer, {"ok": False, "code": "abi", "params": {"binary": "winp-launch", "detail": detail},
+                                  "message": install.t("abi", "nl", binary="winp-launch", detail=detail)})
         proc = self.terminal(case, bundle=bundle)
         self.assertEqual((proc.returncode, proc.stderr), (1, answer["message"] + "\n"))
         self.assertEqual(case.tree(), before)
@@ -1738,7 +1827,7 @@ class Terminal(unittest.TestCase):
         self.assertEqual(present(case), list(root_files(case.system)))
         after = {rel: value for rel, value in case.tree().items() if rel.split(os.sep)[0] != "system"}
         self.assertEqual(sorted(rel for rel in after if rel not in before),
-                         ["config/win11-gnome", "config/win11-gnome/.settings.lock", "config/win11-gnome/settings.json"])
+                         ["config/winp-gnome", "config/winp-gnome/.settings.lock", "config/winp-gnome/settings.json"])
         self.assertEqual({rel: after[rel] for rel in before}, before)
         self.assertFalse((case.prefix/"bin"/install.UNINSTALLER).exists())
         # in English (--lang en) the same line in English
@@ -1748,7 +1837,7 @@ class Terminal(unittest.TestCase):
         self.assertEqual(proc.stderr.splitlines()[-1], install.t("rolledBackRoot", "en", command=command))
         # the updater's path (no root step) keeps rolledBack: test_a_failure_after_each_step_puts_every_byte_back
         removal = case.run(self.bundle/"scripts/uninstall.sh", None, [], case.env(Shared.stubs, NL_LOCALE), tty=True)
-        payload = case.prefix/"share/win11-gnome"
+        payload = case.prefix/"share/winp-gnome"
         self.assertEqual((removal.returncode, removal.stderr), (1, uninstall_text("nothingRemoved", payload=payload) + "\n"))
         self.assertEqual(removal.stdout, uninstall_text(
             "sessionHint", command=f"python3 {self.bundle}/scripts/install-session.py --remove") + "\n")
@@ -1765,14 +1854,15 @@ class Terminal(unittest.TestCase):
         (exit 1, nothing changed, no password); a release's uninstall.sh takes that rest with one password, without a
         payload; after that there is nothing left (nothingRemoved)."""
         case = self.case("terminal-after-090")
-        self.assertOk(self.terminal(case))
+        self.assertOk(self.terminal(case, bundle=self.legacy))
         old = sandbox.old_scripts(case.dir/"v0.9.0", "v0.9.0", ("install.py", "uninstall.py", "icon_bundle.py",
                                                                "file_portal.py", "install-session.py"))
         self.assertOk(case.run(old/"uninstall.py", None, [], case.env(Shared.stubs, NL_LOCALE)))
         wrapper, payload = case.prefix/"bin"/install.UNINSTALLER, case.prefix/"share/win11-gnome"
         self.assertFalse(payload.exists())
         self.assertTrue(install.own_uninstaller(wrapper))
-        self.assertEqual(present(case), list(root_files(case.system)))
+        for path in root_files(case.system):
+            self.assertTrue((case.system/path.lstrip("/").replace("winp-gnome", "win11-gnome")).is_file(), path)
         self.assertEqual(case.accounts(), "winpoint")
         before, calls = case.tree(), len(case.stub_calls())
         gone = self.uninstall(case)
@@ -1785,16 +1875,17 @@ class Terminal(unittest.TestCase):
         self.assertOk(proc)
         script = hashlib.sha256(SESSION.REMOVE_SCRIPT.encode()).hexdigest()[:16]
         self.assertEqual(case.stub_calls()[calls:],
-                         [f"pkexec\t/bin/sh -c <script {script}> win11-gnome-session-remove", FIND_USER, GET_SESSION,
+                         [f"pkexec\t/bin/sh -c <script {script}> winp-gnome-session-remove", FIND_USER, GET_SESSION,
                           accounts_call("SetSession", "")])
         self.assertEqual(present(case), [])
+        self.assertFalse((case.system/"usr/libexec/win11-gnome").exists())
         self.assertEqual(case.accounts(), "")
         self.assertFalse(wrapper.exists())
         self.assertEqual(proc.stdout.splitlines()[-1] + "\n", REMOVED_NL)
         self.assertEqual(proc.stderr, "")
         again = case.run(self.bundle/"scripts/uninstall.sh", None, [], case.env(Shared.stubs, NL_LOCALE), tty=True)
         self.assertEqual((again.returncode, again.stdout, again.stderr),
-                         (1, "", uninstall_text("nothingRemoved", payload=payload) + "\n"))
+                         (1, "", uninstall_text("nothingRemoved", payload=case.prefix/"share/winp-gnome") + "\n"))
 
     # ---- the root scripts ----------------------------------------------------------------------------------
     PROBE = """import hashlib, importlib.util, json, os, shutil, subprocess, sys
@@ -1845,8 +1936,8 @@ out["r3"] = listing("r3") if (here/"r3").exists() else []
 out["remove"] = run(m.REMOVE_SCRIPT, m.REMOVE_NAME, "r1")
 out["removed"] = sorted(str(p.relative_to(here/"r1")) for p in (here/"r1").rglob("*"))
 out["removeAgain"] = run(m.REMOVE_SCRIPT, m.REMOVE_NAME, "r1")
-(here/"r2/usr/libexec/win11-gnome").mkdir(parents=True)
-(here/"r2/usr/libexec/win11-gnome/not-ours").write_text("x")
+(here/"r2/usr/libexec/winp-gnome").mkdir(parents=True)
+(here/"r2/usr/libexec/winp-gnome/not-ours").write_text("x")
 out["removeFour"] = run(m.REMOVE_SCRIPT, m.REMOVE_NAME, "r2")
 out["removeArgs"] = run(m.REMOVE_SCRIPT, m.REMOVE_NAME, "r2", "x")
 # a run that stops at the mode file (a folder it may not write): GDM's list entry is not there yet
@@ -1884,8 +1975,8 @@ print(json.dumps(out))
         self.assertEqual(out["r3"], [], "a refused run installs nothing")
         self.assertEqual(out["remove"], [0, [f"@@ok {path}" for path in paths]
                                          + ["@@ok R/usr/lib/systemd/user/gnome-session@winpoint.target.d",
-                                            "@@ok R/usr/libexec/win11-gnome", "@@done"]])
-        self.assertNotIn("usr/libexec/win11-gnome", out["removed"])
+                                            "@@ok R/usr/libexec/winp-gnome", "@@done"]])
+        self.assertNotIn("usr/libexec/winp-gnome", out["removed"])
         self.assertIn("usr/share/polkit-1/actions", out["removed"])
         self.assertEqual(out["removeAgain"], [0, ["@@done"]])
         self.assertEqual(out["removeFour"], [0, [f"@@ok {path}" for path in paths[:4]]
@@ -1908,7 +1999,7 @@ print(json.dumps(out))
         self.assertIn(session_text("introSystem", "en"), lines)
         self.assertEqual(lines[-9:], [session_text("checksums", "en")]
                          + [f"{hashlib.sha256(data).hexdigest()}  {rel}" for rel, data in wanted.items()])
-        self.assertRegex(lines[-10], r"^/\S+/pkexec /bin/sh -c '<script>' win11-gnome-session-install \S+( [0-9a-f]{64}){8}$")
+        self.assertRegex(lines[-10], r"^/\S+/pkexec /bin/sh -c '<script>' winp-gnome-session-install \S+( [0-9a-f]{64}){8}$")
         self.assertEqual(case.stub_calls(), [])
         # --remove with nothing there: no password at all
         nothing = case.run(script, None, ["--remove", "--lang=en"], env)
@@ -1923,7 +2014,7 @@ print(json.dumps(out))
         case = self.case("terminal-uninstall")
         self.assertOk(self.terminal(case, ["--lang", "en"]))
         wrapper = case.prefix/"bin"/install.UNINSTALLER
-        payload = case.prefix/"share/win11-gnome"
+        payload = case.prefix/"share/winp-gnome"
         self.assertEqual(wrapper.read_text(), install.uninstaller_text(payload))
         self.assertEqual(stat.S_IMODE(wrapper.stat().st_mode), 0o755)
         self.assertEqual(sorted(p.name for p in (payload/"scripts").iterdir()), sorted(install.UNINSTALL_SCRIPTS))
@@ -1956,10 +2047,10 @@ print(json.dumps(out))
         self.assertOk(proc)
         script = hashlib.sha256(SESSION.REMOVE_SCRIPT.encode()).hexdigest()[:16]
         self.assertEqual(case.stub_calls()[calls:],
-                         [f"pkexec\t/bin/sh -c <script {script}> win11-gnome-session-remove", FIND_USER, GET_SESSION,
+                         [f"pkexec\t/bin/sh -c <script {script}> winp-gnome-session-remove", FIND_USER, GET_SESSION,
                           accounts_call("SetSession", "")])
         self.assertEqual(present(case), [])
-        self.assertFalse((case.system/"usr/libexec/win11-gnome").exists())
+        self.assertFalse((case.system/"usr/libexec/winp-gnome").exists())
         self.assertFalse((case.system/"usr/lib/systemd/user/gnome-session@winpoint.target.d").exists())
         self.assertEqual(case.accounts(), "")
         groups["org/gnome/shell"].update({"enabled-extensions": "['ubuntu-dock@ubuntu.com']",
@@ -2004,7 +2095,7 @@ print(json.dumps(out))
         proc = self.uninstall(case, ["--files-only"], extra={"XDG_CURRENT_DESKTOP": "WinPoint:GNOME"})
         self.assertOk(proc)
         self.assertEqual(case.stub_calls()[calls:], [])
-        self.assertFalse((case.prefix/"share/win11-gnome").exists())
+        self.assertFalse((case.prefix/"share/winp-gnome").exists())
         # uninstall.sh of the tree (here the bundle's), as README told: the same removal with one password
         self.assertOk(self.terminal(case))
         proc = case.run(self.bundle/"scripts/uninstall.sh", None, [], case.env(Shared.stubs, NL_LOCALE))
@@ -2013,7 +2104,8 @@ print(json.dumps(out))
         self.assertFalse((case.prefix/"bin"/install.UNINSTALLER).exists())
         # 0.9.0's uninstall.py leaves the wrapper (it does not know it): the next first install takes it over; another
         # file at its path blocks a first install and is left alone by an update
-        self.assertOk(self.terminal(case))
+        case = self.case("terminal-old-wrapper")
+        self.assertOk(self.terminal(case, bundle=self.legacy))
         old = sandbox.old_scripts(case.dir/"v0.9.0", "v0.9.0", ("install.py", "uninstall.py", "icon_bundle.py",
                                                                "file_portal.py", "install-session.py"))
         self.assertOk(case.run(old/"uninstall.py", None, ["--files-only"], case.env(Shared.stubs, NL_LOCALE)))
@@ -2044,13 +2136,13 @@ print(json.dumps(out))
         plain = case.run(self.bundle/"scripts/uninstall.sh", None, [],
                          case.env(Shared.stubs, NL_LOCALE, {"WIN11_INSTALL_PREFIX": None}))
         self.assertEqual((plain.returncode, plain.stderr),
-                         (1, f"Niets verwijderd: {case.dir}/home/.local/share/win11-gnome bevat geen installatiemarker "
+                         (1, f"Niets verwijderd: {case.dir}/home/.local/share/winp-gnome bevat geen installatiemarker "
                              "van dit project.\n"))
         self.assertEqual(present(case), list(root_files(case.system)))
         proc = self.uninstall(case)
         self.assertOk(proc)
         self.assertEqual(present(case), [])
-        self.assertFalse((case.prefix/"share/win11-gnome").exists())
+        self.assertFalse((case.prefix/"share/winp-gnome").exists())
         self.assertEqual(sorted(p.name for p in (case.prefix/"bin").iterdir()), [])
 
     def test_a_half_written_wrapper_is_rewritten_and_never_blocks(self):
@@ -2061,7 +2153,7 @@ print(json.dumps(out))
         case = self.case("terminal-wrapper-empty")
         self.assertOk(self.terminal(case))
         wrapper, temporary = case.prefix/"bin"/install.UNINSTALLER, case.prefix/"bin"/install.UNINSTALLER_NEW
-        payload = case.prefix/"share/win11-gnome"
+        payload = case.prefix/"share/winp-gnome"
         wrapper.write_text("")
         temporary.write_text("#!/bin/sh\n")
         update = case.run(self.bundle/"scripts/install.py", self.bundle, ["--lang", "nl", "--no-session"],
@@ -2079,7 +2171,7 @@ print(json.dumps(out))
 
     def test_an_install_inside_gnome_gets_gnomes_look_back_and_its_system_files_named_as_such(self):
         """An install inside the normal GNOME session (--no-session, 0.9.0's mode, which 0.9.1 still updates) has no
-        GnomeLook entry: winpoint-uninstall runs win11-app --gnome-look all the same, after the UUID left
+        GnomeLook entry: winpoint-uninstall runs winp-app --gnome-look all the same, after the UUID left
         enabled-extensions, and never with --files-only. With install-system.py's files only (no login session),
         its removal and its hint speak of system files, not of the login screen."""
         case = self.case("terminal-inside-gnome")
@@ -2088,7 +2180,7 @@ print(json.dumps(out))
         groups = json.loads(json.dumps(SHELL_KEYS))
         groups["org/gnome/shell"]["enabled-extensions"] = f"['ubuntu-dock@ubuntu.com', '{install.UUID}']"
         write_keyfile(case, groups)
-        system = {rel: data for rel, data in root_files(case.system).items() if "/win11-gnome/" in rel or "/polkit-1/" in rel}
+        system = {rel: data for rel, data in root_files(case.system).items() if "/winp-gnome/" in rel or "/polkit-1/" in rel}
         self.assertEqual(len(system), 4)
         seed_system(case, system)
         # from a release folder with --keep-session, on a terminal: the hint names that folder's install-session.py
@@ -2126,7 +2218,8 @@ class Autostart(unittest.TestCase):
         Shared.build()
 
     def install(self, case: Case, args=(), locale=None, script=None, extra=None):
-        return case.run(script or SCRIPTS/"install.py", Shared.root, list(args), case.env(Shared.stubs, locale, extra))
+        fixture = Shared.legacy if script == Shared.old/"install.py" else Shared.root
+        return case.run(script or SCRIPTS/"install.py", fixture, list(args), case.env(Shared.stubs, locale, extra))
 
     def entry(self, case: Case) -> Path:
         return case.dir/sandbox.AUTOSTART
@@ -2134,7 +2227,7 @@ class Autostart(unittest.TestCase):
     def expected(self, case: Case, name: str) -> str:
         return ("[Desktop Entry]\nType=Application\n"
                 f"Name={name}\n"
-                f"Exec=/usr/bin/env -- {install.desktop_exec(case.prefix/'bin/win11-launch')} --post-upgrade-check\n"
+                f"Exec=/usr/bin/env -- {install.desktop_exec(case.prefix/'bin/winp-launch')} --post-upgrade-check\n"
                 "OnlyShowIn=GNOME;\nNoDisplay=true\n")
 
     def assertOk(self, proc):
@@ -2147,10 +2240,11 @@ class Autostart(unittest.TestCase):
             case = Case("autostart-nl")
             proc = self.install(case, (), NL_LOCALE, script=script)
             self.assertOk(proc)
-            trees.append((case, proc, same_as_baseline(case.tree(autostart=True))))
+            tree = historical_tree(case, autostart=True) if script.parent == Shared.old else case.tree(autostart=True)
+            trees.append((case, proc, same_as_baseline(tree)))
         (_, old, old_tree), (case, new, new_tree) = trees
         self.assertEqual(self.entry(case).read_text(), self.expected(case, "Win11-controle na een Ubuntu-upgrade"))
-        extra = sorted(k for k in new_tree if k not in old_tree and not k.startswith("config/win11-gnome"))
+        extra = sorted(k for k in new_tree if k not in old_tree and not k.startswith("config/winp-gnome"))
         self.assertEqual(extra, [sandbox.AUTOSTART_DIR, sandbox.AUTOSTART])
         self.assertEqual({k: v for k, v in new_tree.items() if k in old_tree}, old_tree)
         self.assertEqual(case.stub_calls(), [])
@@ -2163,8 +2257,8 @@ class Autostart(unittest.TestCase):
 
     def test_update_keeps_the_stored_language_and_a_nasty_prefix_round_trips(self):
         case = Case(f"autostart-update {NASTY}")
-        write_json(case.config/"win11-gnome/settings.json", settings_doc("en"))
-        os.chmod(case.config/"win11-gnome", 0o700)
+        write_json(case.config/"winp-gnome/settings.json", settings_doc("en"))
+        os.chmod(case.config/"winp-gnome", 0o700)
         self.assertOk(self.install(case, (), NL_LOCALE))
         self.assertEqual(self.entry(case).read_text(), self.expected(case, "Win11 check after an Ubuntu upgrade"))
         # a reinstall in nl messages keeps the stored English (C6) and rewrites the same bytes
@@ -2180,7 +2274,7 @@ class Autostart(unittest.TestCase):
         ok, argv = GLib.shell_parse_argv(keyfile.get_string("Desktop Entry", "Exec"))
         self.assertTrue(ok)
         self.assertEqual([argv[0], argv[1], argv[2].replace("%%", "%"), argv[3]],
-                         ["/usr/bin/env", "--", str(case.prefix/"bin/win11-launch"), "--post-upgrade-check"])
+                         ["/usr/bin/env", "--", str(case.prefix/"bin/winp-launch"), "--post-upgrade-check"])
         self.assertEqual(keyfile.get_string("Desktop Entry", "OnlyShowIn"), "GNOME;")
         self.assertTrue(keyfile.get_boolean("Desktop Entry", "NoDisplay"))
         self.assertEqual(keyfile.get_string("Desktop Entry", "Type"), "Application")
@@ -2203,7 +2297,9 @@ class Autostart(unittest.TestCase):
                 f"/org/freedesktop/Accounts org.freedesktop.Accounts FindUserById x {os.getuid()}"])
         # 3b898e6's uninstall.py leaves it (the old installer never wrote it): only the new one removes it
         case = Case("autostart-uninstall-old")
-        self.assertOk(self.install(case, (), NL_LOCALE))
+        self.assertOk(self.install(case, (), NL_LOCALE, script=Shared.old/"install.py"))
+        self.entry(case).parent.mkdir(exist_ok=True)
+        self.entry(case).write_text(self.expected(case, "Win11-controle na een Ubuntu-upgrade"))
         proc = case.run(Shared.old/"uninstall.py", None, ["--files-only"], case.env(Shared.stubs, NL_LOCALE))
         self.assertOk(proc)
         self.assertTrue(self.entry(case).is_file())
@@ -2289,7 +2385,7 @@ class Remnants(unittest.TestCase):
         self.assertEqual(dutch_words(prose), [])
         self.assertIn("Found: 16 parts of H. Nothing was changed", en.stdout)
         # Win11's own language decides without --lang.
-        write_json(case.config/"win11-gnome/settings.json", settings_doc("en"))
+        write_json(case.config/"winp-gnome/settings.json", settings_doc("en"))
         self.assertIn("Found: 16 parts", self.run_tool(case).stdout)
 
     def test_nothing_found(self):
@@ -2315,9 +2411,10 @@ def real_build(test: unittest.TestCase) -> Path:
     The 3b898e6 binaries link WebKit: without a library they need, the current installer's preflight refuses, so the
     cases are skipped and name it."""
     base, native = G/"tests/build/3b898e6-debug", G/"tests/build/native-release"
-    wanted = {**{n: base/n for n in sandbox.baseline_bins()}, **{n: base/n for n in install.BINS}}
-    for name in set(install.BINS) - set(sandbox.baseline_bins()):
-        wanted[name] = native/name
+    wanted = {n: base/n for n in sandbox.baseline_bins()}
+    wanted.update({current_names(name): source for name, source in wanted.items()})
+    for name in set(install.BINS) - set(wanted):
+        wanted[name] = native/name if (native/name).is_file() else native/name.replace("winp-", "win11-")
     missing = [str(path) for path in wanted.values() if not path.is_file()]
     if missing:
         test.skipTest(f"REAL build incomplete: {', '.join(missing)}")
@@ -2368,6 +2465,9 @@ def real_snapshot() -> Path:
         return root
     shutil.rmtree(root, ignore_errors=True)
     shutil.copytree(G/"extension", root/"extension")
+    schemas = root/"extension/schemas"
+    shutil.copy2(schemas/"org.gnome.shell.extensions.winp-gnome.gschema.xml",
+                 schemas/"org.gnome.shell.extensions.win11-gnome.gschema.xml")
     (root/"host/src").mkdir(parents=True)
     for name in ("desktop-entries.json", "settings-defaults.json"):
         shutil.copy2(G/"host/src"/name, root/"host/src"/name)
@@ -2396,11 +2496,11 @@ def check_exec_lines(test: unittest.TestCase, case: Case) -> None:
         test.assertTrue(ok)
         test.assertEqual(argv[:2], ["/usr/bin/env", "--"])
         test.assertEqual(argv[2].replace("%%", "%"), str(case.prefix/"bin"/re.search(
-            r"win11-[a-z-]+", argv[2].rsplit("/", 1)[-1]).group(0)))
+            r"winp-[a-z-]+", argv[2].rsplit("/", 1)[-1]).group(0)))
     service = case.data/"dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service"
     import shlex
     line = next(l for l in service.read_text().splitlines() if l.startswith("Exec="))
-    test.assertEqual(shlex.split(line[5:].replace("\\\\", "\\")), [str(case.prefix/"bin/win11-file-portal")])
+    test.assertEqual(shlex.split(line[5:].replace("\\\\", "\\")), [str(case.prefix/"bin/winp-file-portal")])
 
 
 # O2 (13-11): the entries whose Icon= is a file of the bundled Win11 icons when the payload has it (install.py
@@ -2418,7 +2518,7 @@ def check_moved_icons(test: unittest.TestCase, case: Case, old_tree: dict[str, s
     import hashlib
     for rel, name in MOVED_ICONS.items():
         text = (case.dir/rel).read_text()
-        icon = case.prefix/"share/win11-gnome/icons/Win11"/install.BUNDLED_ICONS[name]
+        icon = case.prefix/"share/winp-gnome/icons/Win11"/install.BUNDLED_ICONS[name]
         test.assertIn(f"\nIcon={icon}\n", text, name)
         as_baseline = text.replace(f"\nIcon={icon}\n", f"\nIcon={icon.stem}\n")
         mode = new_tree[rel].split()[1]
@@ -2428,7 +2528,7 @@ def check_moved_icons(test: unittest.TestCase, case: Case, old_tree: dict[str, s
 def check_entry_icons(test: unittest.TestCase, case: Case) -> None:
     """O2: every installed io.github.win11shell.* entry has an icon GNOME's own UI (Alt+Tab, the overview) finds
     under the stock Adwaita: a file of the payload (the bundled Win11 icons, ui/assets), or a name Adwaita has."""
-    payload = case.prefix/"share/win11-gnome"
+    payload = case.prefix/"share/winp-gnome"
     for name, entry in entries_in(case).items():
         icon = entry["Icon"]
         if name in ADWAITA_ICONS:
@@ -2452,10 +2552,8 @@ GTK3_LIBS = re.compile(r"lib(gtk|gdk)-3\.")
 class Units(unittest.TestCase):
     """In-process checks of install.py's helpers (nothing is installed)."""
 
-    def test_session_files_are_byte_for_byte_090s(self):
-        """D-G74's frozen bytes: install-session.py's contents() for a system equals v0.9.0's (git show v0.9.0), with
-        and without Ubuntu's ubuntu.json (also one whose keys are not all text); stale() finds nothing in the files a
-        0.9.0 install left, so --check reports no "session" for them."""
+    def test_session_files_only_change_090s_extension_uuid(self):
+        """The old mode needs a refresh to enable the renamed extension. All other bytes remain identical."""
         here = RUN/"units/session-090"
         shutil.rmtree(here, ignore_errors=True)
         old = script_at("v0.9.0", "install-session.py", here/"scripts")
@@ -2474,13 +2572,20 @@ class Units(unittest.TestCase):
                     (root/"usr/share/gnome-shell/modes").mkdir(parents=True)
                     (root/"usr/share/gnome-shell/modes/ubuntu.json").write_text(text)
                 root.mkdir(parents=True, exist_ok=True)
-                self.assertEqual(new.contents(root), old.contents(root))
+                expected = old.contents(root)
+                expected["winpoint.json"] = expected["winpoint.json"].replace(old.UUID.encode(), new.UUID.encode())
+                self.assertEqual(new.contents(root), expected)
                 self.assertEqual(new.stale(root), [file for file, _directory in new.FILES])
                 for file, directory in old.FILES:
                     (root/directory.lstrip("/")).mkdir(parents=True, exist_ok=True)
                     (root/directory.lstrip("/")/file).write_bytes(old.contents(root)[file])
-                self.assertEqual(new.stale(root), [])
                 self.assertTrue(new.installed(root))
+                self.assertFalse(new.compatible(root))
+                self.assertEqual(new.stale(root), ["winpoint.json"])
+                self.assertEqual(install.system_files(G, root), ["session"])
+                (root/MODE.lstrip("/")).write_bytes(expected["winpoint.json"])
+                self.assertTrue(new.compatible(root))
+                self.assertEqual(new.stale(root), [])
                 self.assertEqual(install.system_files(G, root), [])
 
     def test_the_system_file_tables_agree(self):
@@ -2507,7 +2612,7 @@ class Units(unittest.TestCase):
     def test_abi_problems_and_elf_machines(self):
         """check_abi: ldd's three problem lines (a foreign or static binary gives "not a dynamic executable"); the
         e_machine of an ELF file, None for anything else."""
-        for line in ("\tlibfoo.so.1 => not found", "undefined symbol: g_x\t(./win11-panel)", "\tnot a dynamic executable"):
+        for line in ("\tlibfoo.so.1 => not found", "undefined symbol: g_x\t(./winp-panel)", "\tnot a dynamic executable"):
             self.assertRegex(line, install.ABI_PROBLEM)
         self.assertNotRegex("\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000)", install.ABI_PROBLEM)
         self.assertIsNone(install.elf_machine(SCRIPTS/"install.sh"))
@@ -2551,7 +2656,7 @@ class Units(unittest.TestCase):
         never a home folder. --lang leaves it alone."""
         here = RUN/"units/early-language"
         shutil.rmtree(here, ignore_errors=True)
-        (here/"config/win11-gnome").mkdir(parents=True)
+        (here/"config/winp-gnome").mkdir(parents=True)
         env = {"HOME": str(here/"home"), "XDG_CONFIG_HOME": str(here/"config"), "XDG_DATA_HOME": str(here/"data"),
                "WIN11_INSTALL_PREFIX": str(here/"prefix"), "LANG": "en_GB.UTF-8", "TZ": "Europe/London"}
         self.addCleanup(install.set_language, "nl")
@@ -2559,15 +2664,15 @@ class Units(unittest.TestCase):
             install.set_language("nl")
             install.locate(here, install.Options())
             self.assertEqual(install.LANGUAGE, "en")
-            (here/"config/win11-gnome/settings.json").write_text('{"language": "nl"}\n')
+            (here/"config/winp-gnome/settings.json").write_text('{"language": "nl"}\n')
             install.locate(here, install.Options())
             self.assertEqual(install.LANGUAGE, "nl")
-            (here/"config/win11-gnome/settings.json").unlink()
-            (here/"prefix/share/win11-gnome").mkdir(parents=True)
+            (here/"config/winp-gnome/settings.json").unlink()
+            (here/"prefix/share/winp-gnome").mkdir(parents=True)
             install.set_language("en")
             install.locate(here, install.Options())
             self.assertEqual(install.LANGUAGE, "nl")
-            (here/"config/win11-gnome/settings.json").write_text('{"language": "nl"}\n')
+            (here/"config/winp-gnome/settings.json").write_text('{"language": "nl"}\n')
             with mock.patch("os.geteuid", return_value=0), self.assertRaises(install.Refusal) as raised:
                 install.locate(here, install.Options())
             self.assertEqual((raised.exception.key, raised.exception.code), ("noRoot", install.t("noRoot", "en")))
@@ -2575,8 +2680,8 @@ class Units(unittest.TestCase):
             install.locate(here, install.Options(explicit="en"))
             self.assertEqual(install.LANGUAGE, "en")
         self.assertEqual(sorted(str(p.relative_to(here)) for p in here.rglob("*")),
-                         ["config", "config/win11-gnome", "config/win11-gnome/settings.json", "prefix", "prefix/share",
-                          "prefix/share/win11-gnome"], "nothing written")
+                         ["config", "config/winp-gnome", "config/winp-gnome/settings.json", "prefix", "prefix/share",
+                          "prefix/share/winp-gnome"], "nothing written")
 
     def test_the_uninstaller_wrapper_quotes_its_paths(self):
         """<prefix>/bin/winpoint-uninstall runs the payload's uninstall.py with the payload, whatever the prefix holds;
@@ -2584,7 +2689,7 @@ class Units(unittest.TestCase):
         here = RUN/f"units/wrapper {NASTY}"
         shutil.rmtree(here, ignore_errors=True)
         (here/"bin").mkdir(parents=True)
-        payload = here/"share/win11-gnome"
+        payload = here/"share/winp-gnome"
         text = install.uninstaller_text(payload)
         self.assertEqual(shlex.split(text.splitlines()[3]),
                          ["exec", "/usr/bin/python3", "-E", "-s", "-B", str(payload/"scripts/uninstall.py"), str(payload), "$@"])
@@ -2708,11 +2813,14 @@ class Units(unittest.TestCase):
         self.assertEqual(install.language_of_file(here/"absent.json"), "nl")
 
     def test_elf_needed_matches_readelf(self):
-        binary = G/"tests/build/3b898e6-debug/win11-panel"
-        if not binary.is_file():
-            self.skipTest("no baseline build")
-        out = subprocess.run(["readelf", "-d", str(binary)], capture_output=True, text=True, check=True).stdout
-        self.assertEqual(install.elf_needed(binary), re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", out))
+        panels = (COMPLETE_BUILD/"winp-panel", G/"tests/build/3b898e6-debug/win11-panel")
+        available = [path for path in panels if path.is_file()]
+        if not available:
+            self.skipTest("no current or baseline panel build")
+        for binary in available:
+            with self.subTest(binary=binary):
+                out = subprocess.check_output(["readelf", "-d", str(binary)], text=True)
+                self.assertEqual(install.elf_needed(binary), re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", out))
         self.assertIsNone(install.elf_needed(G/"scripts/install.sh"))
 
     def test_preflight_names_missing_parts(self):
@@ -2816,7 +2924,7 @@ class Units(unittest.TestCase):
             # Only private executables and stubs are visible, even on a host running Omarchy.
             for name in ("python3", "grep", "readlink", "sleep", "rm"):
                 (bindir/name).symlink_to(shutil.which(name))
-            for name in ("win11-panel", "win11-shell"):
+            for name in ("winp-panel", "winp-shell"):
                 shutil.copy2("/bin/sh", bindir/name)
             (bindir/"nohup").write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/launches"\n')
             (bindir/"nohup").chmod(0o755)
@@ -2835,8 +2943,8 @@ class Units(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stdout.strip()), (int(expected == "off"), expected),
                                  result.stderr)
 
-            with worker("win11-panel", "--hypr-bridge") as bridge, worker("win11-panel", "--http-only") as backend:
-                with worker("win11-shell", session="previous"):
+            with worker("winp-panel", "--hypr-bridge") as bridge, worker("winp-panel", "--http-only") as backend:
+                with worker("winp-shell", session="previous"):
                     launch("--status", "off")
                     launch("--on")
                 calls = here/"launches"
@@ -2844,8 +2952,8 @@ class Units(unittest.TestCase):
                     if calls.exists() and calls.stat().st_size:
                         break
                     time.sleep(0.01)
-                self.assertEqual(calls.read_text().splitlines(), [str(bindir/"win11-panel")])
-                for name in ("win11-panel", "win11-shell"):
+                self.assertEqual(calls.read_text().splitlines(), [str(bindir/"winp-panel")])
+                for name in ("winp-panel", "winp-shell"):
                     with worker(name):
                         launch("--status")
                         launch("--on")
@@ -2858,7 +2966,7 @@ class Units(unittest.TestCase):
                     self.assertEqual(stop.communicate(timeout=4)[0], "off\n")
                     self.assertEqual(stop.returncode, 0)
                 self.assertFalse(marker.exists())
-                self.assertEqual(calls.read_text().splitlines(), [str(bindir/"win11-panel")])
+                self.assertEqual(calls.read_text().splitlines(), [str(bindir/"winp-panel")])
                 launch("--status", "off")
 
     def test_hyprland_updates_managed_gtk_css(self):
@@ -2988,7 +3096,7 @@ class Units(unittest.TestCase):
     def test_uninstall_preserves_cache_during_build(self):
         here = RUN/"units/source-build-uninstall"
         shutil.rmtree(here, ignore_errors=True)
-        cache = here/"win11-gnome/source-build"
+        cache = here/"winp-gnome/source-build"
         cache.mkdir(parents=True)
         (cache/"cargo").mkdir()
         with (cache/"build.lock").open("w") as lock:
@@ -3124,7 +3232,7 @@ class Units(unittest.TestCase):
                             text=True, check=True).stdout, before.__dict__)
         portal = importlib.import_module("file_portal")
         here = RUN/"units/portal-switch"
-        payload, prefix, data, config = here/"prefix/share/win11-gnome", here/"prefix", here/"data", here/"config"
+        payload, prefix, data, config = here/"prefix/share/winp-gnome", here/"prefix", here/"data", here/"config"
 
         def listing() -> dict[str, bytes]:
             return {str(p.relative_to(here)): p.read_bytes() for p in sorted(here.rglob("*")) if p.is_file()}
@@ -3134,7 +3242,7 @@ class Units(unittest.TestCase):
             payload.mkdir(parents=True)
             (config/"xdg-desktop-portal").mkdir(parents=True)
             (config/"xdg-desktop-portal/gnome-portals.conf").write_text("[preferred]\ndefault=gnome;gtk;\n# mine\n")
-            portal.register(payload, portal.preflight(payload, prefix, data, config, session))
+            before.register(payload, before.preflight(payload, prefix, data, config, session))
 
         with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}):
             for session in (True, False):
@@ -3143,7 +3251,7 @@ class Units(unittest.TestCase):
                     seen = listing()
                     plan = before.preflight(payload, prefix, data, config, session)
                     before.register(payload, plan)
-                    want = listing()
+                    want = {current_names(name): current_portal_bytes(name, raw) for name, raw in listing().items()}
                     self.assertNotEqual(want, seen)
                     installed(not session)
                     plan = portal.preflight(payload, prefix, data, config, session)
@@ -3154,7 +3262,7 @@ class Units(unittest.TestCase):
                     self.assertNotIn("undo", json.loads((payload/portal.MANIFEST).read_text()))
 
     def test_uninstall_keeps_the_update_folder_while_its_installer_runs(self):
-        """D-G74 (design 5.5): $XDG_CACHE_HOME/win11-gnome/winpoint stays only while job.json says installing and
+        """D-G74 (design 5.5): $XDG_CACHE_HOME/winp-gnome/winpoint stays only while job.json says installing and
         its installer {pid, start} (the host's process_start) still runs."""
         here = RUN/"units/winpoint-cache"
         live = {"pid": os.getpid(), "start": install.process_start(os.getpid())}
@@ -3166,7 +3274,7 @@ class Units(unittest.TestCase):
                           ({"state": "installing", "installer": None}, False), (None, False), ("{broken", False)]:
             with self.subTest(job=job):
                 shutil.rmtree(here, ignore_errors=True)
-                folder = here/"cache/win11-gnome/winpoint"
+                folder = here/"cache/winp-gnome/winpoint"
                 folder.mkdir(parents=True)
                 if job is not None:
                     (folder/"job.json").write_text(job if isinstance(job, str) else json.dumps(job))
@@ -3213,7 +3321,7 @@ class Units(unittest.TestCase):
         self.assertEqual(en.stderr, "Rust/Cargo and pkg-config are required.\n")
         # contracts C8 / plan-critique F34 (ge1c-review m7): offline, locked, two jobs unless WIN11_BUILD_JOBS says so.
         cargo = [line for line in (SCRIPTS/"build.sh").read_text().splitlines() if line.startswith("cargo ")]
-        # D-G70: a second build for the native workspace (win11-shell, win11-calendar) into the same target dir
+        # D-G70: a second build for the native workspace (winp-shell, winp-calendar) into the same target dir
         self.assertEqual(cargo, ['cargo build --release --offline --locked -j "${WIN11_BUILD_JOBS:-2}"',
                                  'cargo build --release --offline --locked -j "${WIN11_BUILD_JOBS:-2}" '
                                  '--manifest-path native/Cargo.toml \\'])

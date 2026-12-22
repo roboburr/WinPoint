@@ -4,7 +4,7 @@
 
 * the tarball self-test refuses a symbolic link that climbs above the extraction folder, also when it comes back
   into a folder that is only named like the top folder (a ".." is never clamped at the root);
-* ``bump`` changes all places (the README lines included) or none (a Cargo.lock without the win11-host block leaves
+* ``bump`` changes all places (the README lines included) or none (a Cargo.lock without the winp-host block leaves
   Cargo.toml alone);
 * the build check compares DIR's programs with cargo's own files and takes cargo's times against the sources of
   their dep-info files, so a plain cp of an old build after a source edit no longer passes (and a test-only edit
@@ -52,7 +52,7 @@ _spec.loader.exec_module(release)
 TOP = "winpoint-9.9.9"
 CARGO_TOML = '[workspace]\nmembers = ["host"]\n\n[workspace.package]\nversion = "0.9.0"\nedition = "2024"\n'
 CARGO_LOCK = ('version = 4\n\n[[package]]\nname = "url"\nversion = "2.5.0"\n\n'
-              '[[package]]\nname = "win11-host"\nversion = "0.9.0"\ndependencies = []\n')
+              '[[package]]\nname = "winp-host"\nversion = "0.9.0"\ndependencies = []\n')
 METADATA = '{\n  "uuid": "win11@example",\n  "version": 5,\n  "version-name": "0.9.0"\n}\n'
 ACRYLIC = ('// Introduced in 0.9.0\n'
            '    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.0"};\n')
@@ -118,9 +118,9 @@ class Bump(Temp):
             return release.cmd_bump(Namespace(version=version))
 
     def test_all_places_or_none(self):
-        # the fields of the win11-host block in another order: the pattern finds no version there
-        before = self.tree(CARGO_LOCK.replace('name = "win11-host"\nversion = "0.9.0"\n',
-                                              'version = "0.9.0"\nname = "win11-host"\n'))
+        # the fields of the winp-host block in another order: the pattern finds no version there
+        before = self.tree(CARGO_LOCK.replace('name = "winp-host"\nversion = "0.9.0"\n',
+                                              'version = "0.9.0"\nname = "winp-host"\n'))
         with self.assertRaises(SystemExit) as refused:
             self.bump("0.9.1")
         self.assertIn("Cargo.lock: expected one version, found 0", str(refused.exception))
@@ -170,7 +170,7 @@ class Bump(Temp):
 
 
 class Build(Temp):
-    """check_build with two programs, the host's win11-panel and the GTK 4 win11-shell, in a checkout of its own: each
+    """check_build with two programs, the host's winp-panel and the GTK 4 winp-shell, in a checkout of its own: each
     target folder has cargo's dep-info file (NAME.d) naming the sources it was built from."""
     SOURCE_TIME = time.time() - 3600   # the newest edit of a source file, an hour ago
 
@@ -180,13 +180,13 @@ class Build(Temp):
         self.host, self.native, self.build = self.dir/"host-target", self.dir/"native-target", self.dir/"build"
         for folder in (self.host, self.native, self.build, self.g/"host/src", self.g/"native/shell/src"):
             folder.mkdir(parents=True)
-        self.sources = {"win11-panel": self.g/"host/src/services/winpoint/check.rs",
-                        "win11-shell": self.g/"native/shell/src/main.rs"}
+        self.sources = {"winp-panel": self.g/"host/src/services/winpoint/check.rs",
+                        "winp-shell": self.g/"native/shell/src/main.rs"}
         self.manifest = self.g/"Cargo.toml"
         self.x86 = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\x3e\x00" + bytes(44)
-        self.write(self.host/"win11-panel", self.x86 + b"WinPoint 9.9.9\n")
-        self.write(self.native/"win11-shell", self.x86)
-        for name, target in (("win11-panel", self.host), ("win11-shell", self.native)):
+        self.write(self.host/"winp-panel", self.x86 + b"WinPoint 9.9.9\n")
+        self.write(self.native/"winp-shell", self.x86)
+        for name, target in (("winp-panel", self.host), ("winp-shell", self.native)):
             source = self.sources[name]
             source.parent.mkdir(parents=True, exist_ok=True)
             source.write_text("// source\n")
@@ -209,8 +209,8 @@ class Build(Temp):
 
     def check(self):
         with mock.patch.object(release, "G", self.g), \
-                mock.patch.object(release, "install_bins", return_value=(("win11-panel", "win11-shell"),
-                                                                      ("win11-shell",))), \
+                mock.patch.object(release, "install_bins", return_value=(("winp-panel", "winp-shell"),
+                                                                      ("winp-shell",))), \
                 mock.patch.object(release, "manifests", return_value=[self.manifest]):
             return release.check_build(self.build, "9.9.9", self.host, self.native)
 
@@ -224,23 +224,23 @@ class Build(Temp):
 
     def test_architecture_follows_the_programs_and_refuses_mixed_or_invalid_builds(self):
         arm = self.x86[:18] + b"\xb7\x00" + self.x86[20:]
-        for name, folder in (("win11-shell", self.native), ("win11-panel", self.host)):
+        for name, folder in (("winp-shell", self.native), ("winp-panel", self.host)):
             for path in (folder/name, self.build/name):
                 self.write(path, arm + b"WinPoint 9.9.9\n")
-            if name == "win11-shell":
-                self.assertIn("win11-shell", self.refused())
+            if name == "winp-shell":
+                self.assertIn("winp-shell", self.refused())
         self.assertEqual(self.check(), "aarch64")
         for bad in (arm[:20], b"#!/bin/sh\n", arm[:4] + b"\x01" + arm[5:], arm[:5] + b"\x02" + arm[6:]):
-            for path in (self.native/"win11-shell", self.build/"win11-shell"):
+            for path in (self.native/"winp-shell", self.build/"winp-shell"):
                 self.write(path, bad)
-            self.assertIn("win11-shell", self.refused())
+            self.assertIn("winp-shell", self.refused())
 
     def test_an_old_build_copied_after_a_source_edit_is_stale(self):
         """The review's case: built at 10:00, check.rs edited at 10:30, the 10:00 programs copied at 10:40."""
-        self.touch(self.host/"win11-panel", -1800)
-        self.assertGreater((self.build/"win11-panel").stat().st_mtime, self.SOURCE_TIME, "the copy is newer")
+        self.touch(self.host/"winp-panel", -1800)
+        self.assertGreater((self.build/"winp-panel").stat().st_mtime, self.SOURCE_TIME, "the copy is newer")
         message = self.refused()
-        self.assertIn("win11-panel in", message)
+        self.assertIn("winp-panel in", message)
         self.assertIn("are older than host/src/services/winpoint/check.rs", message)
 
     def test_a_test_only_edit_needs_no_rebuild(self):
@@ -254,26 +254,26 @@ class Build(Temp):
         self.touch(self.manifest, 600)
         self.assertIn("are older than Cargo.toml", self.refused())
         self.touch(self.manifest, -600)
-        self.sources["win11-shell"].unlink()
+        self.sources["winp-shell"].unlink()
         self.assertIn("are older than native/shell/src/main.rs (or it is gone)", self.refused())
 
     def test_a_build_of_another_checkout_is_refused(self):
-        (self.host/"win11-panel.d").write_text(f"{self.host/'win11-panel'}: /elsewhere/host/src/lib.rs\n")
+        (self.host/"winp-panel.d").write_text(f"{self.host/'winp-panel'}: /elsewhere/host/src/lib.rs\n")
         self.assertIn("was not built from", self.refused())
-        (self.host/"win11-panel.d").unlink()
-        self.assertIn("has no win11-panel.d", self.refused())
+        (self.host/"winp-panel.d").unlink()
+        self.assertIn("has no winp-panel.d", self.refused())
 
     def test_a_program_that_is_not_cargos_is_refused(self):
-        self.write(self.build/"win11-shell", b"\x7fELF another shell")
-        self.assertIn("win11-shell in", self.refused())
+        self.write(self.build/"winp-shell", b"\x7fELF another shell")
+        self.assertIn("winp-shell in", self.refused())
         self.assertIn("are not the ones in", self.refused())
 
     def test_a_missing_target_names_its_option(self):
-        (self.native/"win11-shell").unlink()
+        (self.native/"winp-shell").unlink()
         self.assertIn("--native-target", self.refused())
 
     def test_the_marker_is_still_read(self):
-        for path in (self.host/"win11-panel", self.build/"win11-panel"):
+        for path in (self.host/"winp-panel", self.build/"winp-panel"):
             self.write(path, b"\x7fELF panel WinPoint 9.9.8\n")
             self.touch(path, 60)
         self.assertIn("has no 'WinPoint 9.9.9' marker", self.refused())
@@ -283,7 +283,7 @@ class Build(Temp):
         spaced.write_text("//\n")
         self.touch(spaced, 600)
         escaped = str(spaced).replace(" ", "\\ ")
-        (self.host/"win11-panel.d").write_text(f"{self.host/'win11-panel'}: {self.sources['win11-panel']} {escaped}\n")
+        (self.host/"winp-panel.d").write_text(f"{self.host/'winp-panel'}: {self.sources['winp-panel']} {escaped}\n")
         self.assertIn("are older than host/src/with space.rs", self.refused())
 
 
@@ -414,18 +414,20 @@ class SystemFiles(Repo):
             self.assertEqual(release.system_changes(self.TAG, "HEAD"), [])
 
     def test_the_current_tree_judges_winpoint_json_by_meaning(self):
-        """With 0.9.1's install-session.py as the commit's: its four files are v0.9.0's (no change, the 0.9.1 case);
+        """The renamed UUID requires updating the installed mode. With the UUID held constant,
         winpoint.json written with another indent, or without a key it copies from Ubuntu's mode, is the same to
         stale() (MODE_KEYS), so --check reports nothing and neither does step 7; another meaning (one more extension)
         or another session file is a change. The same indent edit on v0.9.0's script (no stale()) is one."""
-        self.assertEqual(self.current(), [])
+        self.assertEqual(self.current(), ["session"])
+        same_uuid = ('UUID = "winp-gnome@win11shell.local"', 'UUID = "win11-gnome@win11shell.local"')
+        self.assertEqual(self.current([same_uuid]), [])
         indent = ('return json.dumps(mode, indent=4) + "\\n"', 'return json.dumps(mode, indent=2) + "\\n"')
-        self.assertEqual(self.current([indent]), [])
-        self.assertEqual(self.current([('for key in ("stylesheetName", "themeResourceName", "iconsResourceName"):',
+        self.assertEqual(self.current([same_uuid, indent]), [])
+        self.assertEqual(self.current([same_uuid, ('for key in ("stylesheetName", "themeResourceName", "iconsResourceName"):',
                                         'for key in ("stylesheetName", "themeResourceName"):')]), [])
-        self.assertEqual(self.current([('mode["enabledExtensions"] = [UUID]',
+        self.assertEqual(self.current([same_uuid, ('mode["enabledExtensions"] = [UUID]',
                                         'mode["enabledExtensions"] = [UUID, "other@ge1c"]')]), ["session"])
-        self.assertEqual(self.current([self.SESSION_NAME]), ["session"])
+        self.assertEqual(self.current([same_uuid, self.SESSION_NAME]), ["session"])
         self.original["scripts/install-session.py"] = subprocess.run(
             ["git", "-C", str(G), "show", f"{self.TAG}:scripts/install-session.py"], capture_output=True, check=True).stdout
         self.assertEqual(self.changes({"scripts/install-session.py": [indent]}), ["session"])
