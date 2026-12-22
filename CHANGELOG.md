@@ -5,6 +5,12 @@ section here.
 
 ## Unreleased
 
+## 1.0.3
+
+2026-12-22
+
+- **Desktop drops from another drive are copied on Hyprland too.** On Omarchy and other Hyprland setups, files dragged to the desktop from another drive or another app were moved instead of copied. They are now copied, as in Windows, and files from the same drive are still moved. Holding Ctrl or Shift during the drag changes this on Ubuntu only, because Hyprland does not pass those keys to the desktop.
+
 ## 1.0.2
 
 2026-12-22
