@@ -1,13 +1,17 @@
 # Publishing WinPoint from source
 
-This procedure applies to the first source release and its successors. The published 0.9.50 assets and website remain intact during development. Ubuntu and Omarchy use the same release on x86-64 and ARM64.
+Ubuntu and Omarchy use the same stable source release on x86-64 and ARM64.
+
+## Branches and update channel
+
+Develop on `main` and validate release candidates on `release/vX.Y.Z`. The `stable` branch tracks the exact commit of the latest tested stable release. The updater reads published stable GitHub releases with a `vX.Y.Z` tag, so commits on `main` and unpublished release candidates are unavailable to installed users.
 
 ## Release inputs
 
 1. Run `python3 -B tools/release.py bump X.Y.Z`. Move the completed changes into `## X.Y.Z` in `CHANGELOG.md`, review both README files and remove the development notice when the first source release is ready. Run `python3 -B tools/release.py check X.Y.Z`. Commit only the approved changes.
 2. Run the release checks against the exact candidate revision. The source workflow exports one commit. The native and setup workflows compile on x86-64 and ARM64 for validation only. Keep the results on the runners. On a shared development machine use the heavy-task guard for local builds.
 3. Exercise the source archive, quick terminal installer, graphical wizard, upgrade and removal in disposable sessions on both desktops and both architectures. Test the one-time migration from 0.9.50. Include missing dependencies, denied permissions, interrupted builds and recovery after a failed Hyprland plugin build. Keep the user's session untouched.
-4. Once the release commit is on `main`, run `python3 -B tools/release.py build X.Y.Z` in a clean checkout with all release tags. Review the system file comparison against the preceding tag. If session or system files changed, direct users to the manual install route. The tool writes `dist/notes-X.Y.Z.md` and prints commands for review. It never uploads anything.
+4. Once the tested release commit is on `main`, run `python3 -B tools/release.py build X.Y.Z` in a clean checkout with all release tags. Review the system file comparison against the preceding tag. If session or system files changed, direct users to the manual install route. The tool writes `dist/notes-X.Y.Z.md` and prints commands for review. It never uploads anything.
 
 For an offline development package use `python3 -B tools/release.py package --source HEAD` or `./scripts/package.sh`. This skips the tag checks and publication instructions. An offline build with `build X.Y.Z --offline` still checks local tags. Confirm the remote tag is free before publication.
 
@@ -22,7 +26,7 @@ For an offline development package use `python3 -B tools/release.py package --so
 
 The release tool exports tracked inputs from Git, checks the version, verifies both UI and icon manifests and checks required licences. It refuses bundled executables, prebuilt plugin directories, caches and AppImages. `host/src/bin/` contains Rust sources. GitHub’s automatically generated archives lack `SOURCE.json` and cannot substitute for the named package.
 
-Use the commands printed by the tool to tag the exact reviewed commit and upload these four files to a **draft**. Verify the tag, each asset’s exact byte count and GitHub’s SHA-256 digest against the local files, including both checksum files. Recheck both pairs with `sha256sum -c`. Publish only after verification, then check `repos/roboburr/WinPoint/releases/latest` and both download paths. Older updaters require a one-time run of either source installer. Keep that instruction prominent in the release notes.
+Use the commands printed by the tool to tag the exact reviewed commit and upload these four files to a **draft**. Verify the tag, each asset’s exact byte count and GitHub’s SHA-256 digest against the local files, including both checksum files. Recheck both pairs with `sha256sum -c`. The final command fast-forwards `stable` to the verified commit and publishes the release as the latest stable version. Check that the remote `stable` ref, the release tag’s commit, and the published source metadata all agree, then check `repos/roboburr/WinPoint/releases/latest` and both download paths. Older updaters require a one-time run of the source installer. Keep that instruction prominent in the release notes.
 
 ## Website
 

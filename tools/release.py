@@ -350,7 +350,8 @@ def tarball_problems(path: Path, top: str) -> list[str]:
 def publish_commands(version: str, source: str, notes: str, assets: list[str], digests: list[str]) -> list[str]:
     """The publishing lines `build` prints (none of them runs here): the annotated tag on `source`, its push, a draft
     release with the four assets, the draft's asset list with the digest GitHub computed for each (the updater's trust
-    anchor, which must be `digests`, in the order of `assets`), and only then publishing it: with immutable releases
+    anchor, which must be `digests`, in the order of `assets`), a fast-forward of stable to the tested commit, and
+    only then publishing it: with immutable releases
     the assets of a published release cannot be replaced any more, a draft's can."""
     if [Path(path).name for path in assets] != asset_names(version) or len(digests) != len(assets):
         fail("publication requires the source archive, setup script and their two checksum files")
@@ -358,13 +359,13 @@ def publish_commands(version: str, source: str, notes: str, assets: list[str], d
     return [
         f'git tag -a v{version} {source} -m "WinPoint {version}"',
         f"git push origin v{version}",
-        f'gh release create v{version} --repo {REPO} --draft --verify-tag --title "WinPoint {version}" \\',
+        f'gh release create v{version} --repo {REPO} --draft --verify-tag --title "WinPoint {version} (Stable)" \\',
         f"   --notes-file {notes} \\",
         "   " + " ".join(assets),
         f"gh release view v{version} --repo {REPO} --json assets   # {len(assets)} assets; confirm each shows its "
         f"digest: {shown}; publish only when every one matches, else fix the draft first (gh release upload "
         "--clobber, gh release delete-asset)",
-        f"gh release edit v{version} --repo {REPO} --draft=false",
+        f"git push origin {source}:refs/heads/stable && gh release edit v{version} --repo {REPO} --draft=false --latest",
     ]
 
 

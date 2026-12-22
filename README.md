@@ -132,6 +132,8 @@ WinPoint 0.9.0 has no `winpoint-uninstall`. Update it first or run `./scripts/un
 
 The commands below build a Git checkout. Official source archives run their own build step automatically.
 
+Development takes place on `main`. For the latest tested release source, use the [stable branch](https://github.com/roboburr/WinPoint/tree/stable). Installed WinPoint checks published stable releases for updates.
+
 See [the release procedure](docs/RELEASING.md) for publishing and updating winpoint.nl in the same release.
 
 For a developer build on Ubuntu, use Rust 1.92 or newer and the GTK 4 development files.

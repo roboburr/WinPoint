@@ -132,6 +132,8 @@ WinPoint 0.9.0 heeft geen `winpoint-uninstall`. Werk die versie eerst bij of voe
 
 Met de opdrachten hieronder bouw je een kopie uit Git. Officiële bronarchieven starten hun eigen bouwstap automatisch.
 
+De ontwikkeling vindt plaats op `main`. De [stable-branch](https://github.com/roboburr/WinPoint/tree/stable) volgt de laatste geteste release. Een geïnstalleerde WinPoint-versie controleert op gepubliceerde stabiele releases.
+
 Zie [de releaseprocedure](docs/RELEASING.md) voor publicatie en het gelijktijdig bijwerken van winpoint.nl.
 
 Om de code zelf te bouwen op Ubuntu heb je Rust 1.92 of nieuwer en de ontwikkelbestanden van GTK 4 nodig.

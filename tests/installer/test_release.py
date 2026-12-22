@@ -592,6 +592,7 @@ class Unsigned(unittest.TestCase):
         self.assertEqual(lines[0], 'git tag -a v0.9.0 main -m "WinPoint 0.9.0"')
         self.assertEqual(lines[1], "git push origin v0.9.0")
         self.assertTrue(lines[2].startswith("gh release create v0.9.0 --repo roboburr/WinPoint --draft --verify-tag "))
+        self.assertIn('--title "WinPoint 0.9.0 (Stable)"', lines[2])
         self.assertEqual(lines[4], "   " + " ".join(assets), "only source assets and checksums")
         self.assertNotIn(".sig", "\n".join(lines))
         # the digests are confirmed on the draft, while its assets can still be replaced; publishing comes last
@@ -602,7 +603,7 @@ class Unsigned(unittest.TestCase):
         self.assertIn("WinPoint-Installer.sh sha256:" + "c" * 64, view)
         self.assertIn("WinPoint-Installer.sh.sha256 sha256:" + "d" * 64, view)
         self.assertIn("publish only when every one matches", view)
-        self.assertEqual(lines[6], "gh release edit v0.9.0 --repo roboburr/WinPoint --draft=false")
+        self.assertEqual(lines[6], "git push origin main:refs/heads/stable && gh release edit v0.9.0 --repo roboburr/WinPoint --draft=false --latest")
         self.assertEqual(len(lines), 7)
 
 
