@@ -39,7 +39,7 @@ impl App {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct FileItem {
     pub path: String,
     pub name: String,

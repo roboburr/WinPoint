@@ -1,0 +1,1875 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-22 16:45:32",
+ "seconds": 105.5,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 54,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 668679,
+   "rss_kb": 953404,
+   "processes": 21,
+   "t": 27.1
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 575075,
+   "rss_kb": 824056
+  },
+  "minMemAvailableKb": 5823004,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 342060,
+    "rss_kb": 407820
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 93161,
+    "rss_kb": 125000
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 85960,
+    "rss_kb": 126920
+   },
+   "glycin-svg": {
+    "count": 2,
+    "pss_kb": 36924,
+    "rss_kb": 62144
+   },
+   "winp-gtk-settin": {
+    "count": 1,
+    "pss_kb": 28848,
+    "rss_kb": 59304
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 28403,
+    "rss_kb": 39420
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 17877,
+    "rss_kb": 34576
+   },
+   "winp-app": {
+    "count": 2,
+    "pss_kb": 17376,
+    "rss_kb": 28304
+   },
+   "glycin-image-rs": {
+    "count": 3,
+    "pss_kb": 10081,
+    "rss_kb": 26604
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4326,
+    "rss_kb": 12200
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1494,
+    "rss_kb": 10028
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 882,
+    "rss_kb": 8412
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 844,
+    "rss_kb": 8324
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 244,
+    "rss_kb": 1512
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 199,
+    "rss_kb": 2836
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 342060,
+    "first": 0.5
+   },
+   "winp-shell": {
+    "pss_kb": 86228,
+    "first": 6.2
+   },
+   "python3": {
+    "pss_kb": 51268,
+    "first": 0.0
+   },
+   "glycin-svg": {
+    "pss_kb": 37849,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 29007,
+    "first": 6.2
+   },
+   "winp-gtk-settin": {
+    "pss_kb": 28848,
+    "first": 25.0
+   },
+   "winp-gtk-alles": {
+    "pss_kb": 18688,
+    "first": 13.5
+   },
+   "ibus-extension-": {
+    "pss_kb": 17994,
+    "first": 1.5
+   },
+   "winp-app": {
+    "pss_kb": 17376,
+    "first": 13.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 7095,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4399,
+    "first": 1.0
+   },
+   "winp-index-work": {
+    "pss_kb": 1780,
+    "first": 13.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 958,
+    "first": 1.5
+   },
+   "ibus-memconf": {
+    "pss_kb": 920,
+    "first": 1.5
+   },
+   "dbus-daemon": {
+    "pss_kb": 793,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 244,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 201,
+    "first": 0.5
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles",
+  "exit": 0,
+  "seconds": 63.8,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "16:46:56\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:46:56\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:46:56\tpw-dump\t--monitor --no-colors",
+  "16:46:56\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:46:58\tpw-dump\t--monitor --no-colors",
+  "16:46:58\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:01\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:02\tpw-dump\t--monitor --no-colors",
+  "16:47:03\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:08\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:10\tpw-dump\t--monitor --no-colors",
+  "16:47:11\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:14\tpw-dump\t--monitor --no-colors",
+  "16:47:14\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:15\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:16\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:47:16\tpw-dump\t--monitor --no-colors",
+  "16:47:17\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-jD9635C5"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 14,
+  "maxScanSeconds": 0.058,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-jD9635C5"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/scenarios/start-search-alles.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "open",
+    "t": 1.01,
+    "args": {
+     "spec": "start"
+    },
+    "result": {
+     "name": "start",
+     "kind": "start",
+     "window": "native",
+     "pid": 522,
+     "page": null,
+     "alive": true,
+     "shell": true,
+     "rect": [
+      399,
+      114,
+      642,
+      726
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 1.11,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "verslag"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 1.51,
+    "args": {
+     "native": "click",
+     "name": "start-tab-files"
+    },
+    "result": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.62,
+    "args": {
+     "key": "no-index"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 2.3,
+    "args": {
+     "name": "files-no-index",
+     "surface": "start"
+    },
+    "result": {
+     "png": "files-no-index.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 1037,
+      "meanLevel": 62.4,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "close",
+    "t": 2.5,
+    "args": {
+     "name": "start"
+    }
+   },
+   {
+    "step": "open",
+    "t": 3.01,
+    "args": {
+     "spec": "alles",
+     "env": [
+      "WIN11SHELL_INDEX_ROOTS"
+     ]
+    },
+    "result": {
+     "name": "alles",
+     "kind": "alles",
+     "window": "native-alles",
+     "pid": 1818,
+     "page": null,
+     "alive": true,
+     "boot": {
+      "app": "alles",
+      "fontRendering": "manual",
+      "kind": "native-app",
+      "pid": 1818,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
+    }
+   },
+   {
+    "step": "backend",
+    "t": 3.02,
+    "args": {
+     "surface": "alles",
+     "method": "index.search"
+    },
+    "result": {
+     "ok": true
+    }
+   },
+   {
+    "step": "close",
+    "t": 3.53,
+    "args": {
+     "name": "alles"
+    }
+   },
+   {
+    "step": "open",
+    "t": 3.74,
+    "args": {
+     "spec": "start"
+    },
+    "result": {
+     "name": "start",
+     "kind": "start",
+     "window": "native",
+     "pid": 522,
+     "page": null,
+     "alive": true,
+     "shell": true,
+     "rect": [
+      399,
+      114,
+      642,
+      726
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 3.84,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "verslag"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 4.24,
+    "args": {
+     "native": "click",
+     "name": "start-tab-files"
+    },
+    "result": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "step": "record",
+    "t": 4.35,
+    "args": {
+     "key": "files-verslag"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 5.0,
+    "args": {
+     "name": "files-newest-first",
+     "surface": "start"
+    },
+    "result": {
+     "png": "files-newest-first.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 1110,
+      "meanLevel": 63.3,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.05,
+    "args": {
+     "native": "click",
+     "name": "start-tab-all"
+    },
+    "result": {
+     "clicked": "start-tab-all"
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.16,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "pdf"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.56,
+    "args": {
+     "key": "all-pdf"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 6.21,
+    "args": {
+     "name": "all-pdf-newest-first",
+     "surface": "start"
+    },
+    "result": {
+     "png": "all-pdf-newest-first.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 1207,
+      "meanLevel": 64.3,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.26,
+    "args": {
+     "native": "click",
+     "name": "start-tab-files"
+    },
+    "result": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.37,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": ".mp4"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "record",
+    "t": 6.77,
+    "args": {
+     "key": "files-mp4"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 7.42,
+    "args": {
+     "name": "files-dot-mp4",
+     "surface": "start"
+    },
+    "result": {
+     "png": "files-dot-mp4.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 1063,
+      "meanLevel": 62.3,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.48,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": ".bashrc"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.99,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": ".config"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 9.1,
+    "args": {
+     "name": "files-dot-name",
+     "surface": "start"
+    },
+    "result": {
+     "png": "files-dot-name.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 984,
+      "meanLevel": 62.0,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 9.16,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "bashrc"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 9.68,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "ext:pdf"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 10.2,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "size:abc"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "record",
+    "t": 10.66,
+    "args": {
+     "key": "bad-query"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 11.31,
+    "args": {
+     "name": "files-bad-query",
+     "surface": "start"
+    },
+    "result": {
+     "png": "files-bad-query.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 991,
+      "meanLevel": 62.1,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 11.37,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "verslag"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 11.78,
+    "args": {
+     "native": "click",
+     "name": "start-tab-apps"
+    },
+    "result": {
+     "clicked": "start-tab-apps"
+    }
+   },
+   {
+    "step": "native",
+    "t": 11.96,
+    "args": {
+     "native": "click",
+     "name": "start-tab-settings"
+    },
+    "result": {
+     "clicked": "start-tab-settings"
+    }
+   },
+   {
+    "step": "native",
+    "t": 12.08,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "donkere modus"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "record",
+    "t": 12.49,
+    "args": {
+     "key": "settings-dark"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 13.14,
+    "args": {
+     "name": "settings-dark-mode",
+     "surface": "start"
+    },
+    "result": {
+     "png": "settings-dark-mode.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 903,
+      "meanLevel": 61.7,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 13.2,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "zzgeeninstelling"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 13.67,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "donkere modus"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 14.21,
+    "args": {
+     "native": "click",
+     "name": "start-detail-action-0"
+    },
+    "result": {
+     "clicked": "start-detail-action-0"
+    }
+   },
+   {
+    "step": "window_titles",
+    "t": 14.21,
+    "result": [
+     {
+      "wm": "io.github.win11shell.Desktop",
+      "title": "Bureaublad",
+      "visible": true
+     },
+     {
+      "wm": "io.github.win11shell.Start",
+      "title": "Start",
+      "visible": true
+     },
+     {
+      "wm": "io.github.win11shell.Panel",
+      "title": "Taakbalk",
+      "visible": true
+     }
+    ]
+   },
+   {
+    "step": "window_titles",
+    "t": 14.71,
+    "result": [
+     {
+      "wm": "io.github.win11shell.Desktop",
+      "title": "Bureaublad",
+      "visible": true
+     },
+     {
+      "wm": "io.github.win11shell.Settings",
+      "title": "Kleuren – Instellingen",
+      "visible": true
+     },
+     {
+      "wm": "io.github.win11shell.Panel",
+      "title": "Taakbalk",
+      "visible": true
+     }
+    ]
+   },
+   {
+    "step": "record",
+    "t": 14.71,
+    "args": {
+     "key": "settings-window"
+    }
+   },
+   {
+    "step": "set_language",
+    "t": 14.71,
+    "args": {
+     "lang": "en",
+     "via": "rename"
+    },
+    "result": {
+     "lang": "en",
+     "via": "rename",
+     "seconds": {},
+     "fileBefore": {
+      "language": "nl",
+      "inode": 53123874,
+      "mtime": 1797954416.1817904,
+      "keys": 19
+     },
+     "fileAfter": {
+      "language": "en",
+      "inode": 53123943,
+      "mtime": 1797954435.3833733,
+      "keys": 19
+     },
+     "fileLanguageOk": true,
+     "sameInode": false
+    }
+   },
+   {
+    "step": "open",
+    "t": 14.92,
+    "args": {
+     "spec": "start"
+    },
+    "result": {
+     "name": "start",
+     "kind": "start",
+     "window": "native",
+     "pid": 522,
+     "page": null,
+     "alive": true,
+     "shell": true,
+     "rect": [
+      399,
+      114,
+      642,
+      726
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 14.99,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": ".mp4"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 15.4,
+    "args": {
+     "native": "click",
+     "name": "start-tab-files"
+    },
+    "result": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "step": "record",
+    "t": 15.53,
+    "args": {
+     "key": "files-mp4-en"
+    }
+   },
+   {
+    "step": "native",
+    "t": 15.59,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "zzgeenbestand"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 16.65,
+    "args": {
+     "name": "files-empty-en",
+     "surface": "start"
+    },
+    "result": {
+     "png": "files-empty-en.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 1213,
+      "meanLevel": 48.8,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "close",
+    "t": 16.86,
+    "args": {
+     "name": "start"
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "Start takes the query: verslag",
+    "ok": true,
+    "t": 1.11,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Tab files",
+    "ok": true,
+    "t": 1.51,
+    "answer": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "check": "No index: Alles has not indexed yet",
+    "ok": true,
+    "t": 1.62,
+    "titles": [
+     "Alles heeft je bestanden nog niet geïndexeerd"
+    ]
+   },
+   {
+    "check": "No index: no web row on Bestanden, Alles’s row follows",
+    "ok": true,
+    "t": 1.62,
+    "text": {
+     "w11-sr-head": [],
+     "w11-sr-title": [
+      "Meer resultaten in Alles"
+     ],
+     "w11-sr-empty-title": [
+      "Alles heeft je bestanden nog niet geïndexeerd"
+     ],
+     "w11-sr-empty-hint": [
+      "Open Alles om je bestanden te indexeren. Daarna vind je hier elk bestand op je computer."
+     ],
+     "w11-detail-name": [
+      "Meer resultaten in Alles"
+     ],
+     "loading": 0,
+     "file": 0,
+     "setting": 0,
+     "app": 0,
+     "web": 0,
+     "alles": 1,
+     "rows": 1
+    }
+   },
+   {
+    "check": "Start takes the query: verslag",
+    "ok": true,
+    "t": 3.84,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Tab files",
+    "ok": true,
+    "t": 4.24,
+    "answer": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "check": "Bestanden: the newest verslag first",
+    "ok": true,
+    "t": 4.35,
+    "files": [
+     "Verslag jaar 2026.pdf",
+     "verslag-foto.png",
+     "verslag-oud.odt"
+    ]
+   },
+   {
+    "check": "Bestanden: last row is Alles’s",
+    "ok": true,
+    "t": 4.35,
+    "titles": [
+     "Verslag jaar 2026.pdf",
+     "verslag-foto.png",
+     "verslag-oud.odt",
+     "Meer resultaten in Alles"
+    ]
+   },
+   {
+    "check": "Tab all",
+    "ok": true,
+    "t": 5.05,
+    "answer": {
+     "clicked": "start-tab-all"
+    }
+   },
+   {
+    "check": "Start takes the query: pdf",
+    "ok": true,
+    "t": 5.16,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Alle: the newest pdf first",
+    "ok": true,
+    "t": 5.56,
+    "pdfs": [
+     "handleiding.pdf",
+     "Verslag jaar 2026.pdf",
+     "factuur-2023.pdf"
+    ]
+   },
+   {
+    "check": "Tab files",
+    "ok": true,
+    "t": 6.26,
+    "answer": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "check": "Start takes the query: .mp4",
+    "ok": true,
+    "t": 6.37,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": ".mp4: the two clips, newest first",
+    "ok": true,
+    "t": 6.77,
+    "files": [
+     "clip-nieuw.mp4",
+     "clip-oud.mp4"
+    ]
+   },
+   {
+    "check": "Start takes the query: .bashrc",
+    "ok": true,
+    "t": 7.48,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": ".bashrc: found",
+    "ok": true,
+    "t": 7.89,
+    "files": [
+     ".bashrc"
+    ]
+   },
+   {
+    "check": "Start takes the query: .config",
+    "ok": true,
+    "t": 7.99,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": ".config: the dot folder",
+    "ok": true,
+    "t": 8.45,
+    "files": [
+     ".config"
+    ]
+   },
+   {
+    "check": "Start takes the query: bashrc",
+    "ok": true,
+    "t": 9.16,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "bashrc without dot: no hidden file",
+    "ok": true,
+    "t": 9.57,
+    "text": {
+     "w11-sr-head": [],
+     "w11-sr-title": [
+      "Meer resultaten in Alles"
+     ],
+     "w11-sr-empty-title": [
+      "Geen bestanden voor “bashrc”"
+     ],
+     "w11-sr-empty-hint": [
+      "Controleer de spelling of zoek op extensie, zoals .pdf of .mp4."
+     ],
+     "w11-detail-name": [
+      "Meer resultaten in Alles"
+     ],
+     "loading": 0,
+     "file": 0,
+     "setting": 0,
+     "app": 0,
+     "web": 0,
+     "alles": 1,
+     "rows": 1
+    }
+   },
+   {
+    "check": "Start takes the query: ext:pdf",
+    "ok": true,
+    "t": 9.68,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "ext:pdf: the three pdfs, newest first",
+    "ok": true,
+    "t": 10.09,
+    "files": [
+     "handleiding.pdf",
+     "Verslag jaar 2026.pdf",
+     "factuur-2023.pdf"
+    ]
+   },
+   {
+    "check": "Start takes the query: size:abc",
+    "ok": true,
+    "t": 10.2,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Bad query title",
+    "ok": true,
+    "t": 10.67,
+    "titles": [
+     "Alles begrijpt deze zoekopdracht niet"
+    ]
+   },
+   {
+    "check": "Bad query: Alles’s message",
+    "ok": true,
+    "t": 10.67,
+    "hints": [
+     "Ik begrijp de grootte “abc” niet. Probeer bijvoorbeeld size:>10mb."
+    ]
+   },
+   {
+    "check": "Start takes the query: verslag",
+    "ok": true,
+    "t": 11.37,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Tab apps",
+    "ok": true,
+    "t": 11.78,
+    "answer": {
+     "clicked": "start-tab-apps"
+    }
+   },
+   {
+    "check": "Apps: no files, no settings",
+    "ok": true,
+    "t": 11.91,
+    "text": {
+     "w11-sr-head": [],
+     "w11-sr-title": [
+      "verslag"
+     ],
+     "w11-sr-empty-title": [
+      "Geen resultaten voor “verslag”"
+     ],
+     "w11-sr-empty-hint": [
+      "Controleer de spelling of probeer andere woorden. Je kunt ook op internet of in Alles zoeken."
+     ],
+     "w11-detail-name": [
+      "verslag"
+     ],
+     "loading": 0,
+     "file": 0,
+     "setting": 0,
+     "app": 0,
+     "web": 3,
+     "alles": 0,
+     "rows": 1
+    }
+   },
+   {
+    "check": "Tab settings",
+    "ok": true,
+    "t": 11.96,
+    "answer": {
+     "clicked": "start-tab-settings"
+    }
+   },
+   {
+    "check": "Start takes the query: donkere modus",
+    "ok": true,
+    "t": 12.08,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Instellingen: only settings",
+    "ok": true,
+    "t": 12.49,
+    "text": {
+     "w11-sr-head": [
+      "Instellingen"
+     ],
+     "w11-sr-title": [
+      "Kleuren"
+     ],
+     "w11-sr-empty-title": [],
+     "w11-sr-empty-hint": [],
+     "w11-detail-name": [
+      "Kleuren"
+     ],
+     "loading": 0,
+     "file": 0,
+     "setting": 3,
+     "app": 0,
+     "web": 0,
+     "alles": 0,
+     "rows": 1
+    }
+   },
+   {
+    "check": "Instellingen: Kleuren first",
+    "ok": true,
+    "t": 12.49,
+    "titles": [
+     "Kleuren"
+    ]
+   },
+   {
+    "check": "Start takes the query: zzgeeninstelling",
+    "ok": true,
+    "t": 13.2,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Instellingen: its own empty text, no web row",
+    "ok": true,
+    "t": 13.61,
+    "text": {
+     "w11-sr-head": [],
+     "w11-sr-title": [],
+     "w11-sr-empty-title": [
+      "Geen instellingen voor “zzgeeninstelling”"
+     ],
+     "w11-sr-empty-hint": [
+      "Controleer de spelling of probeer een ander woord, zoals donkere modus of taakbalk."
+     ],
+     "w11-detail-name": [],
+     "loading": 0,
+     "file": 0,
+     "setting": 0,
+     "app": 0,
+     "web": 0,
+     "alles": 0,
+     "rows": 0
+    }
+   },
+   {
+    "check": "Start takes the query: donkere modus",
+    "ok": true,
+    "t": 13.68,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Settings opened on Kleuren",
+    "ok": true,
+    "t": 14.71,
+    "titles": [
+     "Bureaublad",
+     "Kleuren – Instellingen",
+     "Taakbalk"
+    ]
+   },
+   {
+    "check": "Start takes the query: .mp4",
+    "ok": true,
+    "t": 14.99,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Tab files",
+    "ok": true,
+    "t": 15.4,
+    "answer": {
+     "clicked": "start-tab-files"
+    }
+   },
+   {
+    "check": "English: Files head and last row",
+    "ok": true,
+    "t": 15.53,
+    "text": {
+     "w11-sr-head": [
+      "Files"
+     ],
+     "w11-sr-title": [
+      "clip-nieuw.mp4",
+      "clip-oud.mp4",
+      "More results in Alles"
+     ],
+     "w11-sr-empty-title": [],
+     "w11-sr-empty-hint": [],
+     "w11-detail-name": [
+      "clip-nieuw.mp4"
+     ],
+     "loading": 0,
+     "file": 2,
+     "setting": 0,
+     "app": 0,
+     "web": 0,
+     "alles": 1,
+     "rows": 3
+    }
+   },
+   {
+    "check": "Start takes the query: zzgeenbestand",
+    "ok": true,
+    "t": 15.59,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "English: no files text",
+    "ok": true,
+    "t": 16.01,
+    "titles": [
+     "No files for “zzgeenbestand”"
+    ]
+   }
+  ],
+  "records": {
+   "no-index": {
+    "w11-sr-head": [],
+    "w11-sr-title": [
+     "Meer resultaten in Alles"
+    ],
+    "w11-sr-empty-title": [
+     "Alles heeft je bestanden nog niet geïndexeerd"
+    ],
+    "w11-sr-empty-hint": [
+     "Open Alles om je bestanden te indexeren. Daarna vind je hier elk bestand op je computer."
+    ],
+    "w11-detail-name": [
+     "Meer resultaten in Alles"
+    ],
+    "loading": 0,
+    "file": 0,
+    "setting": 0,
+    "app": 0,
+    "web": 0,
+    "alles": 1,
+    "rows": 1
+   },
+   "files-verslag": {
+    "w11-sr-head": [
+     "Bestanden"
+    ],
+    "w11-sr-title": [
+     "Verslag jaar 2026.pdf",
+     "verslag-foto.png",
+     "verslag-oud.odt",
+     "Meer resultaten in Alles"
+    ],
+    "w11-sr-empty-title": [],
+    "w11-sr-empty-hint": [],
+    "w11-detail-name": [
+     "Verslag jaar 2026.pdf"
+    ],
+    "loading": 0,
+    "file": 3,
+    "setting": 0,
+    "app": 0,
+    "web": 0,
+    "alles": 1,
+    "rows": 4
+   },
+   "all-pdf": {
+    "w11-sr-head": [
+     "Beste overeenkomst",
+     "Apps",
+     "Bestanden",
+     "Zoeken op internet"
+    ],
+    "w11-sr-title": [
+     "Documentviewer",
+     "LibreOffice Draw",
+     "handleiding.pdf",
+     "Verslag jaar 2026.pdf",
+     "factuur-2023.pdf",
+     "pdf",
+     "Meer resultaten in Alles"
+    ],
+    "w11-sr-empty-title": [],
+    "w11-sr-empty-hint": [],
+    "w11-detail-name": [
+     "Documentviewer"
+    ],
+    "loading": 0,
+    "file": 3,
+    "setting": 0,
+    "app": 2,
+    "web": 2,
+    "alles": 1,
+    "rows": 7
+   },
+   "files-mp4": {
+    "w11-sr-head": [
+     "Bestanden"
+    ],
+    "w11-sr-title": [
+     "clip-nieuw.mp4",
+     "clip-oud.mp4",
+     "Meer resultaten in Alles"
+    ],
+    "w11-sr-empty-title": [],
+    "w11-sr-empty-hint": [],
+    "w11-detail-name": [
+     "clip-nieuw.mp4"
+    ],
+    "loading": 0,
+    "file": 2,
+    "setting": 0,
+    "app": 0,
+    "web": 0,
+    "alles": 1,
+    "rows": 3
+   },
+   "bad-query": {
+    "w11-sr-head": [],
+    "w11-sr-title": [
+     "Meer resultaten in Alles"
+    ],
+    "w11-sr-empty-title": [
+     "Alles begrijpt deze zoekopdracht niet"
+    ],
+    "w11-sr-empty-hint": [
+     "Ik begrijp de grootte “abc” niet. Probeer bijvoorbeeld size:>10mb."
+    ],
+    "w11-detail-name": [
+     "Meer resultaten in Alles"
+    ],
+    "loading": 0,
+    "file": 0,
+    "setting": 0,
+    "app": 0,
+    "web": 0,
+    "alles": 1,
+    "rows": 1
+   },
+   "settings-dark": {
+    "w11-sr-head": [
+     "Instellingen"
+    ],
+    "w11-sr-title": [
+     "Kleuren"
+    ],
+    "w11-sr-empty-title": [],
+    "w11-sr-empty-hint": [],
+    "w11-detail-name": [
+     "Kleuren"
+    ],
+    "loading": 0,
+    "file": 0,
+    "setting": 3,
+    "app": 0,
+    "web": 0,
+    "alles": 0,
+    "rows": 1
+   },
+   "settings-window": [
+    "Bureaublad",
+    "Kleuren – Instellingen",
+    "Taakbalk"
+   ],
+   "files-mp4-en": {
+    "w11-sr-head": [
+     "Files"
+    ],
+    "w11-sr-title": [
+     "clip-nieuw.mp4",
+     "clip-oud.mp4",
+     "More results in Alles"
+    ],
+    "w11-sr-empty-title": [],
+    "w11-sr-empty-hint": [],
+    "w11-detail-name": [
+     "clip-nieuw.mp4"
+    ],
+    "loading": 0,
+    "file": 2,
+    "setting": 0,
+    "app": 0,
+    "web": 0,
+    "alles": 1,
+    "rows": 3
+   }
+  },
+  "shots": [
+   "files-no-index.png",
+   "files-newest-first.png",
+   "all-pdf-newest-first.png",
+   "files-dot-mp4.png",
+   "files-dot-name.png",
+   "files-bad-query.png",
+   "settings-dark-mode.png",
+   "files-empty-en.png"
+  ],
+  "error": null,
+  "seconds": 16.86,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 522,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 522,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 522,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=707cd679cea216d0df1737fc6b2a9b6a",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 522,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 522
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "files-no-index.png",
+    "group": "scenario",
+    "bytes": 483056,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "files-newest-first.png",
+    "group": "scenario",
+    "bytes": 493414,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "all-pdf-newest-first.png",
+    "group": "scenario",
+    "bytes": 506539,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "files-dot-mp4.png",
+    "group": "scenario",
+    "bytes": 485348,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "files-dot-name.png",
+    "group": "scenario",
+    "bytes": 479522,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "files-bad-query.png",
+    "group": "scenario",
+    "bytes": 480878,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "settings-dark-mode.png",
+    "group": "scenario",
+    "bytes": 469824,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "files-empty-en.png",
+    "group": "scenario",
+    "bytes": 465362,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/start-search-alles.out/files-no-index.png",
+  "tests/gnome/scenarios/start-search-alles.out/files-newest-first.png",
+  "tests/gnome/scenarios/start-search-alles.out/all-pdf-newest-first.png",
+  "tests/gnome/scenarios/start-search-alles.out/files-dot-mp4.png",
+  "tests/gnome/scenarios/start-search-alles.out/files-dot-name.png",
+  "tests/gnome/scenarios/start-search-alles.out/files-bad-query.png",
+  "tests/gnome/scenarios/start-search-alles.out/settings-dark-mode.png",
+  "tests/gnome/scenarios/start-search-alles.out/files-empty-en.png"
+ ]
+}

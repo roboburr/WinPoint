@@ -93,6 +93,7 @@ fn run(v: &Value) -> Value {
                 None => json!({"error": format!("no widget {name}")}),
             }
         }
+        "start-web" => crate::start::web_dev(v),
         "flyout" => {
             let shell = crate::core::shell();
             let name: &'static str = Box::leak(v["name"].as_str().unwrap_or("").to_owned().into_boxed_str());

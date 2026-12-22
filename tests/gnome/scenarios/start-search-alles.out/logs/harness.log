@@ -1,0 +1,50 @@
+16:45:33 GE0c run lang=nl switch=False seed=defaults MemAvailable=6356772 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/scenarios/start-search-alles.py
+16:46:50 private install: exit 0 in 63.8 s, 87339 mutated paths, 0 outside the run dir, ok=True
+16:46:56 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+16:47:01 scenario /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/scenarios/start-search-alles.py
+16:47:01   check PASS: Start takes the query: verslag
+16:47:02   check PASS: Tab files
+16:47:02   check PASS: No index: Alles has not indexed yet
+16:47:02   check PASS: No index: no web row on Bestanden, Alles’s row follows
+16:47:04   check PASS: Start takes the query: verslag
+16:47:04   check PASS: Tab files
+16:47:05   check PASS: Bestanden: the newest verslag first
+16:47:05   check PASS: Bestanden: last row is Alles’s
+16:47:05   check PASS: Tab all
+16:47:05   check PASS: Start takes the query: pdf
+16:47:06   check PASS: Alle: the newest pdf first
+16:47:06   check PASS: Tab files
+16:47:07   check PASS: Start takes the query: .mp4
+16:47:07   check PASS: .mp4: the two clips, newest first
+16:47:08   check PASS: Start takes the query: .bashrc
+16:47:08   check PASS: .bashrc: found
+16:47:08   check PASS: Start takes the query: .config
+16:47:09   check PASS: .config: the dot folder
+16:47:09   check PASS: Start takes the query: bashrc
+16:47:10   check PASS: bashrc without dot: no hidden file
+16:47:10   check PASS: Start takes the query: ext:pdf
+16:47:10   check PASS: ext:pdf: the three pdfs, newest first
+16:47:10   check PASS: Start takes the query: size:abc
+16:47:11   check PASS: Bad query title
+16:47:11   check PASS: Bad query: Alles’s message
+16:47:12   check PASS: Start takes the query: verslag
+16:47:12   check PASS: Tab apps
+16:47:12   check PASS: Apps: no files, no settings
+16:47:12   check PASS: Tab settings
+16:47:12   check PASS: Start takes the query: donkere modus
+16:47:13   check PASS: Instellingen: only settings
+16:47:13   check PASS: Instellingen: Kleuren first
+16:47:13   check PASS: Start takes the query: zzgeeninstelling
+16:47:14   check PASS: Instellingen: its own empty text, no web row
+16:47:14   check PASS: Start takes the query: donkere modus
+16:47:15   check PASS: Settings opened on Kleuren
+16:47:15   check PASS: Start takes the query: .mp4
+16:47:16   check PASS: Tab files
+16:47:16   check PASS: English: Files head and last row
+16:47:16   check PASS: Start takes the query: zzgeenbestand
+16:47:16   check PASS: English: no files text
+16:47:17 shutdown shell clients: signalled own descendants 192:ibus-daemon, 203:glycin-svg, 313:glycin-image-rs, 522:winp-shell, 1802:glycin-image-rs, 635:winp-panel, 1129:glycin-svg, 2032:winp-gtk-settin, 2042:winp-app, 353:ibus-memconf, 355:ibus-extension-, 365:ibus-engine-sim
+16:47:17 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+16:47:18 shutdown system bus: signalled own descendants 168:dbus-daemon
+16:47:18 inner sweep: signalled own descendants 1813:glycin-image-rs
+16:47:18 inner done: 0 surfaces, 0 failed []

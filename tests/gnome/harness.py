@@ -231,6 +231,9 @@ def private_env() -> dict[str, str]:
         'WIN11_DEV_COMMAND': str(RUN / 'logs' / 'command.json'), 'WIN11_DEV_REPORT': str(RUN / 'logs' / 'report.jsonl'),
         'WIN11SHELL_INDEX_AUTOSTART': '0', 'WIN11SHELL_TRASH_DIR': str(RUN / 'data' / 'Trash'),
         'WIN11SHELL_DISKS_READONLY': '1',
+        # WebKit's bubblewrap cannot nest in this sandbox (as Glycin's): without it Start's Web tab shows its row only
+        # (native/shell/src/start/web.rs sandbox_works); the session has no network either way
+        'WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS': '1',
         'MUTTER_DEBUG_DISABLE_HW_CURSORS': '1', 'RUST_BACKTRACE': '1', 'PYTHONDONTWRITEBYTECODE': '1',
         MARK: str(RUN),
     }

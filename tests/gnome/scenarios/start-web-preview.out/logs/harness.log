@@ -1,0 +1,40 @@
+16:48:14 GE0c run lang=nl switch=False seed=defaults MemAvailable=6434232 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/scenarios/start-web-preview.py
+16:49:30 private install: exit 0 in 63.9 s, 87339 mutated paths, 0 outside the run dir, ok=True
+16:49:34 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+16:49:39 scenario /home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/scenarios/start-web-preview.py
+16:49:40   check PASS: Start takes the query: winpoint
+16:49:41   check PASS: The Web tab answers the dev hook
+16:49:41   check PASS: The Web tab answers the dev hook
+16:49:41   check PASS: Alle makes no view
+16:49:41   check PASS: No WebKit process before the Web tab
+16:49:41   check PASS: Tab web
+16:49:42   check PASS: The Web tab answers the dev hook
+16:49:43   check PASS: The Web tab answers the dev hook
+16:49:43   check PASS: The view asked DuckDuckGo
+16:49:43   check PASS: A failed load shows the row
+16:49:43   check PASS: The Web tab answers the dev hook
+16:49:44   check PASS: The Web tab answers the dev hook
+16:49:44   check PASS: The view shows in place of the list
+16:49:44   check PASS: WebKit runs below winp-shell
+16:49:44   check PASS: The Web tab answers the dev hook
+16:49:44   check PASS: The default browser opens the clicked link
+16:49:44   check PASS: Start closes after the link
+16:49:45   check PASS: Start takes the query: winpoint
+16:49:45   check PASS: Tab web
+16:49:45   check PASS: The Web tab answers the dev hook
+16:49:45   check PASS: The Web tab answers the dev hook
+16:49:46   check PASS: The Web tab answers the dev hook
+16:49:46   check PASS: The Web tab answers the dev hook
+16:49:46   check PASS: The Web tab answers the dev hook
+16:49:46   check PASS: DuckDuckGo’s redirect opens its target
+16:49:46   check PASS: Start closes after the redirect
+16:49:46   check PASS: Start takes the query: winpoint uit
+16:49:46   check PASS: Tab web
+16:49:48   check PASS: The Web tab answers the dev hook
+16:49:48   check PASS: Off: no view shown, the row instead
+16:49:48   check PASS: Off: nothing new loads
+16:50:25   check PASS: WebKit processes gone 30 s after Start closed
+16:50:25 shutdown shell clients: signalled own descendants 188:ibus-daemon, 519:winp-shell, 1879:glycin-image-rs, 636:winp-panel, 354:ibus-memconf, 356:ibus-extension-, 524:ibus-engine-sim
+16:50:25 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+16:50:26 shutdown system bus: signalled own descendants 168:dbus-daemon
+16:50:26 inner done: 0 surfaces, 0 failed []

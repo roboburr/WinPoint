@@ -1,9 +1,13 @@
 //! Start's search view (search.js createSearchPanel, embedded): typing in Start's box turns it into this panel in
 //! place. Results: best match, Apps (fuzzy, prefix and word-start boosted, Dutch and English keywords and
-//! synonyms), Instellingen (the Settings app's page registry), Acties, Bestanden (index.search, falling back to
-//! recent files), Zoeken op internet and "Meer resultaten in Alles"; the right pane shows the selected result.
+//! synonyms), Instellingen (the Settings app's page registry), Acties, Bestanden (the index Alles keeps, newest first,
+//! in Alles's query language with ".mp4" and ".bashrc" as extension and dot name: alles.rs; falling back to recent
+//! files while there is no index), Zoeken op internet and "Meer resultaten in Alles"; the right pane shows the selected
+//! result. The Bestanden and Instellingen tabs show only their own kind, also when there is nothing. Web shows
+//! DuckDuckGo's results in a small view (web.rs), or its row that opens the browser.
 //! As in Windows, Instellingen leaves out a page this machine cannot use: one whose `needs` (the registry's caps key,
 //! settings_pages.json) caps.get reports false (Touchpad on a desktop); until caps.get answers, every page counts.
+use super::alles::{self, Answer, Problem};
 use super::data::{self, App, FileItem};
 use super::menu::{Anchor, Item as MItem};
 use crate::core::Shell;
@@ -492,8 +496,11 @@ const TABS: [&str; 6] = ["all", "apps", "files", "settings", "actions", "web"];
 
 #[derive(Default)]
 struct Files {
+    /// The query (as typed, trimmed) the items are for.
     q: Option<String>,
     items: Vec<FileItem>,
+    /// Why Alles's index gave none: no index yet (the items are recent files then), a query it does not understand.
+    problem: Option<Problem>,
     loading: bool,
 }
 
@@ -521,6 +528,11 @@ pub struct Search {
     /// caps.get's answer (Null until it came; asked only when a page has `needs`), followed through caps.changed.
     caps: RefCell<Value>,
     recent: RefCell<Option<Vec<FileItem>>>,
+    /// A repaint of the whole list is queued for the next frame (repaint_list).
+    repaint_due: Cell<bool>,
+    /// The Web tab's view of DuckDuckGo (web.rs).
+    #[cfg(feature = "web-preview")]
+    web: Rc<super::web::Web>,
 }
 
 impl Search {
@@ -547,6 +559,13 @@ impl Search {
         detail.set_size_request(290, -1);
         content.append(&scroll);
         content.append(&detail);
+        #[cfg(feature = "web-preview")]
+        let web = super::web::Web::new(shell);
+        #[cfg(feature = "web-preview")]
+        {
+            web.holder.set_visible(false);
+            content.append(&web.holder);
+        }
         root.append(&content);
         let search = Rc::new(Search {
             shell: shell.clone(),
@@ -571,7 +590,19 @@ impl Search {
             pages: load_pages(),
             caps: RefCell::new(Value::Null),
             recent: RefCell::new(None),
+            repaint_due: Cell::new(false),
+            #[cfg(feature = "web-preview")]
+            web,
         });
+        #[cfg(feature = "web-preview")]
+        {
+            let weak = Rc::downgrade(&search);
+            search.web.on_changed(move || {
+                if let Some(s) = weak.upgrade() {
+                    s.update(true);
+                }
+            });
+        }
         search.render_tabs();
         search.follow_caps();
         search
@@ -621,10 +652,10 @@ impl Search {
         self.sel.set(0);
         self.user_moved.set(false);
         self.update(false);
-        let qn = self.qn.borrow().clone();
-        if !qn.is_empty() {
-            self.load_files(qn);
+        if !self.qn.borrow().is_empty() {
+            self.load_files(self.file_query());
         }
+        self.sync_web();
     }
 
     /// Back to tab "Alle" and an empty query (Start closed).
@@ -634,6 +665,8 @@ impl Search {
         self.render_tabs();
         *self.recent.borrow_mut() = None;
         self.set_query("");
+        #[cfg(feature = "web-preview")]
+        self.web.closed();
     }
 
     /// Settings, language or apps changed: labels, results and the detail pane again.
@@ -641,6 +674,7 @@ impl Search {
         self.render_tabs();
         *self.detail_key.borrow_mut() = None;
         self.update(true);
+        self.sync_web();
     }
 
     fn set_tab(self: &Rc<Self>, i: usize) {
@@ -650,6 +684,7 @@ impl Search {
         self.user_moved.set(false);
         self.render_tabs();
         self.update(false);
+        self.sync_web();
     }
 
     fn render_tabs(self: &Rc<Self>) {
@@ -692,10 +727,15 @@ impl Search {
 
     /* ------------------------------------------------------------ files */
 
+    /// The query Alles's index gets: as typed, trimmed (its language knows case, accents and syntax).
+    fn file_query(&self) -> String {
+        self.query.borrow().trim().to_owned()
+    }
+
     fn files_pending(&self) -> bool {
-        let qn = self.qn.borrow();
+        let q = self.file_query();
         let f = self.files.borrow();
-        !qn.is_empty() && (f.loading || f.q.as_deref() != Some(qn.as_str()))
+        !q.is_empty() && (f.loading || f.q.as_deref() != Some(q.as_str()))
     }
 
     fn load_files(self: &Rc<Self>, q: String) {
@@ -711,46 +751,40 @@ impl Search {
                 let mut f = me.files.borrow_mut();
                 let keep = f.q.as_deref() == Some(q.as_str());
                 let items = if keep { std::mem::take(&mut f.items) } else { Vec::new() };
-                *f = Files { q: Some(q.clone()), items, loading: true };
+                *f = Files { q: Some(q.clone()), items, problem: None, loading: true };
             }
             me.update(true);
-            let limit = if TABS[me.tab.get()] == "files" { 30 } else { 8 };
             let weak = Rc::downgrade(&me);
-            me.shell.call(
-                "index.search",
-                json!({"query": q, "limit": limit, "sort": "name", "channel": "start"}),
-                move |result| {
-                    let Some(me) = weak.upgrade() else { return };
-                    if me.file_seq.get() != seq {
-                        return;
-                    }
-                    match result {
-                        Ok(v) => {
-                            let items = v["items"].as_array().map(|a| a.iter().filter_map(FileItem::from_json).collect()).unwrap_or_default();
-                            me.files_done(&q, items);
+            me.shell.call_code("index.search", alles::args(&q), move |result| {
+                let Some(me) = weak.upgrade() else { return };
+                if me.file_seq.get() != seq {
+                    return;
+                }
+                match alles::answer(result) {
+                    Answer::Found(items) => me.files_done(&q, items, None),
+                    Answer::Cancelled => {
+                        if me.file_query() == q {
+                            *me.files.borrow_mut() = Files { q: Some(q.clone()), ..Files::default() };
+                            me.update(true);
                         }
-                        Err(e) if e.to_lowercase().contains("cancel") => {
-                            if *me.qn.borrow() == q {
-                                *me.files.borrow_mut() = Files { q: Some(q.clone()), items: Vec::new(), loading: false };
-                                me.update(true);
-                            }
-                        }
-                        Err(_) => me.files_fallback(q, seq),
                     }
-                },
-            );
+                    Answer::Problem(p @ Problem::BadQuery(_)) => me.files_done(&q, Vec::new(), Some(p)),
+                    Answer::Problem(p) => me.files_fallback(q, seq, p),
+                }
+            });
         });
     }
 
-    /// No index: the recent files that match.
-    fn files_fallback(self: &Rc<Self>, q: String, seq: u64) {
+    /// No index (or it failed): the recent files that match.
+    fn files_fallback(self: &Rc<Self>, q: String, seq: u64, problem: Problem) {
         let cached = self.recent.borrow().clone();
         let filter = move |me: &Rc<Search>, recent: Vec<FileItem>| {
+            let qn = data::normalize(&q);
             let mut hits: Vec<(f64, FileItem)> =
-                recent.into_iter().map(|f| (score_text(&q, &data::normalize(&f.name), true), f)).filter(|(s, _)| *s >= 40.0).collect();
+                recent.into_iter().map(|f| (score_text(&qn, &data::normalize(&f.name), true), f)).filter(|(s, _)| *s >= 40.0).collect();
             hits.sort_by(|a, b| b.0.total_cmp(&a.0));
             let items = hits.into_iter().take(6).map(|(_, f)| f).collect();
-            me.files_done(&q, items);
+            me.files_done(&q, items, Some(problem.clone()));
         };
         if let Some(recent) = cached {
             filter(self, recent);
@@ -768,18 +802,49 @@ impl Search {
         });
     }
 
-    fn files_done(self: &Rc<Self>, q: &str, items: Vec<FileItem>) {
-        if *self.qn.borrow() != q {
+    fn files_done(self: &Rc<Self>, q: &str, items: Vec<FileItem>, problem: Option<Problem>) {
+        if self.file_query() != q {
             return;
         }
-        *self.files.borrow_mut() = Files { q: Some(q.to_owned()), items, loading: false };
+        *self.files.borrow_mut() = Files { q: Some(q.to_owned()), items, problem, loading: false };
         self.update(true);
-        let run = self.pending.borrow().as_ref().is_some_and(|(pq, _)| pq == q);
+        let run = self.pending.borrow().as_ref().is_some_and(|(pq, _)| *pq == *self.qn.borrow());
         if run {
             self.cancel_pending();
             let item = self.flat.borrow().get(self.sel.get()).cloned();
             self.run_item(item);
         }
+    }
+
+    /// The Web tab with a query loads it in the view (once typing pauses); every other moment loads nothing.
+    fn sync_web(self: &Rc<Self>) {
+        #[cfg(feature = "web-preview")]
+        {
+            let q = self.file_query();
+            if TABS[self.tab.get()] == "web" && !q.is_empty() {
+                self.web.show(&q);
+            } else {
+                self.web.hide();
+            }
+        }
+    }
+
+    /// Whether the Web tab shows the view now, in place of the list and the detail pane.
+    fn web_view_shown(&self) -> bool {
+        #[cfg(feature = "web-preview")]
+        let shown = self.web.shown();
+        #[cfg(not(feature = "web-preview"))]
+        let shown = false;
+        shown && TABS[self.tab.get()] == "web" && !self.qn.borrow().is_empty()
+    }
+
+    /// The harness's view of the Web tab (dev.rs "start-web").
+    pub fn web_dev(&self, v: &Value) -> Value {
+        #[cfg(feature = "web-preview")]
+        let state = self.web.dev(v);
+        #[cfg(not(feature = "web-preview"))]
+        let state = json!({"view": false, "built": false, "asked": v.clone()});
+        state
     }
 
     pub fn cancel_pending(&self) {
@@ -793,7 +858,7 @@ impl Search {
         let item = self.flat.borrow().get(self.sel.get()).cloned();
         let Some(item) = item else { return };
         let qn = self.qn.borrow().clone();
-        let stale_file = matches!(item.kind, Kind::File(_)) && self.files.borrow().q.as_deref() != Some(qn.as_str());
+        let stale_file = matches!(item.kind, Kind::File(_)) && self.files.borrow().q.as_deref() != Some(self.file_query().as_str());
         if (matches!(item.kind, Kind::Web(_)) || stale_file) && !self.user_moved.get() && self.files_pending() {
             self.cancel_pending();
             let weak = Rc::downgrade(self);
@@ -997,6 +1062,12 @@ impl Search {
     /* ------------------------------------------------------------ render */
 
     pub fn update(self: &Rc<Self>, keep_sel: bool) {
+        self.repaint_list();
+        let web = self.web_view_shown();
+        self.scroll.set_visible(!web);
+        self.detail.set_visible(!web);
+        #[cfg(feature = "web-preview")]
+        self.web.holder.set_visible(web);
         let qn = self.qn.borrow().clone();
         if qn.is_empty() {
             clear(&self.list);
@@ -1022,10 +1093,12 @@ impl Search {
         } else {
             None
         };
-        let loading = self.files.borrow().loading;
+        let tab = TABS[self.tab.get()];
+        // only Alle and Bestanden show files: the other tabs never wait for them
+        let loading = matches!(tab, "all" | "files") && self.files.borrow().loading;
         let t = |nl: &str, en: &str| self.shell.t(nl, en);
         let mut sections: Vec<(bool, String, Vec<Hit>, bool)> = Vec::new();
-        match TABS[self.tab.get()] {
+        match tab {
             "all" => {
                 let (apps, sets, acts, files) = (self.match_apps(8), self.match_settings(5), self.match_actions(4), self.file_results(6));
                 let mut cands: Vec<Hit> = [apps.first(), sets.first(), acts.first()].into_iter().flatten().cloned().collect();
@@ -1100,29 +1173,30 @@ impl Search {
         if flat.is_empty() && !loading {
             let empty = gtk::Box::new(gtk::Orientation::Vertical, 4);
             empty.add_css_class("w11-sr-empty");
-            let q = self.query.borrow().trim().to_owned();
-            let title = gtk::Label::new(Some(&t(&format!("Geen resultaten voor “{q}”"), &format!("No results for “{q}”"))));
+            let (title_text, hint_text) = self.empty_text(tab);
+            let title = gtk::Label::new(Some(&title_text));
             title.add_css_class("w11-sr-empty-title");
             title.set_xalign(0.0);
             title.set_wrap(true);
             title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-            let hint = gtk::Label::new(Some(&t(
-                "Controleer de spelling of probeer andere woorden. Je kunt ook op internet of in Alles zoeken.",
-                "Check the spelling or try other words. You can also search the web or Alles.",
-            )));
+            let hint = gtk::Label::new(Some(&hint_text));
             hint.add_css_class("w11-sr-empty-hint");
             hint.set_xalign(0.0);
             hint.set_wrap(true);
+            hint.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             empty.append(&title);
             empty.append(&hint);
             self.list.append(&empty);
-            let web = self.web_result();
-            let row = self.row(&web, 0, false);
-            self.list.append(&row);
-            rows.push(row);
-            flat.push(web);
+            // Bestanden and Instellingen stay with their own kind (Alles's row follows on Bestanden)
+            if !matches!(tab, "files" | "settings") {
+                let web = self.web_result();
+                let row = self.row(&web, 0, false);
+                self.list.append(&row);
+                rows.push(row);
+                flat.push(web);
+            }
         }
-        if matches!(TABS[self.tab.get()], "all" | "files") {
+        if matches!(tab, "all" | "files") {
             let al = self.alles_result();
             let row = self.row(&al, flat.len(), false);
             self.list.append(&row);
@@ -1137,6 +1211,64 @@ impl Search {
         *self.flat.borrow_mut() = flat;
         *self.rows.borrow_mut() = rows;
         self.select(sel, false);
+    }
+
+    /// GTK repaints only what the render nodes say changed, and the tops of a removed title's tall glyphs stayed on
+    /// screen: the list's near-clear tint (start.css .w11-sr-list) alternates once in the next frame, so all of it
+    /// repaints. Once per frame: two rebuilds in one frame would alternate it back.
+    fn repaint_list(self: &Rc<Self>) {
+        if self.repaint_due.replace(true) {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        self.list.add_tick_callback(move |list, _| {
+            if list.has_css_class("repaint") {
+                list.remove_css_class("repaint");
+            } else {
+                list.add_css_class("repaint");
+            }
+            if let Some(me) = weak.upgrade() {
+                me.repaint_due.set(false);
+            }
+            glib::ControlFlow::Break
+        });
+    }
+
+    /// Why tab `tab` has no results: (title, hint).
+    fn empty_text(&self, tab: &str) -> (String, String) {
+        let t = |nl: &str, en: &str| self.shell.t(nl, en);
+        let q = self.query.borrow().trim().to_owned();
+        match (tab, &self.files.borrow().problem) {
+            ("files", Some(Problem::NoIndex)) => (
+                t("Alles heeft je bestanden nog niet geïndexeerd", "Alles hasn’t indexed your files yet"),
+                t(
+                    "Open Alles om je bestanden te indexeren. Daarna vind je hier elk bestand op je computer.",
+                    "Open Alles to index your files. Then you can find any file on your computer here.",
+                ),
+            ),
+            ("files", Some(Problem::BadQuery(message))) => {
+                (t("Alles begrijpt deze zoekopdracht niet", "Alles doesn’t understand this search"), message.clone())
+            }
+            ("files", Some(Problem::Failed(message))) => (t("Kan niet zoeken in je bestanden", "Can’t search your files"), message.clone()),
+            ("files", None) => (
+                t(&format!("Geen bestanden voor “{q}”"), &format!("No files for “{q}”")),
+                t("Controleer de spelling of zoek op extensie, zoals .pdf of .mp4.", "Check the spelling or search by extension, such as .pdf or .mp4."),
+            ),
+            ("settings", _) => (
+                t(&format!("Geen instellingen voor “{q}”"), &format!("No settings for “{q}”")),
+                t(
+                    "Controleer de spelling of probeer een ander woord, zoals donkere modus of taakbalk.",
+                    "Check the spelling or try another word, such as dark mode or taskbar.",
+                ),
+            ),
+            _ => (
+                t(&format!("Geen resultaten voor “{q}”"), &format!("No results for “{q}”")),
+                t(
+                    "Controleer de spelling of probeer andere woorden. Je kunt ook op internet of in Alles zoeken.",
+                    "Check the spelling or try other words. You can also search the web or Alles.",
+                ),
+            ),
+        }
     }
 
     fn row(self: &Rc<Self>, item: &Hit, i: usize, best: bool) -> gtk::Box {

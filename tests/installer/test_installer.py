@@ -2564,7 +2564,9 @@ def check_entry_icons(test: unittest.TestCase, case: Case) -> None:
 
 # The build the preflight checks read, with all 19 binaries: WIN11_NATIVE_BUILD_DIR, else the reference release build.
 COMPLETE_BUILD = Path(os.environ.get("WIN11_NATIVE_BUILD_DIR") or G/"tests/build/native-release")
-WEBKIT_LIBS = re.compile(r"lib(webkit2gtk|javascriptcoregtk|soup)-")
+# WebKitGTK 6 (GTK 4) came back for one thing only, Start's Web tab in winp-shell (native/shell/src/start/web.rs,
+# 22-12): its libwebkitgtk-6.0 with libjavascriptcoregtk-6.0 and libsoup-3.0. The GTK 3 WebKit stays out.
+WEBKIT_LIBS = re.compile(r"lib(webkit2gtk|javascriptcoregtk-4|soup-2)")
 # GTK 3 left the host after that (plan group L, 14-11): no binary of this tree links it either
 GTK3_LIBS = re.compile(r"lib(gtk|gdk)-3\.")
 
@@ -2867,9 +2869,10 @@ class Units(unittest.TestCase):
 
     def test_every_needed_library_has_its_package(self):
         """Every library the 19 binaries need (DT_NEEDED) has its Ubuntu package in PACKAGES, except libc6's own, and
-        PACKAGES names no WebKit, JavaScriptCore, libsoup or GTK 3 library: no binary links one since commit
-        6ebf169f and the host's GTK 3 (14-11). A build that still does is older than this tree; it is skipped, by name,
-        once the other libraries are checked."""
+        PACKAGES names no GTK 3 WebKit (WebKit2GTK 4.x, its JavaScriptCore, libsoup 2) or GTK 3 library: no binary
+        links one since commit 6ebf169f and the host's GTK 3 (14-11); only winp-shell links WebKitGTK 6 (Start's Web
+        tab). A build that still does is older than this tree; it is skipped, by name, once the other libraries are
+        checked."""
         old = lambda lib: WEBKIT_LIBS.match(lib) or GTK3_LIBS.match(lib)     # noqa: E731
         self.assertEqual([lib for lib in install.PACKAGES if old(lib)], [])
         build = COMPLETE_BUILD

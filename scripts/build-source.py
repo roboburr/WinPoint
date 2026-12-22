@@ -29,6 +29,7 @@ LIBRARIES = (
     ("gio-2.0", "libglib2.0-dev", "glib2"),
     ("gdk-pixbuf-2.0", "libgdk-pixbuf-2.0-dev", "gdk-pixbuf2"),
     ("gtk4 >= 4.22", "libgtk-4-dev", "gtk4"),
+    ("webkitgtk-6.0", "libwebkitgtk-6.0-dev", "webkitgtk-6.0"),   # winp-shell: Start's Web tab
 )
 SOURCE_FILES = ("Cargo.toml", "Cargo.lock", "host", "native", "extension", "scripts/build.sh")
 IGNORED = {"target", ".git", "__pycache__", "prebuilt"}

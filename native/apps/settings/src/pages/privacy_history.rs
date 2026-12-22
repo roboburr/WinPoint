@@ -376,7 +376,23 @@ fn searchpermissions(p: Page) -> PageFuture {
         }
         let keep = gs.clone();
         p.on_cleanup(move || drop(keep));
+        // Start's own search: its Web tab (native/shell/src/start/web.rs)
+        let start = SettingsGroup::new(t("Zoeken in Start", "Search in Start"), "");
+        let (card, sw) = common::toggle_card(
+            &p,
+            "globe",
+            t("Webresultaten weergeven", "Show web results"),
+            t(
+                "Het tabblad Web in Start laadt resultaten van DuckDuckGo terwijl je typt. Uit: Start gaat niet online en opent je zoekopdracht in je browser.",
+                "The Web tab in Start loads results from DuckDuckGo as you type. Off: Start doesn’t go online and opens your search in your browser.",
+            ),
+            "search.webPreview",
+            false,
+        );
+        sw.switch().set_widget_name("st-searchpermissions-web-preview");
+        start.add(card.widget());
         let mut out: Content = vec![
+            start.widget().clone().upcast(),
             common::notice(t(
                 "Deze instellingen gelden voor het zoeken in het overzicht van GNOME (Activiteiten). Zoeken in Start gebruikt de eigen index van WinPoint (Deze pc doorzoeken).",
                 "These settings apply to searching in the GNOME overview (Activities). Search in Start uses WinPoint’s own index (Searching this PC).",

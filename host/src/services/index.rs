@@ -1,10 +1,13 @@
-//! Everything owns one separate native index worker. Other hosts never start it.
+//! Everything owns one separate native index worker. Other hosts never start it: their index.search reads the
+//! index Alles last saved (snapshot.rs; Start's Alle and Bestanden tabs).
 #[path = "index/cache.rs"]
 mod cache;
 #[path = "index/engine.rs"]
 mod engine;
 #[path = "index/query.rs"]
 mod query;
+#[path = "index/snapshot.rs"]
+mod snapshot;
 use super::ServiceContext;
 use crate::{
     files::{ApiError, ApiResult},
@@ -41,6 +44,8 @@ pub(crate) struct Index {
     crashes: Mutex<VecDeque<Instant>>,
     gave_up: AtomicBool,
     last_config: Mutex<Value>,
+    /// a host that is not Alles: the index Alles last saved, read-only (snapshot.rs)
+    snapshot: snapshot::Snapshot,
 }
 impl Index {
     pub(crate) fn new(ctx: Arc<ServiceContext>) -> Result<Arc<Self>, String> {
@@ -55,6 +60,7 @@ impl Index {
             crashes: Mutex::new(VecDeque::new()),
             gave_up: AtomicBool::new(false),
             last_config: Mutex::new(Value::Null),
+            snapshot: snapshot::Snapshot::default(),
         });
         let weak = Arc::downgrade(&ix);
         thread::spawn(move || {
@@ -80,6 +86,7 @@ impl Index {
                 if lang.replace(now).is_some_and(|before| before != now) {
                     ix.resend_status(now);
                 }
+                ix.snapshot.drop_idle(snapshot::IDLE);
             }
         });
         if ix.ctx.kind == "alles"
@@ -438,7 +445,11 @@ impl Index {
                                     &self.ctx.settings()["alles"]["showHidden"]
                                 ));
                             }
-                            self.request("search", &a)
+                            if self.ctx.kind == "alles" {
+                                self.request("search", &a)
+                            } else {
+                                self.search_saved(&a)
+                            }
                         }
                     }
                 }
@@ -450,6 +461,22 @@ impl Index {
             "index.locations" => Ok(self.locations()),
             _ => return None,
         })
+    }
+    /// index.search in a host that is not Alles (Start): the index Alles last saved (snapshot.rs); none yet:
+    /// "Open Alles to search your files", as before.
+    #[allow(clippy::result_large_err)] // ApiResult, as every index.* answer
+    fn search_saved(&self, args: &Value) -> ApiResult {
+        match self.snapshot.search(&self.ctx.cache_dir, args) {
+            Ok(Some(found)) => Ok(found),
+            Ok(None) => Err(ApiError::tr(
+                "index_unavailable",
+                self.ctx.lang(),
+                "index.openAlles",
+                crate::i18n::NO_PARAMS,
+            )),
+            // the engine renders its catalogue errors in the process language: again in this host's
+            Err(e) => Err(worker_error(&e.json(), self.ctx.lang())),
+        }
     }
     fn set_roots(&self, args: &Value) -> ApiResult {
         let roots = args.get("roots").cloned().unwrap_or(json!("auto"));

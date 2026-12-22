@@ -1,0 +1,72 @@
+{
+ "source": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint",
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles",
+ "exit": 0,
+ "seconds": 63.9,
+ "mutatingSyscallPaths": 87339,
+ "writesOutsideRun": [],
+ "failedWritesOutsideRun": [],
+ "binaries": {
+  "winp-explorer": true,
+  "winp-panel": true,
+  "winp-app": true,
+  "winp-launch": true,
+  "winp-index-worker": true,
+  "winp-image-worker": true,
+  "winp-default-apps": true,
+  "winp-file-portal": true,
+  "winp-installer": true,
+  "winp-software-worker": true,
+  "winp-shell": true,
+  "winp-calendar": true,
+  "winp-gtk-explorer": true,
+  "winp-gtk-settings": true,
+  "winp-gtk-taskmgr": true,
+  "winp-gtk-alles": true,
+  "winp-gtk-disks": true,
+  "winp-gtk-defaultapps": true,
+  "winp-gtk-installer": true
+ },
+ "payloadMarker": true,
+ "extensionIdentical": {
+  "cloneBridge.js": true,
+  "desktopBridge.js": true,
+  "displayBridge.js": true,
+  "extension.js": true,
+  "frostedBridge.js": true,
+  "inputBridge.js": true,
+  "launchBridge.js": true,
+  "metadata.json": true,
+  "notificationsBridge.js": true,
+  "panelBridge.js": true,
+  "shortcutBridge.js": true,
+  "start.svg": true,
+  "stylesheet.css": true,
+  "titlebarBridge.js": true
+ },
+ "desktopEntries": [
+  "io.github.win11shell.Calendar.desktop",
+  "io.github.win11shell.DefaultApps.desktop",
+  "io.github.win11shell.Disks.desktop",
+  "io.github.win11shell.Explorer.desktop",
+  "io.github.win11shell.Installer.desktop",
+  "io.github.win11shell.Panel.desktop",
+  "io.github.win11shell.Search.desktop",
+  "io.github.win11shell.Settings.desktop",
+  "io.github.win11shell.TaskManager.desktop"
+ ],
+ "legacyInstalled": [],
+ "desktopExecPrivate": true,
+ "schemasCompiled": true,
+ "portalFiles": [
+  "data/xdg-desktop-portal/portals/win11shell.portal",
+  "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+  "config/systemd/user/app-winp-file-portal.service"
+ ],
+ "extensionCopyProblems": [],
+ "ok": true,
+ "sourceTree": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint"
+ }
+}

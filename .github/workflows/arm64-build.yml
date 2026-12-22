@@ -55,8 +55,8 @@ jobs:
           rustc -vV | tee "$RUNNER_TEMP/rustc"
           grep -Fx "host: $WINPOINT_BUILD_ARCH-unknown-linux-gnu" "$RUNNER_TEMP/rustc"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
-          pkg-config --modversion gtk4 glib-2.0
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libwebkitgtk-6.0-dev libarchive-dev
+          pkg-config --modversion gtk4 glib-2.0 webkitgtk-6.0
           python3 -B tools/release.py check
           python3 -B tests/installer/test_release.py Bump Build
       - name: Build both Rust workspaces for this machine
@@ -97,7 +97,7 @@ jobs:
           grep -F 'explorer_open_requires_confirmation_and_fresh_identity_for_source_scripts ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_environment ... ok' "$RUNNER_TEMP/update.log"
           WIN11SHELL_DRY_RUN=1 XDG_CONFIG_HOME=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d) cargo test --release --locked --offline --lib -j 2 -- files::actions::dry_tests::native_dry_validates_but_never_spawns_at_leaf_boundaries --ignored
-          cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p winp-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar collapsed_state_tests desktop::drag_files --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
+          cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p winp-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar collapsed_state_tests desktop::drag_files start::alles start::web --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
           grep -F 'app_capacity_uses_the_space_beside_the_only_tray ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'capacity_stays_inside_the_monitor_when_the_search_box_expands ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'start_height_fits_logical_monitor_above_taskbar ... ok' "$RUNNER_TEMP/shell.log"
@@ -109,6 +109,11 @@ jobs:
           grep -F 'no_drop_into_a_dragged_folder_or_the_folder_the_files_are_in ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'hyprland_always_choosing_move_is_no_shift ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'explorer_reports_ctrl_and_shift_where_hyprland_hides_them ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'start_asks_in_alles_language_with_the_newest_first ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'a_dot_word_is_an_extension_or_a_dot_name ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'each_answer_has_its_meaning ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'the_view_asks_duckduckgo_in_the_language_and_theme ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'only_duckduckgo_stays_in_the_view ... ok' "$RUNNER_TEMP/shell.log"
           cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p winp-gtk-explorer -j 2 -- run_dialog_executes_only_an_allowed_primary_choice drag_keys | tee "$RUNNER_TEMP/explorer.log"
           grep -F 'run_dialog_executes_only_an_allowed_primary_choice ... ok' "$RUNNER_TEMP/explorer.log"
           grep -F 'drag_keys_payload_is_the_json_the_desktop_reads ... ok' "$RUNNER_TEMP/explorer.log"

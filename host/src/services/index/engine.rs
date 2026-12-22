@@ -355,103 +355,14 @@ impl Engine {
         (self.emit)(json!({"event":"status","data":self.status()}));
     }
     fn search(&self, args: &Value, cancel: &dyn Fn() -> bool) -> Result<Value, Error> {
-        let started = Instant::now();
         let state = self.state_name_without_data();
-        let query = args["query"].as_str().unwrap_or("");
-        let offset = query::integer(&args["offset"], 0)?.max(0) as usize;
-        let limit = query::integer(&args["limit"], 200)?.clamp(0, 5000) as usize;
-        let compiled = Compiled::new(query, args)?;
-        let desc = query::truth(&args["desc"]);
-        let hidden = query::truth(&args["showHidden"]);
-        let sort = match args["sort"].as_str().unwrap_or("name") {
-            s @ ("name" | "path" | "size" | "modified" | "type") => s,
-            _ => "name",
-        };
         let data = self.data.read().unwrap_or_else(|e| e.into_inner());
-        let Some(data) = data.as_ref() else {
-            return Ok(
-                json!({"total":0,"items":[],"tookMs":0.0,"offset":offset,"state":state.clone(),"generation":self.generation.load(Ordering::Relaxed),"highlight":compiled.highlight}),
-            );
-        };
-        let mut matches = Vec::new();
-        for (i, g) in data.ordered().into_iter().enumerate() {
-            if i % 1024 == 0 && (cancel() || self.stopped.load(Ordering::Relaxed)) {
-                return Err(ApiError::tr(
-                    "cancelled",
-                    crate::i18n::current_language(),
-                    "index.cancelled",
-                    crate::i18n::NO_PARAMS,
-                ));
-            }
-            if compiled.test(data, g, hidden) {
-                matches.push(g)
-            }
-        }
-        match sort {
-            "size" => matches.sort_by_key(|g| data.fields(*g).0),
-            "modified" => matches.sort_by_key(|g| data.fields(*g).1),
-            "path" => matches.sort_by_cached_key(|g| {
-                let p = data.parent(*g);
-                if p < 0 {
-                    Vec::new()
-                } else {
-                    cache::lower(data.path(p as usize).as_bytes())
-                }
-            }),
-            "type" => matches.sort_by_cached_key(|g| {
-                let f = data.fields(*g).2;
-                if f & DIR != 0 {
-                    Vec::new()
-                } else {
-                    let name = data.name(*g, true);
-                    name.iter()
-                        .rposition(|b| *b == b'.')
-                        .filter(|p| *p > 0)
-                        .map(|p| name[p + 1..].to_vec())
-                        .unwrap_or_default()
-                }
-            }),
-            _ => {}
-        }
-        if desc {
-            if sort == "name" {
-                matches.reverse()
-            } else {
-                let key = |g: usize| match sort {
-                    "size" => json!(data.fields(g).0),
-                    "modified" => json!(data.fields(g).1),
-                    "path" => json!(if data.parent(g) < 0 {
-                        String::new()
-                    } else {
-                        String::from_utf8_lossy(&cache::lower(
-                            data.path(data.parent(g) as usize).as_bytes(),
-                        ))
-                        .into_owned()
-                    }),
-                    _ => json!(cache::extension(
-                        &cache::name_string(&data.name(g, true)),
-                        data.fields(g).2 & DIR != 0
-                    )),
-                };
-                matches.sort_by(|a, b| {
-                    let (a, b) = (key(*a), key(*b));
-                    if a.is_number() {
-                        b.as_i64().cmp(&a.as_i64())
-                    } else {
-                        b.as_str().cmp(&a.as_str())
-                    }
-                })
-            }
-        }
-        let total = matches.len();
-        let items = matches
-            .into_iter()
-            .skip(offset)
-            .take(limit)
-            .map(|g| item(data, g))
-            .collect::<Vec<_>>();
-        Ok(
-            json!({"total":total,"items":items,"tookMs":(started.elapsed().as_secs_f64()*10000.).round()/10.,"offset":offset,"state":state,"generation":self.generation.load(Ordering::Relaxed),"highlight":compiled.highlight}),
+        search_data(
+            data.as_ref(),
+            args,
+            &|| cancel() || self.stopped.load(Ordering::Relaxed),
+            &state,
+            self.generation.load(Ordering::Relaxed),
         )
     }
     fn state_name_without_data(&self) -> String {
@@ -809,6 +720,119 @@ impl Drop for Watcher {
         let _ = self.fd;
     }
 }
+/// index.search over `data` (None: no index yet): the matches of `args` (query.rs Compiled), sorted and paged.
+/// The worker's engine and a read-only snapshot (snapshot.rs, a host that is not Alles) answer the same way.
+#[allow(clippy::result_large_err)] // the host's ApiError, as every index.* answer (Engine::search returned it before)
+pub(super) fn search_data(
+    data: Option<&Data>,
+    args: &Value,
+    cancel: &dyn Fn() -> bool,
+    state: &str,
+    generation: u64,
+) -> Result<Value, Error> {
+    let started = Instant::now();
+    let query = args["query"].as_str().unwrap_or("");
+    let offset = query::integer(&args["offset"], 0)?.max(0) as usize;
+    let limit = query::integer(&args["limit"], 200)?.clamp(0, 5000) as usize;
+    let compiled = Compiled::new(query, args)?;
+    let desc = query::truth(&args["desc"]);
+    let hidden = query::truth(&args["showHidden"]);
+    // Start's ".bashrc": a hidden item whose own name starts with a dot, not what a hidden folder holds
+    let dot_names = query::truth(&args["dotNames"]);
+    let sort = match args["sort"].as_str().unwrap_or("name") {
+        s @ ("name" | "path" | "size" | "modified" | "type") => s,
+        _ => "name",
+    };
+    let Some(data) = data else {
+        return Ok(
+            json!({"total":0,"items":[],"tookMs":0.0,"offset":offset,"state":state,"generation":generation,"highlight":compiled.highlight}),
+        );
+    };
+    let mut matches = Vec::new();
+    for (i, g) in data.ordered().into_iter().enumerate() {
+        if i % 1024 == 0 && cancel() {
+            return Err(ApiError::tr(
+                "cancelled",
+                crate::i18n::current_language(),
+                "index.cancelled",
+                crate::i18n::NO_PARAMS,
+            ));
+        }
+        let shown = hidden
+            || (dot_names
+                && data.fields(g).2 & HIDDEN != 0
+                && data.name_ref(g, false).first() == Some(&b'.'));
+        if compiled.test(data, g, shown) {
+            matches.push(g)
+        }
+    }
+    match sort {
+        "size" => matches.sort_by_key(|g| data.fields(*g).0),
+        "modified" => matches.sort_by_key(|g| data.fields(*g).1),
+        "path" => matches.sort_by_cached_key(|g| {
+            let p = data.parent(*g);
+            if p < 0 {
+                Vec::new()
+            } else {
+                cache::lower(data.path(p as usize).as_bytes())
+            }
+        }),
+        "type" => matches.sort_by_cached_key(|g| {
+            let f = data.fields(*g).2;
+            if f & DIR != 0 {
+                Vec::new()
+            } else {
+                let name = data.name(*g, true);
+                name.iter()
+                    .rposition(|b| *b == b'.')
+                    .filter(|p| *p > 0)
+                    .map(|p| name[p + 1..].to_vec())
+                    .unwrap_or_default()
+            }
+        }),
+        _ => {}
+    }
+    if desc {
+        if sort == "name" {
+            matches.reverse()
+        } else {
+            let key = |g: usize| match sort {
+                "size" => json!(data.fields(g).0),
+                "modified" => json!(data.fields(g).1),
+                "path" => json!(if data.parent(g) < 0 {
+                    String::new()
+                } else {
+                    String::from_utf8_lossy(&cache::lower(
+                        data.path(data.parent(g) as usize).as_bytes(),
+                    ))
+                    .into_owned()
+                }),
+                _ => json!(cache::extension(
+                    &cache::name_string(&data.name(g, true)),
+                    data.fields(g).2 & DIR != 0
+                )),
+            };
+            matches.sort_by(|a, b| {
+                let (a, b) = (key(*a), key(*b));
+                if a.is_number() {
+                    b.as_i64().cmp(&a.as_i64())
+                } else {
+                    b.as_str().cmp(&a.as_str())
+                }
+            })
+        }
+    }
+    let total = matches.len();
+    let items = matches
+        .into_iter()
+        .skip(offset)
+        .take(limit)
+        .map(|g| item(data, g))
+        .collect::<Vec<_>>();
+    Ok(
+        json!({"total":total,"items":items,"tookMs":(started.elapsed().as_secs_f64()*10000.).round()/10.,"offset":offset,"state":state,"generation":generation,"highlight":compiled.highlight}),
+    )
+}
 fn item(data: &Data, g: usize) -> Value {
     let (size, modified, flags, _) = data.fields(g);
     let path = data.path(g);
@@ -891,7 +915,7 @@ fn mime(ext: &str, flags: u8) -> String {
     }
     .into()
 }
-fn qkey(args: &Value) -> String {
+pub(super) fn qkey(args: &Value) -> String {
     serde_json::to_string(
         &[
             "query",

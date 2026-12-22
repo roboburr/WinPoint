@@ -134,7 +134,8 @@
     "confirm": true
   },
   "search": {
-    "webEngine": "https://duckduckgo.com/?q="
+    "webEngine": "https://duckduckgo.com/?q=",
+    "webPreview": true
   },
   "update": {
     "notifyRestart": true,

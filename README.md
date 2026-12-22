@@ -139,7 +139,7 @@ See [the release procedure](docs/RELEASING.md) for publishing and updating winpo
 For a developer build on Ubuntu, use Rust 1.92 or newer and the GTK 4 development files.
 
 ```bash
-sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
+sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libwebkitgtk-6.0-dev libarchive-dev
 git clone --branch main https://github.com/roboburr/WinPoint.git
 cd WinPoint
 cargo fetch --locked

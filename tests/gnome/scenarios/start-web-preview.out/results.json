@@ -1,0 +1,1447 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-22 16:48:13",
+ "seconds": 132.8,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 104,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 728212,
+   "rss_kb": 1400868,
+   "processes": 24,
+   "t": 18.4
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 640487,
+   "rss_kb": 1277464
+  },
+  "minMemAvailableKb": 5467392,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 267697,
+    "rss_kb": 380392
+   },
+   "WebKitWebProces": {
+    "count": 3,
+    "pss_kb": 135454,
+    "rss_kb": 396916
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 119546,
+    "rss_kb": 239904
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 87281,
+    "rss_kb": 119060
+   },
+   "glycin-svg": {
+    "count": 2,
+    "pss_kb": 39953,
+    "rss_kb": 65112
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 27138,
+    "rss_kb": 37872
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 17849,
+    "rss_kb": 34728
+   },
+   "WebKitNetworkPr": {
+    "count": 1,
+    "pss_kb": 16597,
+    "rss_kb": 57772
+   },
+   "glycin-image-rs": {
+    "count": 3,
+    "pss_kb": 8797,
+    "rss_kb": 25692
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4182,
+    "rss_kb": 12032
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1534,
+    "rss_kb": 10224
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 878,
+    "rss_kb": 8452
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 862,
+    "rss_kb": 8368
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 242,
+    "rss_kb": 1508
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 202,
+    "rss_kb": 2836
+   },
+   "sh": {
+    "count": 2,
+    "pss_kb": 0,
+    "rss_kb": 0
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 310401,
+    "first": 0.5
+   },
+   "winp-shell": {
+    "pss_kb": 142493,
+    "first": 3.6
+   },
+   "WebKitWebProces": {
+    "pss_kb": 82357,
+    "first": 12.0
+   },
+   "python3": {
+    "pss_kb": 51238,
+    "first": 0.0
+   },
+   "glycin-svg": {
+    "pss_kb": 35559,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 27155,
+    "first": 3.6
+   },
+   "WebKitNetworkPr": {
+    "pss_kb": 20028,
+    "first": 12.0
+   },
+   "ibus-extension-": {
+    "pss_kb": 18121,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 5627,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4272,
+    "first": 1.5
+   },
+   "ibus-memconf": {
+    "pss_kb": 966,
+    "first": 1.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 907,
+    "first": 3.6
+   },
+   "dbus-daemon": {
+    "pss_kb": 779,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 242,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 205,
+    "first": 0.5
+   },
+   "sh": {
+    "pss_kb": 0,
+    "first": 14.1
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/build/native-alles",
+  "exit": 0,
+  "seconds": 63.9,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "16:49:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:34\tpw-dump\t--monitor --no-colors",
+  "16:49:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:36\tpw-dump\t--monitor --no-colors",
+  "16:49:37\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:39\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:40\tpw-dump\t--monitor --no-colors",
+  "16:49:42\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:44\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:47\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:48\tpw-dump\t--monitor --no-colors",
+  "16:49:49\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:52\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:57\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:49:59\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:02\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:04\tpw-dump\t--monitor --no-colors",
+  "16:50:04\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:07\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:09\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:12\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:14\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:17\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:19\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "16:50:24\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-QBfJjA3O"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 27,
+  "maxScanSeconds": 0.059,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-QBfJjA3O"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/scenarios/start-web-preview.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "open",
+    "t": 1.01,
+    "args": {
+     "spec": "start"
+    },
+    "result": {
+     "name": "start",
+     "kind": "start",
+     "window": "native",
+     "pid": 519,
+     "page": null,
+     "alive": true,
+     "shell": true,
+     "rect": [
+      399,
+      114,
+      642,
+      726
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 1.11,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "winpoint"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "record",
+    "t": 2.62,
+    "args": {
+     "key": "memory-before-web-tab"
+    }
+   },
+   {
+    "step": "native",
+    "t": 2.72,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": null,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": null,
+     "view": false,
+     "visible": false
+    }
+   },
+   {
+    "step": "native",
+    "t": 2.82,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": null,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": null,
+     "view": false,
+     "visible": false
+    }
+   },
+   {
+    "step": "native",
+    "t": 2.92,
+    "args": {
+     "native": "click",
+     "name": "start-tab-web"
+    },
+    "result": {
+     "clicked": "start-tab-web"
+    }
+   },
+   {
+    "step": "native",
+    "t": 3.97,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": true,
+     "progress": 0.1,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "native",
+    "t": 4.07,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": true,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "step": "record",
+    "t": 4.07,
+    "args": {
+     "key": "web-failed"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 4.85,
+    "args": {
+     "name": "web-offline-row",
+     "surface": "start"
+    },
+    "result": {
+     "png": "web-offline-row.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 932,
+      "meanLevel": 61.4,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 4.87,
+    "args": {
+     "key": "memory-web-tab-offline"
+    }
+   },
+   {
+    "step": "native",
+    "t": 4.97,
+    "args": {
+     "native": "start-web",
+     "load": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E"
+    },
+    "result": {
+     "failed": false,
+     "loading": true,
+     "progress": 0.1,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.07,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 5.62,
+    "args": {
+     "name": "web-view-page",
+     "surface": "start"
+    },
+    "result": {
+     "png": "web-view-page.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 591,
+      "meanLevel": 218.2,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.64,
+    "args": {
+     "key": "memory-web-tab-page"
+    }
+   },
+   {
+    "step": "native",
+    "t": 5.69,
+    "args": {
+     "native": "start-web",
+     "js": "document.getElementById('out').click()"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "open",
+    "t": 6.1,
+    "args": {
+     "spec": "start"
+    },
+    "result": {
+     "name": "start",
+     "kind": "start",
+     "window": "native",
+     "pid": 519,
+     "page": null,
+     "alive": true,
+     "shell": true,
+     "rect": [
+      399,
+      114,
+      642,
+      726
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.21,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "winpoint"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.31,
+    "args": {
+     "native": "click",
+     "name": "start-tab-web"
+    },
+    "result": {
+     "clicked": "start-tab-web"
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.36,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.96,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": true,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.07,
+    "args": {
+     "native": "start-web",
+     "load": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E"
+    },
+    "result": {
+     "failed": false,
+     "loading": true,
+     "progress": 0.1,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.17,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.27,
+    "args": {
+     "native": "start-web",
+     "js": "document.getElementById('ddg').click()"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "step": "open",
+    "t": 7.78,
+    "args": {
+     "spec": "start"
+    },
+    "result": {
+     "name": "start",
+     "kind": "start",
+     "window": "native",
+     "pid": 519,
+     "page": null,
+     "alive": true,
+     "shell": true,
+     "rect": [
+      399,
+      114,
+      642,
+      726
+     ]
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.89,
+    "args": {
+     "native": "type",
+     "name": "start-search",
+     "text": "winpoint uit"
+    },
+    "result": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "step": "native",
+    "t": 7.99,
+    "args": {
+     "native": "click",
+     "name": "start-tab-web"
+    },
+    "result": {
+     "clicked": "start-tab-web"
+    }
+   },
+   {
+    "step": "native",
+    "t": 9.59,
+    "args": {
+     "native": "start-web"
+    },
+    "result": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "step": "record",
+    "t": 9.59,
+    "args": {
+     "key": "web-off"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 10.35,
+    "args": {
+     "name": "web-off-row",
+     "surface": "start"
+    },
+    "result": {
+     "png": "web-off-row.png",
+     "area": [
+      399,
+      114,
+      642,
+      726
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       642,
+       726
+      ],
+      "distinctColours": 941,
+      "meanLevel": 61.5,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "close",
+    "t": 10.55,
+    "args": {
+     "name": "start"
+    }
+   },
+   {
+    "step": "record",
+    "t": 46.56,
+    "args": {
+     "key": "memory-36s-after-close"
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "Start takes the query: winpoint",
+    "ok": true,
+    "t": 1.11,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 2.72,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": null,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": null,
+     "view": false,
+     "visible": false
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 2.82,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": null,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": null,
+     "view": false,
+     "visible": false
+    }
+   },
+   {
+    "check": "Alle makes no view",
+    "ok": true,
+    "t": 2.82,
+    "state": {
+     "failed": false,
+     "loading": false,
+     "progress": null,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": null,
+     "view": false,
+     "visible": false
+    }
+   },
+   {
+    "check": "No WebKit process before the Web tab",
+    "ok": true,
+    "t": 2.82,
+    "memory": {
+     "shell": 84588,
+     "children": {
+      "winp-panel:636": 27023,
+      "glycin-svg:1125": 33292
+     },
+     "webkit": 0
+    }
+   },
+   {
+    "check": "Tab web",
+    "ok": true,
+    "t": 2.92,
+    "answer": {
+     "clicked": "start-tab-web"
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 3.97,
+    "answer": {
+     "failed": false,
+     "loading": true,
+     "progress": 0.1,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 4.07,
+    "answer": {
+     "failed": true,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "The view asked DuckDuckGo",
+    "ok": true,
+    "t": 4.07,
+    "state": {
+     "failed": true,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "A failed load shows the row",
+    "ok": true,
+    "t": 4.18,
+    "state": {
+     "failed": true,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 4.97,
+    "answer": {
+     "failed": false,
+     "loading": true,
+     "progress": 0.1,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 5.07,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The view shows in place of the list",
+    "ok": true,
+    "t": 5.07,
+    "state": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "WebKit runs below winp-shell",
+    "ok": true,
+    "t": 5.64,
+    "memory": {
+     "shell": 126651,
+     "children": {
+      "winp-panel:636": 26989,
+      "glycin-svg:1125": 33243,
+      "WebKitNetworkPr:1853": 19993,
+      "WebKitWebProces:1854": 80124
+     },
+     "webkit": 100117
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 5.69,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The default browser opens the clicked link",
+    "ok": true,
+    "t": 5.69,
+    "opened": [
+     "https://example.org/winpoint-test?q=1"
+    ]
+   },
+   {
+    "check": "Start closes after the link",
+    "ok": true,
+    "t": 5.9
+   },
+   {
+    "check": "Start takes the query: winpoint",
+    "ok": true,
+    "t": 6.21,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Tab web",
+    "ok": true,
+    "t": 6.31,
+    "answer": {
+     "clicked": "start-tab-web"
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 6.36,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 6.96,
+    "answer": {
+     "failed": true,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 7.07,
+    "answer": {
+     "failed": false,
+     "loading": true,
+     "progress": 0.1,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 7.17,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 7.27,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": true,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": true
+    }
+   },
+   {
+    "check": "DuckDuckGo’s redirect opens its target",
+    "ok": true,
+    "t": 7.57,
+    "opened": [
+     "https://example.org/winpoint-test?q=1",
+     "https://example.com/doel"
+    ]
+   },
+   {
+    "check": "Start closes after the redirect",
+    "ok": true,
+    "t": 7.58
+   },
+   {
+    "check": "Start takes the query: winpoint uit",
+    "ok": true,
+    "t": 7.89,
+    "answer": {
+     "typed": "start-search"
+    }
+   },
+   {
+    "check": "Tab web",
+    "ok": true,
+    "t": 7.99,
+    "answer": {
+     "clicked": "start-tab-web"
+    }
+   },
+   {
+    "check": "The Web tab answers the dev hook",
+    "ok": true,
+    "t": 9.59,
+    "answer": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "Off: no view shown, the row instead",
+    "ok": true,
+    "t": 9.7,
+    "state": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "Off: nothing new loads",
+    "ok": true,
+    "t": 9.7,
+    "state": {
+     "failed": false,
+     "loading": false,
+     "progress": 1.0,
+     "sandbox": true,
+     "shown": false,
+     "title": null,
+     "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+     "view": true,
+     "visible": false
+    }
+   },
+   {
+    "check": "WebKit processes gone 30 s after Start closed",
+    "ok": true,
+    "t": 46.56,
+    "memory": {
+     "shell": 141839,
+     "children": {
+      "winp-panel:636": 24207
+     },
+     "webkit": 0
+    }
+   }
+  ],
+  "records": {
+   "memory-before-web-tab": {
+    "shell": 84588,
+    "children": {
+     "winp-panel:636": 27023,
+     "glycin-svg:1125": 33292
+    },
+    "webkit": 0
+   },
+   "web-failed": {
+    "failed": true,
+    "loading": false,
+    "progress": 1.0,
+    "sandbox": true,
+    "shown": false,
+    "title": null,
+    "uri": "https://html.duckduckgo.com/html/?q=winpoint&kl=nl-nl",
+    "view": true,
+    "visible": false
+   },
+   "memory-web-tab-offline": {
+    "shell": 123631,
+    "children": {
+     "winp-panel:636": 26989,
+     "glycin-svg:1125": 33243,
+     "WebKitNetworkPr:1853": 20025,
+     "WebKitWebProces:1854": 79268
+    },
+    "webkit": 99293
+   },
+   "memory-web-tab-page": {
+    "shell": 126651,
+    "children": {
+     "winp-panel:636": 26989,
+     "glycin-svg:1125": 33243,
+     "WebKitNetworkPr:1853": 19993,
+     "WebKitWebProces:1854": 80124
+    },
+    "webkit": 100117
+   },
+   "web-off": {
+    "failed": false,
+    "loading": false,
+    "progress": 1.0,
+    "sandbox": true,
+    "shown": false,
+    "title": null,
+    "uri": "data:text/html;charset=utf-8,%3Chtml%3E%3Cbody%20style%3D%22font%3A16px%20sans-serif%22%3E%3Ca%20id%3D%22out%22%20href%3D%22https%3A//example.org/winpoint-test%3Fq%3D1%22%3EExample%3C/a%3E%20%3Ca%20id%3D%22ddg%22%20href%3D%22https%3A//duckduckgo.com/l/%3Fuddg%3Dhttps%253A%252F%252Fexample.com%252Fdoel%26rut%3Dx%22%3ERedirect%3C/a%3E%3C/body%3E%3C/html%3E",
+    "view": true,
+    "visible": false
+   },
+   "memory-36s-after-close": {
+    "shell": 141839,
+    "children": {
+     "winp-panel:636": 24207
+    },
+    "webkit": 0
+   }
+  },
+  "shots": [
+   "web-offline-row.png",
+   "web-view-page.png",
+   "web-off-row.png"
+  ],
+  "error": null,
+  "seconds": 46.56,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 519,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 519,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 519,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=81d680556b678e4b735e382b6b2a9c0b",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-search-alles/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 519,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 519
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "web-offline-row.png",
+    "group": "scenario",
+    "bytes": 471072,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "web-view-page.png",
+    "group": "scenario",
+    "bytes": 119506,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   },
+   {
+    "file": "web-off-row.png",
+    "group": "scenario",
+    "bytes": 471733,
+    "area": [
+     399,
+     114,
+     642,
+     726
+    ]
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/start-web-preview.out/web-offline-row.png",
+  "tests/gnome/scenarios/start-web-preview.out/web-view-page.png",
+  "tests/gnome/scenarios/start-web-preview.out/web-off-row.png"
+ ]
+}

@@ -241,6 +241,12 @@ window.w11-start-window.w11-light {
 .w11-start-window .w11-tab.is-active .w11-tab-ind { background-color: var(--accent); }
 .w11-start-window .w11-search-content { padding: 8px 24px 24px; }
 .w11-start-window .w11-sr-list { padding: 0 4px 8px 0; }
+/* The list is rebuilt in place and GTK repaints only what its render nodes say changed: the tops of a removed title's
+   tall glyphs stayed on screen. Its near-clear tint alternates in the frame after a rebuild (search.rs repaint_list). */
+.w11-start-window .w11-sr-list { background-color: rgba(128, 128, 128, 0.01); }
+.w11-start-window .w11-sr-list.repaint { background-color: rgba(128, 128, 128, 0.012); }
+/* Start's Web tab: the DuckDuckGo view, rounded as the detail card (start/web.rs; overflow hidden clips the page) */
+.w11-start-window .w11-sr-web { border-radius: 8px; }
 .w11-start-window .w11-sr-head { padding: 10px 12px 6px; font-size: var(--fs-body); font-weight: 600; }
 .w11-start-window .w11-sr-head.is-first { padding-top: 4px; }
 .w11-start-window .w11-sr-row { min-height: 40px; padding: 4px 12px 4px 0; border-radius: 4px; }

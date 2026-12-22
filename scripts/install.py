@@ -809,12 +809,16 @@ PACKAGES = {   # the Ubuntu 26.04 package of each library the binaries need (dpk
     "libarchive.so.13": "libarchive13t64", "libgcc_s.so.1": "libgcc-s1",
     "libgtk-4.so.1": "libgtk-4-1", "libgraphene-1.0.so.0": "libgraphene-1.0-0",   # winp-shell, winp-calendar, winp-gtk-*
     "libpango-1.0.so.0": "libpango-1.0-0",   # winp-gtk-{explorer,settings,taskmgr,alles} (dpkg -S, 2026-11-13)
+    # winp-shell: Start's Web tab (native/shell/src/start/web.rs; dpkg -S, 2026-12-22)
+    "libwebkitgtk-6.0.so.4": "libwebkitgtk-6.0-4", "libjavascriptcoregtk-6.0.so.1": "libjavascriptcoregtk-6.0-1",
+    "libsoup-3.0.so.0": "libsoup-3.0-0",
 }
 ARCH_PACKAGES = {
     "libgdk_pixbuf-2.0.so.0": "gdk-pixbuf2", "libcairo.so.2": "cairo", "libz.so.1": "zlib",
     "libglib-2.0.so.0": "glib2", "libgio-2.0.so.0": "glib2", "libgobject-2.0.so.0": "glib2",
     "libarchive.so.13": "libarchive", "libgcc_s.so.1": "gcc-libs",
     "libgtk-4.so.1": "gtk4", "libgraphene-1.0.so.0": "graphene", "libpango-1.0.so.0": "pango",
+    "libwebkitgtk-6.0.so.4": "webkitgtk-6.0", "libjavascriptcoregtk-6.0.so.1": "webkitgtk-6.0", "libsoup-3.0.so.0": "libsoup3",
 }
 # The rest of DT_NEEDED is libc6 (libc.so.6, libm.so.6, ld-linux-*.so.2): every Ubuntu has it.
 DLOPENED = ("libarchive.so.13",)          # host/src/files/archive_ffi.rs opens it at run time

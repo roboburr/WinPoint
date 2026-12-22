@@ -8,9 +8,11 @@
 //! wheel paging, drag to reorder), Alle apps (letter headers and the letter grid), Aanbevolen (recent files and new
 //! apps, Meer) and the footer with the user menu, folder shortcuts and the power menu. It hides on focus loss, Esc
 //! and every launch.
+mod alles;
 pub mod data;
 pub mod menu;
 pub mod search;
+mod web;
 
 use crate::core::Shell;
 use data::{App, FileItem, RecItem, RecKind, User};
@@ -333,6 +335,11 @@ pub(crate) fn taskbar_search_key(key: gdk::Key, state: gdk::ModifierType) -> boo
         s.window.present();
     }
     s.search.handle_key(key, state, true)
+}
+
+/// The harness's view of Start's Web tab (dev.rs "start-web").
+pub(crate) fn web_dev(v: &Value) -> Value {
+    get().map_or_else(|| json!({"error": "no Start"}), |s| s.search.web_dev(v))
 }
 
 /// Close Start (a launch, a result, a menu action).

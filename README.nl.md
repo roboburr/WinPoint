@@ -139,7 +139,7 @@ Zie [de releaseprocedure](docs/RELEASING.md) voor publicatie en het gelijktijdig
 Om de code zelf te bouwen op Ubuntu heb je Rust 1.92 of nieuwer en de ontwikkelbestanden van GTK 4 nodig.
 
 ```bash
-sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
+sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libwebkitgtk-6.0-dev libarchive-dev
 git clone --branch main https://github.com/roboburr/WinPoint.git
 cd WinPoint
 cargo fetch --locked
