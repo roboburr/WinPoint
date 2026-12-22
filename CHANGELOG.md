@@ -5,6 +5,12 @@ section here.
 
 ## Unreleased
 
+## 1.0.4
+
+2026-12-22
+
+- **Ctrl and Shift work when you drag from File Explorer on Hyprland.** On Omarchy and other Hyprland setups, hold Ctrl while you drag files from File Explorer to the desktop to copy them, or Shift to move them, as in Windows. Hyprland does not pass these keys to the desktop, so File Explorer now tells the desktop which keys were held when you dropped the files. Drags from other apps still follow the standard rules.
+
 ## 1.0.3
 
 2026-12-22
