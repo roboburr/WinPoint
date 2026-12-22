@@ -2919,6 +2919,41 @@ class Units(unittest.TestCase):
             with self.assertRaises(install.Refusal):
                 install.choose_build(here)
 
+    def test_source_build_reuses_only_working_user_rust_when_path_is_incomplete(self):
+        spec = importlib.util.spec_from_file_location("build_source", SCRIPTS/"build-source.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        here = RUN/"units/source-rust"
+        shutil.rmtree(here, ignore_errors=True)
+        system, user = here/"system", here/".cargo/bin"
+        system.mkdir(parents=True)
+        user.mkdir(parents=True)
+        shim = user/"rustup"
+        shim.write_text('#!/bin/sh\necho "${0##*/} 1.94.0"\n')
+        shim.chmod(0o755)
+        (user/"rustc").symlink_to("rustup")
+        (user/"cargo").hardlink_to(shim)
+        with mock.patch.dict(os.environ, {"HOME": str(here), "PATH": str(system)}):
+            self.assertFalse(helper.rust_ready())
+            with mock.patch.object(helper.os, "getuid", return_value=os.getuid()+1):
+                helper.find_user_rust()
+                self.assertEqual(os.environ["PATH"], str(system))
+            shim.chmod(0o644)
+            helper.find_user_rust()
+            self.assertEqual(os.environ["PATH"], str(system))
+            shim.chmod(0o755)
+            (system/"rustc").write_text("#!/bin/sh\necho rustc 1.91.0\n")
+            (system/"rustc").chmod(0o755)
+            (system/"cargo").symlink_to(user/"cargo")
+            helper.find_user_rust()
+            self.assertTrue(helper.rust_ready())
+            self.assertEqual(shutil.which("cargo"), str(user/"cargo"))
+            self.assertEqual(shutil.which("rustc"), str(user/"rustc"))
+            os.environ["PATH"] = str(system)
+            (system/"rustc").write_text("#!/bin/sh\necho rustc 1.92.0\n")
+            helper.find_user_rust()
+            self.assertEqual(os.environ["PATH"], str(system), "a working toolchain must stay selected")
+
     def test_source_sync_reuses_unchanged_files_and_notices_new_contents(self):
         spec = importlib.util.spec_from_file_location("build_source", SCRIPTS/"build-source.py")
         helper = importlib.util.module_from_spec(spec)
