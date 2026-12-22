@@ -1,4 +1,9 @@
-//! Native notification store and optional freedesktop server; GNOME retains its own server.
+//! Native notification store and freedesktop server; GNOME retains its own server.
+//!
+//! As in Windows, the shell shows every app's notifications. Under GNOME, GNOME Shell's server receives them and the
+//! extension relays them. Under Hyprland nothing else is left to receive them once the WinPoint session has stopped
+//! the distribution's own daemon (Omarchy's shell, mako), so there the shell's backend serves
+//! `org.freedesktop.Notifications` itself ([`serves_notifications`]).
 //!
 //! Settings parity, batch F (notes/claude/settings-parity.md §5.7, amendment 6): `notifications.apps` lists the apps
 //! GNOME Settings' App Notifications shows and `notifications.app.set` writes one app's GNOME settings (the
@@ -65,15 +70,36 @@ pub(crate) struct Notifications {
     wake: Condvar,
     stopped: AtomicBool,
     supported: AtomicBool,
+    /// This backend serves the notifications itself ([`serves_notifications`]): its own store answers the calls.
+    own: bool,
     bus: Mutex<Option<gio::DBusConnection>>,
     main: Mutex<Option<glib::MainContext>>,
 }
+
+/// Whether this backend serves `org.freedesktop.Notifications`. Under Hyprland the shell's backend (kind "panel")
+/// does, and no other backend: an app's backend (File Explorer, Settings) must not take the name. Under GNOME, GNOME
+/// Shell does. `WIN11SHELL_NOTIFICATIONS` overrides this: "own", "on" or "1" serves in any session. "off", "0" or "no"
+/// never serves, for someone who keeps their own notification daemon under Hyprland.
+fn serves_notifications(force: &str, session: &str, kind: &str) -> bool {
+    match force.trim().to_lowercase().as_str() {
+        "own" | "on" | "1" => true,
+        "off" | "0" | "no" => false,
+        _ => session == "hyprland" && kind == "panel",
+    }
+}
+
 impl Notifications {
     pub fn new(ctx: Arc<ServiceContext>) -> Result<Arc<Self>, String> {
         let relay = crate::gnome::EventRelay::new(ctx.events.clone(), ctx.kind == "panel");
+        let own = serves_notifications(
+            &std::env::var("WIN11SHELL_NOTIFICATIONS").unwrap_or_default(),
+            super::caps::session(),
+            &ctx.kind,
+        );
         let svc = Arc::new(Self {
             ctx,
             relay,
+            own,
             state: Mutex::new(State {
                 items: VecDeque::new(),
                 next: 1,
@@ -114,11 +140,7 @@ impl Notifications {
                 }
             }
         });
-        let force = std::env::var("WIN11SHELL_NOTIFICATIONS")
-            .unwrap_or_default()
-            .trim()
-            .to_lowercase();
-        if ["own", "on", "1"].contains(&force.as_str()) {
+        if own {
             let weak = Arc::downgrade(&svc);
             thread::spawn(move || {
                 let context = glib::MainContext::new();
@@ -525,10 +547,14 @@ impl Notifications {
         // The extension's own list is passed on as it is, like its notifications.new events (gnome.rs relay): a
         // GNOME source that really is called "Melding" keeps that name in the list, the centre and its toasts alike
         // (review m2). The C5 mapping applies only to the host's own store (add()).
-        match crate::gnome::call_api(method, &native) {
-            Ok(Err(e)) if e.code == "unknown_method" => {}
-            Ok(result) => return Some(result),
-            Err(_) => {}
+        // A backend that serves the notifications itself answers from its own store. Under Hyprland the bridge is
+        // the Hyprland bridge, and it answers every notifications.* method with "unsupported".
+        if !self.own {
+            match crate::gnome::call_api(method, &native) {
+                Ok(Err(e)) if e.code == "unknown_method" => {}
+                Ok(result) => return Some(result),
+                Err(_) => {}
+            }
         }
         if consumer {
             return Some(Ok(json!({"ready":false})));
@@ -1680,5 +1706,37 @@ mod app_name_tests {
             (nl["appName"].as_str(), nl["silent"].as_bool()),
             (Some("Win11 Shell"), Some(true))
         );
+    }
+}
+
+#[cfg(test)]
+mod server_tests {
+    use super::serves_notifications;
+
+    #[test]
+    fn the_shell_serves_notifications_under_hyprland_and_only_the_shell() {
+        // Under Hyprland nothing else receives them once the session stopped the distribution's daemon.
+        assert!(serves_notifications("", "hyprland", "panel"));
+        // An app's backend (File Explorer, Settings) never takes the name from the shell.
+        assert!(!serves_notifications("", "hyprland", "desktop"));
+        assert!(!serves_notifications("", "hyprland", "explorer"));
+        // GNOME Shell has its own server; the extension relays it.
+        assert!(!serves_notifications("", "gnome", "panel"));
+        assert!(!serves_notifications("", "other", "panel"));
+    }
+
+    #[test]
+    fn the_environment_overrides_the_session() {
+        for on in ["own", "on", "1", " Own "] {
+            assert!(serves_notifications(on, "gnome", "panel"), "{on:?}");
+            assert!(serves_notifications(on, "hyprland", "desktop"), "{on:?}");
+        }
+        // Someone who keeps their own daemon (mako, swaync) under Hyprland.
+        for off in ["off", "0", "no", "OFF"] {
+            assert!(!serves_notifications(off, "hyprland", "panel"), "{off:?}");
+        }
+        // An unknown value keeps the session's default.
+        assert!(serves_notifications("maybe", "hyprland", "panel"));
+        assert!(!serves_notifications("maybe", "gnome", "panel"));
     }
 }

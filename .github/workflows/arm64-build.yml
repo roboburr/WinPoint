@@ -88,7 +88,7 @@ jobs:
           PY
       - name: Run updater, file-launch and GTK regressions on the native architecture
         run: |
-          cargo test --release --locked --offline --lib -j 2 -- asset_names_are_frozen the_feed_keeps_stable_published_releases_and_their_complete_asset_sets the_feed_prefers_source downloaded_program::tests files::actions::tests::explorer_open_requires_confirmation_and_fresh_identity_for_source_scripts download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_environment --test-threads=1 | tee "$RUNNER_TEMP/update.log"
+          cargo test --release --locked --offline --lib -j 2 -- asset_names_are_frozen the_feed_keeps_stable_published_releases_and_their_complete_asset_sets the_feed_prefers_source downloaded_program::tests files::actions::tests::explorer_open_requires_confirmation_and_fresh_identity_for_source_scripts download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_environment services::notifications::server_tests --test-threads=1 | tee "$RUNNER_TEMP/update.log"
           grep -F 'asset_names_are_frozen ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'the_feed_keeps_stable_published_releases_and_their_complete_asset_sets ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'the_feed_prefers_source' "$RUNNER_TEMP/update.log"
@@ -96,6 +96,8 @@ jobs:
           grep -F 'downloaded_program::tests::appimage_signature_and_permission_changes_are_explicit ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'explorer_open_requires_confirmation_and_fresh_identity_for_source_scripts ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'download_and_install_from_settings_ends_installed_with_the_frozen_argv_and_environment ... ok' "$RUNNER_TEMP/update.log"
+          grep -F 'the_shell_serves_notifications_under_hyprland_and_only_the_shell ... ok' "$RUNNER_TEMP/update.log"
+          grep -F 'the_environment_overrides_the_session ... ok' "$RUNNER_TEMP/update.log"
           WIN11SHELL_DRY_RUN=1 XDG_CONFIG_HOME=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d) cargo test --release --locked --offline --lib -j 2 -- files::actions::dry_tests::native_dry_validates_but_never_spawns_at_leaf_boundaries --ignored
           cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p winp-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar collapsed_state_tests desktop::drag_files start::alles start::web --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
           grep -F 'app_capacity_uses_the_space_beside_the_only_tray ... ok' "$RUNNER_TEMP/shell.log"

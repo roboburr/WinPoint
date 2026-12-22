@@ -5,6 +5,8 @@ section here.
 
 ## Unreleased
 
+- **Notifications work on Omarchy and other Hyprland setups.** Notifications from apps now appear as pop-ups and in the notification centre, as in Windows. Before, the WinPoint session stopped Omarchy's own notification service without taking over, so these notifications were lost.
+
 ## 1.0.4
 
 2026-12-22
