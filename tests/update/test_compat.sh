@@ -2,7 +2,7 @@
 # GW6: the compatibility check's private apt tree against a signed file: archive (plan.md D-G27, design §6.2, C17).
 #
 #   tests/update/test_compat.sh [--record] [--only CASE ...] -- BIN
-#       BIN = the lib test binary (<target>/debug/deps/win11_host-<hash>, built outside with
+#       BIN = the lib test binary (<target>/debug/deps/winp_host-<hash>, built outside with
 #       tools/heavy.sh --tag gw6-build -- tests/rust-sandbox/run-tests.sh --lib -- --list), copied into this worktree
 #       when the target directory lies elsewhere (the layer sees only the worktree). --record also copies the apt
 #       outputs to tests/update/fixtures/compat/recorded/ (the unit tests replay them).
@@ -97,7 +97,7 @@ else
   bad "readelf ($n binaries) differs from the recording:"; diff <(grep -v '^#' "$FIX/readelf-needed.txt") "$live" || true
 fi
 if ((READELF_ONLY)); then echo "== $pass passed, $fail failed"; ((fail == 0)); exit; fi
-[ -n "$BIN" ] || { echo "test_compat.sh: no BIN (-- target/debug/deps/win11_host-<hash>)" >&2; exit 2; }
+[ -n "$BIN" ] || { echo "test_compat.sh: no BIN (-- target/debug/deps/winp_host-<hash>)" >&2; exit 2; }
 case "$(realpath -e "$BIN")" in "$W"/*) ;; *) echo "test_compat.sh: BIN must lie in this worktree" >&2; exit 2 ;; esac
 BIN="$(realpath -e "$BIN")"
 case "$(realpath -e "$BUILD")" in "$W"/*) ;; *) echo "test_compat.sh: the build directory must lie in this worktree (the layer sees only it)" >&2; exit 2 ;; esac
@@ -197,12 +197,12 @@ fixture() {   # fixture CASE → $RUN/fixture-CASE
   : > "$root/.win11-update-fixture"
   mkdir -p "$root/etc/apt/sources.list.d" "$root/etc/update-manager" "$root/usr/share/distro-info" \
            "$root/usr/share/keyrings" "$root/var/lib/dpkg" "$root/home/.cache/update-manager-core" \
-           "$root/home/.local/share/gnome-shell/extensions/win11-gnome@win11shell.local" "$root/bin" "$root/proc/sys/kernel/random"
+           "$root/home/.local/share/gnome-shell/extensions/winp-gnome@win11shell.local" "$root/bin" "$root/proc/sys/kernel/random"
   cp "$FIX/root/etc/os-release" "$root/etc/os-release"
   sed "s|/srv/w11-archive|$archive|g" "$FIX/root/etc/apt/sources.list.d/ubuntu.sources" > "$root/etc/apt/sources.list.d/ubuntu.sources"
   if [ "$c" = warn ]; then cp "$FIX"/root/etc/apt/sources.list.d/{google-chrome.sources,vscode.list} "$root/etc/apt/sources.list.d/"; fi
-  cp "$FIX/root/home/.local/share/gnome-shell/extensions/win11-gnome@win11shell.local/metadata.json" \
-     "$root/home/.local/share/gnome-shell/extensions/win11-gnome@win11shell.local/"
+  cp "$FIX/root/home/.local/share/gnome-shell/extensions/winp-gnome@win11shell.local/metadata.json" \
+     "$root/home/.local/share/gnome-shell/extensions/winp-gnome@win11shell.local/"
   cp "$REL/etc/update-manager/release-upgrades" "$root/etc/update-manager/"
   cp "$REL/distro-info/ubuntu.csv" "$root/usr/share/distro-info/"
   if [ "$c" = ubuntuHold ]; then meta=stonking-broken; else meta=stonking-supported; fi
@@ -213,7 +213,7 @@ fixture() {   # fixture CASE → $RUN/fixture-CASE
   echo 0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0 > "$root/proc/sys/kernel/random/boot_id"
   for name in "${BINS[@]}"; do ln -s "$BUILD/$name" "$root/bin/"; done
   # every case but cheap: a releases.json that marks the codename tested with GNOME 50 (the extension's major)
-  [ "$c" = cheap ] || printf '%s\n' '{"version":1,"extension":"win11-gnome@win11shell.local","releases":{"stonking":{"version":"26.10","gnomeShell":"50","status":"tested","allowAnyway":false}}}' > "$root/releases.json"
+  [ "$c" = cheap ] || printf '%s\n' '{"version":1,"extension":"winp-gnome@win11shell.local","releases":{"stonking":{"version":"26.10","gnomeShell":"50","status":"tested","allowAnyway":false}}}' > "$root/releases.json"
   mkdir -m 0700 "$RUN/out/$c"
 }
 

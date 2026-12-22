@@ -12,7 +12,7 @@
 #                       [--timeout SEC] [--allow-layer-dgrams] [--no-strace] -- CMD [ARGS...]
 #       Starts the private buses and the fake inside the layer, optionally Load()s (and Run()s) a timeline,
 #       runs CMD (for GW2b: a Rust test binary built outside, inside this worktree, e.g.
-#       target/debug/deps/win11_host-<hash>) with the seams exported, then checks the stub log (default: no
+#       target/debug/deps/winp_host-<hash>) with the seams exported, then checks the stub log (default: no
 #       stub call at all), optionally the fake's calls since the last Load(), the fake's violations, that the
 #       fake is still alive and (unless --no-strace) the strace check. Exit = CMD's exit code, or 1 when a
 #       check fails. --allow-layer-dgrams (GW2b): addressed datagrams to sockets under the layer's own TMPDIR

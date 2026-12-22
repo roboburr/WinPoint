@@ -4,8 +4,8 @@
 Usage: python3 scripts/install-system.py [--dry-run] [--remove]
 
 The files (notes/claude/windows-update-gnome.md §7), from host/data/ next to this script:
-  /usr/libexec/win11-gnome/release-upgrades-helper                                   root:root 0755
-  /usr/libexec/win11-gnome/release-upgrade-attach                                    root:root 0755
+  /usr/libexec/winp-gnome/release-upgrades-helper                                   root:root 0755
+  /usr/libexec/winp-gnome/release-upgrade-attach                                    root:root 0755
   /usr/share/polkit-1/actions/io.github.win11shell.gnome.release-upgrades.policy     root:root 0644
   /usr/share/polkit-1/actions/io.github.win11shell.gnome.release-upgrade-attach.policy root:root 0644
 With them, Ubuntu's password dialog says what Instellingen › Update en herstel › Nieuwe Ubuntu-versies and "Venster
@@ -15,11 +15,11 @@ Standalone on purpose: it never runs install.py, never touches ~/.local, the ext
 install.py/uninstall.py never call it (they print one hint line). It refuses to run as root (the password is asked
 by pkexec) and refuses every argument but --dry-run and --remove. It copies the four files into a private stage
 directory under $XDG_RUNTIME_DIR (fixed names), runs exactly one
-  pkexec /bin/sh -c '<INSTALL_SCRIPT>' win11-gnome-system-install <stage> <sha256 of each file, in FILES order>
-(--remove: pkexec /bin/sh -c '<REMOVE_SCRIPT>' win11-gnome-system-remove), and removes the stage again. The root
+  pkexec /bin/sh -c '<INSTALL_SCRIPT>' winp-gnome-system-install <stage> <sha256 of each file, in FILES order>
+(--remove: pkexec /bin/sh -c '<REMOVE_SCRIPT>' winp-gnome-system-remove), and removes the stage again. The root
 script accepts only the four known names, copies each into its own temporary directory, checks the checksum given on
-the command line, and installs with install -o root -g root -m 0755|0644; removal deletes exactly the four paths and
-the directory /usr/libexec/win11-gnome when it is empty. Re-running is idempotent. --dry-run prints the command and
+the command line, and installs with install -o root -g root -m 0755|0644. After the new files are installed, retire
+only verified copies of the previous helpers. Removal includes those copies and the emptied helper directories. Re-running is idempotent. --dry-run prints the command and
 the checksums, asks no password and installs nothing.
 Messages: Win11's own language (settings.json, contracts C1: "en" is English, anything else Dutch).
 """
@@ -37,7 +37,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT/"host/data"
-LIBEXEC = "/usr/libexec/win11-gnome"
+LIBEXEC = "/usr/libexec/winp-gnome"
 ACTIONS = "/usr/share/polkit-1/actions"
 # (name in host/data and in the stage, directory it is installed in, mode)
 FILES = (
@@ -47,8 +47,8 @@ FILES = (
     ("io.github.win11shell.gnome.release-upgrade-attach.policy", ACTIONS, 0o644),
 )
 SHELL = "/bin/sh"
-INSTALL_NAME = "win11-gnome-system-install"
-REMOVE_NAME = "win11-gnome-system-remove"
+INSTALL_NAME = "winp-gnome-system-install"
+REMOVE_NAME = "winp-gnome-system-remove"
 
 # The root scripts (constants: never built from input). Machine markers only: @@ok <path>, @@done, @@fail <code>.
 # WIN11_SYSTEM_ROOT counts only when the script does not run as root (tests/update/test_helpers.sh runs them as the
@@ -66,8 +66,30 @@ if [ "$(id -u)" != 0 ]; then
   root=$WIN11_SYSTEM_ROOT
   own=
 fi
-lib=$root/usr/libexec/win11-gnome
+lib=$root/usr/libexec/winp-gnome
 pol=$root/usr/share/polkit-1/actions
+# Only retire the two unmodified helpers shipped through 0.9.50. Never
+# follow legacy links, remove foreign files or touch an unrelated directory.
+retire_old_helpers() {
+  old=$root/usr/libexec/win11-gnome
+  [ -d "$old" ] && [ ! -L "$old" ] || return 0
+  removed=
+  for name in release-upgrades-helper release-upgrade-attach; do
+    case "$name" in
+      release-upgrades-helper) expected=3f8edc8d19848849f1b0570adb96455285616c5796ff9d5114a49ec65e2cf5f3 ;;
+      release-upgrade-attach)  expected=984dac9badcc87d2b6d19666650fa79a31a6a11dcaf2574bc9ef45a9dd0cd0ff ;;
+    esac
+    file=$old/$name
+    [ -f "$file" ] && [ ! -L "$file" ] || continue
+    [ "$(stat -c %u -- "$file")" = "$(id -u)" ] || continue
+    sum=$(sha256sum < "$file") || continue
+    [ "${sum%% *}" = "$expected" ] || continue
+    rm -f -- "$file" || fail remove
+    echo "@@ok $file"
+    removed=1
+  done
+  if [ -n "$removed" ] && rmdir -- "$old" 2>/dev/null; then echo "@@ok $old"; fi
+}
 """
 INSTALL_SCRIPT = _COMMON + r"""[ "$#" -eq 5 ] || fail usage 2
 stage=$1
@@ -105,6 +127,7 @@ for name in io.github.win11shell.gnome.release-upgrades.policy io.github.win11sh
   install $own -m 0644 -- "$work/$name" "$pol/$name" || fail install
   echo "@@ok $pol/$name"
 done
+retire_old_helpers
 sync
 echo "@@done"
 """
@@ -119,6 +142,7 @@ done
 if [ -d "$lib" ] && [ ! -L "$lib" ] && rmdir -- "$lib" 2>/dev/null; then
   echo "@@ok $lib"
 fi
+retire_old_helpers
 sync
 echo "@@done"
 """
@@ -170,8 +194,11 @@ def language() -> str:
     """Win11's language (contracts C1): settings.json `language` "en" is English, anything else (or no file) nl."""
     config = os.environ.get("XDG_CONFIG_HOME", "")
     base = Path(config) if config.startswith("/") else Path.home()/".config"
+    settings = base/"winp-gnome/settings.json"
+    if not settings.exists():
+        settings = base/"win11-gnome/settings.json"
     try:
-        value = json.loads((base/"win11-gnome/settings.json").read_text(encoding="utf-8")).get("language")
+        value = json.loads(settings.read_text(encoding="utf-8")).get("language")
     except (OSError, ValueError, AttributeError):
         return "nl"
     return "en" if value == "en" else "nl"
@@ -262,7 +289,7 @@ def main(argv: list[str]) -> int:
     print(t("introRemove") if remove else t("intro"))
     for path in destinations():
         print(f"  {path}")
-    stage = None if remove else Path(tempfile.mkdtemp(prefix="win11-gnome-system-", dir=runtime))
+    stage = None if remove else Path(tempfile.mkdtemp(prefix="winp-gnome-system-", dir=runtime))
     try:
         sums = [] if stage is None else stage_files(stage)
         argv_ = command(pkexec, stage, sums, remove)

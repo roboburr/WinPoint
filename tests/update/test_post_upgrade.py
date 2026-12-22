@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
-"""GW7 layer test (design 6.4, 6.6, 9.2): win11-launch --post-upgrade-check and the release start's spawn path
+"""GW7 layer test (design 6.4, 6.6, 9.2): winp-launch --post-upgrade-check and the release start's spawn path
 against fake GNOME services, inside tests/update/run.sh's bubblewrap layer.
 
-    tests/update/test_post_upgrade.py run --launch target/debug/win11-launch [--lib target/debug/deps/win11_host-HASH]
+    tests/update/test_post_upgrade.py run --launch target/debug/winp-launch [--lib target/debug/deps/winp_host-HASH]
         [--only NAME ...]
 
 `run` (outside) re-executes this file through `tests/update/run.sh exec --allow-layer-dgrams` (the allowlisted root,
@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 W = HERE.parent.parent
 RT = Path('/tmp/w11-update')
 MARKER = '.win11-update-fixture'
-UUID = 'win11-gnome@win11shell.local'
+UUID = 'winp-gnome@win11shell.local'
 DOCK = 'ubuntu-dock@ubuntu.com'
 FIXTURES = HERE / 'fixtures' / 'upgrade'
 # post_upgrade.rs PARTS: the blocking sonames
@@ -283,16 +283,16 @@ class Scenario:
         self.shell_keys(False, [UUID])
         settings = json.loads((W / 'host/src/settings-defaults.json').read_text(encoding='utf-8'))
         settings['language'] = lang
-        write(self.config / 'win11-gnome/settings.json', json.dumps(settings), 0o600)
-        os.chmod(self.config / 'win11-gnome', 0o700)
+        write(self.config / 'winp-gnome/settings.json', json.dumps(settings), 0o600)
+        os.chmod(self.config / 'winp-gnome', 0o700)
         self.record({'versionId': '26.04', 'codename': 'resolute', 'gnomeMajor': '50', 'extensionVersion': 3})
         write(self.data / f'gnome-shell/extensions/{UUID}/metadata.json', json.dumps({'uuid': UUID, 'version': 3}))
         for name_ in ('compat-stonking.json', 'release.json', 'upgrade.json', 'snapshot.json'):
-            write(self.cache / 'win11-gnome/update' / name_, '{}', 0o600)
-        os.chmod(self.cache / 'win11-gnome/update', 0o700)
+            write(self.cache / 'winp-gnome/update' / name_, '{}', 0o600)
+        os.chmod(self.cache / 'winp-gnome/update', 0o700)
         # the wrapper's status directory as upgrade.rs makes it (0700, ours: install_parts refuses anything else)
-        private(self.root / 'home/.run/win11-gnome')
-        write(self.root / 'home/.run/win11-gnome/upgrade-status.json', '{"rc":0,"endedAt":1}\n')
+        private(self.root / 'home/.run/winp-gnome')
+        write(self.root / 'home/.run/winp-gnome/upgrade-status.json', '{"rc":0,"endedAt":1}\n')
         for tool in ('loginctl', 'dpkg-query', 'apt-cache', 'apt-get', 'pkexec', 'sh', 'xdg-terminal-exec'):
             stub(self.tools, tool, 'exit 97\n')
         stub(self.tools, 'loginctl', 'exit 0\n')
@@ -307,14 +307,14 @@ class Scenario:
                             f'enabled-extensions=[{values}]\n')
 
     def record(self, value) -> None:
-        path = self.config / 'win11-gnome/last-os-release.json'
+        path = self.config / 'winp-gnome/last-os-release.json'
         if value is None:
             path.unlink(missing_ok=True)
         else:
             write(path, json.dumps(value), 0o600)
 
     def stamp(self) -> Path:
-        return self.config / 'win11-gnome/update-linger-by-us'
+        return self.config / 'winp-gnome/update-linger-by-us'
 
     def env(self, bus: str) -> dict:
         env = dict(os.environ)
@@ -382,11 +382,11 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
         sc = Scenario(base, 'first-run')
         sc.record(None)
         rc, took, calls = r.launch(sc)
-        rec = json.loads((sc.config / 'win11-gnome/last-os-release.json').read_text())
+        rec = json.loads((sc.config / 'winp-gnome/last-os-release.json').read_text())
         r.check('first-run', [('rc 0', rc == 0), ('record written', rec == {'versionId': '26.10', 'codename': 'stonking',
                                                                               'gnomeMajor': '51', 'extensionVersion': 3}),
                               ('only ShellVersion read', methods(calls) == ['Get:ShellVersion']),
-                              ('caches kept', (sc.cache / 'win11-gnome/update/compat-stonking.json').exists()),
+                              ('caches kept', (sc.cache / 'winp-gnome/update/compat-stonking.json').exists()),
                               ('no tool', sc.tool_log() == [])])
     if want('unchanged'):
         sc = Scenario(base, 'unchanged')
@@ -394,7 +394,7 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
         rc, took, calls = r.launch(sc)
         r.check(f'unchanged [{took:.2f} s]', [('rc 0', rc == 0), ('only ShellVersion', methods(calls) == ['Get:ShellVersion']),
                               (f'quick ({took:.2f} s)', took < 1.5), ('no tool', sc.tool_log() == []),
-                              ('caches kept', (sc.cache / 'win11-gnome/update/release.json').exists())])
+                              ('caches kept', (sc.cache / 'winp-gnome/update/release.json').exists())])
     if want('unchanged-stamp'):
         sc = Scenario(base, 'unchanged-stamp')
         sc.record({'versionId': '26.10', 'codename': 'stonking', 'gnomeMajor': '51', 'extensionVersion': 3})
@@ -408,8 +408,8 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
         sc.spec = {'extensionState': 1.0}
         rc, took, calls = r.launch(sc)
         n = notifies(calls)
-        rec = json.loads((sc.config / 'win11-gnome/last-os-release.json').read_text())
-        upd = sc.cache / 'win11-gnome/update'
+        rec = json.loads((sc.config / 'winp-gnome/last-os-release.json').read_text())
+        upd = sc.cache / 'winp-gnome/update'
         r.check(f'upgraded-active [{took:.2f} s]', [
             ('rc 0', rc == 0), ('one notification', len(n) == 1),
             ('nl title', n and n[0]['args']['summary'] == 'Ubuntu is bijgewerkt naar 26.10'),
@@ -420,7 +420,7 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
             ('record now 26.10', rec['versionId'] == '26.10' and rec['gnomeMajor'] == '51'),
             ('compat/release/upgrade.json removed', not any((upd / f).exists() for f in ('compat-stonking.json', 'release.json', 'upgrade.json'))),
             ('snapshot kept', (upd / 'snapshot.json').exists()),
-            ('status file removed', not (sc.root / 'home/.run/win11-gnome/upgrade-status.json').exists()),
+            ('status file removed', not (sc.root / 'home/.run/winp-gnome/upgrade-status.json').exists()),
             ('linger off, stamp gone', sc.tool_log() == [['loginctl', 'disable-linger', uid]] and not sc.stamp().exists()),
             (f'no wait ({took:.2f} s)', took < 2)])
     if want('out-of-date-dock'):
@@ -454,7 +454,7 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
         sc.spec = {'extensionState': 2.0}
         rc, took, calls = r.launch(sc)
         r.check('inactive-not-enabled', [('rc 0', rc == 0), ('no notification', not notifies(calls)),
-                                         ('record written', json.loads((sc.config / 'win11-gnome/last-os-release.json').read_text())['versionId'] == '26.10')])
+                                         ('record written', json.loads((sc.config / 'winp-gnome/last-os-release.json').read_text())['versionId'] == '26.10')])
     if want('error-later'):
         sc = Scenario(base, 'error-later')
         sc.spec = {'extensionState': 3.0, 'answer': 'action:later'}
@@ -502,8 +502,8 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
         argv = list(exec_start[0][1])
         envs = props.get('Environment', [])
         tools, home = sc.tools, sc.root / 'home'
-        want_argv = [str(tools / 'xdg-terminal-exec'), '--', str(tools / 'sh'), '-c', wrapper, 'win11-gnome-parts',
-                     str(home / '.run/win11-gnome/parts-status.json'), 'always', str(tools / 'pkexec'), str(tools / 'apt-get'),
+        want_argv = [str(tools / 'xdg-terminal-exec'), '--', str(tools / 'sh'), '-c', wrapper, 'winp-gnome-parts',
+                     str(home / '.run/winp-gnome/parts-status.json'), 'always', str(tools / 'pkexec'), str(tools / 'apt-get'),
                      'install', 'libgtk-4-1', 'libgdk-pixbuf-2.0-0t65']
         apt = [line for line in sc.tool_log() if line[0] == 'apt-cache']
         r.check(f'missing-parts [{took:.2f} s]', [
@@ -517,7 +517,7 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
             ('one transient unit', len(units) == 1),
             ('Role::App: app.slice', props.get('Slice') == 'app.slice'),
             ('never the shell slice', not any(u['args'].get('name') == 'app-win11shell.slice' for u in units)),
-            ('unit name', unit.get('name', '').startswith('app-win11-post-upgrade-parts-')),
+            ('unit name', unit.get('name', '').startswith('app-winp-post-upgrade-parts-')),
             ('argv', argv == want_argv),
             ('program', exec_start[0][0] == str(tools / 'xdg-terminal-exec')),
             ('LANGUAGE', 'LANGUAGE=nl:en' in envs),
@@ -542,20 +542,20 @@ def scenarios(r: Run, base: Path, only: list[str]) -> None:
         write(sc.stamp(), '{}', 0o600)
         rc, took, calls = r.launch(sc)
         r.check('upgrader-running', [('rc 0', rc == 0), ('nothing on the bus', calls == []), ('no tool', sc.tool_log() == []),
-                                     ('record kept', json.loads((sc.config / 'win11-gnome/last-os-release.json').read_text())['versionId'] == '26.04'),
+                                     ('record kept', json.loads((sc.config / 'winp-gnome/last-os-release.json').read_text())['versionId'] == '26.04'),
                                      ('linger kept', sc.stamp().exists())])
     if want('seam-refused'):
         sc = Scenario(base, 'seam-refused')
         rc, took, calls = r.launch(sc, {'WIN11_UPDATE_TYPO': '1'})
         r.check('seam-refused', [('rc 0', rc == 0), ('nothing on the bus', calls == []), ('no tool', sc.tool_log() == []),
-                                 ('record kept', json.loads((sc.config / 'win11-gnome/last-os-release.json').read_text())['versionId'] == '26.04')])
+                                 ('record kept', json.loads((sc.config / 'winp-gnome/last-os-release.json').read_text())['versionId'] == '26.04')])
     if want('no-answer'):
         sc = Scenario(base, 'no-answer')
         sc.spec = {'extensionState': 4.0, 'answer': 'none'}
         rc, took, calls = r.launch(sc)
         r.check(f'no-answer [{took:.2f} s]', [('rc 0', rc == 0), (f'waits the (test) limit ({took:.1f} s)', 7.5 <= took < 12),
                               ('no EnableExtension', 'EnableExtension' not in methods(calls)),
-                              ('record written after the wait', json.loads((sc.config / 'win11-gnome/last-os-release.json').read_text())['versionId'] == '26.10')])
+                              ('record written after the wait', json.loads((sc.config / 'winp-gnome/last-os-release.json').read_text())['versionId'] == '26.10')])
 
 
 def lib_start(r: Run, base: Path) -> None:
@@ -580,10 +580,10 @@ def lib_start(r: Run, base: Path) -> None:
         fb = Path(m.group(1))
         tools, home = fb / 'tools', fb / 'root/home'
         want_argv = [str(tools / 'xdg-terminal-exec'), '--title=Ubuntu-upgrade', '--', str(tools / 'sh'), '-c', wrapper_text(),
-                     'win11-gnome-upgrade', str(home / '.run/win11-gnome/upgrade-status.json'), 'fail', str(tools / 'pkexec'),
+                     'winp-gnome-upgrade', str(home / '.run/winp-gnome/upgrade-status.json'), 'fail', str(tools / 'pkexec'),
                      str(tools / 'do-release-upgrade')]
         checks += [('Role::App: app.slice', props.get('Slice') == 'app.slice'),
-                   ('unit name', units[0]['args'].get('name', '').startswith('app-win11-release-upgrade-')),
+                   ('unit name', units[0]['args'].get('name', '').startswith('app-winp-release-upgrade-')),
                    ('mode fail', units[0]['args'].get('mode') == 'fail'),
                    ('argv', list(exec_start[0][1]) == want_argv),
                    ('LANGUAGE', 'LANGUAGE=nl:en' in envs),
@@ -648,7 +648,7 @@ def main() -> int:
     sub = p.add_subparsers(dest='mode', required=True)
     for name in ('run', 'inner'):
         s = sub.add_parser(name)
-        s.add_argument('--launch', required=True, help='win11-launch, relative to the worktree')
+        s.add_argument('--launch', required=True, help='winp-launch, relative to the worktree')
         s.add_argument('--lib', help='the lib test binary, relative to the worktree')
         s.add_argument('--only', nargs='*')
     s = sub.add_parser('serve')

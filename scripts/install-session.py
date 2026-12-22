@@ -12,25 +12,26 @@ session mode of that name; Ubuntu's own "Ubuntu" choice is made the same way):
   /usr/lib/systemd/user/gnome-session@winpoint.target.d/winpoint.session.conf    GNOME Shell in mode "winpoint"
   /usr/share/gnome-shell/modes/winpoint.json                                     GNOME's user mode with the extension
 
-The mode turns win11-gnome@win11shell.local on in the WinPoint session only (it is not in the user's
+The mode turns winp-gnome@win11shell.local on in the WinPoint session only (it is not in the user's
 enabled-extensions any more, see host/src/gnome_look.rs), with Ubuntu's Yaru shell theme when the system has it and
 without Ubuntu's dock. XDG_CURRENT_DESKTOP is WinPoint:GNOME, so GNOME apps and portals keep working, and the
-FileChooser portal choice lives in ~/.config/xdg-desktop-portal/winpoint-portals.conf (install.py). contents() is
-frozen: its bytes for a system are 0.9.0's (D-G74: --check of a newer installer reports a difference as "session",
-and WinPoint's updater then sends every user to the terminal); tests/installer compares it with v0.9.0's.
+The FileChooser portal choice lives in ~/.config/xdg-desktop-portal/winpoint-portals.conf (install.py).
+The login entry, session name and drop-in stay in place. The mode now enables the new UUID. Before migrating
+the user installation, install.py checks that authorization actually updated the mode.
 
 0.9.1 (Robin, 16-11: one password for everything): --system adds install-system.py's four files (host/data next to
 this script, SYSTEM_FILES) to the same pkexec, so a terminal install of scripts/install.py asks the password once.
 scripts/install.py runs this on a terminal when one of those files is missing or differs (stale()); it can also run
 on its own. It refuses to run as root (pkexec asks the password), stages the files under $XDG_RUNTIME_DIR, runs
 exactly one
-  pkexec /bin/sh -c '<INSTALL_SCRIPT>' win11-gnome-session-install <stage> <sha256 of each file, in FILES order,
+  pkexec /bin/sh -c '<INSTALL_SCRIPT>' winp-gnome-session-install <stage> <sha256 of each file, in FILES order,
                                                                            then SYSTEM_FILES order with --system>
-(--remove: pkexec /bin/sh -c '<REMOVE_SCRIPT>' win11-gnome-session-remove) and removes the stage again. The root
+(--remove: pkexec /bin/sh -c '<REMOVE_SCRIPT>' winp-gnome-session-remove) and removes the stage again. The root
 script accepts only the known names (the system ones only with their four checksums), no link and nothing but plain
 files in the stage, checks each checksum in its own copy and installs root:root 0644 (the two helpers 0755), GDM's
-list entry winpoint.desktop last of the session's four; removal deletes exactly the eight paths that exist, then the
-drop-in directory and /usr/libexec/win11-gnome when they are empty, and asks no password when none of them exists
+list entry winpoint.desktop last of the session's four. A successful --system install also retires unchanged old
+helpers after both replacement helpers and policies are present. Removal includes these recognized files and
+emptied directories and asks no password when none of the files exist
 (scripts/uninstall.py runs it; its texts speak of the login screen only while winpoint.desktop is there).
 Idempotent. --dry-run asks no password. The password line before pkexec says what the dialog shows (/bin/sh) and
 that a non-administrator needs an administrator's password; install.py adds no explanation of its own.
@@ -51,7 +52,7 @@ import subprocess
 import sys
 import tempfile
 
-UUID = "win11-gnome@win11shell.local"
+UUID = "winp-gnome@win11shell.local"
 NAME = "winpoint"
 SESSIONS = "/usr/share/wayland-sessions"
 GSESSIONS = "/usr/share/gnome-session/sessions"
@@ -66,7 +67,7 @@ FILES = (
 )
 # install-system.py's four files (its FILES: the same names, directories and modes; tests/installer holds them equal),
 # from host/data next to this script
-LIBEXEC = "/usr/libexec/win11-gnome"
+LIBEXEC = "/usr/libexec/winp-gnome"
 ACTIONS = "/usr/share/polkit-1/actions"
 SYSTEM_FILES = (
     ("release-upgrades-helper", LIBEXEC, 0o755),
@@ -80,8 +81,8 @@ DATA = Path(__file__).resolve().parents[1]/"host/data"
 MODE_KEYS = ("stylesheetName", "themeResourceName", "iconsResourceName")
 MARKER = f"{SESSIONS}/winpoint.desktop"
 SHELL = "/bin/sh"
-INSTALL_NAME = "win11-gnome-session-install"
-REMOVE_NAME = "win11-gnome-session-remove"
+INSTALL_NAME = "winp-gnome-session-install"
+REMOVE_NAME = "winp-gnome-session-remove"
 LANGUAGES = ("nl", "en")
 
 # The root scripts (constants: never built from input). Machine markers only: @@ok <path>, @@done, @@fail <code>.
@@ -103,8 +104,30 @@ ses=$root/usr/share/wayland-sessions
 gses=$root/usr/share/gnome-session/sessions
 drop=$root/usr/lib/systemd/user/gnome-session@winpoint.target.d
 modes=$root/usr/share/gnome-shell/modes
-lib=$root/usr/libexec/win11-gnome
+lib=$root/usr/libexec/winp-gnome
 pol=$root/usr/share/polkit-1/actions
+# Only retire the two unmodified helpers shipped through 0.9.50. Never
+# follow legacy links, remove foreign files or touch an unrelated directory.
+retire_old_helpers() {
+  old=$root/usr/libexec/win11-gnome
+  [ -d "$old" ] && [ ! -L "$old" ] || return 0
+  removed=
+  for name in release-upgrades-helper release-upgrade-attach; do
+    case "$name" in
+      release-upgrades-helper) expected=3f8edc8d19848849f1b0570adb96455285616c5796ff9d5114a49ec65e2cf5f3 ;;
+      release-upgrade-attach)  expected=984dac9badcc87d2b6d19666650fa79a31a6a11dcaf2574bc9ef45a9dd0cd0ff ;;
+    esac
+    file=$old/$name
+    [ -f "$file" ] && [ ! -L "$file" ] || continue
+    [ "$(stat -c %u -- "$file")" = "$(id -u)" ] || continue
+    sum=$(sha256sum < "$file") || continue
+    [ "${sum%% *}" = "$expected" ] || continue
+    rm -f -- "$file" || fail remove
+    echo "@@ok $file"
+    removed=1
+  done
+  if [ -n "$removed" ] && rmdir -- "$old" 2>/dev/null; then echo "@@ok $old"; fi
+}
 """
 # 5 arguments: the stage and the four session checksums; 9: also install-system.py's four (--system). GDM's list
 # entry (winpoint.desktop) is the last of the four it installs: a run that stops halfway (a full disk, Ctrl+C after
@@ -166,6 +189,7 @@ if [ -n "$system" ]; then
     install $own -m 0644 -- "$work/$name" "$pol/$name" || fail install
     echo "@@ok $pol/$name"
   done
+  retire_old_helpers
 fi
 if [ -z "$root" ] && command -v systemctl >/dev/null; then systemctl --global daemon-reload 2>/dev/null || true; fi
 sync
@@ -185,6 +209,7 @@ for dir in "$drop" "$lib"; do
     echo "@@ok $dir"
   fi
 done
+retire_old_helpers
 sync
 echo "@@done"
 """
@@ -251,8 +276,11 @@ def t(key: str, **params) -> str:
 def language() -> str:
     config = os.environ.get("XDG_CONFIG_HOME", "")
     base = Path(config) if config.startswith("/") else Path.home()/".config"
+    settings = base/"winp-gnome/settings.json"
+    if not settings.exists():
+        settings = base/"win11-gnome/settings.json"
     try:
-        value = json.loads((base/"win11-gnome/settings.json").read_text(encoding="utf-8")).get("language")
+        value = json.loads(settings.read_text(encoding="utf-8")).get("language")
     except (OSError, ValueError, AttributeError):
         return "nl"
     return "en" if value == "en" else "nl"
@@ -267,6 +295,18 @@ def system_root() -> Path:
 def installed(root: Path = Path("/")) -> bool:
     """All four files are there (install.py then sets up the user side for the WinPoint session)."""
     return all((root/directory.lstrip("/")/name).is_file() for name, directory in FILES)
+
+
+def compatible(root: Path = Path("/")) -> bool:
+    """The login entry may still load the previous extension after cancelled authorization."""
+    if not installed(root):
+        return False
+    try:
+        mode = json.loads((root/MODES.lstrip("/")/"winpoint.json").read_bytes())
+        enabled = mode.get("enabledExtensions")
+        return isinstance(enabled, list) and UUID in enabled
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def mode_json(root: Path = Path("/")) -> str:
@@ -341,10 +381,33 @@ def system_sources() -> bool:
     return all((DATA/name).is_file() and not (DATA/name).is_symlink() for name, _directory, _mode in SYSTEM_FILES)
 
 
+def legacy_helpers(root: Path = Path("/")) -> list[str]:
+    """The exact older helper files the privileged script can safely retire."""
+    base = Path("/usr/libexec/win11-gnome")
+    old = root/base.relative_to("/")
+    if old.is_symlink():
+        return []
+    found = []
+    for name, digest in (
+        ("release-upgrades-helper", "3f8edc8d19848849f1b0570adb96455285616c5796ff9d5114a49ec65e2cf5f3"),
+        ("release-upgrade-attach", "984dac9badcc87d2b6d19666650fa79a31a6a11dcaf2574bc9ef45a9dd0cd0ff"),
+    ):
+        path = old/name
+        try:
+            info = path.lstat()
+            if stat.S_ISREG(info.st_mode) and info.st_uid == (0 if root == Path("/") else os.geteuid()):
+                if hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+                    found.append(str(base/name))
+        except OSError:
+            pass
+    return found
+
+
 def system_stale(root: Path = Path("/")) -> list[str]:
-    """The names of SYSTEM_FILES that are missing below root or differ from host/data, byte for byte."""
+    """Helper and policy names that need installation or migration."""
+    old = {Path(path).name for path in legacy_helpers(root)}
     return [name for name, directory, _mode in SYSTEM_FILES
-            if read_bytes(root/directory.lstrip("/")/name) != read_bytes(DATA/name)]
+            if name in old or read_bytes(root/directory.lstrip("/")/name) != read_bytes(DATA/name)]
 
 
 def removable(root: Path = Path("/")) -> list[str]:
@@ -352,7 +415,7 @@ def removable(root: Path = Path("/")) -> list[str]:
     installed: /usr/…"""
     paths = [f"{directory}/{name}" for name, directory in FILES]
     paths += [f"{directory}/{name}" for name, directory, _mode in SYSTEM_FILES]
-    return [path for path in paths if (root/path.lstrip("/")).is_symlink() or (root/path.lstrip("/")).is_file()]
+    return [path for path in paths if (root/path.lstrip("/")).is_symlink() or (root/path.lstrip("/")).is_file()] + legacy_helpers(root)
 
 
 def parse(argv: list[str]) -> dict | None:
@@ -489,7 +552,7 @@ def main(argv: list[str]) -> int:
             print(t("introSystem"))
             for path in destinations(True)[len(FILES):]:
                 print(f"  {path}")
-    stage = None if remove else Path(tempfile.mkdtemp(prefix="win11-gnome-session-", dir=runtime))
+    stage = None if remove else Path(tempfile.mkdtemp(prefix="winp-gnome-session-", dir=runtime))
     try:
         sums = [] if stage is None else stage_files(stage, system)
         argv_ = command(pkexec, stage, sums, remove)

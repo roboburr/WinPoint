@@ -1,5 +1,5 @@
 {
-  "uuid": "win11-gnome@win11shell.local",
+  "uuid": "winp-gnome@win11shell.local",
   "name": "Win11 voor GNOME — Bureaublad en taakbalk",
   "description": "De oorspronkelijke Win11Shell-interface met losse Rust-apps, GNOME-integratie en Windows-sneltoetsen.",
   "shell-version": [
