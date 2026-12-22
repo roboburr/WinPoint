@@ -5,7 +5,12 @@ section here.
 
 ## Unreleased
 
-- Preserve the calendar flyout’s collapsed state and user systemd service overrides when migrating old `win11-` names to `winp-`, including on a later update from 1.0.0. Existing preferences under the new paths take precedence.
+## 1.0.1
+
+2026-12-22
+
+- **The last personal settings move to the new names.** Setup and the updater now also carry over whether the calendar flyout is collapsed, and your own systemd overrides for WinPoint services, such as a CPU priority. Updating from 1.0.0 repairs an installation that was already migrated. Settings that already exist under the new `winp-` names are kept.
+- **Every older updater opens the graphical setup.** WinPoint 0.9.0 through 0.9.50 offer 1.0.1 in **Settings › Update & recovery**. **Download and install** opens the verified graphical setup, which pauses the taskbar and builds the release on your computer. This also works if your updater previously asked you to install 1.0.0 manually.
 
 ## 1.0.0
 

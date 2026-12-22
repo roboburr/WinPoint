@@ -79,7 +79,7 @@ Beide processortypen gebruiken dezelfde bestanden. Start de installatie als gewo
 - Voor een **handmatige installatie** download je `winpoint-<versie>-source.tar.gz` en het bijbehorende `.sha256`-bestand. In de automatisch aangemaakte archieven van GitHub ontbreekt `SOURCE.json`. Controleer het archief vóór het uitpakken met `sha256sum -c` en de naam van het controlebestand. Het voorbeeld hieronder volgt de versie van deze broncode. De uitgavenotities geven de opdracht voor jouw download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.0-source.tar.gz && ./winpoint-1.0.0/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.1-source.tar.gz && ./winpoint-1.0.1/scripts/install.sh
 ```
 
 **Op Omarchy** kies je na de installatie **WinPoint starten** of open je **WinPoint opstarten** in het appmenu. Via **Instellingen › Apps › Opstarten** kies je of WinPoint automatisch start. Meld je af en weer aan om de wijziging toe te passen.
@@ -104,7 +104,7 @@ Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanui
 
 ## Bijwerken
 
-**Gebruik je 0.9.50 of een oudere versie?** Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Voer het nieuwe grafische installatieprogramma één keer uit over je bestaande installatie. Sluit alle andere WinPoint-apps en kies **WinPoint pauzeren en installeren** als de wizard dat aanbiedt. De werkbalk wordt tijdens de installatie gepauzeerd en keert terug als je de installatie annuleert of als de installatie mislukt voordat de overstap is afgerond. Kan WinPoint niet veilig worden gepauzeerd, meld je dan af en kies Ubuntu bij het inloggen, of stop op Omarchy WinPoint met `~/.local/bin/winpoint-hyprland --off`. Probeer het daarna opnieuw. Meld je na een geslaagde installatie af en weer aan.
+**Gebruik je 0.9.50 of een oudere versie?** Open **Instellingen › Update en herstel**, klik zo nodig op **Controleren op updates** en kies **Downloaden en installeren**. Vanaf WinPoint 0.9.0 opent dan de gecontroleerde grafische installer. Heeft je versie geen updater of vraagt die om een handmatige installatie, voer dan het nieuwe grafische installatieprogramma één keer uit over je bestaande installatie. Sluit alle andere WinPoint-apps en kies **WinPoint pauzeren en installeren** als de wizard dat aanbiedt. De werkbalk wordt tijdens de installatie gepauzeerd en keert terug als je de installatie annuleert of als de installatie mislukt voordat de overstap is afgerond. Kan WinPoint niet veilig worden gepauzeerd, meld je dan af en kies Ubuntu bij het inloggen, of stop op Omarchy WinPoint met `~/.local/bin/winpoint-hyprland --off`. Probeer het daarna opnieuw. Meld je na een geslaagde installatie af en weer aan.
 
 Het installatieprogramma verplaatst je instellingen en afspraken naar de nieuwe mappen `winp-gnome` en `winp-gnome-calendar`. Als de oude en de nieuwe map allebei gegevens bevatten, stopt het en toont het de paden. Bewaar beide exemplaren totdat je de inhoud hebt gecontroleerd.
 

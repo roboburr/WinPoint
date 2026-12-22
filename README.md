@@ -79,7 +79,7 @@ Both processors use the same source files. Run setup as a regular user and appro
 - For **manual setup**, download the `winpoint-<version>-source.tar.gz` asset and its `.sha256` file. GitHub’s automatic archives lack `SOURCE.json`. Use `sha256sum -c` with the checksum file before extracting. The example below follows the version in this checkout. Use the command from the release notes for your download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.0-source.tar.gz && ./winpoint-1.0.0/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.1-source.tar.gz && ./winpoint-1.0.1/scripts/install.sh
 ```
 
 **On Omarchy**, choose **Start WinPoint** when setup finishes or open **WinPoint startup** in the app menu. In **Settings › Apps › Startup** you can change whether WinPoint starts at sign-in. Sign out and back in to apply that setting.
@@ -104,7 +104,7 @@ Check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For man
 
 ## Update
 
-**Upgrading from 0.9.50 or earlier?** The older updater expects a separate binary download for each processor. Run the new graphical installer once over your existing installation. Close all other WinPoint apps and choose **Pause WinPoint and install** if setup offers it. Setup pauses the taskbar while installing, and restores it if installation is cancelled or fails before migration completes. If the desktop cannot safely be paused, sign out of WinPoint and select Ubuntu at sign-in, or stop WinPoint on Omarchy with `~/.local/bin/winpoint-hyprland --off`, then retry. Sign out and back in after successful installation.
+**Upgrading from 0.9.50 or earlier?** Open **Settings › Update & recovery**, select **Check for updates** if needed and choose **Download and install**. WinPoint 0.9.0 and later then open the verified graphical setup. If your version has no updater or asks for a manual installation, run the new graphical installer once over your existing installation instead. Close all other WinPoint apps and choose **Pause WinPoint and install** if setup offers it. Setup pauses the taskbar while installing, and restores it if installation is cancelled or fails before migration completes. If the desktop cannot safely be paused, sign out of WinPoint and select Ubuntu at sign-in, or stop WinPoint on Omarchy with `~/.local/bin/winpoint-hyprland --off`, then retry. Sign out and back in after successful installation.
 
 The installer moves your settings and Calendar events to the new `winp-gnome` and `winp-gnome-calendar` folders. If both old and new folders contain data, the installer stops and shows their paths. Keep both copies until you have checked their contents.
 
