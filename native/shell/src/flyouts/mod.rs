@@ -4,6 +4,7 @@
 //! window takes the focus from the panel and closes the flyout, and that click reaches its window (light dismiss,
 //! as in Windows 11); so do Start opening, Alt+Tab and an app taking the focus.
 pub mod calendar;
+pub mod cutout;
 pub mod menus;
 pub mod notifications;
 pub mod power;
@@ -12,6 +13,7 @@ pub mod quick;
 use crate::core::Shell;
 use gtk::cairo::RectangleInt;
 use gtk::glib;
+use gtk::gsk;
 use gtk::prelude::*;
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
@@ -64,6 +66,8 @@ pub trait Flyout {
 pub const GLASS_CARD: &str = "w11-glass-card";
 /// As many cards as the extension takes for one flyout (frostedBridge.js GLASS_AREAS).
 const GLASS_CARDS: usize = 4;
+/// The corners of a flyout's card (base.css --radius-overlay).
+const CARD_RADIUS: f32 = 8.0;
 
 /// The shown widgets under `root` that carry [`GLASS_CARD`] (not those inside one), in `window`'s coordinates.
 pub fn glass_cards(root: &gtk::Widget, window: &gtk::Window) -> Vec<RectangleInt> {
@@ -438,13 +442,48 @@ impl FlyoutHost {
     }
 
     /// The toasts' stack (notifications.rs, once it sits in this window): its `w11-glass-card` cards go on glass
-    /// beside any open flyout.
+    /// beside any open flyout. In its [`cutout::Cutout`] it goes below the flyouts (above the dismiss layer, so a
+    /// toast stays clickable while a flyout is open): an open menu over a toast takes the clicks, and the toast
+    /// leaves out what lies under the menu's glass card.
     pub fn set_toasts(&self, stack: &gtk::Widget) {
         if self.toasts.borrow().as_ref() == Some(stack) {
             return;
         }
         *self.toasts.borrow_mut() = Some(stack.clone());
+        if let Some(cutout) = stack.parent().and_downcast::<cutout::Cutout>()
+            && cutout.parent().as_ref() == Some(self.overlay.upcast_ref())
+        {
+            cutout.insert_after(&self.overlay, Some(&self.dismiss));
+            cutout.set_holes(|target| {
+                let host = crate::core::shell().flyouts.borrow().clone();
+                host.map(|h| h.holes_over_toasts(target)).unwrap_or_default()
+            });
+        }
         self.style_toasts();
+    }
+
+    /// The open flyout's cards on glass, in `target`'s coordinates (the toasts' cutout): none without glass,
+    /// where the cards are solid.
+    fn holes_over_toasts(&self, target: &gtk::Widget) -> Vec<gsk::RoundedRect> {
+        let Some(name) = self.current().filter(|_| self.glass_on.get()) else { return Vec::new() };
+        let items = self.items.borrow();
+        let Some((flyout, _)) = items.iter().find(|(f, _)| f.name() == name) else { return Vec::new() };
+        flyout
+            .glass(self.window.upcast_ref())
+            .into_iter()
+            .filter_map(|r| {
+                let at = self.window.compute_point(target, &gtk::graphene::Point::new(r.x() as f32, r.y() as f32))?;
+                let rect = gtk::graphene::Rect::new(at.x(), at.y(), r.width() as f32, r.height() as f32);
+                Some(gsk::RoundedRect::from_rect(rect, CARD_RADIUS))
+            })
+            .collect()
+    }
+
+    /// The toasts draw again with the open flyout's cards left out (or none left out).
+    fn recut_toasts(&self) {
+        if let Some(cutout) = self.toasts.borrow().as_ref().and_then(gtk::Widget::parent) {
+            cutout.queue_draw();
+        }
     }
 
     fn toasts_on_glass(&self) -> bool {
@@ -482,12 +521,14 @@ impl FlyoutHost {
         }
         send_glass(&glass, if rise { rise_px } else { 0 });
         *self.glass_sent.borrow_mut() = Some(glass);
+        self.recut_toasts();
     }
 
     fn drop_glass(&self) {
         let sent = self.glass_sent.borrow_mut().take();
         if let Some((name, size, _)) = sent {
             send_glass(&(name, size, Vec::new()), 0);
+            self.recut_toasts();
         }
     }
 

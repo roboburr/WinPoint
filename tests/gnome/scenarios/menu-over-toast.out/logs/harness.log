@@ -1,0 +1,18 @@
+10:47:24 GE0c run lang=nl switch=False seed=defaults MemAvailable=6491120 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/menu-over-toast.py
+10:48:47 private install: exit 0 in 70.2 s, 87339 mutated paths, 0 outside the run dir, ok=True
+10:48:51 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+10:48:56 scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/menu-over-toast.py
+10:49:00   check PASS: the taskbar menu opens from empty taskbar space under the toast
+10:49:01   check PASS: the menu card covers part of the toast
+10:49:02   check PASS: a click on the menu row over the toast reaches the menu (Settings opens)
+10:49:02   check PASS: the toast is still there after that click
+10:49:15   check PASS: the toast is gone for the reference shot
+10:49:15   check PASS: the same menu opens again at the same x
+10:49:16   check PASS: the reference menu card is where it was
+10:49:17   check PASS: no toast text shows through the menu card (8x8 blocks differ by at most 12 of 255)
+10:49:17   check PASS: All menu-over-toast checks passed
+10:49:17 shutdown shell clients: signalled own descendants 193:ibus-daemon, 204:glycin-svg, 280:glycin-image-rs, 520:winp-shell, 1701:glycin-image-rs, 637:winp-panel, 1068:glycin-svg, 355:ibus-memconf, 357:ibus-extension-, 525:ibus-engine-sim
+10:49:17 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+10:49:17 shutdown system bus: signalled own descendants 168:dbus-daemon
+10:49:17 inner sweep: signalled own descendants 1712:glycin-image-rs
+10:49:17 inner done: 0 surfaces, 0 failed []

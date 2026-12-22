@@ -1,0 +1,703 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-22 10:47:24",
+ "seconds": 113.9,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 58,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 559213,
+   "rss_kb": 784208,
+   "processes": 16,
+   "t": 9.9
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 471593,
+   "rss_kb": 662840
+  },
+  "minMemAvailableKb": 5952108,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 295896,
+    "rss_kb": 358292
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 87205,
+    "rss_kb": 117048
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 66234,
+    "rss_kb": 104796
+   },
+   "glycin-svg": {
+    "count": 2,
+    "pss_kb": 58914,
+    "rss_kb": 84732
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 22995,
+    "rss_kb": 34152
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 16934,
+    "rss_kb": 34516
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4096,
+    "rss_kb": 11976
+   },
+   "glycin-image-rs": {
+    "count": 1,
+    "pss_kb": 3552,
+    "rss_kb": 7324
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1396,
+    "rss_kb": 10112
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 807,
+    "rss_kb": 8536
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 769,
+    "rss_kb": 8404
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 216,
+    "rss_kb": 1504
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 199,
+    "rss_kb": 2816
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 300357,
+    "first": 0.5
+   },
+   "winp-shell": {
+    "pss_kb": 67091,
+    "first": 3.6
+   },
+   "python3": {
+    "pss_kb": 51377,
+    "first": 0.0
+   },
+   "glycin-svg": {
+    "pss_kb": 35505,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 26206,
+    "first": 3.6
+   },
+   "ibus-extension-": {
+    "pss_kb": 17271,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 12300,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4099,
+    "first": 1.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 808,
+    "first": 3.6
+   },
+   "ibus-memconf": {
+    "pss_kb": 793,
+    "first": 1.5
+   },
+   "dbus-daemon": {
+    "pss_kb": 780,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 216,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 199,
+    "first": 0.5
+   },
+   "winp-app": {
+    "pss_kb": 0,
+    "first": 15.1
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+  "exit": 0,
+  "seconds": 70.2,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "10:48:51\tpw-dump\t--monitor --no-colors",
+  "10:48:51\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:48:51\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:48:51\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:48:53\tpw-dump\t--monitor --no-colors",
+  "10:48:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:48:56\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:48:57\tpw-dump\t--monitor --no-colors",
+  "10:48:59\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:01\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:02\tpw-dump\t--monitor --no-colors",
+  "10:49:02\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:04\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:05\tpw-dump\t--monitor --no-colors",
+  "10:49:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:09\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:11\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:14\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "10:49:16\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-1i8r4CeP"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 14,
+  "maxScanSeconds": 0.253,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-1i8r4CeP"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/menu-over-toast.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "record",
+    "t": 0.83,
+    "args": {
+     "key": "settings theme.mode"
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.63,
+    "args": {
+     "key": "settings theme.transparency"
+    }
+   },
+   {
+    "step": "record",
+    "t": 2.44,
+    "args": {
+     "key": "settings accessibility.highContrast"
+    }
+   },
+   {
+    "step": "record",
+    "t": 4.26,
+    "args": {
+     "key": "toast"
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.57,
+    "args": {
+     "key": "menu-card"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 6.23,
+    "args": {
+     "name": "menu-over-toast-dark"
+    },
+    "result": {
+     "png": "menu-over-toast-dark.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 2443,
+      "meanLevel": 62.3,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 6.25,
+    "args": {
+     "name": "menu-over-toast-dark-crop"
+    },
+    "result": {
+     "png": "menu-over-toast-dark-crop.png",
+     "area": [
+      1048,
+      686,
+      392,
+      170
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       392,
+       170
+      ],
+      "distinctColours": 332,
+      "meanLevel": 45.7,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 6.25,
+    "args": {
+     "key": "settings-row"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 20.94,
+    "args": {
+     "name": "menu-without-toast-dark"
+    },
+    "result": {
+     "png": "menu-without-toast-dark.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 2368,
+      "meanLevel": 61.9,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 20.96,
+    "args": {
+     "name": "menu-without-toast-dark-crop"
+    },
+    "result": {
+     "png": "menu-without-toast-dark-crop.png",
+     "area": [
+      1048,
+      686,
+      392,
+      170
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       392,
+       170
+      ],
+      "distinctColours": 211,
+      "meanLevel": 39.1,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 21.01,
+    "args": {
+     "key": "menu-over-toast-difference"
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "the taskbar menu opens from empty taskbar space under the toast",
+    "ok": true,
+    "t": 4.77,
+    "tried": [
+     1088,
+     1124,
+     1160,
+     1196,
+     1232,
+     1268,
+     1304,
+     1340
+    ]
+   },
+   {
+    "check": "the menu card covers part of the toast",
+    "ok": true,
+    "t": 5.57,
+    "overlap": [
+     1092,
+     764,
+     192,
+     72
+    ]
+   },
+   {
+    "check": "a click on the menu row over the toast reaches the menu (Settings opens)",
+    "ok": true,
+    "t": 6.62
+   },
+   {
+    "check": "the toast is still there after that click",
+    "ok": true,
+    "t": 6.67
+   },
+   {
+    "check": "the toast is gone for the reference shot",
+    "ok": true,
+    "t": 19.02
+   },
+   {
+    "check": "the same menu opens again at the same x",
+    "ok": true,
+    "t": 19.55
+   },
+   {
+    "check": "the reference menu card is where it was",
+    "ok": true,
+    "t": 20.33,
+    "first": [
+     1088,
+     760,
+     200,
+     80
+    ],
+    "again": [
+     1088,
+     760,
+     200,
+     80
+    ]
+   },
+   {
+    "check": "no toast text shows through the menu card (8x8 blocks differ by at most 12 of 255)",
+    "ok": true,
+    "t": 21.01,
+    "worstBlock": 0.0,
+    "mean": 0.0
+   },
+   {
+    "check": "All menu-over-toast checks passed",
+    "ok": true,
+    "t": 21.17,
+    "failed": []
+   }
+  ],
+  "records": {
+   "settings theme.mode": "dark",
+   "settings theme.transparency": true,
+   "settings accessibility.highContrast": false,
+   "toast": [
+    1064,
+    702,
+    364,
+    138
+   ],
+   "menu-card": [
+    1088,
+    760,
+    200,
+    80
+   ],
+   "settings-row": {
+    "rect": [
+     1092,
+     802,
+     192,
+     32
+    ],
+    "overToast": true
+   },
+   "menu-over-toast-difference": {
+    "worstBlock": 0.0,
+    "mean": 0.0,
+    "area": [
+     1092,
+     764,
+     192,
+     72
+    ]
+   }
+  },
+  "shots": [
+   "menu-over-toast-dark.png",
+   "menu-over-toast-dark-crop.png",
+   "menu-without-toast-dark.png",
+   "menu-without-toast-dark-crop.png"
+  ],
+  "error": null,
+  "seconds": 21.17,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 520,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 520,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 520,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=04e156b44fec152d07bdd39e6b2a4780",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 520,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 520
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [
+    {
+     "source": "Files",
+     "notifications": [
+      {
+       "title": "VPN-test: verbonden met een server in Amsterdam",
+       "body": "Je verkeer is versleuteld en loopt nu via een beveiligde verbinding. Dit is een lange regel tekst."
+      }
+     ]
+    }
+   ],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "menu-over-toast-dark.png",
+    "group": "scenario",
+    "bytes": 1165228,
+    "area": null
+   },
+   {
+    "file": "menu-over-toast-dark-crop.png",
+    "group": "scenario",
+    "bytes": 81041,
+    "area": [
+     1048,
+     686,
+     392,
+     170
+    ]
+   },
+   {
+    "file": "menu-without-toast-dark.png",
+    "group": "scenario",
+    "bytes": 1132052,
+    "area": null
+   },
+   {
+    "file": "menu-without-toast-dark-crop.png",
+    "group": "scenario",
+    "bytes": 57727,
+    "area": [
+     1048,
+     686,
+     392,
+     170
+    ]
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/menu-over-toast.out/menu-over-toast-dark.png",
+  "tests/gnome/scenarios/menu-over-toast.out/menu-over-toast-dark-crop.png",
+  "tests/gnome/scenarios/menu-over-toast.out/menu-without-toast-dark.png",
+  "tests/gnome/scenarios/menu-over-toast.out/menu-without-toast-dark-crop.png"
+ ]
+}

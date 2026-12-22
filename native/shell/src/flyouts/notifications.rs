@@ -1327,7 +1327,8 @@ impl Toasts {
                 continue;
             }
             if let Some(overlay) = w.child().and_downcast::<gtk::Overlay>() {
-                overlay.add_overlay(&self.stack);
+                // In a cutout: no toast text shows through an open menu's glass (FlyoutHost::set_toasts).
+                overlay.add_overlay(&super::cutout::Cutout::new(&self.stack));
                 *self.window.borrow_mut() = Some(w);
                 return true;
             }
