@@ -1,80 +1,28 @@
 #!/usr/bin/env python3
-"""WinPoint's releases on GitHub (D-G74a; the updater design §3): the version in its places, the checks, and the
-local half of a release. Standard library only; run it from the checkout.
-
-Publishing also includes updating winpoint.nl in the same release pass, every time; see docs/RELEASING.md.
+"""Prepare WinPoint releases from a single Git commit. Publication stays manual.
 
     python3 -B tools/release.py bump X.Y.Z
     python3 -B tools/release.py check [X.Y.Z]
-    python3 -B tools/release.py build X.Y.Z --build-dir DIR [--host-target T] [--native-target T] [--source REV]
-                                  [--allow-os] [--offline]
+    python3 -B tools/release.py package [--source REV] [--output-dir DIR]
+    python3 -B tools/release.py build X.Y.Z [--source REV] [--offline]
 
-* ``bump`` rewrites the places of the version and needs no cargo: the root Cargo.toml's ``[workspace.package]
-  version`` (the one source; the host inherits it), the ``win11-host`` block of Cargo.lock (scripts/build.sh builds
-  with ``--locked``), ``version-name`` in extension/metadata.json (GNOME's integer ``version`` is its own counter
-  and stays), the acrylic plugin's reported version in main.cpp and the install line of README.md and README.nl.md
-  (``install_line``, the line the release notes give:
-  it names the release, so an older download next to it does not matter). It finds all of them first and writes
-  nothing unless each has exactly one version (each file is then replaced atomically). Add the CHANGELOG.md section
-  and build again afterwards.
-* ``check`` says whether those places agree (and equal X.Y.Z when it is given) and whether CHANGELOG.md has a
-  ``## X.Y.Z`` section.
-* ``build`` does everything that stays on this machine and **prints** the publishing commands; it never tags, pushes,
-  uploads or contacts GitHub except for one ``git ls-remote`` of the tag (``--offline`` skips it):
-  1. ``check X.Y.Z``; no tag ``vX.Y.Z`` here or (``git ls-remote``) on origin;
-  2. the source is the commit to be tagged: ``--source`` (default ``main``, whose tree equals the local HEAD's)
-     has the working tree's host, native, scripts,
-     extension, vendor, Cargo files, CHANGELOG.md and the two READMEs with their install line (``git diff
-     --quiet``; untracked files do not count), and its own CHANGELOG.md has the ``## X.Y.Z`` section (the release
-     notes are taken from there, the text of the tag);
-  3. the build is current: the 19 programs of scripts/install.py BINS in DIR, each byte for byte the one cargo
-     left in its target folder (``--host-target`` for the host's, ``--native-target`` for the GTK 4 ones, NATIVE_BINS;
-     both default to ``$CARGO_TARGET_DIR/release``, else ``target/release``, where scripts/build.sh puts all 19); each
-     of cargo's files there built from this checkout and none older than a file of its dep-info (``NAME.d``: the
-     sources cargo built it from, so a test-only edit needs no rebuild) or a Cargo manifest of its workspace (these
-     are cargo's times: a plain ``cp`` into DIR stamps the copy with the time of the copy); and DIR/win11-panel
-     carries the marker ``WinPoint X.Y.Z\\n`` (read, never run);
-  4. the build machine is a supported Ubuntu (``SUPPORTED``) with a GNOME the extension lists in ``shell-version``
-     (``--allow-os`` overrides: a release built on a newer Ubuntu is the main way to break users);
-  5. ``git archive REV`` unpacked in a temporary folder, then its own scripts/package.py with ``WIN11_BUILD_DIR=DIR``
-     and ``WIN11_PACKAGE_DIR=dist``: ``dist/winpoint-X.Y.Z-linux-ARCH.tar.gz`` and its ``.sha256``;
-  6. the tarball's self-test with the update check's rules: one top folder ``winpoint-X.Y.Z/``, no hard links,
-     devices or fifos, relative symbolic links that stay inside it; the ``.sha256`` names the archive and matches;
-  7. a warning when what lands on the system changed since the previous ``v*`` tag, as the commit's install.py
-     --check would report it on a PC set up with that tag (its names): "session" when the four files the tag's
-     scripts/install-session.py ``contents()`` writes, installed on a fake system root, are what the commit's
-     install-session.py ``installed()`` and ``stale()`` call different (0.9.1: winpoint.json by meaning, without the
-     keys it copies from Ubuntu's mode; a script without ``stale()``, as 0.9.0's, compares the bytes), on two roots,
-     one with Ubuntu's shell mode ``UBUNTU_MODE`` and one without, each revision's own script unpacked from git;
-     "system" when one of install-system.py's four files in host/data differs byte for byte. WinPoint's updater
-     refuses such a release on a PC that has those files ("manual", host/src/services/winpoint/job.rs), so the notes
-     then say to install it with the line; a change to a root script, a message, the formatting of winpoint.json or
-     host/data/releases.json alone is no reason (0.9.1: the one root step moved into install-session.py, its four
-     files stayed);
-  8. ``dist/notes-X.Y.Z.md``: that commit's CHANGELOG section, then the install (``release_notes``): the one line to
-     paste, ``cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-X.Y.Z-linux-ARCH.tar.gz &&
-     ./winpoint-X.Y.Z/scripts/install.sh`` (the browser's download folder, which Ubuntu names in the user's language),
-     and an optional ``sha256sum -c`` of the ``.sha256`` asset; then the ``git tag``, ``git push`` and ``gh release``
-     lines: the two assets go up to a draft, the next line lists them with the digest GitHub computed for each, which
-     must be the printed ``sha256:`` of the tarball (and of its ``.sha256``) before the last line publishes the draft
-     (with immutable releases a published asset can no longer be replaced; a draft's can, with ``gh release upload
-     --clobber`` or ``gh release delete-asset``).
+package exports the selected commit (default HEAD) without a compiler or GitHub.
+build checks that the tag is new, packages the selected commit (default main),
+and prints the draft and publication commands. Neither action runs these commands.
+Only build contacts origin, for git ls-remote unless --offline was given.
 
-There is no signature and no signing key (D-G74, Robin 14-11: "Zonder sleutel, via GitHub"): WinPoint's updater
-trusts GitHub, over validated TLS, and the releases API's ``digest`` of the tarball, which must equal the tarball's
-SHA-256 and the ``.sha256`` asset. Immutable releases (the repository's settings) keep published assets from being
-swapped. The names are frozen from 0.9.0 on (WinPoint's updater looks for them): tag ``vX.Y.Z`` (no prerelease
-part), assets ``winpoint-X.Y.Z-linux-ARCH.tar.gz`` and ``.tar.gz.sha256``, top folder ``winpoint-X.Y.Z/``. Exit 0
-when everything held, 1 with the reason otherwise.
+Both commands produce a source archive, a graphical setup script containing
+source, and a SHA-256 file for each. The same four assets serve both processors.
+See docs/RELEASING.md for the release checks and the winpoint.nl update.
 """
 
 from __future__ import annotations
 
 import argparse
 import filecmp
+import gzip
 import hashlib
 import importlib.util
-import io
 import json
 import os
 import re
@@ -88,14 +36,24 @@ from pathlib import Path, PurePosixPath
 G = Path(__file__).resolve().parent.parent
 REPO = "roboburr/WinPoint"
 PUBLISHED = "main"
-SUPPORTED = ("26.04", "26.10")
-# step 2; the READMEs too: two of bump's version places, packed into the tarball (scripts/package.py), whose install
-# line must be the tagged commit's
-SOURCE_PATHS = ("host", "native", "scripts", "extension", "vendor", "Cargo.toml", "Cargo.lock", "CHANGELOG.md",
-                "README.md", "README.nl.md")
-# step 7: what a revision needs to say what it writes on the system (install-session.py, install-system.py, host/data)
+GRAPHICAL = "WinPoint-Installer.sh"
+SETUP_SOURCE = tuple("tools/appimage-installer/" + name for name in (
+    "README.md", "backend.py", "bootstrap.py", "python-setup.h", "setup.c",
+    "package-source.py", "source-launcher.sh",
+))
+QUICK_SOURCE = ("tools/quickinstall/README.md", "tools/quickinstall/install.sh",
+                "tools/quickinstall/website-command.txt")
+# Export only tracked project inputs. Keep the historical AppImage runtime, CI
+# outputs, build caches and local configuration out of the distribution.
+SOURCE_PATHS = (
+    "host", "native", "scripts", "extension", "vendor", "Cargo.toml", "Cargo.lock",
+    "CHANGELOG.md", "README.md", "README.nl.md", "docs", "logo-circle.png", "LICENSE",
+    "THIRD_PARTY_NOTICES.md", "LICENSES", "tools/h-remnants.sh", "tools/release.py",
+    "VALIDATION_SETTINGS.md", *SETUP_SOURCE, *QUICK_SOURCE,
+)
+# Compare the system files written by this release with those of the previous release.
 SYSTEM_PATHS = ("scripts", "host/data")
-# Ubuntu 26.04's /usr/share/gnome-shell/modes/ubuntu.json: step 7's second fake system root has it (winpoint.json copies
+# Ubuntu 26.04’s /usr/share/gnome-shell/modes/ubuntu.json: the second fake system root has it (winpoint.json copies
 # its stylesheetName, themeResourceName and iconsResourceName), the first has none, as on a GNOME without Ubuntu's mode
 UBUNTU_MODE = {
     "parentMode": "user",
@@ -108,13 +66,13 @@ UBUNTU_MODE = {
                           "tiling-assistant@ubuntu.com", "snapd-prompting@canonical.com",
                           "snapd-search-provider@canonical.com", "web-search-provider@ubuntu.com"],
 }
-# step 7's names (install.py --check's systemFiles) in the warning
+# install.py --check reports the following systemFiles names.
 CHANGED = {"session": "the login-session files of scripts/install-session.py",
            "system": "the system files of host/data (scripts/install-system.py)"}
 VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 # the places of the version (bump rewrites the second group of each, exactly once, and the group "again" where a
 # place names the version twice: the README's install line, install_line())
-README_LINE = re.compile(r'(cd "\$\(xdg-user-dir DOWNLOAD\)" && tar -xzf winpoint-)([^-\s]*)(-linux-(?:x86_64|\$\(uname -m\))\.tar\.gz && '
+README_LINE = re.compile(r'(cd "\$\(xdg-user-dir DOWNLOAD\)" && tar -xzf winpoint-)([^-\s]*)(-source\.tar\.gz && '
                          r'\./winpoint-)(?P<again>[^/\s]*)(/scripts/install\.sh)')
 ACRYLIC_SOURCE = "host/data/hyprland/acrylic-plugin/main.cpp"
 ACRYLIC_VERSION = re.compile(r'(^[ \t]*return\s*\{\s*"winpoint-acrylic"\s*,\s*"[^"\n]*"\s*,\s*"WinPoint"\s*,\s*")'
@@ -218,7 +176,7 @@ def cmd_bump(args) -> int:
     print(f"version {', '.join(sorted({v or '?' for v in old.values()}))} -> {args.version} in "
           f"{', '.join(name for name, _ in PLACES)}")
     if not changelog_section(args.version):
-        print(f"next: add a '## {args.version}' section to CHANGELOG.md, then build again (scripts/build.sh)")
+        print(f"next: add a '## {args.version}' section to CHANGELOG.md, then commit the release inputs")
     return 0
 
 
@@ -278,10 +236,10 @@ def built_from(target: Path, name: str) -> list[Path]:
 
 
 def check_source(rev: str) -> str:
-    commit = git("rev-parse", "--verify", f"{rev}^{{commit}}", check=False)
+    commit = git("rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}", check=False)
     if commit.returncode:
         fail(f"--source {rev} is not a commit")
-    diff = git("diff", "--name-only", rev, "--", *SOURCE_PATHS, check=False)
+    diff = git("diff", "--name-only", commit.stdout.strip(), "--", *SOURCE_PATHS, check=False)
     if diff.returncode or diff.stdout.strip():
         names = diff.stdout.split()
         fail(f"the working tree differs from {rev} in {len(names)} file(s) ({', '.join(names[:5])}): commit and "
@@ -301,11 +259,6 @@ def check_tag(version: str, offline: bool) -> None:
         fail(f"git ls-remote origin failed: {remote.stderr.strip()[:200]} (pass --offline to skip it)")
     if remote.stdout.strip():
         fail(f"the tag {tag} exists on origin already")
-
-
-def default_target() -> Path:
-    """Where cargo leaves a release build: ``$CARGO_TARGET_DIR/release``, else the checkout's target/release."""
-    return Path(os.environ.get("CARGO_TARGET_DIR") or G / "target") / "release"
 
 
 def check_build(build: Path, version: str, host_target: Path, native_target: Path) -> str:
@@ -351,45 +304,17 @@ def check_build(build: Path, version: str, host_target: Path, native_target: Pat
     return payload_arch(build / name for name in bins)
 
 
-def gnome_major() -> str | None:
-    """The major of the installed gnome-shell package (dpkg's record; nothing is started)."""
-    try:
-        out = subprocess.run(["dpkg-query", "-W", "-f", "${Version}", "gnome-shell"], capture_output=True, text=True,
-                             timeout=20)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    match = re.match(r"(?:\d+:)?(\d+)", out.stdout.strip()) if out.returncode == 0 else None
-    return match.group(1) if match else None
-
-
-def check_os(allow: bool) -> None:
-    try:
-        fields = dict(line.split("=", 1) for line in Path("/etc/os-release").read_text().splitlines() if "=" in line)
-    except OSError:
-        fields = {}
-    release = fields.get("VERSION_ID", "").strip('"')
-    shells = json.loads((G / "extension" / "metadata.json").read_text(encoding="utf-8")).get("shell-version", [])
-    major = gnome_major()
-    problems = []
-    if release not in SUPPORTED:
-        problems.append(f"Ubuntu {release or '?'} is not one of {', '.join(SUPPORTED)}")
-    if major not in shells:
-        problems.append(f"GNOME {major or '?'} is not in metadata.json shell-version {shells}")
-    for problem in problems:
-        if not allow:
-            fail(f"build machine: {problem} (--allow-os overrides)")
-        print(f"warning: build machine: {problem} (--allow-os)")
-
-
 def unpack_source(rev: str, into: Path, *paths: str) -> None:
     """`rev`'s tree (only `paths` when given) unpacked into the new folder `into`."""
-    archive = subprocess.run(["git", "-C", str(G), "archive", "--format=tar", rev, *paths], check=True,
-                             capture_output=True)
     into.mkdir()
-    # our own commit: the "tar" filter keeps link targets as they are ("data" rewrites "./go-up.svg" to "go-up.svg",
-    # and scripts/icon_bundle.py validate compares them byte for byte with vendor/icon-bundle.json)
-    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
-        tar.extractall(into, filter="tar")
+    # Read a local Git commit. Preserve ./ in icon symlinks byte for byte for
+    # vendor/icon-bundle.json, and avoid keeping the entire vendor tree in RAM.
+    with tempfile.TemporaryFile() as out:
+        subprocess.run(["git", "-C", str(G), "archive", "--format=tar", rev, *paths],
+                       check=True, stdout=out, stderr=subprocess.PIPE)
+        out.seek(0)
+        with tarfile.open(fileobj=out) as tar:
+            tar.extractall(into, filter="tar")
 
 
 def tarball_problems(path: Path, top: str) -> list[str]:
@@ -424,9 +349,11 @@ def tarball_problems(path: Path, top: str) -> list[str]:
 
 def publish_commands(version: str, source: str, notes: str, assets: list[str], digests: list[str]) -> list[str]:
     """The publishing lines `build` prints (none of them runs here): the annotated tag on `source`, its push, a draft
-    release with the two assets, the draft's asset list with the digest GitHub computed for each (the updater's trust
+    release with the four assets, the draft's asset list with the digest GitHub computed for each (the updater's trust
     anchor, which must be `digests`, in the order of `assets`), and only then publishing it: with immutable releases
     the assets of a published release cannot be replaced any more, a draft's can."""
+    if [Path(path).name for path in assets] != asset_names(version) or len(digests) != len(assets):
+        fail("publication requires the source archive, setup script and their two checksum files")
     shown = ", ".join(f"{Path(asset).name} sha256:{digest}" for asset, digest in zip(assets, digests))
     return [
         f'git tag -a v{version} {source} -m "WinPoint {version}"',
@@ -499,7 +426,7 @@ def session_changed(prev_files: list[dict[str, bytes]] | None, new, new_files: l
 
 
 def system_changes(prev: str, commit: str) -> list[str]:
-    """Step 7: what `commit`'s install.py --check would find changed on a PC set up with `prev`, in its names:
+    """What `commit`'s install.py --check would find changed on a PC set up with `prev`, in its names:
     "session" (`prev`'s contents() on the two fake roots, judged by `commit`'s install-session.py: session_changed)
     and "system" (the files of install-system.py in host/data, byte for byte); the updater blocks a release with
     either ("manual"). What `prev` did not install (no install-session.py, a file its install-system.py does not
@@ -533,31 +460,156 @@ def system_changes(prev: str, commit: str) -> list[str]:
         return changed
 
 
+def asset_names(version: str) -> list[str]:
+    """The complete list, in the order used in the draft and digest review."""
+    archive = f"winpoint-{version}-source.tar.gz"
+    return [archive, archive + ".sha256", GRAPHICAL, GRAPHICAL + ".sha256"]
+
+
 def release_notes(section: str, name: str, top: str, changes: list[str]) -> str:
-    """notes-X.Y.Z.md: the CHANGELOG section, then the install (0.9.1, Robin's decisions of 16-11: one password,
-    WinPoint preselected at the login screen): the exact line to paste, with the version filled in (so an older
-    download next to it does not matter) and the download folder from xdg-user-dir (Ubuntu names it in the user's
-    language: Téléchargements, Descargas), and the optional checksum check; then the update button, or, when step 7
-    found `changes`, that the button sends PCs with those files to this line (update.winpoint.reason.manual)."""
-    if changes:
-        button = ("This release changes WinPoint’s system files: install it with this line, also if you already have "
-                  "WinPoint (**Download and install** in Settings › Update & recovery sends you here).")
-    else:
-        button = ("Already on WinPoint 0.9.0 or newer? **Download and install** in Settings › Update & recovery does "
-                  "it for you.")
+    update = ("WinPoint’s system files changed. Run the installer for this release to update them."
+              if changes else "For later source releases, check **Settings › Update & recovery**.")
     return (f"{section}\n"
-            f"**Install**: download `{name}` into your Downloads folder, open a terminal and paste this line:\n\n"
+            f"**Install from source**\n\n"
+            f"Ubuntu and Omarchy use the same files on x86-64 and ARM64. Download `{GRAPHICAL}`, open a "
+            f"terminal in its folder and run `sh ./{GRAPHICAL}` as your normal user. The wizard and WinPoint "
+            "compile on your computer. Allow internet access for build tools and dependencies. The initial build can take time and several GiB of disk space.\n\n"
+            "**Upgrading from 0.9.50 or earlier?** Run a source installer once and keep your settings. "
+            f"Older updaters look for precompiled downloads. {update}\n\n"
+            f"**Manual installation**\n\nDownload `{name}` into your Downloads folder. "
+            "Use the named release asset. GitHub’s automatic source archives lack the release metadata.\n\n"
+            "To verify the archive first, download its matching checksum and check for OK.\n\n"
+            "```bash\n"
+            f'cd "$(xdg-user-dir DOWNLOAD)" && sha256sum -c {name}.sha256\n'
+            "```\n\n"
+            "Install the downloaded version with this command.\n\n"
             "```bash\n"
             f"{install_line(name, top)}\n"
             "```\n\n"
-            "It asks for your password once (an account that isn’t an administrator needs an administrator’s "
-            "password). Then sign out: WinPoint starts at the next sign-in. Your settings are kept. "
-            f"{button}\n\n"
-            f"To check the download first (optional), also download `{name}.sha256` and run this line before the "
-            "one above; it must say OK:\n\n"
-            "```bash\n"
-            f"cd \"$(xdg-user-dir DOWNLOAD)\" && sha256sum -c {name}.sha256\n"
-            "```\n")
+            "Approve system changes when prompted. On Ubuntu, sign out and choose **WinPoint** at login. "
+            "On Omarchy, open **WinPoint startup** and enable it, then sign out and back in.\n")
+
+
+def validate_tree(root: Path, version: str) -> None:
+    """Check release inputs in the exported tree, before creating either asset."""
+    required = (
+        "Cargo.toml", "Cargo.lock", "host/Cargo.toml", "native/Cargo.toml", "native/Cargo.lock",
+        "extension/metadata.json", "extension/extension.js", "scripts/build-source.py",
+        "scripts/build_arch.py", "scripts/install.py", "scripts/install-session.py", "scripts/install-system.py",
+        "scripts/uninstall.py", "scripts/rebuild-acrylic.py", "scripts/icon_bundle.py",
+        "scripts/verify-ui.py", "scripts/file_portal.py", "vendor/ICON_PROVENANCE.md",
+        "vendor/ui-sha256.json", "vendor/icon-bundle.json", "host/data/hyprland/acrylic-plugin/CMakeLists.txt",
+        ACRYLIC_SOURCE, "LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSES/RUST-CRATES.md",
+        "LICENSES/MIT.txt", "LICENSES/GPL-3.0.txt", "LICENSES/CC0-1.0.txt", "LICENSES/PSF-2.0.txt",
+        "LICENSES/Unicode-3.0.txt", "LICENSES/Apache-2.0.txt", "LICENSES/Zlib.txt",
+        "logo-circle.png", *SETUP_SOURCE, *QUICK_SOURCE,
+    )
+    for name in required:
+        path = root/name
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            fail(f"missing release input {name}")
+    cargo = tomllib.loads((root/"Cargo.toml").read_text(encoding="utf-8"))
+    extension = json.loads((root/"extension/metadata.json").read_text(encoding="utf-8"))
+    if cargo["workspace"]["package"]["version"] != version or extension["version-name"] != version:
+        fail("exported workspace and GNOME versions must match the release")
+    for name in ("scripts/install.sh", "scripts/build.sh", "scripts/uninstall.sh", "tools/quickinstall/install.sh"):
+        path = root/name
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size or not os.access(path, os.X_OK):
+            fail(f"missing executable {name}")
+    system = load_script(root/"scripts/install-system.py", "release_system")
+    for name, _, mode in system.FILES:
+        path = root/"host/data"/name
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            fail(f"missing system integration file {name}")
+        path.chmod(mode)
+    subprocess.run([sys.executable, "-I", "-B", root/"scripts/verify-ui.py"], check=True)
+    icons = load_script(root/"scripts/icon_bundle.py", "release_icons")
+    icons.validate(root/"vendor")
+
+
+def validate_member(path: PurePosixPath, header: bytes = b"") -> None:
+    """Rust source in host/src/bin is required. Top-level bin is build output."""
+    if (path.parts[:1] == ("bin",) or {"prebuilt", "target", "__pycache__", ".git"} & set(path.parts)
+            or path.suffix.lower() in {".appimage", ".pyc", ".o", ".a", ".rlib", ".dll", ".exe", ".compiled"}
+            or re.search(r"\.so(?:\.\d+)*$", path.name) or header.startswith((b"\x7fELF", b"!<arch>\n"))):
+        fail(f"compiled output or cache is not allowed in a source release: {path}")
+
+
+def write_archive(tree: Path, archive: Path, version: str, commit: str, epoch: int) -> None:
+    """Use canonical timestamps and ownership so local paths and user IDs never enter the archive."""
+    marker = tree/"SOURCE.json"
+    with marker.open("x", encoding="utf-8") as file:
+        json.dump({"version": version, "commit": commit}, file, sort_keys=True)
+        file.write("\n")
+
+    def canonical(member: tarfile.TarInfo) -> tarfile.TarInfo:
+        rel = PurePosixPath(member.name).relative_to(tree.name)
+        header = b""
+        if member.isfile():
+            with (tree/rel).open("rb") as f:
+                header = f.read(8)
+        validate_member(rel, header)
+        member.uid = member.gid = 0
+        member.uname = member.gname = ""
+        member.mtime = epoch
+        member.mode = 0o777 if member.issym() else 0o755 if member.isdir() or member.mode & 0o111 else 0o644
+        return member
+
+    with archive.open("xb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode="w") as tar:
+            tar.add(tree, arcname=tree.name, filter=canonical)
+    problems = tarball_problems(archive, tree.name)
+    if problems:
+        fail(f"{archive.name}: {'; '.join(problems[:5])}")
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def package_commit(version: str, commit: str, output: Path) -> list[Path]:
+    """Generate from one exported commit, isolated from local files and CI binaries."""
+    if not VERSION_RE.fullmatch(version) or not re.fullmatch(r"[a-f0-9]{40}", commit):
+        fail("expected a release version and full Git commit")
+    if os.environ.get("WINPOINT_HYPR_PLUGIN_DIR"):
+        fail("WINPOINT_HYPR_PLUGIN_DIR is obsolete. The Acrylic plugin is built on the user's computer.")
+    output.mkdir(parents=True, exist_ok=True)
+    assets = [output/name for name in asset_names(version)]
+    epoch = int(git("show", "-s", "--format=%ct", commit).stdout)
+    with tempfile.TemporaryDirectory(prefix=".release-", dir=output) as temp:
+        stage = Path(temp)
+        tree = stage/f"winpoint-{version}"
+        unpack_source(commit, tree, *SOURCE_PATHS)
+        validate_tree(tree, version)
+        archive, sha, setup, setup_sha = (stage/path.name for path in assets)
+        write_archive(tree, archive, version, commit, epoch)
+        sha.write_text(f"{digest(archive)}  {archive.name}\n", encoding="ascii")
+        subprocess.run([sys.executable, "-I", "-B", tree/"tools/appimage-installer/package-source.py",
+                        "--output", setup], check=True, cwd=tree)
+        if (setup.is_symlink() or not setup.is_file() or not os.access(setup, os.X_OK)
+                or not setup.read_bytes().startswith(b"#!/bin/sh\n")):
+            fail(f"{setup.name} must be an executable shell script")
+        for file, checksum in ((archive, sha), (setup, setup_sha)):
+            if checksum.is_symlink() or checksum.read_bytes() != f"{digest(file)}  {file.name}\n".encode("ascii"):
+                fail(f"wrong checksum or name in {checksum.name}")
+        for path in assets:
+            os.replace(stage/path.name, path)
+            print(f"{path.name}  {path.stat().st_size} bytes  sha256:{digest(path)}")
+    return assets
+
+
+def cmd_package(args) -> int:
+    problems = problems_of_check(None)
+    if problems:
+        fail("; ".join(problems))
+    version = versions()["Cargo.toml"]
+    if version is None or not VERSION_RE.fullmatch(version):
+        fail("the workspace version must be X.Y.Z")
+    commit = check_source(args.source)
+    package_commit(version, commit, args.output_dir.resolve())
+    print(f"Packaged WinPoint {version} from {commit}")
+    return 0
 
 
 def cmd_build(args) -> int:
@@ -567,60 +619,22 @@ def cmd_build(args) -> int:
         fail("; ".join(problems))
     check_tag(version, args.offline)
     commit = check_source(args.source)
-    # the notes come from the commit that is tagged and packed, never from a newer working tree
-    shown = git("show", f"{commit}:CHANGELOG.md", check=False)
-    section = changelog_section(version, shown.stdout) if shown.returncode == 0 else None
+    section = changelog_section(version, git("show", f"{commit}:CHANGELOG.md").stdout)
     if not section:
-        fail(f"{args.source} has no '## {version}' section in its CHANGELOG.md: commit and publish it first")
-    build = Path(args.build_dir).resolve()
-    arch = check_build(build, version, Path(args.host_target or default_target()).resolve(),
-                       Path(args.native_target or default_target()).resolve())
-    check_os(args.allow_os)
-    dist = G / "dist"
-    dist.mkdir(exist_ok=True)
-    name = f"winpoint-{version}-linux-{arch}.tar.gz"
-    archive, sha = dist / name, dist / (name + ".sha256")
-    for stale in (archive, sha):
-        stale.unlink(missing_ok=True)
-    with tempfile.TemporaryDirectory(prefix="winpoint-release-") as temp:
-        src = Path(temp) / "src"
-        unpack_source(commit, src)
-        env = {k: v for k, v in os.environ.items() if k != "WIN11_NATIVE_BUILD_DIR"}
-        env.update(WIN11_BUILD_DIR=str(build), WIN11_PACKAGE_DIR=str(dist))
-        made = subprocess.run([sys.executable, "-B", str(src / "scripts" / "package.py"), str(src), "--lang", "en"],
-                              env=env, capture_output=True, text=True)
-        if made.returncode:
-            fail(f"scripts/package.py failed: {(made.stderr or made.stdout).strip()[-400:]}")
-    if not archive.is_file() or not sha.is_file():
-        fail(f"scripts/package.py made no {name}: {made.stdout.strip()[-200:]}")
-    top = f"winpoint-{version}"
-    bad = tarball_problems(archive, top)
-    if bad:
-        fail(f"{name}: {len(bad)} member(s) break the rules: {'; '.join(bad[:5])}")
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if sha.read_text(encoding="utf-8") != f"{digest}  {name}\n":
-        fail(f"{sha.name} does not name {name} with its SHA-256")
-    assets = [archive, sha]
+        fail(f"{args.source} has no '## {version}' section in CHANGELOG.md")
+    dist = G/"dist"
+    assets = package_commit(version, commit, dist)
     prev = previous_tag(version)
     changes = system_changes(prev, commit) if prev else []
     if changes:
-        print(f"warning: {' and '.join(CHANGED[c] for c in changes)} changed since {prev}: WinPoint's updater refuses "
-              "this release on PCs that have them installed (\"manual\"); the notes send those users to the line")
-    note_file = dist / f"notes-{version}.md"
-    note_file.write_text(release_notes(section, name, top, changes), encoding="utf-8")
-    size = archive.stat().st_size
-    print(f"built {archive.relative_to(G)} ({size / 1048576:.1f} MiB, top folder {top}/, sha256:{digest}), "
-          f"{sha.name}; notes {note_file.relative_to(G)}")
-    source = args.source if args.source == PUBLISHED else commit[:12]
-    if args.source != PUBLISHED:
-        print(f"warning: --source {args.source}: the tag must go on the published commit ({PUBLISHED}); build again "
-              "without --source after publishing before you run these")
+        print(f"Changes since {prev}: {' and '.join(CHANGED[c] for c in changes)}. "
+              "The notes direct users with installed system files to the manual installer.")
+    note_file = dist/f"notes-{version}.md"
+    note_file.write_text(release_notes(section, assets[0].name, f"winpoint-{version}", changes), encoding="utf-8")
+    print(f"Release commit {commit}. Confirm this exact commit is on main before tagging.")
+    print("Review GitHub's draft digests before publishing. No command below has run.\n")
     rel = [str(p.relative_to(G)) for p in assets]
-    digests = [digest, hashlib.sha256(sha.read_bytes()).hexdigest()]
-    print("\nWinPoint's updater trusts GitHub's digest of the tarball (no signature, D-G74): turn on immutable "
-          f"releases in {REPO}'s settings (General › Releases) before you publish.")
-    print("\nPublish (nothing of this has run):\n")
-    for line in publish_commands(version, source, str(note_file.relative_to(G)), rel, digests):
+    for line in publish_commands(version, commit, str(note_file.relative_to(G)), rel, [digest(p) for p in assets]):
         print(line)
     return 0
 
@@ -628,23 +642,22 @@ def cmd_build(args) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("bump", help="set the version in Cargo.toml, Cargo.lock, extension/metadata.json, "
-                                   "the acrylic plugin and the README install lines")
+    p = sub.add_parser("bump", help="set the version in the workspace, extension, plugin and install commands")
     p.add_argument("version", type=version_arg)
-    p = sub.add_parser("check", help="the version places agree; CHANGELOG.md has the section")
+    p = sub.add_parser("check", help="verify all version fields and the changelog")
     p.add_argument("version", type=version_arg, nargs="?")
-    p = sub.add_parser("build", help="build the release assets in dist/ and print the publishing commands")
+    p = sub.add_parser("package", help="package the same source assets without tag or network checks")
+    p.add_argument("--source", default="HEAD")
+    p.add_argument("--output-dir", type=Path, default=G/"dist")
+    p = sub.add_parser("build", help="prepare the four source release assets and draft publication commands")
     p.add_argument("version", type=version_arg)
-    p.add_argument("--build-dir", required=True, help="the 19 programs (e.g. tests/build/native-release)")
-    p.add_argument("--host-target", help="where cargo built the host's programs (default: $CARGO_TARGET_DIR/release, "
-                   "else target/release)")
-    p.add_argument("--native-target", help="where cargo built the GTK 4 programs (default: as --host-target)")
-    p.add_argument("--source", default=PUBLISHED, help=f"the commit to pack and tag (default {PUBLISHED})")
-    p.add_argument("--allow-os", action="store_true", help="build on an Ubuntu or GNOME the release is not for")
-    p.add_argument("--offline", action="store_true", help="skip 'git ls-remote' of the tag on origin")
+    p.add_argument("--source", default=PUBLISHED, help=f"the commit to package and tag (default {PUBLISHED})")
+    p.add_argument("--offline", action="store_true", help="skip git ls-remote of the tag on origin")
     args = parser.parse_args(argv)
-    return {"bump": cmd_bump, "check": cmd_check, "build": cmd_build}[args.command](args)
+    return {"bump": cmd_bump, "check": cmd_check, "package": cmd_package, "build": cmd_build}[args.command](args)
 
 
 if __name__ == "__main__":
+    # Importing validation code from an exported source tree must leave it untouched.
+    sys.dont_write_bytecode = True
     sys.exit(main(sys.argv[1:]))

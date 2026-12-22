@@ -79,7 +79,6 @@ host/src/desktop-entries.json	the WebKit Desktop and Start entries are gone	hist
 host/src/i18n.rs	went with the WebKit windows	history	why the window stem is gone
 host/src/services/shell.rs	what the WebKit hosts reported	history	why shell.info.gpu is a fixed value
 host/src/services/shell/tests/oracle_tests.rs	the WebKit hosts' GPU switches are gone	history	the same, in its test
-scripts/package.py	the WebKit( apps|$)	history	the historical reports and previews that show the WebKit apps
 scripts/verify-ui.py	Since the WebKit removal	history	what the UI snapshot holds now
 tools/**	WebKit (removal|apps|UI|picker)|when WebKit went	history	tool docs on what changed when the WebKit apps went
 tests/i18n/test_*.py	Until the WebKit removal|as the WebKit host's C4 title test	history	where a test came from

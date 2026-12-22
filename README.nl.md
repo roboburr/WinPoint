@@ -64,44 +64,49 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 
 ## Vereisten
 
-- Ubuntu 26.04 LTS (GNOME Shell 50) of Ubuntu 26.10 (GNOME Shell 51) op Wayland. De uitgaven zijn gebouwd voor x86-64 en ARM64.
-- Officiële Omarchy 4.6.1 (Hyprland 0.57.2-12.1) op x86-64 en ARM64. De Acrylic-plugin wordt automatisch gekozen voor de exacte geïnstalleerde Hyprland-build.
-- Python 3 voor de installer; die controleert de rest zelf (PyGObject inbegrepen) en noemt de Ubuntu-pakketten die ontbreken.
-- Optioneel: FFmpeg voor videominiaturen; PackageKit, Flatpak of snapd voor het App-installatieprogramma.
+- Een Wayland-sessie op Ubuntu 26.04 LTS (GNOME Shell 50), Ubuntu 26.10 (GNOME Shell 51) of Omarchy 4.6.1 (Hyprland 0.57.2-12.1), op x86-64 of ARM64.
+- Internettoegang voor de benodigde pakketten, vrije schijfruimte voor het bouwen en toestemming om ontbrekende systeempakketten toe te voegen. WinPoint gebruikt Python 3.11 of nieuwer, Rust 1.92 of nieuwer, Cargo en de ontwikkelbestanden van GTK 4.22 of nieuwer. Voor de grafische installatie is ook een C-compiler nodig.
+- FFmpeg maakt videominiaturen mogelijk. Het App-installatieprogramma kan PackageKit, Flatpak en snapd gebruiken.
 
 ## Installeren
 
-De [grafische WinPoint-installer](https://winpoint.nl/#get) controleert je systeem en downloadt de nieuwste stabiele versie. Kies de AppImage voor je processor. Klik op Omarchy na de installatie op WinPoint starten. De [terminalinstaller](https://winpoint.nl/#get) kiest automatisch de juiste architectuur.
+**Deze ontwikkelversie beschrijft de komende installatie vanuit broncode.** Voor de [gepubliceerde versie 0.9.50](https://github.com/roboburr/WinPoint/releases/tag/v0.9.50) gelden de [bestaande downloads](https://winpoint.nl/#get). Gebruik de uitleg hieronder zodra je bij een [uitgave](https://github.com/roboburr/WinPoint/releases/latest) de bestanden `WinPoint-Installer.sh` en `winpoint-<versie>-source.tar.gz` ziet.
 
-Download `winpoint-<versie>-linux-x86_64.tar.gz` of `winpoint-<versie>-linux-aarch64.tar.gz` van de [nieuwste uitgave](https://github.com/roboburr/WinPoint/releases/latest) naar je map Downloads, open een terminal en plak deze regel (de uitgavenotities geven hem voor die uitgave):
+Beide processortypen gebruiken dezelfde bestanden. Start de installatie als gewone gebruiker en geef desgevraagd toestemming om systeempakketten toe te voegen. Je computer bouwt WinPoint zelf. De eerste keer kan dat lang duren en enkele GiB aan schijfruimte kosten.
+
+- Voor de **grafische installatie** download je `WinPoint-Installer.sh`. Voer in de downloadmap `sh ./WinPoint-Installer.sh` uit. Het script bouwt de wizard op je computer. Kies **Installeren** om WinPoint te downloaden en te bouwen.
+- Wil je **via de terminal** installeren? Voer `sh ./install.sh` uit in de map met het [losse installatiescript](tools/quickinstall/install.sh). Beide scripts controleren het nieuwste stabiele bronpakket aan de hand van de SHA-256-waarde op GitHub en het bijgeleverde controlebestand.
+- Voor een **handmatige installatie** download je `winpoint-<versie>-source.tar.gz` en het bijbehorende `.sha256`-bestand. In de automatisch aangemaakte archieven van GitHub ontbreekt `SOURCE.json`. Controleer het archief vóór het uitpakken met `sha256sum -c` en de naam van het controlebestand. Het voorbeeld hieronder volgt de versie van deze broncode. De uitgavenotities geven de opdracht voor jouw download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.50-linux-$(uname -m).tar.gz && ./winpoint-0.9.50/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.50-source.tar.gz && ./winpoint-0.9.50/scripts/install.sh
 ```
 
-**Op Omarchy** open je **WinPoint opstarten** in het appmenu of ga je naar **Instellingen › Apps › Opstarten**. Kies of WinPoint start bij het aanmelden. Meld je af en weer aan om de wijziging toe te passen. Met dezelfde schakelaar kun je terug naar je gewone Omarchy-bureaublad.
+**Op Omarchy** kies je na de installatie **WinPoint starten** of open je **WinPoint opstarten** in het appmenu. Via **Instellingen › Apps › Opstarten** kies je of WinPoint automatisch start. Meld je af en weer aan om de wijziging toe te passen.
 
-**Op Ubuntu** zet de installer WinPoint in je thuismap (`~/.local`) en voegt **WinPoint** toe aan het inlogscherm, naast Ubuntu. Hij vraagt één keer om je wachtwoord; is je account geen beheerder, dan is het wachtwoord van een beheerder nodig. Meld je daarna af: WinPoint start bij de volgende keer aanmelden. Je Ubuntu-sessie houdt zijn eigen uiterlijk en dock; kies **Ubuntu** met het tandwiel rechtsonder op het inlogscherm om die te gebruiken.
+**Op Ubuntu** installeert het script WinPoint in `~/.local` en voegt het **WinPoint** toe aan het inlogscherm. Meld je af en kies **WinPoint** via het tandwiel rechtsonder. Kies daar **Ubuntu** om je gewone bureaublad en dock te gebruiken.
 
-De installer kiest Nederlands of Engels op basis van de taal en regio van je systeem. Je kunt de taal altijd wijzigen in **Instellingen › Tijd en taal › Taal en regio**.
+Het installatieprogramma volgt de taal en regio van je systeem. Je kunt de taal later wijzigen via **Instellingen › Tijd en taal › Taal en regio**.
+
+### Bouwtijd en opslag
+
+Het installatieprogramma kiest één tot zes gelijktijdige bouwtaken op basis van de beschikbare processorkernen en het beschikbare werkgeheugen. Het rekent met ongeveer 3 GiB per taak en houdt waar mogelijk 1,5 GiB vrij voor de rest van het systeem. Dit is een schatting. Met `WIN11_BUILD_JOBS=1` beperk je het bouwen tot één taak.
+
+WinPoint bewaart het Cargo-register, de broncode op vaste paden en de lokale bouwresultaten in `$XDG_CACHE_HOME/win11-gnome/source-build` (meestal `~/.cache/win11-gnome/source-build`). Bij updates en nieuwe pogingen kan het deze bestanden hergebruiken. Als je WinPoint volledig verwijdert en er geen bouwtaak actief is, wordt deze aparte cache opgeruimd.
 
 ### Automatisch herstel van Acrylic op Omarchy
 
-De installer controleert welke Hyprland-versie je hebt en kiest een passende plug-in of bouwt die op je computer. Ook als er al een passende plug-in is, kan de installer toestemming vragen voor ontbrekende bouwpakketten. Daarmee kan WinPoint na een Hyprland-update zelf een nieuwe plug-in bouwen.
+Tijdens de installatie bouwt je computer de Acrylic-plug-in voor je geïnstalleerde Hyprland-versie. Als Hyprland verandert, Acrylic weigert of tijdens het laden stopt, start WinPoint bij de volgende aanmelding met gewone vervaging. Op de achtergrond probeert WinPoint de plug-in één keer opnieuw te bouwen. Je krijgt een melding zodra hij klaarstaat voor de volgende aanmelding. Mislukt het bouwen, dan kun je wachten op een passende WinPoint-update. Extra titelbalken en het uitlijnen met de muis zijn intussen beperkt.
 
-Als Hyprland verandert, Acrylic weigert of tijdens het laden stopt, start WinPoint bij de volgende aanmelding met gewone vervaging. Op de achtergrond probeert WinPoint de plug-in één keer opnieuw te bouwen. Je krijgt een melding zodra hij klaarstaat voor de volgende aanmelding. Mislukt het bouwen, dan kun je wachten op een passende WinPoint-update. Extra titelbalken en het uitlijnen met de muis zijn intussen beperkt.
-
-Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanuit een tekstconsole kun je Acrylic overslaan met `~/.local/bin/winpoint-hyprland --safe-mode` of bij de volgende aanmelding opnieuw proberen met `~/.local/bin/winpoint-hyprland --retry-acrylic`. Wil je tijdens de installatie zelf een lokale bouw afdwingen, gebruik dan `./scripts/install.sh --hyprland --rebuild-acrylic` in de uitgepakte map.
+Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanuit een tekstconsole kun je Acrylic overslaan met `~/.local/bin/winpoint-hyprland --safe-mode` of bij de volgende aanmelding opnieuw proberen met `~/.local/bin/winpoint-hyprland --retry-acrylic`.
 
 ## Bijwerken
 
-De nieuwste uitgave is **[WinPoint 0.9.50](https://github.com/roboburr/WinPoint/releases/tag/v0.9.50)** met native downloads voor ARM64 en x86-64. De Acrylic-glaslaag op Ubuntu en Omarchy heeft een stabiele blur bij focuswissels en het slepen van vensters, donkerder glas in de donkere modus en correct afgeronde hoeken bij Start en rechtsklikmenu’s. Zie de [changelog](CHANGELOG.md#0950) voor details.
+**Gebruik je 0.9.50 of een oudere versie?** Zodra de eerste bronuitgave beschikbaar is, voer je het nieuwe installatieprogramma één keer uit over je bestaande installatie. Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Je instellingen en afspraken in Agenda blijven behouden.
 
-WinPoint kijkt één keer per dag op GitHub en meldt het als er een nieuwe uitgave is. Klik in **Instellingen › Update en herstel** op **Downloaden en installeren**: WinPoint downloadt de uitgave, controleert hem met het controlegetal van GitHub en installeert hem; je instellingen blijven bewaard. Start daarna WinPoint opnieuw of meld je af en weer aan, zoals de pagina aangeeft. Het automatisch controleren kun je uitzetten onder **Geavanceerde opties**; een nieuwere uitgave zelf installeren met de regel hierboven kan ook.
+Na de overstap vind je nieuwe versies via **Instellingen › Update en herstel**. WinPoint controleert het bronpakket en bouwt de update op je computer. Volg de melding om WinPoint opnieuw te starten of om je af en weer aan te melden. Zijn er wijzigingen aan systeembestanden of ontbreken er bouwpakketten, voer dan het nieuwste installatieprogramma uit. Je kunt de dagelijkse controle uitzetten onder **Geavanceerde opties**.
 
-Wil je nu controleren, open dan **Instellingen › Update en herstel › Controleren op updates**. Versie 0.9.50 wordt aangeboden aan eerdere uitgaven en de niet-gepubliceerde ontwikkelversie 0.9.1. De download bevat alle 19 programma’s en de GNOME-extensie. Tijdens het installeren blijven de programma’s draaien; de pagina geeft aan wanneer je WinPoint opnieuw moet starten of je moet afmelden om de nieuwe onderdelen te gebruiken.
-
-De volledige [changelog](https://winpoint.nl/changelog.html) staat ook op winpoint.nl.
+Bekijk de [changelog](CHANGELOG.md) of [alle gepubliceerde versies](https://winpoint.nl/changelog.html).
 
 ## Verwijderen
 
@@ -121,14 +126,14 @@ WinPoint 0.9.0 heeft geen `winpoint-uninstall`. Werk die versie eerst bij of voe
 
 ## Bouwen vanuit de broncode
 
-De actuele broncode staat op **`main`**. Uitgaven hebben een tag zoals `v0.9.11`; tijdelijke werkbranches worden na samenvoegen opgeruimd.
+Met de opdrachten hieronder bouw je een kopie uit Git. Officiële bronarchieven starten hun eigen bouwstap automatisch.
 
 Zie [de releaseprocedure](docs/RELEASING.md) voor publicatie en het gelijktijdig bijwerken van winpoint.nl.
 
-Je hebt Rust 1.92 of nieuwer nodig (het `cargo`-pakket van Ubuntu is nieuw genoeg) en de ontwikkelbestanden van GTK 4:
+Om de code zelf te bouwen op Ubuntu heb je Rust 1.92 of nieuwer en de ontwikkelbestanden van GTK 4 nodig.
 
 ```bash
-sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive13t64
+sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
 git clone https://github.com/roboburr/WinPoint.git
 cd WinPoint
 cargo fetch --locked
@@ -137,7 +142,7 @@ cargo fetch --locked --manifest-path native/Cargo.toml
 ./scripts/install.sh
 ```
 
-`build.sh` bouwt offline; daarom halen de twee `cargo fetch`-regels eerst de crates op. De programma's komen in `target/release`, waar de installer ze vindt. Heb je `CARGO_TARGET_DIR` gezet, geef de installer die map dan mee: `WIN11_BUILD_DIR="$CARGO_TARGET_DIR/release" ./scripts/install.sh`. `WIN11_BUILD_JOBS` bepaalt het aantal gelijktijdige bouwtaken (standaard 2).
+`build.sh` bouwt offline; daarom halen de twee `cargo fetch`-regels eerst de crates op. De programma's komen in `target/release`, waar de installer ze vindt. Heb je `CARGO_TARGET_DIR` gezet, geef de installer die map dan mee: `WIN11_BUILD_DIR="$CARGO_TARGET_DIR/release" ./scripts/install.sh`. Voor deze rechtstreekse bouwopdracht staat `WIN11_BUILD_JOBS` standaard op twee taken.
 
 ## Zo werkt het
 
@@ -145,7 +150,7 @@ Een GNOME Shell-extensie start `win11-shell`, één GTK 4-proces voor de taakbal
 
 De overdrachtsmotor van Verkenner is eigen Rust-code onder MIT. Hij gebruikt de Linux-API `copy_file_range` op open bestandsdescriptors in begrensde stukken en hergebruikt één buffer per taak als terugval. Er is geen overdrachtscode uit GPL/LGPL-projecten overgenomen. Rond deze bewerkingen blijven de bestaande controles op bestandseigendom, naamconflicten, annulering en herstel bij fouten actief.
 
-Instellingen staan in `~/.config/win11-gnome/settings.json` (standaardwaarden in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Wie wil bijdragen, begint met [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) en [tests/gnome/README.md](tests/gnome/README.md) (in het Engels) en draait voor een pull request `python3 -B tools/i18n/check.py` (elke tekst in de interface is een Nederlands/Engels paar) en `tests/rust-sandbox/run-tests.sh`.
+Instellingen staan in `~/.config/win11-gnome/settings.json` (standaardwaarden in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Wie wil bijdragen, begint met [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) en [tests/gnome/README.md](https://github.com/roboburr/WinPoint/blob/main/tests/gnome/README.md) (in het Engels) en draait voor een pull request `python3 -B tools/i18n/check.py` (elke tekst in de interface is een Nederlands/Engels paar) en `tests/rust-sandbox/run-tests.sh`.
 
 ## Bekende beperkingen
 

@@ -12,7 +12,7 @@
 * the source check covers CHANGELOG.md, whose section of the tagged commit becomes the release notes, and the two
   READMEs, whose install line the tarball carries;
 * no signing (D-G74: no key, GitHub's digest is the trust anchor): no ``--key``, no key report in ``check``, and the
-  printed publishing lines upload the tarball and its ``.sha256`` only, then list the assets with the digests to
+  printed publishing lines upload the source tarball, setup script and their checksums with the digests to
   confirm;
 * step 7 compares what lands on the system as the new install.py --check judges it, not the files' text: v0.9.0's
   own install-session.py and install-system.py (from git) in a repository of their own, where a change to a root
@@ -57,7 +57,7 @@ METADATA = '{\n  "uuid": "win11@example",\n  "version": 5,\n  "version-name": "0
 ACRYLIC = ('// Introduced in 0.9.0\n'
            '    return {"winpoint-acrylic", "WinPoint Acrylic Liquid Glass + Titlebars", "WinPoint", "0.9.0"};\n')
 README = ("## Install\n\nPaste this line:\n\n```bash\ncd \"$(xdg-user-dir DOWNLOAD)\" && tar -xzf "
-          "winpoint-0.9.0-linux-x86_64.tar.gz && ./winpoint-0.9.0/scripts/install.sh\n```\n\nSee 0.9.0's notes.\n")
+          "winpoint-0.9.0-source.tar.gz && ./winpoint-0.9.0/scripts/install.sh\n```\n\nSee 0.9.0's notes.\n")
 
 
 def tarball(path: Path, members: list[tuple[str, str, str]]) -> Path:
@@ -480,7 +480,7 @@ def release_tarball(folder: Path, name: str, top: str) -> Path:
 
 
 class Notes(Temp):
-    NAME, TOP = "winpoint-9.9.9-linux-x86_64.tar.gz", "winpoint-9.9.9"
+    NAME, TOP = "winpoint-9.9.9-source.tar.gz", "winpoint-9.9.9"
 
     @staticmethod
     def blocks(text: str) -> list[str]:
@@ -488,22 +488,23 @@ class Notes(Temp):
 
     def test_the_exact_line_with_the_version_and_the_checksum_line(self):
         notes = release.release_notes("* fixed\n", self.NAME, self.TOP, [])
-        self.assertTrue(notes.startswith("* fixed\n\n**Install**: download `winpoint-9.9.9-linux-x86_64.tar.gz` "),
-                        notes)
+        self.assertTrue(notes.startswith("* fixed\n\n**Install from source**"), notes)
+        self.assertIn("sh ./WinPoint-Installer.sh", notes)
         self.assertEqual(self.blocks(notes), [
-            'cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-9.9.9-linux-x86_64.tar.gz && '
-            './winpoint-9.9.9/scripts/install.sh',
-            'cd "$(xdg-user-dir DOWNLOAD)" && sha256sum -c winpoint-9.9.9-linux-x86_64.tar.gz.sha256'])
-        self.assertIn("password once", notes)
-        self.assertIn("**Download and install** in Settings › Update & recovery does it for you.", notes)
-        self.assertNotIn("—", notes)
+            'cd "$(xdg-user-dir DOWNLOAD)" && sha256sum -c winpoint-9.9.9-source.tar.gz.sha256',
+            'cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-9.9.9-source.tar.gz && '
+            './winpoint-9.9.9/scripts/install.sh'])
+        self.assertIn("Upgrading from 0.9.50 or earlier?", notes)
+        self.assertIn("Older updaters look for precompiled downloads", notes)
+        self.assertIn("Settings › Update & recovery", notes)
+        self.assertNotIn(".AppImage", notes)
         manual = release.release_notes("* fixed\n", self.NAME, self.TOP, ["session"])
-        self.assertIn("This release changes WinPoint’s system files: install it with this line", manual)
-        self.assertNotIn("does it for you", manual)
+        self.assertIn("WinPoint’s system files changed.", manual)
+        self.assertNotIn("Settings › Update & recovery", manual)
         self.assertEqual(self.blocks(manual), self.blocks(notes))
 
     def test_both_lines_run_as_written(self):
-        """A tarball laid out as the release's, with a stand-in install.sh, and its .sha256 as package.py writes it,
+        """A tarball laid out as the release's, with a stand-in install.sh, and its .sha256 as the release tool writes it,
         in a download folder that Ubuntu named in French (user-dirs.dirs, which xdg-user-dir reads)."""
         if not shutil.which("xdg-user-dir"):
             self.skipTest("no xdg-user-dir (package xdg-user-dirs)")
@@ -512,7 +513,7 @@ class Notes(Temp):
         release_tarball(downloads, self.NAME, self.TOP)
         digest = hashlib.sha256((downloads/self.NAME).read_bytes()).hexdigest()
         (downloads/f"{self.NAME}.sha256").write_text(f"{digest}  {self.NAME}\n")
-        install, check = self.blocks(release.release_notes("* fixed\n", self.NAME, self.TOP, []))
+        check, install = self.blocks(release.release_notes("* fixed\n", self.NAME, self.TOP, []))
         env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "LANG": "C.UTF-8"}
         ok = subprocess.run(["/bin/bash", "-c", check], env=env, cwd=self.dir, capture_output=True, text=True)
         self.assertEqual((ok.returncode, ok.stdout), (0, f"{self.NAME}: OK\n"), ok.stderr)
@@ -541,20 +542,18 @@ class Readme(Temp):
         (line,) = self.section("README.md", "Install")
         self.assertEqual(self.section("README.nl.md", "Installeren"), [line])
         version = release.versions()["Cargo.toml"]
-        name, top = f"winpoint-{version}-linux-$(uname -m).tar.gz", f"winpoint-{version}"
+        name, top = f"winpoint-{version}-source.tar.gz", f"winpoint-{version}"
         self.assertEqual(line, release.install_line(name, top))
         # the neighbour: an older release (the previous patch, minor or major), as after a bump
         major, minor, patch = map(int, version.split("."))
         older = f"{major}.{minor}.{patch - 1}" if patch else f"{major}.{minor - 1}.9" if minor else f"{major - 1}.9.9"
         home = self.dir/"home"
         downloads = download_folder(home)
-        arch = subprocess.check_output(["uname", "-m"], text=True).strip()
-        self.assertIn(arch, ("x86_64", "aarch64"))
-        old = release_tarball(downloads, f"winpoint-{older}-linux-{arch}.tar.gz", f"winpoint-{older}")
+        old = release_tarball(downloads, f"winpoint-{older}-source.tar.gz", f"winpoint-{older}")
         with tarfile.open(old) as tar:
             tar.extractall(downloads, filter="tar")
         os.utime(old, (time.time() - 86400, time.time() - 86400))
-        release_tarball(downloads, f"winpoint-{version}-linux-{arch}.tar.gz", top)
+        release_tarball(downloads, f"winpoint-{version}-source.tar.gz", top)
         env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "LANG": "C.UTF-8"}
         ran = subprocess.run(["/bin/bash", "-c", line], env=env, cwd=self.dir, capture_output=True, text=True)
         self.assertEqual((ran.returncode, ran.stdout),
@@ -570,7 +569,7 @@ class Unsigned(unittest.TestCase):
 
     def test_no_key_option(self):
         with mock.patch("sys.stderr", io.StringIO()) as err, self.assertRaises(SystemExit) as refused:
-            release.main(["build", "0.9.0", "--build-dir", "x", "--key", "k"])
+            release.main(["build", "0.9.0", "--key", "k"])
         self.assertEqual(refused.exception.code, 2)
         self.assertIn("unrecognized arguments: --key", err.getvalue())
 
@@ -580,19 +579,23 @@ class Unsigned(unittest.TestCase):
         self.assertNotIn("key", out.getvalue())
         self.assertFalse(hasattr(release, "sign") or hasattr(release, "SIGNERS"), "no signing code left")
 
-    def test_two_assets_and_their_digests(self):
-        assets = ["dist/winpoint-0.9.0-linux-x86_64.tar.gz", "dist/winpoint-0.9.0-linux-x86_64.tar.gz.sha256"]
-        lines = release.publish_commands("0.9.0", "main", "dist/notes-0.9.0.md", assets, ["a" * 64, "b" * 64])
+    def test_four_assets_and_their_digests(self):
+        assets = ["dist/winpoint-0.9.0-source.tar.gz", "dist/winpoint-0.9.0-source.tar.gz.sha256",
+                  "dist/WinPoint-Installer.sh", "dist/WinPoint-Installer.sh.sha256"]
+        digests = [letter * 64 for letter in "abcd"]
+        lines = release.publish_commands("0.9.0", "main", "dist/notes-0.9.0.md", assets, digests)
         self.assertEqual(lines[0], 'git tag -a v0.9.0 main -m "WinPoint 0.9.0"')
         self.assertEqual(lines[1], "git push origin v0.9.0")
         self.assertTrue(lines[2].startswith("gh release create v0.9.0 --repo roboburr/WinPoint --draft --verify-tag "))
-        self.assertEqual(lines[4], "   " + " ".join(assets), "exactly the tarball and its .sha256")
+        self.assertEqual(lines[4], "   " + " ".join(assets), "only source assets and checksums")
         self.assertNotIn(".sig", "\n".join(lines))
         # the digests are confirmed on the draft, while its assets can still be replaced; publishing comes last
         view = lines[5]
-        self.assertTrue(view.startswith("gh release view v0.9.0 --repo roboburr/WinPoint --json assets   # 2 assets;"), view)
-        self.assertIn("winpoint-0.9.0-linux-x86_64.tar.gz sha256:" + "a" * 64, view)
-        self.assertIn("winpoint-0.9.0-linux-x86_64.tar.gz.sha256 sha256:" + "b" * 64, view)
+        self.assertTrue(view.startswith("gh release view v0.9.0 --repo roboburr/WinPoint --json assets   # 4 assets;"), view)
+        self.assertIn("winpoint-0.9.0-source.tar.gz sha256:" + "a" * 64, view)
+        self.assertIn("winpoint-0.9.0-source.tar.gz.sha256 sha256:" + "b" * 64, view)
+        self.assertIn("WinPoint-Installer.sh sha256:" + "c" * 64, view)
+        self.assertIn("WinPoint-Installer.sh.sha256 sha256:" + "d" * 64, view)
         self.assertIn("publish only when every one matches", view)
         self.assertEqual(lines[6], "gh release edit v0.9.0 --repo roboburr/WinPoint --draft=false")
         self.assertEqual(len(lines), 7)

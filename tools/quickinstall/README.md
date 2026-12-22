@@ -1,13 +1,19 @@
 # Quick installation from a terminal
 
-`install.sh` is the development source for the standalone terminal download. The example in `website-command.txt` still points at the public site. Committing these files does not update that site.
+`install.sh` is the standalone script offered on winpoint.nl. `website-command.txt` contains the browser copy command. The live site still serves the previous installer until the first source release is published.
 
-The bootstrap chooses the latest stable WinPoint package for the native Linux ABI. It checks the release metadata, the matching checksum file and the ELF headers in the archive before launching the installer. ARM64 requires a native 64-bit user environment and a `winpoint-VERSION-linux-aarch64.tar.gz` release asset. There is no emulation or fallback to another architecture.
+Run the new script as an ordinary user in a supported Wayland session with `sh ./install.sh`. Use `--lang nl` or `--lang en` to select the language. The script checks the OS, session and native x86-64 or ARM64 environment. When essential tools are missing it asks permission before adding packages. WinPoint and the optional Hyprland plugin compile locally.
 
-Run the offline tests from the repository root with
+The terminal script and graphical setup share the download verifier. Both use the latest stable release’s `winpoint-V-source.tar.gz`, compare its size and SHA-256 with GitHub’s asset data and check its matching `.sha256`. The archive must contain the release version and commit in `SOURCE.json`. A release without the source asset cannot install through this script.
+
+For the first upgrade from WinPoint 0.9.50 or earlier, run a source installer once. The older built-in updater expects a binary archive for each CPU. Your existing settings stay in place.
+
+## Development
+
+Keep the embedded Python verifier identical to `../appimage-installer/bootstrap.py`. The graphical script generator checks this. Run the offline suite from the repository root.
 
 ```sh
 python3 -B -m unittest discover -s tools/quickinstall -v
 ```
 
-The tests simulate Ubuntu GNOME and Arch-based Hyprland sessions. They use local fixtures for package management, downloads and the child installer. Passing these tests does not establish hardware or desktop compatibility.
+The tests use local fixtures for package management, downloads and the child installer. Validate real desktop installation separately on each supported platform.

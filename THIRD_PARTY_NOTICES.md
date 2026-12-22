@@ -113,7 +113,7 @@ The Rust programs link their crates statically, so the licences of those crates 
 
 The full list, with version, declared licence, copyright notice and source of every crate, is in [LICENSES/RUST-CRATES.md](LICENSES/RUST-CRATES.md). Crates that are only used while building (proc macros, build scripts) or only on other platforms do not end up in the Linux binaries and need no notice. The WebKit and GTK 3 crates the host linked until commit `6ebf169f` (among them `wry`, `webkit2gtk`, `soup3`, `gtk` and, through `wry`, the MPL-2.0 crate `option-ext` and the Apache-2.0 AND MIT crate `dpi`) are no longer in any binary, so their notices and `LICENSES/MPL-2.0.txt` went.
 
-This file, [LICENSES/](LICENSES/) and [LICENSES/RUST-CRATES.md](LICENSES/RUST-CRATES.md) have to travel with every archive that contains these binaries. `scripts/package.py` puts `LICENSE`, this file and `LICENSES/` in the release archive, next to all 19 programs.
+This file, [LICENSES/](LICENSES/) and [LICENSES/RUST-CRATES.md](LICENSES/RUST-CRATES.md) have to travel with every archive that contains these binaries. `tools/release.py` includes `LICENSE`, this file and `LICENSES/` in the source archive. The installer compiles the 19 programs locally.
 
 ## 4. System libraries and programs used at runtime (not included)
 

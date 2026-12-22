@@ -64,44 +64,49 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 
 ## Requirements
 
-- Ubuntu 26.04 LTS (GNOME Shell 50) or Ubuntu 26.10 (GNOME Shell 51) on Wayland. Releases are built for x86-64 and ARM64.
-- Official Omarchy 4.6.1 (Hyprland 0.57.2-12.1) on x86-64 and ARM64. The Acrylic plugin is selected by the exact installed Hyprland build.
-- Python 3 for the installer, which checks everything else (PyGObject included) and names any missing Ubuntu package.
-- Optional: FFmpeg for video thumbnails; PackageKit, Flatpak or snapd for App Installer.
+- A Wayland session on Ubuntu 26.04 LTS (GNOME Shell 50), Ubuntu 26.10 (GNOME Shell 51) or Omarchy 4.6.1 (Hyprland 0.57.2-12.1), on x86-64 or ARM64.
+- Internet access for dependencies, free space for the build and permission to add missing system packages. WinPoint uses Python 3.11 or newer, Rust 1.92 or newer, Cargo and development files for GTK 4.22 or newer. The setup wizard also uses a C compiler.
+- FFmpeg enables video thumbnails. App Installer can use PackageKit, Flatpak and snapd.
 
 ## Install
 
-The [graphical WinPoint installer](https://winpoint.nl/#get) checks your system and downloads the latest stable release. Choose the AppImage for your processor. On Omarchy, click Start WinPoint when setup finishes. The [terminal installer](https://winpoint.nl/#get) automatically chooses the native architecture.
+**This branch describes the upcoming source installer.** The [published 0.9.50 release](https://github.com/roboburr/WinPoint/releases/tag/v0.9.50) still uses the [existing downloads](https://winpoint.nl/#get). Use the instructions below when a [release](https://github.com/roboburr/WinPoint/releases/latest) lists `WinPoint-Installer.sh` and `winpoint-<version>-source.tar.gz`.
 
-Download `winpoint-<version>-linux-x86_64.tar.gz` or `winpoint-<version>-linux-aarch64.tar.gz` from the [latest release](https://github.com/roboburr/WinPoint/releases/latest) into your Downloads folder, open a terminal and paste this line (the release notes have it for that release):
+Both processors use the same source files. Run setup as a regular user and approve any system package changes when prompted. The first local build can take considerable time and several GiB of disk space.
+
+- For **graphical setup**, download `WinPoint-Installer.sh`. In its folder run `sh ./WinPoint-Installer.sh`. The script builds the wizard locally. Select **Install** to download and build WinPoint.
+- For **terminal setup**, run `sh ./install.sh` in the folder containing the [standalone script](tools/quickinstall/install.sh). Both setup scripts verify the latest stable source archive against GitHub’s SHA-256 digest and the release checksum.
+- For **manual setup**, download the `winpoint-<version>-source.tar.gz` asset and its `.sha256` file. GitHub’s automatic archives lack `SOURCE.json`. Use `sha256sum -c` with the checksum file before extracting. The example below follows the version in this checkout. Use the command from the release notes for your download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.50-linux-$(uname -m).tar.gz && ./winpoint-0.9.50/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.50-source.tar.gz && ./winpoint-0.9.50/scripts/install.sh
 ```
 
-**On Omarchy**, open **WinPoint startup** in the app menu or go to **Settings › Apps › Startup**. Choose whether WinPoint starts when you sign in. Sign out and back in to apply the change. The same switch restores your regular Omarchy desktop.
+**On Omarchy**, choose **Start WinPoint** when setup finishes or open **WinPoint startup** in the app menu. In **Settings › Apps › Startup** you can change whether WinPoint starts at sign-in. Sign out and back in to apply that setting.
 
-**On Ubuntu**, the installer puts WinPoint in your home folder (`~/.local`) and adds **WinPoint** to the login screen, next to Ubuntu. It asks for your password once; an account that isn't an administrator needs an administrator's password. Then sign out: WinPoint starts at the next sign-in. Your Ubuntu session keeps its own look and dock; pick **Ubuntu** with the gear at the bottom right of the login screen to use it.
+**On Ubuntu**, the installer puts WinPoint in `~/.local` and adds **WinPoint** to the login screen. Sign out and choose **WinPoint** using the gear at the bottom right. Choose **Ubuntu** there to use your usual desktop and dock.
 
-The installer picks Dutch or English from your system's language and region. Change it any time in **Settings › Time & language › Language & region**.
+Setup follows your system language and region. Change the language later in **Settings › Time & language › Language & region**.
+
+### Build time and storage
+
+The source installer chooses one to six parallel jobs based on the CPUs available to the process and available RAM. It budgets about 3 GiB per job and leaves 1.5 GiB for the rest of the system when possible. This is a scheduling estimate. You can set `WIN11_BUILD_JOBS=1` to limit it to one job.
+
+WinPoint keeps the Cargo registry, sources at stable paths and native build outputs under `$XDG_CACHE_HOME/win11-gnome/source-build` (normally `~/.cache/win11-gnome/source-build`). Updates and retries can reuse them. A full uninstall removes this dedicated cache when no build is active.
 
 ### Acrylic recovery on Omarchy
 
-The installer checks your exact Hyprland build and uses a matching plugin or builds one locally. It may ask permission to install missing build tools, even with a matching plugin. This prepares WinPoint for future Hyprland updates.
+Setup compiles the Acrylic plugin against your installed Hyprland. If Hyprland changes, rejects Acrylic or stops during plugin startup, WinPoint starts with standard blur at the next sign-in. It attempts one automatic rebuild in the background. A notification tells you when the plugin is ready for the next sign-in. If the build fails, you can wait for a compatible WinPoint update. Extra title bars and mouse snapping are limited in the meantime.
 
-If Hyprland changes, rejects Acrylic or stops during plugin startup, WinPoint starts with standard blur at the next sign-in. It attempts one automatic rebuild in the background. A notification tells you when the plugin is ready for the next sign-in. If the build fails, you can wait for a compatible WinPoint update. Extra title bars and mouse snapping are limited in the meantime.
-
-You can check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For manual recovery, even from a text console, use `~/.local/bin/winpoint-hyprland --safe-mode` to skip Acrylic or `~/.local/bin/winpoint-hyprland --retry-acrylic` to try again at your next sign-in. To explicitly request a local build during installation, use `./scripts/install.sh --hyprland --rebuild-acrylic` from the unpacked release.
+Check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For manual recovery, even from a text console, use `~/.local/bin/winpoint-hyprland --safe-mode` to skip Acrylic or `~/.local/bin/winpoint-hyprland --retry-acrylic` to try again at your next sign-in.
 
 ## Update
 
-The latest release is **[WinPoint 0.9.50](https://github.com/roboburr/WinPoint/releases/tag/v0.9.50)** with native ARM64 and x86-64 downloads. It improves Acrylic glass on Ubuntu and Omarchy, with steady blur during focus transitions and window moves, deeper dark glass, and correctly rounded Start and context menus. See the [changelog](CHANGELOG.md#0950) for details.
+**Coming from 0.9.50 or earlier?** Once the first source release is available, run its installer once over your existing installation. Older updaters look for architecture-specific binary archives. Your settings and Calendar events stay in place.
 
-WinPoint checks GitHub once a day and tells you when a new release is out. Click **Download and install** in **Settings › Update & recovery**: WinPoint downloads it, checks it against GitHub's checksum and installs it, keeping your settings. Then restart WinPoint or sign out and back in, as the page says. Automatic checks can be turned off under **Advanced options**; installing a newer release by hand with the line above works too.
+After the switch, check **Settings › Update & recovery** for new versions. WinPoint verifies the source archive and builds the update locally. Follow the prompt to restart WinPoint or sign out and back in. When system files or build tools need attention, run the current installer. You can turn off daily checks under **Advanced options**.
 
-To check now, open **Settings › Update & recovery › Check for updates**. Version 0.9.50 is offered to earlier releases and the unpublished 0.9.1 development version. The download includes all 19 programs and the GNOME extension. Installing the update leaves running programs in place; the page tells you when to restart WinPoint or sign out to use the new components.
-
-The complete [changelog](https://winpoint.nl/changelog.html) is also available on winpoint.nl.
+See the [changelog](CHANGELOG.md) or browse [every published release](https://winpoint.nl/changelog.html).
 
 ## Uninstall
 
@@ -121,14 +126,14 @@ WinPoint 0.9.0 has no `winpoint-uninstall`. Update it first or run `./scripts/un
 
 ## Build from source
 
-The current source is on **`main`**. Releases use tags such as `v0.9.11`; temporary work branches are removed after integration.
+The commands below build a Git checkout. Official source archives run their own build step automatically.
 
 See [the release procedure](docs/RELEASING.md) for publishing and updating winpoint.nl in the same release.
 
-You need Rust 1.92 or newer (Ubuntu's `cargo` package is new enough) and the GTK 4 development files:
+For a developer build on Ubuntu, use Rust 1.92 or newer and the GTK 4 development files.
 
 ```bash
-sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive13t64
+sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
 git clone https://github.com/roboburr/WinPoint.git
 cd WinPoint
 cargo fetch --locked
@@ -137,7 +142,7 @@ cargo fetch --locked --manifest-path native/Cargo.toml
 ./scripts/install.sh
 ```
 
-`build.sh` builds offline, so the two `cargo fetch` lines download the crates first. The programs land in `target/release`, where the installer finds them. If you set `CARGO_TARGET_DIR`, point the installer at it: `WIN11_BUILD_DIR="$CARGO_TARGET_DIR/release" ./scripts/install.sh`. `WIN11_BUILD_JOBS` sets the number of parallel build jobs (default 2).
+`build.sh` builds offline, so the two `cargo fetch` lines download the crates first. The programs land in `target/release`, where the installer finds them. If you set `CARGO_TARGET_DIR`, point the installer at it: `WIN11_BUILD_DIR="$CARGO_TARGET_DIR/release" ./scripts/install.sh`. For this direct developer command, `WIN11_BUILD_JOBS` defaults to two jobs.
 
 ## How it works
 
@@ -145,7 +150,7 @@ A GNOME Shell extension starts `win11-shell`, one GTK 4 process for the taskbar,
 
 Explorer's transfer engine is original Rust code under MIT, using Linux's file-descriptor-based `copy_file_range` API in bounded chunks and reusing one fallback buffer per job. It incorporates no transfer code from GPL/LGPL projects. The caller retains the existing file-ownership, conflict, cancellation and rollback checks around these operations.
 
-Settings live in `~/.config/win11-gnome/settings.json` (defaults in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Contributors: start with [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) and [tests/gnome/README.md](tests/gnome/README.md), and before a pull request run `python3 -B tools/i18n/check.py` (every UI text is a Dutch/English pair) and `tests/rust-sandbox/run-tests.sh`.
+Settings live in `~/.config/win11-gnome/settings.json` (defaults in [host/src/settings-defaults.json](host/src/settings-defaults.json)). Contributors: start with [native/ARCH.md](native/ARCH.md), [native/APPS.md](native/APPS.md) and [tests/gnome/README.md](https://github.com/roboburr/WinPoint/blob/main/tests/gnome/README.md), and before a pull request run `python3 -B tools/i18n/check.py` (every UI text is a Dutch/English pair) and `tests/rust-sandbox/run-tests.sh`.
 
 ## Known limitations
 

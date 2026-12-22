@@ -1,0 +1,57 @@
+name: Prepare WinPoint source assets
+on:
+  workflow_dispatch:
+  push:
+    branches: ["release/v*"]
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check release inputs and source-only packaging
+        run: |
+          set -euo pipefail
+          python3 -B tools/release.py check
+          python3 -B tests/installer/test_release.py
+          python3 -B tests/installer/test_source_package.py
+          python3 -B tools/release.py package --source "$GITHUB_SHA"
+      - name: Verify checksums and unpack the exact archive with the new installer
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum --check *.sha256)
+          sh ./dist/WinPoint-Installer.sh --help
+          python3 -I -B - <<'PY'
+          import json, os, sys, tempfile, tomllib
+          from pathlib import Path
+          sys.path.insert(0, "tools/appimage-installer")
+          import bootstrap
+          version = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+          name = f"winpoint-{version}"
+          with tempfile.TemporaryDirectory() as temp:
+              root = Path(temp)/name
+              installer = bootstrap.unpack(Path("dist")/(name+"-source.tar.gz"), root)
+              assert installer == root/"scripts/install.sh"
+              assert json.loads((root/"SOURCE.json").read_bytes()) == {"version":version,"commit":os.environ["GITHUB_SHA"]}
+              sys.path.insert(0, str(root/"scripts"))
+              import icon_bundle
+              icon_bundle.validate(root/"vendor")
+          PY
+      - name: Upload source assets for review only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: winpoint-source
+          path: |
+            dist/winpoint-*-source.tar.gz
+            dist/winpoint-*-source.tar.gz.sha256
+            dist/WinPoint-Installer.sh
+            dist/WinPoint-Installer.sh.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

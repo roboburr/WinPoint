@@ -1,4 +1,4 @@
-"""Determine the release asset suffix from the programs being packed, without executing them."""
+"""Check the native output of a local build without executing it."""
 from collections.abc import Iterable
 from pathlib import Path
 

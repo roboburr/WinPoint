@@ -1,7 +1,8 @@
-name: WinPoint native build
+name: Validate native WinPoint builds
 on:
+  workflow_dispatch:
   push:
-    branches: [feature/arm64, "release/v*"]
+    branches: ["release/v*"]
     paths:
       - .github/workflows/arm64-build.yml
       - Cargo.*
@@ -62,62 +63,34 @@ jobs:
           cargo fetch --locked
           cargo fetch --locked --manifest-path native/Cargo.toml
           bash scripts/build.sh
-      - name: Package and verify 19 native executables and the updater archive
+      - name: Verify the native executables without exporting them
         run: |
-          python3 -B scripts/package.py .
           python3 -B - <<'PY'
           from pathlib import Path
-          import hashlib, os, subprocess, sys, tarfile
+          import os, subprocess, sys
           sys.path.insert(0, "scripts")
           import install
           from tools import release
           arch = os.environ["WINPOINT_BUILD_ARCH"]
           machine = int(os.environ["WINPOINT_BUILD_MACHINE"])
           version = install.bundle_version(Path("."))
-          top = f"winpoint-{version}"
           build = Path("target/release").resolve()
           assert release.check_build(build, version, build, build) == arch
-          archive = Path("dist") / f"{top}-linux-{arch}.tar.gz"
-          assert not release.tarball_problems(archive, top)
-          expected = set(install.BINS)
-          assert len(expected) == 19
-          with tarfile.open(archive, "r:gz") as bundle:
-              for member in bundle:
-                  rel = member.name.removeprefix(top+"/")
-                  assert not rel.startswith("host/data/hyprland/prebuilt"), rel
-                  if not rel.startswith("bin/"):
-                      continue
-                  name = rel[4:]
-                  expected.remove(name)
-                  assert member.isfile() and member.mode & 0o111, rel
-                  binary = build/name
-                  assert install.elf_machine(binary) == machine, name
-                  with binary.open("rb") as f:
-                      assert hashlib.file_digest(f, "sha256").digest() == hashlib.file_digest(bundle.extractfile(member), "sha256").digest(), name
-                  linked = subprocess.check_output(["ldd", "-r", binary], text=True, stderr=subprocess.STDOUT, env={**os.environ, "LC_ALL":"C"})
-                  assert not install.ABI_PROBLEM.search(linked), (name, linked)
-                  print(f"Native ELF, linkage and packaged bytes OK  {name}")
-          assert not expected, expected
+          assert len(install.BINS) == 19
+          for name in install.BINS:
+              binary = build/name
+              assert install.elf_machine(binary) == machine, name
+              linked = subprocess.check_output(["ldd", "-r", binary], text=True, stderr=subprocess.STDOUT, env={**os.environ, "LC_ALL":"C"})
+              assert not install.ABI_PROBLEM.search(linked), (name, linked)
+              print(f"Native ELF and linkage OK  {name}")
           assert subprocess.check_output([build/"win11-panel", "--version"], text=True).strip() == f"WinPoint {version}"
           PY
-          cd dist
-          sha256sum --check winpoint-*-linux-${{ matrix.arch }}.tar.gz.sha256
-          printf '%s\n' "$GITHUB_SHA" > source-commit.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: winpoint-ubuntu-26.04-${{ matrix.arch }}-dev
-          path: |
-            dist/winpoint-*-linux-${{ matrix.arch }}.tar.gz
-            dist/winpoint-*-linux-${{ matrix.arch }}.tar.gz.sha256
-            dist/source-commit.txt
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
       - name: Run updater and GTK shell regression tests on the native architecture
         run: |
-          cargo test --release --locked --offline --lib -j 2 -- asset_names_are_frozen the_feed_keeps_stable_published_releases_and_their_complete_asset_sets --test-threads=1 | tee "$RUNNER_TEMP/update.log"
+          cargo test --release --locked --offline --lib -j 2 -- asset_names_are_frozen the_feed_keeps_stable_published_releases_and_their_complete_asset_sets the_feed_prefers_source --test-threads=1 | tee "$RUNNER_TEMP/update.log"
           grep -F 'asset_names_are_frozen ... ok' "$RUNNER_TEMP/update.log"
           grep -F 'the_feed_keeps_stable_published_releases_and_their_complete_asset_sets ... ok' "$RUNNER_TEMP/update.log"
+          grep -F 'the_feed_prefers_source' "$RUNNER_TEMP/update.log"
           cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p win11-shell -j 2 -- app_capacity_uses_the_space_beside_the_only_tray capacity_stays_inside_the_monitor_when_the_search_box_expands start_height_fits_logical_monitor_above_taskbar --test-threads=1 | tee "$RUNNER_TEMP/shell.log"
           grep -F 'app_capacity_uses_the_space_beside_the_only_tray ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'capacity_stays_inside_the_monitor_when_the_search_box_expands ... ok' "$RUNNER_TEMP/shell.log"

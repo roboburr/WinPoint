@@ -1,24 +1,31 @@
-# Publishing WinPoint
+# Publishing WinPoint from source
 
-Every WinPoint release includes the GitHub release, both repository READMEs and **winpoint.nl**. Update the website
-as part of the same release, without waiting for a separate request. A release is complete only after its public
-download, checksum, version labels, release notes and install command agree with GitHub's latest stable release.
+This procedure applies to the first source release and its successors. The published 0.9.50 assets and website remain intact during development. Ubuntu and Omarchy use the same release on x86-64 and ARM64.
 
-1. Run `python3 -B tools/release.py bump X.Y.Z`, move the completed Unreleased notes into `## X.Y.Z`, and update
-   the current-release descriptions in README.md and README.nl.md. Preserve unrelated local files. Commit the
-   reviewed release source on main before packaging.
-2. Build the host and native workspaces offline with the machine-wide heavy-task guard and the external build
-   targets. Stage all nineteen programs from those targets; do not use an older shell or host binary. Run the
-   relevant isolated regressions and the release version checks. Leave the user's active session untouched.
-3. Use `tools/release.py build X.Y.Z --build-dir DIR --host-target HOST/release --native-target NATIVE/release`
-   against the release commit. Verify the archive, SHA-256, all binary identities and the installer's
-   `systemFiles` compatibility result. Changes to system files require the manual-install route in the notes.
-4. Push main and the annotated version tag. Upload both assets to a draft release; verify GitHub's asset sizes
-   and SHA-256 digests before publishing it as the latest stable release. Verify the actual updater sees it.
-5. Immediately update the existing winpoint.nl source checkout (`VPS/winpoint`; locate the active copy before editing): version labels,
-   JSON-LD, download/checksum/release-note links, exact unpack command, size and release summary. Include `/changelog.html` with every release section from `CHANGELOG.md`, link it from the website and keep
-   the RAM measurement version/date and licence resources intact. Build the static site. Back up the remote index, verify its expected old hash, and atomically replace it with the reviewed build.
-   Caddy serves the new static page without a restart. Verify the public HTTPS page and download links.
+## Release inputs
 
-Publishing does not install or restart WinPoint in the user's session. If the extension changed, tell users that
-they will need to sign out and back in after installing to load it; do not sign them out automatically.
+1. Run `python3 -B tools/release.py bump X.Y.Z`. Move the completed changes into `## X.Y.Z` in `CHANGELOG.md`, review both README files and remove the development notice when the first source release is ready. Run `python3 -B tools/release.py check X.Y.Z`. Commit only the approved changes.
+2. Run the release checks against the exact candidate revision. The source workflow exports one commit. The native and setup workflows compile on x86-64 and ARM64 for validation only. Keep the results on the runners. On a shared development machine use the heavy-task guard for local builds.
+3. Exercise the source archive, quick terminal installer, graphical wizard, upgrade and removal in disposable sessions on both desktops and both architectures. Test the one-time migration from 0.9.50. Include missing dependencies, denied permissions, interrupted builds and recovery after a failed Hyprland plugin build. Keep the user's session untouched.
+4. Once the release commit is on `main`, run `python3 -B tools/release.py build X.Y.Z` in a clean checkout with all release tags. Review the system file comparison against the preceding tag. If session or system files changed, direct users to the manual install route. The tool writes `dist/notes-X.Y.Z.md` and prints commands for review. It never uploads anything.
+
+For an offline development package use `python3 -B tools/release.py package --source HEAD` or `./scripts/package.sh`. This skips the tag checks and publication instructions. An offline build with `build X.Y.Z --offline` still checks local tags. Confirm the remote tag is free before publication.
+
+## Four release assets
+
+| File | Contents |
+| --- | --- |
+| `winpoint-X.Y.Z-source.tar.gz` | One `winpoint-X.Y.Z/` directory with `SOURCE.json`, Rust workspaces and lockfiles, scripts, setup sources, GNOME extension, Acrylic sources, vendor assets and licences |
+| `winpoint-X.Y.Z-source.tar.gz.sha256` | SHA-256 and exact archive name |
+| `WinPoint-Installer.sh` | Portable graphical bootstrap that builds the GTK wizard on the user’s computer |
+| `WinPoint-Installer.sh.sha256` | SHA-256 and exact wizard script name |
+
+The release tool exports tracked inputs from Git, checks the version, verifies both UI and icon manifests and checks required licences. It refuses bundled executables, prebuilt plugin directories, caches and AppImages. `host/src/bin/` contains Rust sources. GitHub’s automatically generated archives lack `SOURCE.json` and cannot substitute for the named package.
+
+Use the commands printed by the tool to tag the exact reviewed commit and upload these four files to a **draft**. Verify the tag, each asset’s exact byte count and GitHub’s SHA-256 digest against the local files, including both checksum files. Recheck both pairs with `sha256sum -c`. Publish only after verification, then check `repos/roboburr/WinPoint/releases/latest` and both download paths. Older updaters require a one-time run of either source installer. Keep that instruction prominent in the release notes.
+
+## Website
+
+Back up the active `VPS/winpoint` source checkout and live site. Check the expected hashes first. Update winpoint.nl in the same release pass. Keep the three routes distinct. Offer `WinPoint-Installer.sh` and its checksum for graphical setup, the matching `tools/quickinstall/install.sh` for terminal setup, and the universal source archive plus checksum for manual setup. Show the common architecture support, local build requirements and migration instructions. Remove old binary download links and update both PDF guides.
+
+Synchronise version labels, actual sizes, JSON-LD, release notes, install commands and `/changelog.html` with the published release. Keep RAM results tied to their measured build and preserve licence information. Build the static site, replace only reviewed files atomically, and verify HTTPS downloads, checksums, desktop and mobile layouts and copy controls. Caddy serves these files without a restart. Publishing never installs WinPoint or signs users out.

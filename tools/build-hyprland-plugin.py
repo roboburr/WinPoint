@@ -13,9 +13,9 @@ matching stable mirror and Omarchy keyring
     python3 tools/build-hyprland-plugin.py /out/omarchy
 
 For a pinned target, pass --expect-version with the full pacman version and
---expect-sha256 with the target's /usr/bin/Hyprland digest. Collect the two
-directories under /out on the release builder, then run from the project root
-    WINPOINT_HYPR_PLUGIN_DIR=/out python3 scripts/package.py .
+--expect-sha256 with the target's /usr/bin/Hyprland digest. These outputs
+are for local SDK checks only. Releases ship the plugin source and compile it
+on the target machine against its own Hyprland installation.
 """
 
 import argparse
@@ -102,8 +102,15 @@ def build(args):
         plugin.rename(staging / plugin.name)
         metadata = json.dumps(info, indent=2)
         (staging / "metadata.json").write_text(metadata + "\n")
-        if not install.validated_prebuilt_plugin(staging, version):
-            raise SystemExit(f"Release validation failed\n{metadata}")
+        built = staging / plugin.name
+        with built.open("rb") as stream:
+            header = stream.read(64)
+        machine = {"x86_64": 62, "aarch64": 183}.get(platform.machine())
+        if (len(header) != 64 or header[:7] != b"\x7fELF\x02\x01\x01" or
+                int.from_bytes(header[16:18], "little") != 3 or
+                int.from_bytes(header[18:20], "little") != machine or
+                sha256(built) != info["plugin_sha256"]):
+            raise SystemExit(f"Local plugin verification failed\n{metadata}")
         staging.rename(dest)
         print(metadata)
 
