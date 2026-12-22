@@ -91,12 +91,38 @@ def output(args, *, env=None) -> str:
     return subprocess.check_output(args, env=env, text=True, stderr=subprocess.DEVNULL, timeout=30).strip()
 
 
-def rust_version() -> tuple[int, int]:
+def rust_ready(env: dict | None = None) -> bool:
     try:
-        version = re.match(r"rustc (\d+)\.(\d+)", output(["rustc", "--version"]))
-        return (int(version[1]), int(version[2])) if version else (0, 0)
+        for name in ("rustc", "cargo"):
+            version = re.match(name + r" (\d+)\.(\d+)", output([name, "--version"], env=env))
+            if not version or (int(version[1]), int(version[2])) < MIN_RUST:
+                return False
+        return True
     except (OSError, subprocess.SubprocessError):
-        return (0, 0)
+        return False
+
+
+def find_user_rust() -> None:
+    """A desktop launch may lack the user's shell PATH. Reuse an existing Rust installation."""
+    if rust_ready():
+        return
+    directory = Path.home()/".cargo/bin"
+    uid = os.getuid()
+    try:
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+            return
+        for name in ("rustc", "cargo"):
+            tool = directory/name
+            info = tool.stat()  # rustup often installs symlinks or hard links to its executable
+            if (tool.lstat().st_uid != uid or info.st_uid != uid or not stat.S_ISREG(info.st_mode)
+                    or not os.access(tool, os.X_OK)):
+                return
+    except OSError:
+        return
+    path = str(directory) + os.pathsep + os.environ.get("PATH", os.defpath)
+    if rust_ready(dict(os.environ, PATH=path, RUSTUP_AUTO_INSTALL="0")):
+        os.environ["PATH"] = path
 
 
 def missing_packages(arch: bool) -> set[str]:
@@ -105,7 +131,7 @@ def missing_packages(arch: bool) -> set[str]:
     runtime = install.ARCH_PACKAGES if arch else install.PACKAGES
     known = install.known_libraries()
     packages.update(runtime[name] for name in install.DLOPENED if name not in known and name in runtime)
-    if not shutil.which("cargo") or rust_version() < MIN_RUST:
+    if not rust_ready():
         packages.update(("rust",) if arch else ("rustc", "cargo"))
     if not shutil.which("cc") or not shutil.which("make"):
         packages.update(("gcc", "make") if arch else ("build-essential",))
@@ -134,7 +160,7 @@ def ensure_dependencies(allow_install: bool) -> None:
                                    f"Cannot request permission to install build packages ({names}). Use your system package manager."))
     package_env = os.environ.copy()
     package_env.pop("APT_CONFIG", None)
-    package_env.update(LC_ALL="C")
+    package_env.update(LC_ALL="C", PATH="/usr/sbin:/usr/bin:/sbin:/bin")
     if arch and os.access("/usr/bin/pacman", os.X_OK):
         installed = set(output(["/usr/bin/pacman", "-Qq"], env=package_env).splitlines())
         packages -= installed
@@ -326,6 +352,7 @@ def build(root: Path, destination: Path, allow_install: bool) -> None:
             raise BuildError(localized("WinPoint wordt al gebouwd. Wacht tot de andere installatie klaar is.",
                                        "WinPoint is already building. Wait for the other installation to finish.")) from None
         check_cancelled()
+        find_user_rust()
         ensure_dependencies(allow_install)
         env, target, rust_target = build_environment(cache)
         workspace = cache/"source"
