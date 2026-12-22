@@ -186,6 +186,12 @@ pub struct State {
     pub kbd: bool,
 }
 
+/// One of the desktop's own copies, moves or pastes: how many items it transfers and the question it shows now.
+pub struct Transfer {
+    pub count: usize,
+    pub question: Option<glib::WeakRef<gtk::Window>>,
+}
+
 pub struct Desk {
     pub shell: Rc<Shell>,
     pub window: gtk::Window,
@@ -201,6 +207,8 @@ pub struct Desk {
     pub s: RefCell<State>,
     pub icons: RefCell<HashMap<String, Option<gdk::Texture>>>,
     pub dialogs: RefCell<Vec<glib::WeakRef<gtk::Window>>>,
+    /// The desktop's own copies, moves and pastes (actions.rs `transfer`), by job ID.
+    pub transfers: RefCell<HashMap<String, Transfer>>,
     pub size: Cell<(i32, i32)>,
     pub monitor_size: Cell<(i32, i32)>,
     pub alive: Cell<bool>,
@@ -290,6 +298,7 @@ impl Desk {
             s: RefCell::new(State { clip_op: "copy".into(), ..Default::default() }),
             icons: RefCell::new(HashMap::new()),
             dialogs: RefCell::new(Vec::new()),
+            transfers: RefCell::new(HashMap::new()),
             size: Cell::new((w, h)),
             monitor_size: Cell::new((w, h)),
             alive: Cell::new(true),

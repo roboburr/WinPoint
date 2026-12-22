@@ -235,6 +235,30 @@ pub fn confirm(
     });
 }
 
+/// A question while a copy or move runs (Replace or Skip Files): `buttons` as the host offers them, the one marked
+/// true is the accent button. With `all` a check box applies the answer to the next conflicts too. `done` gets the
+/// chosen button and the check box, None when the dialog was closed (Escape, the close request).
+pub fn question(
+    desk: &Rc<Desk>,
+    title: &str,
+    text: &str,
+    buttons: &[(String, bool)],
+    all: Option<&str>,
+    done: impl FnOnce(Option<usize>, bool) + 'static,
+) -> gtk::Window {
+    let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    body.append(&message(text));
+    let check = all.map(|label| {
+        let check = gtk::CheckButton::with_label(label);
+        check.add_css_class("dt-dialog__check");
+        body.append(&check);
+        check
+    });
+    dialog(desk, title, body.upcast_ref(), buttons, false, move |choice| {
+        done(choice, check.is_some_and(|c| c.is_active()))
+    })
+}
+
 pub fn alert(desk: &Rc<Desk>, title: &str, text: &str) {
     dialog(desk, title, &message(text), &[("OK".to_owned(), true)], false, |_| {});
 }

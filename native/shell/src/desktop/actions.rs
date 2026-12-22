@@ -3,13 +3,18 @@
 //! properties, settings pages, Terminal, icon size, sorting and the View toggles; the "dt" action group the
 //! context menus use; the backend's files.* and settings.changed events.
 use super::call;
-use super::grid::{Desk, Item, base_of, first_free, nearest_free, parent_of};
+use super::grid::{Desk, Item, Transfer, base_of, first_free, nearest_free, parent_of};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
+
+thread_local! {
+    /// The number of the desktop's next transfer job (actions.rs `transfer`).
+    static NEXT_JOB: std::cell::Cell<u64> = const { std::cell::Cell::new(1) };
+}
 
 impl Desk {
     /* ------------------------------------------------------------ open */
@@ -433,7 +438,7 @@ impl Desk {
         let desk = self.clone();
         glib::spawn_future_local(async move {
             let method = if copy { "files.copy" } else { "files.move" };
-            let r = match call(&desk.shell, method, json!({"paths": paths, "dest": dest})).await {
+            let r = match desk.transfer(method, json!({"paths": paths, "dest": dest}), paths.len()).await {
                 Ok(r) => r,
                 Err(error) => {
                     desk.error_alert(Some(&error), None);
@@ -509,7 +514,8 @@ impl Desk {
                 return;
             }
             let dir = desk.s.borrow().dir.clone();
-            let r = match call(&desk.shell, "files.paste", json!({"dest": dir})).await {
+            let count = desk.s.borrow().clip_paths.len();
+            let r = match desk.transfer("files.paste", json!({"dest": dir}), count).await {
                 Ok(r) => r,
                 Err(error) => {
                     let fallback = desk.t("Plakken is niet gelukt.", "Couldn’t paste.");
@@ -692,6 +698,98 @@ impl Desk {
         }
     }
 
+    /* ------------------------------------------------------------ transfers */
+
+    /// A copy, move or paste of the desktop (a drop, Paste). As in Windows the host asks when a name is already
+    /// taken (Replace, Skip, Keep both) or an item fails (Try again, Skip): the call runs as an interactive job of the
+    /// desktop's own, whose questions [`Self::on_conflict`] shows. `count` is the number of items it transfers.
+    async fn transfer(self: &Rc<Self>, method: &str, mut args: Value, count: usize) -> Result<Value, String> {
+        let id = NEXT_JOB.with(|next| {
+            let n = next.get();
+            next.set(n + 1);
+            format!("desktop-{}-{n}", std::process::id())
+        });
+        args["jobId"] = json!(id);
+        args["interactive"] = json!(true);
+        self.transfers.borrow_mut().insert(id.clone(), Transfer { count, question: None });
+        let result = call(&self.shell, method, args).await;
+        // A question still open belongs to a job that has ended (cancelled elsewhere, a backend that restarted).
+        let open = self.transfers.borrow_mut().remove(&id).and_then(|transfer| transfer.question);
+        if let Some(window) = open.and_then(|w| w.upgrade()) {
+            window.destroy();
+        }
+        result
+    }
+
+    /// A question of one of the desktop's own jobs (files.conflict): Replace or Skip Files, or an item that failed.
+    /// Closing the dialog cancels the job, as the close button of Windows' dialog does.
+    fn on_conflict(self: &Rc<Self>, data: &Value) {
+        let Some(job) = data["jobId"].as_str().map(str::to_owned) else { return };
+        let Some(count) = self.transfers.borrow().get(&job).map(|transfer| transfer.count) else { return };
+        let Some(conflict) = data["conflictId"].as_str().filter(|c| !c.is_empty()).map(str::to_owned) else { return };
+        let choices: Vec<String> = data["choices"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|c| c.as_str().map(str::to_owned)).collect())
+            .unwrap_or_default();
+        if choices.is_empty() {
+            return;
+        }
+        let name = data["source"]["name"].as_str().unwrap_or("");
+        let error = data["kind"] == "error";
+        let (title, text) = if error {
+            let message = data["error"]["message"].as_str().unwrap_or("");
+            (self.t("Dat lukte niet", "That didn’t work"), if name.is_empty() { message.to_owned() } else { format!("{name}: {message}") })
+        } else if data["target"]["kind"] == "folder" {
+            (
+                self.t("Bestanden vervangen of overslaan", "Replace or Skip Files"),
+                self.t(
+                    &format!("De bestemming bevat al een map met de naam “{name}”."),
+                    &format!("The destination already has a folder named “{name}”."),
+                ),
+            )
+        } else {
+            (
+                self.t("Bestanden vervangen of overslaan", "Replace or Skip Files"),
+                self.t(
+                    &format!("De bestemming bevat al een bestand met de naam “{name}”."),
+                    &format!("The destination already has a file named “{name}”."),
+                ),
+            )
+        };
+        // The safe answer is the accent button: Enter skips or tries again, it never replaces.
+        let safe = if choices.iter().any(|c| c == "retry") { "retry" } else { "skip" };
+        let buttons: Vec<(String, bool)> = choices.iter().map(|c| (self.choice_label(c), c == safe)).collect();
+        let all = (count > 1 && !error).then(|| self.t("Dit voor alle conflicten doen", "Do this for all conflicts"));
+        let desk = self.clone();
+        let job_id = job.clone();
+        let window = super::dialogs::question(self, &title, &text, &buttons, all.as_deref(), move |index, all| {
+            let choice = index.and_then(|i| choices.get(i).cloned()).unwrap_or_else(|| "cancel".to_owned());
+            if let Some(transfer) = desk.transfers.borrow_mut().get_mut(&job_id) {
+                transfer.question = None;
+            }
+            glib::spawn_future_local(async move {
+                let args = json!({"jobId": job_id, "conflictId": conflict, "choice": choice, "applyToAll": all});
+                if let Err(error) = call(&desk.shell, "files.resolveConflict", args).await {
+                    desk.error_alert(Some(&error), None);
+                }
+            });
+        });
+        if let Some(transfer) = self.transfers.borrow_mut().get_mut(&job) {
+            transfer.question = Some(window.downgrade());
+        }
+    }
+
+    /// The button of a choice the host offers in a question.
+    fn choice_label(&self, choice: &str) -> String {
+        match choice {
+            "replace" => self.t("Vervangen", "Replace"),
+            "skip" => self.t("Overslaan", "Skip"),
+            "keepBoth" => self.t("Beide behouden", "Keep both"),
+            "retry" => self.t("Opnieuw proberen", "Try again"),
+            _ => self.t("Annuleren", "Cancel"),
+        }
+    }
+
     /* ------------------------------------------------------------ events */
 
     pub fn on_files(self: &Rc<Self>, event: &str, data: &Value) {
@@ -700,6 +798,7 @@ impl Desk {
         }
         match event {
             "files.desktopChanged" => self.reload_soon(),
+            "files.conflict" => self.on_conflict(data),
             "files.dirChanged" => {
                 let path = data["path"].as_str().unwrap_or("");
                 if !path.is_empty() && path == self.s.borrow().dir {
