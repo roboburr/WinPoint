@@ -95,6 +95,7 @@ mod actbox;
 mod details;
 mod dialogs;
 mod dnd;
+mod drag_keys;
 mod explorer;
 mod fileview;
 mod i18n;

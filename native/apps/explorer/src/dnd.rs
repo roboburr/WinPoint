@@ -233,7 +233,8 @@ fn hide_hints() {
 
 // ============================================================================================ drag sources
 
-/// The data of a drag: the files (text/uri-list for other apps), our paths type and plain text.
+/// The data of a drag: the files (text/uri-list for other apps), our paths type, plain text and the keys held at
+/// the drop (drag_keys.rs).
 fn provider(paths: &[String]) -> gdk::ContentProvider {
     let files: Vec<gio::File> = paths.iter().map(gio::File::for_path).collect();
     let list = gdk::FileList::from_array(&files);
@@ -242,6 +243,7 @@ fn provider(paths: &[String]) -> gdk::ContentProvider {
         gdk::ContentProvider::for_value(&list.to_value()),
         gdk::ContentProvider::for_bytes(DND_MIME, &glib::Bytes::from_owned(json.into_bytes())),
         gdk::ContentProvider::for_bytes("text/plain;charset=utf-8", &glib::Bytes::from_owned(paths.join("\n").into_bytes())),
+        crate::drag_keys::provider(),
     ])
 }
 

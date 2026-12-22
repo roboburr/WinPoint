@@ -81,16 +81,31 @@ pub fn incoming(
 }
 
 /// The Ctrl and Shift behind a drop from another window: `keys` as the desktop saw them, `chosen` whether the
-/// compositor selected copy or move as the drop's action. During that drag the keyboard focus stays with the other
-/// window, so on Wayland the desktop sees neither key. GNOME's compositor does, and selects copy with Ctrl, move
-/// with Shift and otherwise the action the desktop preferred, so its choice is the keys. Hyprland selects move
-/// whenever the source allows it, whatever the keys or the desktop's preference (0.56 `DataDevice.cpp`,
-/// `sendData`), so `follows_keys` is false there: its move is no Shift, and the default rule decides.
-pub fn drop_keys(keys: (bool, bool), chosen: (bool, bool), follows_keys: bool) -> (bool, bool) {
-    if !follows_keys {
-        return keys;
-    }
-    (keys.0 || chosen.0, keys.1 || chosen.1)
+/// compositor selected copy or move as the drop's action, `reported` the keys a WinPoint source held at the drop.
+/// During that drag the keyboard focus stays with the other window, so on Wayland the desktop sees neither key.
+/// GNOME's compositor does, and selects copy with Ctrl, move with Shift and otherwise the action the desktop
+/// preferred, so its choice is the keys. Hyprland selects move whenever the source allows it, whatever the keys or
+/// the desktop's preference (0.56 `DataDevice.cpp`, `sendData`), so `follows_keys` is false there: its move is no
+/// Shift. There Explorer, which keeps the keyboard, reports the keys itself (its drag_keys.rs); without that report
+/// (another app) the default rule decides.
+pub fn drop_keys(
+    keys: (bool, bool),
+    chosen: (bool, bool),
+    reported: Option<(bool, bool)>,
+    follows_keys: bool,
+) -> (bool, bool) {
+    let extra = if follows_keys {
+        chosen
+    } else {
+        reported.unwrap_or_default()
+    };
+    (keys.0 || extra.0, keys.1 || extra.1)
+}
+
+/// Explorer's drag-keys answer, `{"ctrl":bool,"shift":bool}` (its drag_keys.rs `payload`).
+pub fn reported_keys(bytes: &[u8]) -> Option<(bool, bool)> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    Some((v.get("ctrl")?.as_bool()?, v.get("shift")?.as_bool()?))
 }
 
 #[cfg(test)]
@@ -127,15 +142,15 @@ mod tests {
     fn hyprland_always_choosing_move_is_no_shift() {
         // GNOME selects the drop's action by Ctrl and Shift.
         assert_eq!(
-            drop_keys((false, false), (true, false), true),
+            drop_keys((false, false), (true, false), None, true),
             (true, false)
         );
         assert_eq!(
-            drop_keys((false, false), (false, true), true),
+            drop_keys((false, false), (false, true), None, true),
             (false, true)
         );
         // Hyprland selects move for every plain drag: one from another drive or app still copies.
-        let (ctrl, shift) = drop_keys((false, false), (false, true), false);
+        let (ctrl, shift) = drop_keys((false, false), (false, true), None, false);
         assert_eq!((ctrl, shift), (false, false));
         let usb = owned(&["/media/u/USB/foto.jpg"]);
         assert_eq!(
@@ -149,8 +164,38 @@ mod tests {
         );
         // Keys the desktop does see still count there.
         assert_eq!(
-            drop_keys((true, false), (false, true), false),
+            drop_keys((true, false), (false, true), None, false),
             (true, false)
+        );
+    }
+
+    #[test]
+    fn explorer_reports_ctrl_and_shift_where_hyprland_hides_them() {
+        // Explorer's answer at the drop.
+        assert_eq!(
+            reported_keys(br#"{"ctrl":true,"shift":false}"#),
+            Some((true, false))
+        );
+        assert_eq!(reported_keys(b"not json"), None);
+        assert_eq!(reported_keys(br#"{"ctrl":true}"#), None);
+        let same_drive = owned(&["/home/u/Documenten/a.txt"]);
+        let desk = "/home/u/Bureaublad";
+        // Hyprland: Ctrl held in Explorer copies on the same drive, Shift moves from another drive.
+        let (ctrl, shift) = drop_keys((false, false), (false, true), Some((true, false)), false);
+        assert_eq!(
+            incoming(&same_drive, desk, ctrl, shift, true, true),
+            Some(Incoming::Copy)
+        );
+        let usb = owned(&["/media/u/USB/foto.jpg"]);
+        let (ctrl, shift) = drop_keys((false, false), (false, true), Some((false, true)), false);
+        assert_eq!(
+            incoming(&usb, desk, ctrl, shift, true, false),
+            Some(Incoming::Move)
+        );
+        // GNOME keeps the compositor's choice; a report there changes nothing.
+        assert_eq!(
+            drop_keys((false, false), (false, false), Some((true, true)), true),
+            (false, false)
         );
     }
 

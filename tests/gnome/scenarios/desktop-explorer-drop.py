@@ -24,6 +24,7 @@ G, MM = D.G, D.MM
 EXPLORER = 'drop-explorer'
 NAMES = ('Verplaats mij #1 één.txt', 'Kopieer mij 100%.txt', 'In de map.txt')
 FOLDER = 'Doelmap'
+KEYS_MIME = 'application/x-win11shell-keys'
 
 
 def digest(path):
@@ -114,6 +115,13 @@ def run(h):
         place = D.positions(h).get(moved)
         h.check('the moved file sits in the cell it was dropped on', place == {'x': 3, 'y': 1}, position=place)
         h.check('the moved file is selected', D.selected_desktop(h) == {moved}, selected=sorted(D.selected_desktop(h)))
+        # Explorer reports the keys held at the drop (drag_keys.rs); the desktop asks on every drop of Explorer's and
+        # uses the answer on Hyprland, which hides Ctrl and Shift. Here it proves the answer arrives in a real drag.
+        last = h.native({'native': 'desktop-dnd-state'})['nativeSession']['lastForeignDrop'] or {}
+        h.check('an Explorer drag offers the keys held at the drop', KEYS_MIME in (last.get('formats') or []),
+                formats=last.get('formats'))
+        h.check('Explorer answers no Ctrl and no Shift for a plain drag',
+                last.get('reportedKeys') == {'ctrl': False, 'shift': False}, reported=last.get('reportedKeys'))
         h.screenshot('explorer-file-moved-onto-desktop', settle=0.3)
 
         # 2. Ctrl copies.
@@ -123,6 +131,9 @@ def run(h):
         h.until(lambda: (desktop / copied).is_file() or None, 'a Ctrl drag copies the file onto the desktop', 15)
         h.require('Ctrl keeps the source and the copy is byte-identical',
                   digest(source / copied) == digest(desktop / copied) == payload[copied])
+        # GNOME decides by its own Ctrl; what Explorer saw is recorded only (Hyprland's case is checked by hand).
+        h.record('desktop-explorer-drop.ctrl-reported',
+                 (h.native({'native': 'desktop-dnd-state'})['nativeSession']['lastForeignDrop'] or {}).get('reportedKeys'))
 
         # 3. Onto a folder icon.
         into = NAMES[2]

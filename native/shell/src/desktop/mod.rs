@@ -90,7 +90,7 @@ pub(crate) fn dnd_state() -> Value {
     let Some(desk) = desk else {
         return json!({"desktopPresent": false, "manualGesture": "none", "nativeSession": {
             "present": false, "dragPresent": false, "dropped": false, "keyCount": 0,
-            "formats": null, "actions": null, "selectedAction": null
+            "formats": null, "actions": null, "selectedAction": null, "lastForeignDrop": null
         }});
     };
     let manual = match desk.s.borrow().gesture.as_ref() {

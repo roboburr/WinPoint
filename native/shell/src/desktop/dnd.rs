@@ -12,6 +12,8 @@ use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
 const PATHS_MIME: &str = "application/x-win11shell-paths";
+/// The Ctrl and Shift an Explorer drag held at the drop (its drag_keys.rs); they decide on Hyprland only.
+const KEYS_MIME: &str = "application/x-win11shell-keys";
 const URI_MIME: &str = "text/uri-list";
 
 /// A drag from outside this desktop over it: its paths once read (None while they are read, or unreadable), and
@@ -33,6 +35,8 @@ struct Session {
 thread_local! {
     static CURRENT: RefCell<Option<Session>> = const { RefCell::new(None) };
     static FOREIGN: RefCell<Option<Foreign>> = const { RefCell::new(None) };
+    /// The last drop from another window, for the dev channel: its formats and the keys its source reported.
+    static LAST_FOREIGN: RefCell<serde_json::Value> = const { RefCell::new(serde_json::Value::Null) };
 }
 
 /// Exposed only by the existing opt-in dev channel; no filenames or payload bytes.
@@ -49,6 +53,7 @@ pub(super) fn diagnostic(desk: &Desk) -> serde_json::Value {
             "formats": drag.map(|d| d.formats().mime_types().iter().map(ToString::to_string).collect::<Vec<_>>()),
             "actions": drag.map(|d| d.actions().bits()),
             "selectedAction": drag.map(|d| d.selected_action().bits()),
+            "lastForeignDrop": LAST_FOREIGN.with(|l| l.borrow().clone()),
         })
     })
 }
@@ -398,21 +403,41 @@ fn start_reading(drop: &gdk::Drop) {
 }
 
 /// The dragged paths: Explorer's path list when there is one, else the local files of the file list.
-async fn read_paths(drop: &gdk::Drop) -> Option<Vec<String>> {
-    if drop.formats().contain_mime_type(PATHS_MIME) {
-        let (stream, _) = drop
-            .read_future(&[PATHS_MIME], glib::Priority::DEFAULT)
-            .await
-            .ok()?;
-        let out = gio::MemoryOutputStream::new_resizable();
-        out.splice_future(
-            &stream,
-            gio::OutputStreamSpliceFlags::CLOSE_SOURCE | gio::OutputStreamSpliceFlags::CLOSE_TARGET,
-            glib::Priority::DEFAULT,
-        )
+/// The drop's data of one MIME type.
+async fn read_bytes(drop: &gdk::Drop, mime: &str) -> Option<glib::Bytes> {
+    let (stream, _) = drop
+        .read_future(&[mime], glib::Priority::DEFAULT)
         .await
         .ok()?;
-        let paths: Vec<String> = serde_json::from_slice(&out.steal_as_bytes()).ok()?;
+    let out = gio::MemoryOutputStream::new_resizable();
+    out.splice_future(
+        &stream,
+        gio::OutputStreamSpliceFlags::CLOSE_SOURCE | gio::OutputStreamSpliceFlags::CLOSE_TARGET,
+        glib::Priority::DEFAULT,
+    )
+    .await
+    .ok()?;
+    Some(out.steal_as_bytes())
+}
+
+/// The keys an Explorer drag held at the drop; none from another app, or if Explorer does not answer at once.
+async fn read_keys(drop: &gdk::Drop) -> Option<(bool, bool)> {
+    if !drop.formats().contain_mime_type(KEYS_MIME) {
+        return None;
+    }
+    let bytes = glib::future_with_timeout(
+        std::time::Duration::from_millis(500),
+        read_bytes(drop, KEYS_MIME),
+    )
+    .await
+    .ok()??;
+    drag_files::reported_keys(&bytes)
+}
+
+async fn read_paths(drop: &gdk::Drop) -> Option<Vec<String>> {
+    if drop.formats().contain_mime_type(PATHS_MIME) {
+        let bytes = read_bytes(drop, PATHS_MIME).await?;
+        let paths: Vec<String> = serde_json::from_slice(&bytes).ok()?;
         return Some(
             paths
                 .into_iter()
@@ -508,15 +533,13 @@ fn hover_foreign(
 /// desktop do the work.
 fn drop_foreign(desk: &Rc<Desk>, target: &gtk::DropTargetAsync, drop: &gdk::Drop, x: f64, y: f64) {
     let (key, into) = desk.foreign_drop_target(x, y);
+    let keys = modifiers(target);
     let chosen = drop.actions();
-    let (ctrl, shift) = drag_files::drop_keys(
-        modifiers(target),
-        (
-            chosen == gdk::DragAction::COPY,
-            chosen == gdk::DragAction::MOVE,
-        ),
-        !crate::wayland::is_hyprland(),
+    let chosen = (
+        chosen == gdk::DragAction::COPY,
+        chosen == gdk::DragAction::MOVE,
     );
+    let follows_keys = !crate::wayland::is_hyprland();
     let known = FOREIGN.with(|f| {
         f.borrow_mut()
             .take()
@@ -532,6 +555,14 @@ fn drop_foreign(desk: &Rc<Desk>, target: &gtk::DropTargetAsync, drop: &gdk::Drop
     let (desk, drop) = (desk.clone(), drop.clone());
     glib::spawn_future_local(async move {
         let winpoint = drop.formats().contain_mime_type(PATHS_MIME);
+        let reported = read_keys(&drop).await;
+        LAST_FOREIGN.with(|l| {
+            *l.borrow_mut() = serde_json::json!({
+                "formats": drop.formats().mime_types().iter().map(ToString::to_string).collect::<Vec<_>>(),
+                "reportedKeys": reported.map(|(ctrl, shift)| serde_json::json!({"ctrl": ctrl, "shift": shift})),
+            });
+        });
+        let (ctrl, shift) = drag_files::drop_keys(keys, chosen, reported, follows_keys);
         let paths = match known {
             Some((_, Some(paths))) => Some(paths),
             _ => read_paths(&drop).await,
