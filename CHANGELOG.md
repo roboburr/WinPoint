@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 1.0.2
+
+2026-12-22
+
+- **Drag files from File Explorer to the desktop.** Drop files and folders on an empty spot, on a folder on the desktop or on the Recycle Bin. As in Windows, items move when they stay on the same drive and are copied to another drive or from another app. Hold Ctrl to copy or Shift to move. Dropped items appear where you release them and stay selected, and Ctrl+Z on the desktop undoes the drop.
+- **Menus stay readable over notifications.** A menu that opens over a notification, such as the taskbar menu near the clock, no longer shows the notification’s text through its glass.
+- **Quick Settings opens with steady glass.** The background blur is at full strength from the first frame while Quick Settings slides in. Only the panel itself fades in.
+
 ## 1.0.1
 
 2026-12-22
