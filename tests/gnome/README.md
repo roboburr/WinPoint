@@ -120,7 +120,7 @@ There are four layers. Each layer works without the others.
      top: `/usr` with the `/bin`, `/sbin`, `/lib`… links, `/etc`, `/sys`, the system font cache, udev's database
      (`/run/udev`, which mutter needs to find the GPU) and the checkout G. Writable: only `run/` and the run's
      output directory (`--out`). Robin's real home (beyond the path to G), `/var/lib`, `/var/snap`, `/srv`, `/opt`,
-     `/mnt` and `/media` do not exist inside, so `~/.local/bin/win11-*`, `~/.local/share/gnome-shell/extensions`,
+     `/mnt` and `/media` do not exist inside, so `~/.local/bin/winp-*`, `~/.local/share/gnome-shell/extensions`,
      `~/.config/win11-gnome` and `~/.config/dconf` can be neither read nor changed.
    * `/tmp` (with `XDG_RUNTIME_DIR=/tmp/w11-rt`: short socket paths, and no runtime socket is ever left in the
      checkout), `/run` (with empty `dbus`, `user` and `systemd` directories) and `/var` (`/var/run` → `/run`,
@@ -219,7 +219,7 @@ the session two checks read both logs, and either one fails the run (runs before
   attempt (ENOENT while PATH is searched) ran nothing and does not count; paths are folded as above, and a relative
   path counts as outside. D-G74 (`winpoint_python_report`, `straceExec.winpointPython`): WinPoint starts exactly one
   Python program of its own, the release bundle's installer, and only after a click in Settings. Every `python3` that
-  a WinPoint process (one that executed a `win11-*` program) or a process below it executes must be exactly
+  a WinPoint process (one that executed a `winp-*` program) or a process below it executes must be exactly
   `/usr/bin/python3 -E -s -B <run>/cache/win11-gnome/winpoint/work/<V>/bundle/scripts/install.py <bundle> --lang nl|en
   --no-session` with `--check` or `--status <work>/install.status --log <work>/install.log`, with the 11 or 12
   variables of its frozen environment, and each belongs to a click: the scenario runs `/usr/bin/true

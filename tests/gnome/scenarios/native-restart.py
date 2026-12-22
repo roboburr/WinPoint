@@ -19,7 +19,7 @@ native/shell/src/main.rs). This scenario:
      file, transfer.rs; window-state.json alone would bring back one window), Settings (the origin) is on Update en
      herstel (its window title: the nav pane shows that name on every page), the shell has its taskbar and GNOME sees
      its Panel window
-  E. no process is left behind: no old backend, no zombie, no win11-* process outside the expected trees
+  E. no process is left behind: no old backend, no zombie, no WinPoint process outside the expected trees
   G. a backend killed with SIGKILL (Task Manager's, the shell's): the GUI starts a new one that answers and keeps
      running (no re-exec)
   F. closing the apps ends them and their new backends; no instance, restart note or Explorer restart file is left
@@ -187,14 +187,14 @@ def snapshot(h, kind, pid):
 
 
 def leftovers(h, expected):
-    """win11-* processes that are not one of `expected` or a descendant of one, and zombies of ours."""
+    """WinPoint processes that are not one of `expected` or a descendant of one, and zombies of ours."""
     rows = table()
     keep = set(expected)
     for pid in list(expected):
         keep.update(h.hm.descendants(pid, {p: {'pid': p, 'ppid': r['ppid'], 'comm': r['comm']} for p, r in rows.items()}))
     stray = [{'pid': p, **r, 'cmd': b' '.join(cmdline(p)).decode(errors='replace')[:160]} for p, r in rows.items()
-             if r['comm'].startswith('win11-') and p not in keep and r['state'] not in ('Z', 'X')]
-    zombies = [{'pid': p, **r} for p, r in rows.items() if r['state'] == 'Z' and r['comm'].startswith('win11-')]
+             if r['comm'].startswith(('winp-', 'win11-')) and p not in keep and r['state'] not in ('Z', 'X')]
+    zombies = [{'pid': p, **r} for p, r in rows.items() if r['state'] == 'Z' and r['comm'].startswith(('winp-', 'win11-'))]
     return stray, zombies
 
 

@@ -348,7 +348,7 @@ def env_problems(env: dict[str, str], stage: str) -> list[tuple[str, str]]:
     path = env.get('PATH', '')
     for entry in dict.fromkeys(path.split(':')):
         if entry and (_inside(entry, REAL_HOME) or entry.startswith(str(REAL_HOME))) and not _inside(entry, RUN):
-            add('path-live-home', f'PATH entry {entry} is in the real home (live win11-* binaries)')
+            add('path-live-home', f'PATH entry {entry} is in the real home (live WinPoint binaries)')
     if path != want['PATH']:
         add('path-not-private', f'PATH={path} is not {want["PATH"]}')
     for key, code in F24_POINTERS.items():
@@ -496,7 +496,7 @@ def install_bins(root: Path | None = None) -> list[str]:
     """The binaries scripts/install.py installs (its BINS tuple); the 19 known names if it cannot be parsed."""
     try:
         text = ((root or SRC) / 'scripts' / 'install.py').read_text()
-        bins = re.findall(r'"(win11-[a-z-]+)"', re.search(r'^BINS = \((.*?)\)', text, re.S | re.M).group(1))
+        bins = re.findall(r'"((?:winp|win11)-[a-z-]+)"', re.search(r'^BINS = \((.*?)\)', text, re.S | re.M).group(1))
         return bins or list(BINS_FALLBACK)
     except (OSError, AttributeError):
         return list(BINS_FALLBACK)
@@ -1077,7 +1077,7 @@ def winpoint_python_report(trace: Path) -> dict:
     release bundle's installer, /usr/bin/python3 -E -s -B <RUN>/cache/winp-gnome/winpoint/work/<V>/bundle/scripts/
     install.py <bundle> --lang nl|en --no-session and then --check or --status <work>/install.status --log
     <work>/install.log (host/src/services/winpoint/job.rs, the frozen contract of scripts/install.py), with exactly
-    its 11 or 12 environment variables. Every python3 that a WinPoint process (one that executed a win11-* program) or
+    its 11 or 12 environment variables. Every python3 that a WinPoint process (one that executed a winp-* or legacy win11-* program) or
     any process below it executes must be exactly that, and each must belong to a click: the scenario marks every click
     on Download and install or Retry (/usr/bin/true WINPOINT_CLICK-<n>, run right before it), and each mark allows at
     most one --check and then at most one install, in that order, until the next mark. A python3 before the first
@@ -1109,7 +1109,7 @@ def winpoint_python_report(trace: Path) -> dict:
             if m.group(2) == '0':
                 execs.append((start, m.group(1), raw, rest))
     execs.sort()
-    winpoint = {pid for _i, pid, raw, _r in execs if raw.rsplit('/', 1)[-1].startswith('win11-')}
+    winpoint = {pid for _i, pid, raw, _r in execs if raw.rsplit('/', 1)[-1].startswith(('winp-', 'win11-'))}
 
     def ours(pid: str) -> bool:
         seen = set()
@@ -2923,7 +2923,7 @@ class Session:
                                        and r['data'].get('kind') == 'native-shell'), None),
                          'native shell (winp-shell) boot report', timeout, 0.2)
         except TimeoutError as error:
-            hosts = sorted(f'{pid}:{row["comm"]}' for pid, row in proc_table().items() if row['comm'].startswith('win11-'))
+            hosts = sorted(f'{pid}:{row["comm"]}' for pid, row in proc_table().items() if row['comm'].startswith(('winp-', 'win11-')))
             self.facts['nativeBootMissing'] = {'win11Processes': hosts}
             raise TimeoutError(f'{error}; win11 processes: {hosts}') from error
 
