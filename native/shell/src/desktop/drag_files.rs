@@ -80,6 +80,19 @@ pub fn incoming(
     })
 }
 
+/// The Ctrl and Shift behind a drop from another window: `keys` as the desktop saw them, `chosen` whether the
+/// compositor selected copy or move as the drop's action. During that drag the keyboard focus stays with the other
+/// window, so on Wayland the desktop sees neither key. GNOME's compositor does, and selects copy with Ctrl, move
+/// with Shift and otherwise the action the desktop preferred, so its choice is the keys. Hyprland selects move
+/// whenever the source allows it, whatever the keys or the desktop's preference (0.56 `DataDevice.cpp`,
+/// `sendData`), so `follows_keys` is false there: its move is no Shift, and the default rule decides.
+pub fn drop_keys(keys: (bool, bool), chosen: (bool, bool), follows_keys: bool) -> (bool, bool) {
+    if !follows_keys {
+        return keys;
+    }
+    (keys.0 || chosen.0, keys.1 || chosen.1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,6 +120,37 @@ mod tests {
         assert_eq!(
             incoming(&files, desk, false, true, true, false),
             Some(Incoming::Move)
+        );
+    }
+
+    #[test]
+    fn hyprland_always_choosing_move_is_no_shift() {
+        // GNOME selects the drop's action by Ctrl and Shift.
+        assert_eq!(
+            drop_keys((false, false), (true, false), true),
+            (true, false)
+        );
+        assert_eq!(
+            drop_keys((false, false), (false, true), true),
+            (false, true)
+        );
+        // Hyprland selects move for every plain drag: one from another drive or app still copies.
+        let (ctrl, shift) = drop_keys((false, false), (false, true), false);
+        assert_eq!((ctrl, shift), (false, false));
+        let usb = owned(&["/media/u/USB/foto.jpg"]);
+        assert_eq!(
+            incoming(&usb, "/home/u/Bureaublad", ctrl, shift, true, false),
+            Some(Incoming::Copy)
+        );
+        let other_app = owned(&["/home/u/Downloads/b.pdf"]);
+        assert_eq!(
+            incoming(&other_app, "/home/u/Bureaublad", ctrl, shift, false, true),
+            Some(Incoming::Copy)
+        );
+        // Keys the desktop does see still count there.
+        assert_eq!(
+            drop_keys((true, false), (false, true), false),
+            (true, false)
         );
     }
 

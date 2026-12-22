@@ -508,14 +508,14 @@ fn hover_foreign(
 /// desktop do the work.
 fn drop_foreign(desk: &Rc<Desk>, target: &gtk::DropTargetAsync, drop: &gdk::Drop, x: f64, y: f64) {
     let (key, into) = desk.foreign_drop_target(x, y);
-    let (ctrl, shift) = modifiers(target);
-    // During another window's drag the keyboard focus stays with that window: on Wayland the desktop never sees
-    // Ctrl or Shift. The compositor does, and selects the drop's one action by them (Ctrl copy, Shift move, else
-    // the action drag_motion preferred), so that action says what the user chose.
     let chosen = drop.actions();
-    let (ctrl, shift) = (
-        ctrl || chosen == gdk::DragAction::COPY,
-        shift || chosen == gdk::DragAction::MOVE,
+    let (ctrl, shift) = drag_files::drop_keys(
+        modifiers(target),
+        (
+            chosen == gdk::DragAction::COPY,
+            chosen == gdk::DragAction::MOVE,
+        ),
+        !crate::wayland::is_hyprland(),
     );
     let known = FOREIGN.with(|f| {
         f.borrow_mut()

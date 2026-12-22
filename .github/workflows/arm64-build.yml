@@ -107,5 +107,6 @@ jobs:
           grep -F 'collapsed_state_tests::ignores_an_unsafe_legacy_symlink ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'explorer_files_move_to_the_desktop_on_the_same_drive_and_copy_with_ctrl_or_across_drives ... ok' "$RUNNER_TEMP/shell.log"
           grep -F 'no_drop_into_a_dragged_folder_or_the_folder_the_files_are_in ... ok' "$RUNNER_TEMP/shell.log"
+          grep -F 'hyprland_always_choosing_move_is_no_shift ... ok' "$RUNNER_TEMP/shell.log"
           cargo test --manifest-path native/Cargo.toml --target-dir target --release --locked --offline -p winp-gtk-explorer -j 2 -- run_dialog_executes_only_an_allowed_primary_choice | tee "$RUNNER_TEMP/explorer.log"
           grep -F 'run_dialog_executes_only_an_allowed_primary_choice ... ok' "$RUNNER_TEMP/explorer.log"

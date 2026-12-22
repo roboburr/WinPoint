@@ -4,96 +4,96 @@
  "switch": false,
  "seed": "defaults",
  "commit": "?",
- "startedAt": "2026-12-22 10:45:38",
- "seconds": 105.0,
+ "startedAt": "2026-12-22 11:23:05",
+ "seconds": 108.3,
  "innerExit": 0,
  "innerTimedOut": false,
- "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-103",
  "source": {
   "rev": "worktree",
   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
  },
  "lock": "held by an ancestor heavy.sh",
  "memory": {
-  "samples": 39,
+  "samples": 41,
   "intervalSeconds": 0.5,
   "peak": {
-   "pss_kb": 586499,
-   "rss_kb": 873704,
-   "processes": 19,
-   "t": 10.4
+   "pss_kb": 586570,
+   "rss_kb": 884096,
+   "processes": 20,
+   "t": 15.1
   },
   "peakWithoutHarness": {
-   "pss_kb": 497398,
-   "rss_kb": 750796
+   "pss_kb": 497198,
+   "rss_kb": 760908
   },
-  "minMemAvailableKb": 6073272,
+  "minMemAvailableKb": 6326008,
   "abortedForMemory": false,
   "peakByName": {
    "gnome-shell": {
     "count": 1,
-    "pss_kb": 296490,
-    "rss_kb": 360752
+    "pss_kb": 305891,
+    "rss_kb": 372844
    },
    "python3": {
     "count": 2,
-    "pss_kb": 88682,
-    "rss_kb": 118536
+    "pss_kb": 88954,
+    "rss_kb": 118884
    },
    "winp-shell": {
     "count": 1,
-    "pss_kb": 55899,
-    "rss_kb": 96392
+    "pss_kb": 61248,
+    "rss_kb": 101576
    },
    "glycin-svg": {
     "count": 3,
-    "pss_kb": 52104,
-    "rss_kb": 93004
+    "pss_kb": 30003,
+    "rss_kb": 71448
    },
    "winp-panel": {
     "count": 1,
-    "pss_kb": 23534,
-    "rss_kb": 34776
+    "pss_kb": 26782,
+    "rss_kb": 37916
    },
    "winp-gtk-explor": {
     "count": 1,
-    "pss_kb": 21102,
-    "rss_kb": 56188
+    "pss_kb": 21625,
+    "rss_kb": 55676
    },
    "winp-app": {
     "count": 1,
-    "pss_kb": 19401,
-    "rss_kb": 28488
+    "pss_kb": 18831,
+    "rss_kb": 27932
    },
    "ibus-extension-": {
     "count": 1,
-    "pss_kb": 17239,
-    "rss_kb": 34696
+    "pss_kb": 18115,
+    "rss_kb": 35716
    },
    "glycin-image-rs": {
-    "count": 1,
-    "pss_kb": 4392,
-    "rss_kb": 7392
+    "count": 2,
+    "pss_kb": 7616,
+    "rss_kb": 18904
    },
    "ibus-daemon": {
     "count": 1,
-    "pss_kb": 4233,
-    "rss_kb": 12124
+    "pss_kb": 4090,
+    "rss_kb": 11920
    },
    "dbus-daemon": {
     "count": 2,
-    "pss_kb": 1445,
-    "rss_kb": 10244
+    "pss_kb": 1432,
+    "rss_kb": 10188
    },
    "ibus-engine-sim": {
     "count": 1,
-    "pss_kb": 795,
-    "rss_kb": 8380
+    "pss_kb": 798,
+    "rss_kb": 8336
    },
    "ibus-memconf": {
     "count": 1,
-    "pss_kb": 764,
-    "rss_kb": 8360
+    "pss_kb": 767,
+    "rss_kb": 8452
    },
    "bwrap": {
     "count": 1,
@@ -102,78 +102,78 @@
    },
    "dbus-run-sessio": {
     "count": 1,
-    "pss_kb": 199,
-    "rss_kb": 2864
+    "pss_kb": 198,
+    "rss_kb": 2796
    }
   },
   "seenByName": {
    "gnome-shell": {
-    "pss_kb": 313418,
+    "pss_kb": 305891,
     "first": 0.5
    },
    "winp-shell": {
-    "pss_kb": 59180,
-    "first": 3.6
+    "pss_kb": 63301,
+    "first": 4.1
    },
    "python3": {
-    "pss_kb": 51657,
+    "pss_kb": 51688,
     "first": 0.0
    },
    "glycin-svg": {
-    "pss_kb": 37269,
-    "first": 1.5
+    "pss_kb": 34949,
+    "first": 2.0
    },
    "winp-panel": {
-    "pss_kb": 27092,
-    "first": 3.6
+    "pss_kb": 26808,
+    "first": 4.1
    },
    "winp-gtk-explor": {
-    "pss_kb": 22588,
-    "first": 10.4
+    "pss_kb": 22591,
+    "first": 11.4
    },
    "winp-app": {
-    "pss_kb": 19588,
-    "first": 10.4
+    "pss_kb": 18885,
+    "first": 11.4
    },
    "ibus-extension-": {
-    "pss_kb": 17261,
-    "first": 1.5
+    "pss_kb": 18137,
+    "first": 2.0
    },
    "glycin-image-rs": {
-    "pss_kb": 11218,
-    "first": 1.5
+    "pss_kb": 10284,
+    "first": 4.1
    },
    "ibus-daemon": {
-    "pss_kb": 4255,
-    "first": 1.5
-   },
-   "ibus-engine-sim": {
-    "pss_kb": 806,
-    "first": 3.6
-   },
-   "ibus-memconf": {
-    "pss_kb": 794,
+    "pss_kb": 4096,
     "first": 1.5
    },
    "dbus-daemon": {
-    "pss_kb": 790,
+    "pss_kb": 939,
     "first": 0.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 809,
+    "first": 4.1
+   },
+   "ibus-memconf": {
+    "pss_kb": 795,
+    "first": 2.0
    },
    "bwrap": {
     "pss_kb": 220,
     "first": 0.0
    },
    "dbus-run-sessio": {
-    "pss_kb": 200,
+    "pss_kb": 199,
     "first": 0.5
    }
   }
  },
  "install": {
   "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
-  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-102",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-103",
   "exit": 0,
-  "seconds": 70.1,
+  "seconds": 73.4,
   "mutatingSyscallPaths": 87339,
   "writesOutsideRun": [],
   "failedWritesOutsideRun": [],
@@ -242,25 +242,25 @@
   }
  },
  "guardStubCalls": [
-  "10:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:06\tpw-dump\t--monitor --no-colors",
-  "10:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:08\tpw-dump\t--monitor --no-colors",
-  "10:47:08\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:11\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:12\tpw-dump\t--monitor --no-colors",
-  "10:47:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:16\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:18\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "10:47:20\tpw-dump\t--monitor --no-colors",
-  "10:47:21\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+  "11:24:36\tpw-dump\t--monitor --no-colors",
+  "11:24:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:38\tpw-dump\t--monitor --no-colors",
+  "11:24:38\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:41\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:42\tpw-dump\t--monitor --no-colors",
+  "11:24:43\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:46\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:48\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "11:24:50\tpw-dump\t--monitor --no-colors",
+  "11:24:51\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
  ],
  "updateToolCalls": [],
  "leftoverProcessesAfterInner": [],
  "socketCleanup": {
   "removed": [
-   "cache/ibus/dbus-HWg3jTK9"
+   "cache/ibus/dbus-M2WqYPiV"
   ],
   "left": [],
   "ok": true
@@ -268,7 +268,7 @@
  "socketWatch": {
   "intervalSeconds": 2.0,
   "scans": 10,
-  "maxScanSeconds": 0.254,
+  "maxScanSeconds": 0.252,
   "roots": [
    "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
    "/etc",
@@ -278,7 +278,7 @@
   "appeared": [],
   "ok": true,
   "runSockets": [
-   "cache/ibus/dbus-HWg3jTK9"
+   "cache/ibus/dbus-M2WqYPiV"
   ],
   "runUnlisted": []
  },
@@ -298,7 +298,7 @@
    },
    {
     "step": "gsettings_get",
-    "t": 0.82,
+    "t": 0.84,
     "args": {
      "schema": "org.gnome.desktop.interface",
      "key": "text-scaling-factor",
@@ -307,7 +307,7 @@
    },
    {
     "step": "gsettings_set",
-    "t": 0.83,
+    "t": 0.84,
     "args": {
      "schema": "org.gnome.desktop.interface",
      "key": "text-scaling-factor",
@@ -317,21 +317,21 @@
    },
    {
     "step": "record",
-    "t": 0.83,
+    "t": 0.84,
     "args": {
      "key": "private-settings.taskbar.autoHide"
     }
    },
    {
     "step": "record",
-    "t": 0.83,
+    "t": 0.84,
     "args": {
      "key": "private-settings.desktop"
     }
    },
    {
     "step": "native",
-    "t": 0.93,
+    "t": 0.94,
     "args": {
      "native": "state"
     },
@@ -341,7 +341,7 @@
    },
    {
     "step": "monitors",
-    "t": 1.43,
+    "t": 1.44,
     "result": [
      {
       "index": 0,
@@ -356,14 +356,14 @@
    },
    {
     "step": "record",
-    "t": 1.43,
+    "t": 1.44,
     "args": {
      "key": "private-settings.desktop.positions"
     }
    },
    {
     "step": "native",
-    "t": 1.53,
+    "t": 1.55,
     "args": {
      "native": "state"
     },
@@ -373,7 +373,7 @@
    },
    {
     "step": "native",
-    "t": 1.84,
+    "t": 1.85,
     "args": {
      "native": "state"
     },
@@ -383,7 +383,7 @@
    },
    {
     "step": "native",
-    "t": 2.14,
+    "t": 2.15,
     "args": {
      "native": "state"
     },
@@ -393,14 +393,14 @@
    },
    {
     "step": "record",
-    "t": 2.14,
+    "t": 2.15,
     "args": {
      "key": "desktop-app-drop.closed-prior-explorer-windows"
     }
    },
    {
     "step": "open",
-    "t": 2.65,
+    "t": 2.66,
     "args": {
      "spec": "explorer",
      "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/home/Documents/Sleepbron",
@@ -410,14 +410,14 @@
      "name": "drop-explorer",
      "kind": "explorer",
      "window": "native-explorer",
-     "pid": 1477,
+     "pid": 1470,
      "page": null,
      "alive": true,
      "boot": {
       "app": "explorer",
       "fontRendering": "manual",
       "kind": "native-app",
-      "pid": 1477,
+      "pid": 1470,
       "renderer": "cairo",
       "tag": "boot"
      }
@@ -425,7 +425,7 @@
    },
    {
     "step": "monitors",
-    "t": 2.65,
+    "t": 2.66,
     "result": [
      {
       "index": 0,
@@ -440,21 +440,21 @@
    },
    {
     "step": "record",
-    "t": 3.1,
+    "t": 3.12,
     "args": {
-     "key": "desktop-app-drop.placement-request.1477"
+     "key": "desktop-app-drop.placement-request.1470"
     }
    },
    {
     "step": "record",
-    "t": 3.71,
+    "t": 3.72,
     "args": {
-     "key": "desktop-app-drop.placement-actual.1477"
+     "key": "desktop-app-drop.placement-actual.1470"
     }
    },
    {
     "step": "native",
-    "t": 3.87,
+    "t": 3.83,
     "args": {
      "native": "state"
     },
@@ -464,7 +464,7 @@
    },
    {
     "step": "monitors",
-    "t": 3.87,
+    "t": 3.83,
     "result": [
      {
       "index": 0,
@@ -479,7 +479,7 @@
    },
    {
     "step": "native",
-    "t": 5.48,
+    "t": 5.43,
     "args": {
      "native": "state"
     },
@@ -489,7 +489,7 @@
    },
    {
     "step": "native",
-    "t": 5.53,
+    "t": 5.54,
     "args": {
      "native": "state"
     },
@@ -499,7 +499,7 @@
    },
    {
     "step": "native",
-    "t": 5.64,
+    "t": 5.65,
     "args": {
      "native": "state"
     },
@@ -509,7 +509,7 @@
    },
    {
     "step": "screenshot",
-    "t": 6.22,
+    "t": 6.23,
     "args": {
      "name": "explorer-file-moved-onto-desktop"
     },
@@ -523,7 +523,7 @@
        1440,
        900
       ],
-      "distinctColours": 2960,
+      "distinctColours": 2958,
       "meanLevel": 52.2,
       "looksBlank": false
      }
@@ -541,7 +541,7 @@
    },
    {
     "step": "monitors",
-    "t": 6.34,
+    "t": 6.35,
     "result": [
      {
       "index": 0,
@@ -556,7 +556,7 @@
    },
    {
     "step": "native",
-    "t": 8.06,
+    "t": 7.96,
     "args": {
      "native": "state"
     },
@@ -566,7 +566,7 @@
    },
    {
     "step": "native",
-    "t": 9.67,
+    "t": 9.57,
     "args": {
      "native": "state"
     },
@@ -576,7 +576,7 @@
    },
    {
     "step": "monitors",
-    "t": 9.68,
+    "t": 9.58,
     "result": [
      {
       "index": 0,
@@ -591,7 +591,7 @@
    },
    {
     "step": "screenshot",
-    "t": 11.01,
+    "t": 10.91,
     "args": {
      "name": "explorer-drops-after-undo"
     },
@@ -605,7 +605,7 @@
        1440,
        900
       ],
-      "distinctColours": 2509,
+      "distinctColours": 2505,
       "meanLevel": 52.8,
       "looksBlank": false
      }
@@ -613,21 +613,21 @@
    },
    {
     "step": "close",
-    "t": 11.57,
+    "t": 11.48,
     "args": {
      "name": "drop-explorer"
     }
    },
    {
     "step": "record",
-    "t": 11.57,
+    "t": 11.48,
     "args": {
      "key": "private-settings.desktop"
     }
    },
    {
     "step": "gsettings_set",
-    "t": 11.57,
+    "t": 11.48,
     "args": {
      "schema": "org.gnome.desktop.interface",
      "key": "text-scaling-factor",
@@ -640,12 +640,12 @@
    {
     "check": "the moved file is byte-identical",
     "ok": true,
-    "t": 5.37
+    "t": 5.33
    },
    {
     "check": "the moved file sits in the cell it was dropped on",
     "ok": true,
-    "t": 5.48,
+    "t": 5.44,
     "position": {
      "x": 3,
      "y": 1
@@ -654,7 +654,7 @@
    {
     "check": "the moved file is selected",
     "ok": true,
-    "t": 5.64,
+    "t": 5.65,
     "selected": [
      "Verplaats mij #1 één.txt"
     ]
@@ -662,17 +662,17 @@
    {
     "check": "Ctrl keeps the source and the copy is byte-identical",
     "ok": true,
-    "t": 7.84
+    "t": 7.85
    },
    {
     "check": "the file in the folder is byte-identical",
     "ok": true,
-    "t": 9.56
+    "t": 9.46
    },
    {
     "check": "All Explorer-to-desktop checks passed",
     "ok": true,
-    "t": 11.01,
+    "t": 10.91,
     "failed": []
    }
   ],
@@ -707,7 +707,7 @@
     "count": 0,
     "pids": []
    },
-   "desktop-app-drop.placement-request.1477": {
+   "desktop-app-drop.placement-request.1470": {
     "requested": [
      740,
      120,
@@ -722,7 +722,7 @@
      "mapped": true
     }
    },
-   "desktop-app-drop.placement-actual.1477": {
+   "desktop-app-drop.placement-actual.1470": {
     "requested": [
      740,
      120,
@@ -743,13 +743,13 @@
    "explorer-drops-after-undo.png"
   ],
   "error": null,
-  "seconds": 11.57,
+  "seconds": 11.48,
   "surfaces": {
    "panel": {
     "name": "panel",
     "kind": "panel",
     "window": "native",
-    "pid": 522,
+    "pid": 482,
     "page": null,
     "alive": true,
     "shell": true
@@ -758,7 +758,7 @@
     "name": "desktop",
     "kind": "desktop",
     "window": "native",
-    "pid": 522,
+    "pid": 482,
     "page": null,
     "alive": true,
     "shell": true
@@ -767,7 +767,7 @@
     "name": "start",
     "kind": "start",
     "window": "native",
-    "pid": 522,
+    "pid": 482,
     "page": null,
     "alive": true,
     "shell": true
@@ -778,7 +778,7 @@
  },
  "inner": {
   "facts": {
-   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=0854c3e4ba35b37334b40e4a6b2a4717",
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=e1bfea65c7138310f8fecd436b2a4fe0",
    "shellArgv": [
     "gnome-shell",
     "--headless",
@@ -810,11 +810,11 @@
    "extensionCopyIdentical": true,
    "nativeBoot": {
     "kind": "native-shell",
-    "pid": 522,
+    "pid": 482,
     "tag": "boot"
    },
    "windowIds": {
-    "native": 522
+    "native": 482
    },
    "notificationsAtStart": [
     {
@@ -836,13 +836,13 @@
    {
     "file": "explorer-file-moved-onto-desktop.png",
     "group": "scenario",
-    "bytes": 905177,
+    "bytes": 904884,
     "area": null
    },
    {
     "file": "explorer-drops-after-undo.png",
     "group": "scenario",
-    "bytes": 838560,
+    "bytes": 838408,
     "area": null
    }
   ],
