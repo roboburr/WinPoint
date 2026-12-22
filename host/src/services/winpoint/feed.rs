@@ -7,7 +7,8 @@
 //!   cannot point the card's links at another repository), `published_at` and `assets[]` (`name`, `size`, `state`
 //!   "uploaded", `browser_download_url` exactly `{web}roboburr/WinPoint/releases/download/{tag}/{name}`, `digest`
 //!   "sha256:<hex>" or null). The release body is never shown: the card links to the release page.
-//! * The asset set of a version V on ARCH (`uname -m`): `winpoint-V-linux-ARCH.tar.gz` (1 byte to 256 MiB) and its
+//! * The asset set of a version V: `winpoint-V-source.tar.gz` (legacy releases use
+//!   `winpoint-V-linux-ARCH.tar.gz` for `uname -m`, 1 byte to 256 MiB) and its
 //!   `.sha256` (at most 4 KiB). There is no signature (D-G74, no signing key): the tarball's `digest` from GitHub's
 //!   API is the trust anchor (verify.rs); a release whose tarball has none is offered with the reason `noDigest`,
 //!   which WinPoint never downloads itself. Other assets are ignored.
@@ -85,6 +86,10 @@ pub(crate) enum FeedError {
 /// `winpoint-V-linux-ARCH.tar.gz` (frozen from 0.9.0 on: the updater of version N reads the assets of N+1).
 pub(crate) fn tarball_name(version: &Version, arch: &str) -> String {
     format!("winpoint-{version}-linux-{arch}.tar.gz")
+}
+
+pub(crate) fn source_tarball_name(version: &Version) -> String {
+    format!("winpoint-{version}-source.tar.gz")
 }
 
 /// This PC's architecture as `uname -m` prints it (`x86_64`, `aarch64`).
@@ -165,16 +170,27 @@ fn release(value: &Value, origin: &Origin, arch: &str) -> Option<Release> {
     }
     let notes_url = release_page(value["html_url"].as_str()?, origin, tag)?;
     let download = format!("{}{REPO}/releases/download/{tag}/", origin.web);
-    let assets: Vec<Asset> = value["assets"]
-        .as_array()?
-        .iter()
-        .filter_map(|a| asset(a, &download))
-        .collect();
-    let named = |name: &str| assets.iter().find(|a| a.name == name).cloned();
-    let tarball = tarball_name(&version, arch);
+    let assets = value["assets"].as_array()?;
+    // Choose the format before validating the pair. Even a partially uploaded or malformed
+    // source release must not silently switch to a binary offered alongside it.
+    let source = source_tarball_name(&version);
+    let checksum = format!("{source}.sha256");
+    let tarball = if assets.iter().any(|a| a["name"] == source || a["name"] == checksum) {
+        source
+    } else {
+        tarball_name(&version, arch)
+    };
+    let named = |name: &str| {
+        let mut matches = assets.iter().filter(|a| a["name"] == name);
+        let item = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        asset(item, &download)
+    };
     let set = match (named(&tarball), named(&format!("{tarball}.sha256"))) {
         (Some(tarball), Some(sha256))
-            if (1..=MAX_TARBALL).contains(&tarball.size) && sha256.size <= MAX_SMALL =>
+            if (1..=MAX_TARBALL).contains(&tarball.size) && (1..=MAX_SMALL).contains(&sha256.size) =>
         {
             Some(Assets { tarball, sha256 })
         }
@@ -207,13 +223,14 @@ pub(crate) fn parse_releases(
         .collect())
 }
 
-/// The release to offer: the highest one newer than `current` that has a complete asset set; when none has,
-/// the highest newer one (the card says there is no download for this PC yet). Never a downgrade.
+/// Prefer the newest complete source release. Legacy entries remain readable for old caches and the
+/// private fixture. Production displays a missing-source reason for a binary-only offer.
 pub(crate) fn choose<'a>(all: &'a [Release], current: &Version) -> Option<&'a Release> {
     let newer = || all.iter().filter(|r| r.version > *current);
     newer()
-        .filter(|r| r.assets.is_some())
+        .filter(|r| r.is_source())
         .max_by(|a, b| a.version.cmp(&b.version))
+        .or_else(|| newer().filter(|r| r.assets.is_some()).max_by(|a, b| a.version.cmp(&b.version)))
         .or_else(|| newer().max_by(|a, b| a.version.cmp(&b.version)))
 }
 
@@ -232,6 +249,13 @@ impl Asset {
 }
 
 impl Release {
+    pub(crate) fn is_source(&self) -> bool {
+        self.assets.as_ref().is_some_and(|assets| {
+            let name = source_tarball_name(&self.version);
+            assets.tarball.name == name && assets.sha256.name == format!("{name}.sha256")
+        })
+    }
+
     /// state.json `latest`. The job never downloads from these: it asks GitHub again when it starts (job.rs).
     pub(crate) fn json(&self) -> Value {
         let assets = self

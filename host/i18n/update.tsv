@@ -385,6 +385,8 @@ update.winpoint.err.cancelled	Geannuleerd	Cancelled
 # the newer release has no package for this processor type; {arch} is e.g. aarch64
 #@ new
 update.winpoint.reason.noAsset	Er is nog geen download voor deze pc ({arch})	There’s no download for this PC ({arch}) yet
+#@ new
+update.winpoint.reason.noSource	Voor deze versie is nog geen volledig bronpakket beschikbaar.	There’s no complete source package for this version yet.
 # GitHub's rate limit; {time} is the local time of day it allows the next request, e.g. 14:05 (no promise of an automatic retry: checks run on hourly ticks, and not at all with automatic checks off)
 #@ new
 update.winpoint.err.rateLimited	GitHub vraagt WinPoint te wachten tot {time}	GitHub asks WinPoint to wait until {time}
@@ -441,6 +443,10 @@ update.winpoint.err.archive	Het pakket is ongeldig	The package is invalid
 # the unpacked package is another version than the one offered; {version} e.g. 0.9.1
 #@ new
 update.winpoint.err.bundle	Het pakket hoort niet bij WinPoint {version}	The package doesn’t belong to WinPoint {version}
+#@ new
+update.winpoint.err.build	WinPoint kon niet op deze pc worden gebouwd. Bekijk de details of probeer het opnieuw met de WinPoint-installer.	WinPoint couldn’t be built on this PC. Check the details or try again with the WinPoint installer.
+#@ new
+update.winpoint.err.payloadUnchanged	Je huidige WinPoint-installatie is ongewijzigd.	Your current WinPoint installation is unchanged.
 # {code} is the installer's exit code, e.g. 3
 #@ new
 update.winpoint.err.installer	Het installatieprogramma is gestopt (code {code})	The installer stopped (code {code})

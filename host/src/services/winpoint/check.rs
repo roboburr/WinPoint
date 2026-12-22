@@ -328,7 +328,9 @@ pub(crate) fn record(shared: &Shared, prev: &Value, fetched: &Fetched, trigger: 
     }
     let busy = super::job::job_active(&shared.ctx.cache_dir);
     // a release without a download for this PC (yet) is shown on the card but announced only once it has one
-    if let Some(release) = newer_latest(&next, &current).filter(|r| r.assets.is_some()) {
+    if let Some(release) = newer_latest(&next, &current).filter(|r| {
+        r.assets.is_some() && (!matches!(shared.seam, super::seam::Seam::Production) || r.is_source())
+    }) {
         let version = release.version.to_string();
         let blocked = next["blocked"]["version"] == version;
         let due = notify_now(&next, &release.version, trigger, shared.auto_check());

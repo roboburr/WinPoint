@@ -850,13 +850,13 @@ fn count(text: &str, word: &str) -> usize {
     text.matches(word).count()
 }
 
-/// D-G73 and D-G74: WinPoint starts one Python program of its own, the release bundle's scripts/install.py, and only
+/// D-G73 and D-G74: WinPoint runs the release's builder and installer only
 /// from `winpoint.install` (the user's click on Download and install or Try again): never from a check, a timer, a
-/// notification, a status read or a reattach. The program path is written once; its two starts are in job.rs
-/// `run_check` and `run_install`, which only `install_steps` calls, which only the job thread of `job::start` runs,
+/// notification, a status read or a reattach. The interpreter path is written once. Only `install_steps`
+/// calls `run_build`, `run_check` and `run_install`, and only on the job thread of `job::start`,
 /// which only `WinPoint::install` calls.
 #[test]
-fn the_one_python_program_starts_only_from_the_users_click() {
+fn the_release_scripts_start_only_from_the_users_click() {
     let python = ["/usr/bin/", "python"].concat();
     let command = ["Command", "::new("].concat();
     let scope = ["process", "_scope"].concat();
@@ -896,11 +896,16 @@ fn the_one_python_program_starts_only_from_the_users_click() {
             }
         }
     }
-    // the two starts of the interpreter
-    assert_eq!(count(job, &command), 2);
+    // Three starts, with an alternative scope launcher only for the local build.
+    assert_eq!(count(job, &command), 4);
+    let build = body(job, "run_build", 0);
+    assert_eq!(count(build, &[&command, "SYSTEMD_RUN)"].concat()), 1);
+    assert!(build.contains("--scope") && build.contains("--slice=app.slice"));
+    assert!(build.contains("scripts/build-source.py"));
+    assert!(build.contains("--install-dependencies"));
     let check = body(job, "run_check", 0);
     let install = body(job, "run_install", 0);
-    for start in [check, install] {
+    for start in [build, check, install] {
         assert_eq!(count(start, &[&command, "PYTHON)"].concat()), 1, "{start}");
     }
     assert_eq!(count(job, &spawn_pid), 1);
@@ -909,6 +914,7 @@ fn the_one_python_program_starts_only_from_the_users_click() {
     // who calls them: install_steps only, run by run_job only, started by job::start only, called by install only
     let steps = body(job, "install_steps", 0);
     for (call, inside, calls) in [
+        ("run_build(", steps, 1),
         ("run_check(", steps, 1),
         ("run_install(", steps, 1),
         ("install_steps(", body(job, "run_job", 0), 1),
@@ -928,10 +934,12 @@ fn the_one_python_program_starts_only_from_the_users_click() {
         "job::start(",
         "run_job(",
         "install_steps(",
+        "run_build(",
         "run_check(",
         "run_install(",
         ".spawn(command",
         ".output(command",
+        ".build(command",
     ];
     for (name, inside) in [
         ("reattach", body(job, "reattach", 0)),
@@ -1041,6 +1049,49 @@ fn the_feed_keeps_stable_published_releases_and_their_complete_asset_sets() {
             Some(release)
         );
     }
+}
+
+#[test]
+fn the_feed_prefers_source_and_never_uses_a_binary_to_bypass_a_broken_source_pair() {
+    let asset = |name: &str| json!({
+        "name": name, "state": "uploaded", "size": 128,
+        "browser_download_url": format!("https://github.com/roboburr/WinPoint/releases/download/v1.0.0/{name}"),
+        "digest": format!("sha256:{}", "a".repeat(64)),
+    });
+    let release = |extra: Vec<Value>| {
+        let mut assets = vec![
+            asset("winpoint-1.0.0-linux-x86_64.tar.gz"),
+            asset("winpoint-1.0.0-linux-x86_64.tar.gz.sha256"),
+        ];
+        assets.extend(extra);
+        let body = json!([{
+            "tag_name":"v1.0.0","draft":false,"prerelease":false,
+            "html_url":"https://github.com/roboburr/WinPoint/releases/tag/v1.0.0",
+            "assets": assets,
+        }]);
+        feed::parse_releases(body.to_string().as_bytes(), &Origin::github(), "x86_64").unwrap().remove(0)
+    };
+    let source = asset("winpoint-1.0.0-source.tar.gz");
+    let sum = asset("winpoint-1.0.0-source.tar.gz.sha256");
+    let complete = release(vec![source.clone(), sum.clone()]);
+    assert!(complete.is_source());
+    assert!(release(vec![source.clone()]).assets.is_none());
+    assert!(release(vec![sum.clone()]).assets.is_none());
+    let mut invalid = source.clone();
+    invalid["state"] = json!("open");
+    assert!(release(vec![invalid, sum.clone()]).assets.is_none());
+    assert!(release(vec![source.clone(), source, sum]).assets.is_none());
+
+    let current = v("0.9.9");
+    let binary = release(vec![]);
+    assert!(binary.assets.is_some());
+    let state = json!({"latest":binary.json()});
+    let mut production = view(&state, &current);
+    production.source_only = true;
+    let status = compose(&production);
+    assert_eq!(status["latest"]["reason"], "noSource");
+    assert_eq!(status["latest"]["canInstall"], false);
+    assert!(status["latest"]["asset"].is_null());
 }
 
 #[test]
@@ -1212,6 +1263,7 @@ fn asset_names_are_frozen() {
         feed::tarball_name(&v("0.9.0"), "x86_64"),
         "winpoint-0.9.0-linux-x86_64.tar.gz"
     );
+    assert_eq!(feed::source_tarball_name(&v("1.0.0")), "winpoint-1.0.0-source.tar.gz");
     assert!(!feed::machine().is_empty());
 }
 
@@ -1533,6 +1585,7 @@ pub(super) fn view<'a>(state: &'a Value, current: &'a Version) -> View<'a> {
         current,
         installed: Some("0.9.0".into()),
         arch: "x86_64",
+        source_only: false,
         auto: true,
         dry: false,
         python: true,

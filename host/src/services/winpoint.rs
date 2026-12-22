@@ -15,7 +15,7 @@
 //!   service recovers once it is fixed.
 //! * **Events.** `winpoint.changed {rev}` from the owner whenever `state.json` or `job.json` changes, also when a
 //!   check starts; `winpoint.progress {jobId, state, done, total}` at most once a second while a job downloads.
-//! * **D-G74.** WinPoint starts one Python program of its own at run time: the release bundle's scripts/install.py
+//! * **D-G74.** WinPoint runs the verified release's build-source.py (source updates only) and install.py
 //!   (the system's python3 with `-E -s -B`, `--check` or the install), only from `winpoint.install`, that is after the
 //!   user clicked Download and install or Try again. Never from a check, a timer, a notification, a status read or
 //!   a reattach; no automatic installation (tests.rs holds the code to that).
@@ -506,6 +506,8 @@ pub(crate) struct View<'a> {
     pub current: &'a Version,
     pub installed: Option<String>,
     pub arch: &'a str,
+    /// Only the private updater fixture may install a historical binary archive.
+    pub source_only: bool,
     pub auto: bool,
     pub dry: bool,
     /// the system's python3 is there (the installer's interpreter, job.rs)
@@ -520,6 +522,10 @@ pub(crate) struct View<'a> {
 /// `noPython`, or a job's verdict for it (`incompatible`, `manual`, `missingParts`, from install.py `--check`).
 fn reason_of(view: &View, release: &feed::Release) -> Option<(&'static str, Value, Value)> {
     let lang = view.lang;
+    if view.source_only && !release.is_source() {
+        let message = crate::i18n::tr(lang, "update.winpoint.reason.noSource");
+        return Some(("noSource", json!({}), json!(message)));
+    }
     let Some(assets) = release.assets.as_ref() else {
         let params = json!({"arch": view.arch});
         let message = crate::i18n::trf(lang, "update.winpoint.reason.noAsset", &params);
@@ -549,12 +555,13 @@ fn reason_of(view: &View, release: &feed::Release) -> Option<(&'static str, Valu
 }
 
 /// The job codes that end with a reason of the release itself: Try again would end the same way.
-const FINAL_CODES: [&str; 6] = [
+const FINAL_CODES: [&str; 7] = [
     "incompatible",
     "manual",
     "missingParts",
     "noDigest",
     "noAsset",
+    "noSource",
     "stale",
 ];
 
@@ -595,6 +602,9 @@ fn job_view(view: &View, latest: &Value) -> Option<Value> {
         _ => (record["error"].clone(), record["outcome"].clone()),
     };
     let outcome_message = match outcome.as_str() {
+        Some("nothingChanged") if record["source"] == true => {
+            json!(crate::i18n::tr(lang, "update.winpoint.err.payloadUnchanged"))
+        }
         Some("nothingChanged") => {
             json!(crate::i18n::tr(lang, "update.winpoint.err.nothingChanged"))
         }
@@ -607,12 +617,15 @@ fn job_view(view: &View, latest: &Value) -> Option<Value> {
         && !FINAL_CODES.contains(&code)
         && latest["version"] == record["version"]
         && latest["canInstall"] == true;
+    let stopping = state == "preparing" && record["stopping"] == true;
     Some(json!({
         "jobId": record["jobId"], "version": record["version"], "state": state, "done": record["done"],
+        "building": state == "preparing" && record["building"] == true,
+        "stopping": stopping,
         "total": record["total"], "startedAt": record["startedAt"], "finishedAt": record["finishedAt"],
         "restart": job::restart_mode(record), "outcome": outcome, "error": render(&error, view.state, lang),
         "outcomeMessage": outcome_message, "logTail": record["logTail"],
-        "canCancel": job::BEFORE_INSTALL.contains(&state), "canRetry": can_retry,
+        "canCancel": job::BEFORE_INSTALL.contains(&state) && !stopping, "canRetry": can_retry,
     }))
 }
 
@@ -628,7 +641,9 @@ pub(crate) fn compose(view: &View) -> Value {
     let newer = check::newer_latest(s, view.current);
     let result = s["result"].as_str().unwrap_or("");
     let latest = newer.map(|release| {
-        let tarball = release.assets.as_ref().map(|a| &a.tarball);
+        let tarball = release.assets.as_ref()
+            .filter(|_| !view.source_only || release.is_source())
+            .map(|a| &a.tarball);
         let reason = reason_of(view, &release);
         let detail = job::blocked_reason(s, &release.version)
             .filter(|_| reason.as_ref().is_some_and(|(code, _, _)| FINAL_CODES[..3].contains(code)))
@@ -1078,6 +1093,14 @@ impl WinPoint {
         let release = check::newer_latest(&state, &current)
             .filter(|r| r.version == wanted)
             .ok_or_else(stale)?;
+        if matches!(shared.seam, seam::Seam::Production) && !release.is_source() {
+            return Err(ApiError::tr(
+                "noSource",
+                lang,
+                "update.winpoint.reason.noSource",
+                crate::i18n::NO_PARAMS,
+            ));
+        }
         let Some(assets) = release.assets.as_ref() else {
             return Err(ApiError::tr(
                 "noAsset",
@@ -1291,6 +1314,7 @@ impl WinPoint {
                     current: &current,
                     installed: if cache { installed_version() } else { None },
                     arch: &feed::machine(),
+                    source_only: true,
                     auto: cache && auto_check_of(&self.ctx),
                     dry: self.dry,
                     python: job::python_present(),
@@ -1324,6 +1348,7 @@ impl WinPoint {
             current: &current,
             installed: shared.installed_version(),
             arch: &shared.arch,
+            source_only: matches!(shared.seam, seam::Seam::Production),
             auto: shared.auto_check(),
             dry: self.dry,
             python: job::python_present(),
@@ -1357,7 +1382,8 @@ impl WinPoint {
             .clone();
         if let Some(shared) = shared {
             shared.stop.store(true, Ordering::SeqCst);
-            // a job before its installer ends within 200 ms (http.rs watchdog); an installer goes on (reattach)
+            // Cancel transfers and checks, or request graceful shutdown of the build helper.
+            // A committed install goes on and the next owner reattaches to it.
             if let Some(running) = shared
                 .job
                 .lock()

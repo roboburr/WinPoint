@@ -9,9 +9,9 @@
 //!   GitHub's hash (`mismatch`), and the tarball (`.part`, 0600, streamed into SHA-256, exactly its size, https-only
 //!   redirects). `verifying`: the streamed hash must equal the digest, else the file is deleted at once (`checksum`);
 //!   Try again reuses a tarball of an earlier run only when it still hashes to the fresh digest. `unpacking`:
-//!   files/archives.rs `extract_release` into a fresh `bundle` (link targets byte for byte). `preparing`: the
-//!   bundle belongs to V (its Cargo.toml, metadata.json and the marker in bin/win11-panel; scripts/install.py a
-//!   regular file), space on the prefix's file system, and `install.py --check` (D-G74's frozen contract):
+//!   files/archives.rs `extract_release` into a fresh staging directory (link targets byte for byte).
+//!   `preparing`: verify V, build a source release locally, then check the resulting binary marker, space on
+//!   the prefix's file system, and `install.py --check` (D-G74's frozen contract):
 //!   `gnomeMismatch` and `abi` block V as `incompatible`, `missingParts` as `missingParts`, root-owned system files
 //!   to change as `manual`. Hyprland updates and GNOME extension changes require a sign-out (`restart:'relogin'`).
 //!   `installing` is written before the installer can exist (`installer.pid` null until it is seen, with its script
@@ -28,7 +28,7 @@
 //! * **Space.** The cache must hold the tarball (unless a verified one is there already) and then its unpacked bundle
 //!   (extract_release measures it before it writes), each with 64 MiB to spare; a full disk on the way is `space` too.
 //! * **Files.** `job.json` (this job or the last one) and `work/V/` (the `.sha256`, the tarball, `bundle/`,
-//!   `install.status`, `install.log`, `check.log`; only the newest V is kept) in
+//!   `install.status`, `install.log`, `check.log`, `build.log`; only the newest V is kept) in
 //!   `$XDG_CACHE_HOME/win11-gnome/winpoint/`.
 //! * **Finishing.** `installed` + `restart` clears once a new owner runs V (after
 //!   `shell.restartAll {reason:'update'}`), `installed` + `relogin` once the session key (boot id and GNOME
@@ -65,11 +65,13 @@ use std::{
 pub(crate) const JOB: &str = "job.json";
 pub(crate) const JOB_LOCK: &str = "job.lock";
 const WORK: &str = "work";
-/// The one Python program WinPoint starts of its own at run time (D-G74): the release bundle's scripts/install.py.
+/// The system interpreter for the verified release's build and install scripts.
 /// `-I` would drop scripts/ from `sys.path` (install.py imports its neighbours), so `-E -s -B`.
 const PYTHON: &str = "/usr/bin/python3";
+const SYSTEMD_RUN: &str = "/usr/bin/systemd-run";
 const PYTHON_FLAGS: [&str; 3] = ["-E", "-s", "-B"];
-/// The job states before `installing`: Cancel still works, nothing outside `work/` was touched.
+/// The job states before `installing`: Cancel still works, the installed WinPoint payload is untouched.
+/// Preparing a source build can download dependencies and request authorization for system packages.
 pub(crate) const BEFORE_INSTALL: [&str; 4] = ["downloading", "verifying", "unpacking", "preparing"];
 const SMALL_ACCEPT: &str = "application/octet-stream";
 const SMALL_LIMITS: http::Limits = http::Limits {
@@ -86,6 +88,7 @@ const BUNDLE_LIMITS: ReleaseLimits = ReleaseLimits {
     spare: SPARE,
 };
 const CHECK_TIMEOUT: Duration = Duration::from_secs(120);
+const BUILD_TIMEOUT: Duration = Duration::from_secs(3 * 60 * 60);
 /// SIGTERM once the installer has run this long (it rolls back), SIGKILL [`KILL_AFTER`] after that SIGTERM (a hung
 /// rollback): [`Clock`].
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
@@ -104,7 +107,7 @@ const CANCELLED: &str = "cancelled";
 
 // ------------------------------------------------------------------------------------------------ processes
 
-/// How the job starts its two programs (tests replace it; production: [`Scope`]).
+/// How the job starts its programs (tests replace it; production: [`Scope`]).
 pub(crate) trait Spawner: Send + Sync {
     /// The installer, as its own process with exactly `env`: its pid.
     fn spawn(
@@ -124,6 +127,54 @@ pub(crate) trait Spawner: Send + Sync {
         stop: &AtomicBool,
     ) -> Result<(Option<i32>, Vec<u8>), String> {
         run_child(command, env, log, timeout, stop)
+    }
+    /// The local build has its own lifecycle. It never uses the installer's scope or status file.
+    fn build(
+        &self,
+        mut command: Command,
+        log: File,
+        stop: &AtomicBool,
+        on_stopping: &mut dyn FnMut(),
+    ) -> io::Result<std::process::ExitStatus> {
+        use std::os::unix::process::CommandExt;
+        command
+            .stdin(Stdio::null())
+            .stdout(Stdio::from(log.try_clone()?))
+            .stderr(Stdio::from(log));
+        // The helper owns and terminates Cargo's process group. Notify it even if the updater
+        // disappears without running shutdown. Check the parent again to close the fork race.
+        let parent = std::process::id();
+        unsafe {
+            command.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) == -1 {
+                    return Err(io::Error::last_os_error());
+                }
+                if libc::getppid() as u32 != parent {
+                    libc::_exit(1);
+                }
+                Ok(())
+            });
+        }
+        let mut child = command.spawn()?;
+        let deadline = Instant::now() + BUILD_TIMEOUT;
+        let mut stopping = false;
+        loop {
+            if let Some(status) = child.try_wait()? {
+                return if stopping {
+                    Err(io::Error::from(io::ErrorKind::TimedOut))
+                } else {
+                    Ok(status)
+                };
+            }
+            if !stopping && (stop.load(Ordering::SeqCst) || Instant::now() >= deadline) {
+                // Never force-kill the helper. It waits out an authorized package transaction,
+                // then stops the compilers and releases its lock before we remove the staging tree.
+                unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGTERM) };
+                stopping = true;
+                on_stopping();
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
     }
 }
 /// The installer as the MainPID of a transient systemd user unit (`app-win11-winpoint-install-…`), so a SIGTERM
@@ -281,7 +332,7 @@ fn state_of(job: &Value) -> &str {
     job["state"].as_str().unwrap_or("")
 }
 /// The state a job shows: its own while its owner (or, installing, its installer) lives; an earlier step whose owner
-/// died is `failed` (nothing outside `work/` was touched), an install whose owner and installer both died is
+/// died is `failed` (the WinPoint payload is untouched), an install whose owner and installer both died is
 /// `interrupted` until the owner reads its status file. An install whose owner died before it saw the installer's
 /// pid stays `installing` while that installer is found, or may still appear ([`starting`]).
 pub(crate) fn effective_state(job: &Value) -> &'static str {
@@ -620,7 +671,10 @@ fn run_job(shared: &Shared, record: Value, stop: &AtomicBool) {
         last_progress: Instant::now(),
         last_persist: Instant::now(),
     };
-    match install_steps(&mut job) {
+    let result = install_steps(&mut job);
+    // Never use a partial extraction or local build for a later attempt.
+    let _ = fs::remove_dir_all(job.work.join("bundle.partial"));
+    match result {
         Ok(()) => {}
         Err(End::Shutdown) => {}
         Err(End::Cancelled) => {
@@ -654,6 +708,11 @@ fn run_job(shared: &Shared, record: Value, stop: &AtomicBool) {
 /// Every step of 5.3 up to the installer's start and its end (Robin's click only: [`start`] → [`run_job`]).
 fn install_steps(job: &mut Job) -> Result<(), End> {
     let assets = fresh_release(job)?;
+    let source = assets.tarball.name == feed::source_tarball_name(&job.version);
+    if source != (job.record["source"] == true) {
+        // A release replaced between the click and the fresh request needs a new offer.
+        return Err(fail("stale", "update.winpoint.err.stale", json!({}), String::new()));
+    }
     let digest = assets
         .tarball
         .digest
@@ -691,6 +750,23 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
     if answer.status != 200 {
         return Err(job.http_error(&HttpError::Status(answer.status)));
     }
+    if source {
+        let mut hash = verify::Hasher::new();
+        hash.update(&sha);
+        let actual = hash.finish();
+        if sha.len() as u64 != assets.sha256.size
+            || assets.sha256.digest.as_deref().is_some_and(|digest| {
+                verify::parse_digest(digest) != Some(actual)
+            })
+        {
+            return Err(fail(
+                "mismatch",
+                "update.winpoint.err.mismatch",
+                json!({}),
+                assets.sha256.name.clone(),
+            ));
+        }
+    }
     let named = verify::parse_sha256_file(&sha, &assets.tarball.name).map_err(|e| {
         fail(
             "mismatch",
@@ -724,7 +800,14 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
     let _ = fs::remove_dir_all(&bundle);
     let _ = fs::remove_dir_all(&partial);
     let top = format!("winpoint-{}", job.version);
-    let unpacked = extract_release(&tarball, &partial, &top, BUNDLE_LIMITS, job.stop, job.lang)
+    // An orphaned build stopping after an owner crash must never write to a retry's staging path.
+    let staging = if source {
+        fs::create_dir(&partial).map_err(|e| io_end("archive", &partial, &e))?;
+        partial.join(job.id())
+    } else {
+        partial.clone()
+    };
+    let unpacked = extract_release(&tarball, &staging, &top, BUNDLE_LIMITS, job.stop, job.lang)
         .map_err(|error| match error.code.as_str() {
             "cancelled" => job.stopped_or(End::Cancelled),
             // too little room for the unpacked bundle, measured before it was written (or the disk filled anyway)
@@ -743,11 +826,28 @@ fn install_steps(job: &mut Job) -> Result<(), End> {
                 error.message,
             ),
         })?;
+    if source {
+        job.set("preparing")?;
+        sane_bundle(&unpacked, &job.version, true)?;
+        run_build(job, &unpacked)?;
+        // Never allow a missing source marker to turn the following check into a legacy install.
+        for name in ["SOURCE.json", "bin/.winpoint-local-build.json"] {
+            if !fs::symlink_metadata(unpacked.join(name)).is_ok_and(|m| m.is_file()) {
+                return Err(fail(
+                    "bundle",
+                    "update.winpoint.err.bundle",
+                    json!({"version": job.version.to_string()}),
+                    name.to_owned(),
+                ));
+            }
+        }
+    }
     fs::rename(&unpacked, &bundle).map_err(|e| io_end("archive", &bundle, &e))?;
     let _ = fs::remove_dir_all(&partial);
     // preparing: the bundle is V's, it fits, and its own installer accepts this PC
+    job.record["building"] = json!(false);
     job.set("preparing")?;
-    sane_bundle(&bundle, &job.version)?;
+    sane_bundle(&bundle, &job.version, false)?;
     let needed = installed_size(&bundle) + SPARE;
     let share = job.prefix.join("share");
     if free_space(&share).is_some_and(|free| free < needed) {
@@ -925,6 +1025,14 @@ fn fresh_release(job: &mut Job) -> Result<feed::Assets, End> {
                 String::new(),
             )
         })?;
+    if matches!(shared.seam, super::seam::Seam::Production) && !chosen.is_source() {
+        return Err(fail(
+            "noSource",
+            "update.winpoint.reason.noSource",
+            json!({}),
+            String::new(),
+        ));
+    }
     let assets = chosen.assets.clone().ok_or_else(|| {
         fail(
             "noAsset",
@@ -1107,9 +1215,10 @@ fn damaged(asset: &feed::Asset, detail: &str) -> End {
     )
 }
 
-/// The unpacked bundle is V's (nothing in it runs for this): its Cargo.toml, its extension's version-name, the
-/// version marker in bin/win11-panel, and scripts/install.py a regular file.
-fn sane_bundle(bundle: &Path, version: &Version) -> Result<(), End> {
+/// Check the release identity without executing any of its code. Source archives must contain
+/// the build inputs and no prebuilt output. A completed build then passes the same binary checks
+/// as a legacy release before install.py examines the full set of executables.
+fn sane_bundle(bundle: &Path, version: &Version, before_build: bool) -> Result<(), End> {
     let v = version.to_string();
     let bad = |what: &str| {
         fail(
@@ -1120,6 +1229,16 @@ fn sane_bundle(bundle: &Path, version: &Version) -> Result<(), End> {
         )
     };
     let regular = |path: &Path| fs::symlink_metadata(path).is_ok_and(|m| m.is_file());
+    for dir in ["scripts", "extension"] {
+        if !fs::symlink_metadata(bundle.join(dir)).is_ok_and(|m| m.is_dir()) {
+            return Err(bad(dir));
+        }
+    }
+    for name in ["Cargo.toml", "extension/metadata.json", "scripts/install.py"] {
+        if !regular(&bundle.join(name)) {
+            return Err(bad(name));
+        }
+    }
     let cargo = fs::read_to_string(bundle.join("Cargo.toml")).unwrap_or_default();
     if !workspace_version(&cargo).is_some_and(|found| found == v) {
         return Err(bad("Cargo.toml [workspace.package] version"));
@@ -1131,6 +1250,38 @@ fn sane_bundle(bundle: &Path, version: &Version) -> Result<(), End> {
     if metadata["version-name"] != v {
         return Err(bad("extension/metadata.json version-name"));
     }
+    if before_build {
+        for name in [
+            "SOURCE.json", "Cargo.lock", "native/Cargo.toml", "native/Cargo.lock",
+            "scripts/build-source.py", "scripts/build.sh",
+        ] {
+            if !regular(&bundle.join(name)) {
+                return Err(bad(name));
+            }
+        }
+        let source: Value = fs::read(bundle.join("SOURCE.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or(Value::Null);
+        let commit = source["commit"].as_str().unwrap_or("");
+        if !source.as_object().is_some_and(|fields| fields.len() == 2)
+            || source["version"] != v
+            || commit.len() != 40
+            || !commit.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err(bad("SOURCE.json version or commit"));
+        }
+        // symlink_metadata also rejects dangling symlinks in a would-be output location.
+        for name in ["bin", "target", "host/data/hyprland/prebuilt"] {
+            if !fs::symlink_metadata(bundle.join(name)).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
+                return Err(bad(name));
+            }
+        }
+        return Ok(());
+    }
+    if !fs::symlink_metadata(bundle.join("bin")).is_ok_and(|m| m.is_dir()) {
+        return Err(bad("bin"));
+    }
     let panel = bundle.join("bin/win11-panel");
     let marker = format!("WinPoint {v}\n");
     let marked = regular(&panel)
@@ -1141,9 +1292,6 @@ fn sane_bundle(bundle: &Path, version: &Version) -> Result<(), End> {
         });
     if !marked {
         return Err(bad("bin/win11-panel marker"));
-    }
-    if !regular(&bundle.join("scripts/install.py")) {
-        return Err(bad("scripts/install.py"));
     }
     Ok(())
 }
@@ -1224,6 +1372,96 @@ fn spawner(shared: &Shared) -> Arc<dyn Spawner> {
         .spawner
         .clone()
         .unwrap_or_else(|| Arc::new(Scope))
+}
+
+/// Build the verified source in the private job directory. Keep the compatibility check and the
+/// installer's own environment unchanged. The system authentication agent handles any prompts.
+fn run_build(job: &mut Job, bundle: &Path) -> Result<(), End> {
+    let cancelled = |job: &Job| {
+        job.stop.load(Ordering::SeqCst) || job.shared.stop.load(Ordering::SeqCst)
+    };
+    if cancelled(job) {
+        return Err(job.stopped_or(End::Cancelled));
+    }
+    // Both helper paths refer to the same physical root even with a symlinked XDG cache.
+    let root = fs::canonicalize(bundle).map_err(|e| io_end("io", bundle, &e))?;
+    let bundle = root.as_path();
+    // The panel backend normally runs in the shell's 1000 MiB slice. Cargo must never
+    // inherit that limit. In --scope mode systemd-run execs the helper in place, keeping
+    // its PID, cancellation signal and log. Fail closed if the manager refuses the move.
+    let cgroup = fs::read_to_string("/proc/self/cgroup").map_err(|error| {
+        fail("build", "update.winpoint.err.build", json!({}), error.to_string())
+    })?;
+    let bounded = cgroup.lines().any(|line| {
+        line.split('/').any(|component| component == "app-win11shell.slice")
+    });
+    let mut command = if bounded {
+        let mut scope = Command::new(SYSTEMD_RUN);
+        scope.args([
+            "--user", "--scope", "--slice=app.slice", "--collect", "--quiet",
+            "--expand-environment=no", "--", PYTHON,
+        ]);
+        scope
+    } else {
+        Command::new(PYTHON)
+    };
+    command
+        .args(PYTHON_FLAGS)
+        .arg(bundle.join("scripts/build-source.py"))
+        .arg("--source-root")
+        .arg(bundle)
+        .arg("--output")
+        .arg(bundle.join("bin"))
+        .current_dir(bundle)
+        .env_clear()
+        .envs(installer_env(bundle, &job.prefix))
+        .env_remove("WIN11_BUILD_DIR")
+        .env("WIN11_LANG", job.lang.code());
+    // The test seam must never request changes to system packages.
+    if matches!(job.shared.seam, super::seam::Seam::Production) {
+        command.arg("--install-dependencies");
+        for name in [
+            "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
+            "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "HYPRLAND_INSTANCE_SIGNATURE",
+        ] {
+            if let Some(value) = std::env::var_os(name) {
+                command.env(name, value);
+            }
+        }
+    }
+    let path = job.work.join("build.log");
+    let log = OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .mode(0o600)
+        .open(&path)
+        .map_err(|e| io_end("io", &path, &e))?;
+    job.record["building"] = json!(true);
+    job.set("preparing")?;
+    if cancelled(job) {
+        return Err(job.stopped_or(End::Cancelled));
+    }
+    let stop = job.stop;
+    let result = spawner(job.shared).build(command, log, stop, &mut || {
+        job.record["stopping"] = json!(true);
+        let _ = job.set("preparing");
+    });
+    if cancelled(job) {
+        return Err(job.stopped_or(End::Cancelled));
+    }
+    let detail = match result {
+        Ok(status) if status.success() => return Ok(()),
+        Ok(status) => status.to_string(),
+        Err(error) => error.to_string(),
+    };
+    Err(fail(
+        "build",
+        "update.winpoint.err.build",
+        json!({}),
+        format!("build-source.py {detail}\n{}", tail_of(&path, LOG_TAIL)),
+    ))
 }
 
 /// What `install.py --check` said yes to.
@@ -1794,8 +2032,9 @@ pub(crate) fn new_record(
     session_key: Option<String>,
 ) -> Value {
     let size = release.assets.as_ref().map_or(0, |a| a.tarball.size);
+    let source = release.is_source();
     json!({"schema":1,"jobId":id,"version":release.version.to_string(),"from":from.to_string(),"found":found.to_string(),
-           "tag":release.tag,"state":"downloading","done":0,"total":size,"startedAt":store::now_ms(),"finishedAt":null,
+           "tag":release.tag,"source":source,"state":"downloading","done":0,"total":size,"startedAt":store::now_ms(),"finishedAt":null,
            "owner":store::current_owner(),"installer":null,"restart":null,"sessionKey":session_key,
            "prefix":prefix.display().to_string(),"lang":lang.code(),"error":null,"outcome":null,"logTail":null})
 }

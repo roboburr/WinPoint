@@ -12,7 +12,7 @@
 //!   `incompatible` with its detail in an expander, `manual`, `missingParts`), and where a download for this PC exists
 //!   "Download on GitHub" with the line on how to install it by hand;
 //! * the job (D-G74): downloading with its progress (`winpoint.progress` patches the card in place) and Cancel
-//!   (`winpoint.cancel {jobId}`), checking the download (verifying, unpacking, preparing) with Cancel, installing (no
+//!   (`winpoint.cancel {jobId}`), checking the download and building source updates with Cancel, installing (no
 //!   Cancel: don't sign out), installed with **Restart WinPoint** (`shell.restartAll {reason:'update'}`) or **Sign
 //!   out** (Energie's own question first, then `system.power.action logout`) for a release whose extension changed,
 //!   failed with the host's error, what it means for this PC and **Retry** (`winpoint.install` of the job's
@@ -278,8 +278,22 @@ fn model(s: &Value, pending: bool) -> Model {
             m.live = true;
         }
         "verifying" | "unpacking" | "preparing" => {
-            m.title = t("De download controleren…", "Checking the download…").to_owned();
-            m.lines.push(plain(format!("WinPoint {job_version}")));
+            if state == "preparing" && job["stopping"] == true {
+                m.title = t("Het bouwen stoppen…", "Stopping the build…").to_owned();
+                m.lines.push(plain(t(
+                    "Als er systeempakketten worden geïnstalleerd, wacht WinPoint tot die installatie klaar is.",
+                    "If system packages are being installed, WinPoint will wait for that installation to finish.",
+                ).to_owned()));
+            } else if state == "preparing" && job["building"] == true {
+                m.title = v(t("WinPoint {version} op deze pc bouwen…", "Building WinPoint {version} on this PC…"));
+                m.lines.push(plain(t(
+                    "Dit kan even duren. Je kunt tijdens het bouwen blijven werken.",
+                    "This may take a while. You can keep working during the build.",
+                ).to_owned()));
+            } else {
+                m.title = t("De download controleren…", "Checking the download…").to_owned();
+                m.lines.push(plain(format!("WinPoint {job_version}")));
+            }
             m.bar = Some(None);
             m.buttons.push((Act::Cancel, job["canCancel"] != false));
             m.look = Look::Busy;
@@ -377,6 +391,12 @@ fn model(s: &Value, pending: bool) -> Model {
             m.lines.push(plain(facts.join(" · ")));
             m.notes = notes_url(l);
             if l["canInstall"] == true {
+                if common::s(&l["asset"]).ends_with("-source.tar.gz") {
+                    m.lines.push(plain(t(
+                        "WinPoint wordt op deze pc gebouwd. Dat kan extra downloads vereisen. Voor het installeren van ontbrekende hulpmiddelen vraagt het systeem toestemming.",
+                        "WinPoint will be built on this PC. Extra downloads and permission to install missing build tools may be needed.",
+                    ).to_owned()));
+                }
                 // checking again stays possible (a newer release, or one that changed)
                 m.buttons.push((Act::Check, true));
                 m.buttons.push((Act::Install, true));
@@ -705,11 +725,19 @@ impl WinPointCard {
 
     fn confirm_metered(&self, version: String, size: f64) {
         let size = if size > 0.0 { kit::format::bytes(size) } else { "?".to_owned() };
+        let source = self.0.snap.borrow().as_ref().is_some_and(|s| common::s(&s["latest"]["asset"]).ends_with("-source.tar.gz"));
         let body = common::fill(
-            t(
-                "WinPoint {version} is {size}. Downloaden kan kosten met zich meebrengen.",
-                "WinPoint {version} is {size}. Downloading it may cost you data.",
-            ),
+            if source {
+                t(
+                    "De broncode van WinPoint {version} is {size}. Voor het bouwen zijn mogelijk extra downloads nodig. Dat kan geld kosten.",
+                    "The WinPoint {version} source download is {size}. Building may require additional downloads. Data charges may apply.",
+                )
+            } else {
+                t(
+                    "WinPoint {version} is {size}. Downloaden kan kosten met zich meebrengen.",
+                    "WinPoint {version} is {size}. Downloading it may cost you data.",
+                )
+            },
             &[("version", &version), ("size", &size)],
         );
         let weak = self.weak();
@@ -1111,6 +1139,12 @@ mod tests {
             assert_eq!(m.title, "De download controleren…", "{state}");
             assert_eq!((m.bar, m.buttons.clone()), (Some(None), vec![(Act::Cancel, true)]), "{state}");
         }
+        let mut preparing = with_job("preparing");
+        preparing["job"]["building"] = json!(true);
+        let m = model(&preparing, false);
+        assert_eq!(m.title, "WinPoint 0.9.1 op deze pc bouwen…");
+        assert_eq!(m.buttons, [(Act::Cancel, true)]);
+        assert_eq!(m.bar, Some(None));
         let m = model(&with_job("installing"), false);
         assert_eq!(m.title, "WinPoint 0.9.1 installeren…");
         assert_eq!(texts(&m), ["Meld je niet af en zet je pc niet uit."]);
