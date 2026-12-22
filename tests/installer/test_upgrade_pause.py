@@ -250,6 +250,26 @@ class TerminalTest(unittest.TestCase):
                 pause.run_installer(["installer"],"en")
             launch.assert_not_called()
 
+    def test_old_graphical_wrapper_cannot_answer_pause_prompt(self):
+        with patch.dict(os.environ,{"WINPOINT_SETUP_GUI":"1","WINPOINT_LEGACY_PAUSE_SUPERVISED":""}), \
+             patch.object(pause,"inspect",return_value=GNOME), patch.object(pause.sys.stdin,"isatty",return_value=True), \
+             patch("builtins.input") as ask, patch.object(pause.subprocess,"Popen") as launch:
+            with self.assertRaisesRegex(pause.PauseError,"Download the latest WinPoint Setup.*Pause WinPoint and install"):
+                pause.run_installer(["installer"],"en")
+        ask.assert_not_called()
+        launch.assert_not_called()
+
+    def test_older_graphical_wrapper_retains_its_cancellation_marker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            original=Path(folder)/"old-gui-cancel"
+            child=Mock();child.wait.return_value=0
+            with patch.dict(os.environ,{"WINPOINT_SETUP_GUI":"1","WINPOINT_SETUP_CANCEL_FILE":str(original)}), \
+                 patch.object(pause,"inspect",return_value=pause.Inspection("none",())), \
+                 patch.object(pause.subprocess,"Popen",return_value=child) as launch:
+                self.assertEqual(pause.run_installer(["installer"],"en"),0)
+            self.assertEqual(launch.call_args.kwargs["env"]["WINPOINT_SETUP_CANCEL_FILE"],str(original))
+            self.assertFalse(original.exists())
+
     def test_successful_child_sets_supervised_environment(self):
         guard=pause.Pause()
         @contextmanager

@@ -465,6 +465,11 @@ def run_installer(argv, lang=None):
     if decision.state == "blocked":
         raise PauseError(blocked_message(decision, lang))
     if decision.state == "pause":
+        if os.environ.get("WINPOINT_SETUP_GUI") == "1" and os.environ.get("WINPOINT_LEGACY_PAUSE_SUPERVISED") != "1":
+            # Older graphical wrappers have no pause confirmation protocol. They
+            # cannot answer the terminal prompt even when stdin is their PTY.
+            raise PauseError(_tr(lang, "Download de nieuwste WinPoint Setup op winpoint.nl en kies WinPoint pauzeren en installeren.",
+                                 "Download the latest WinPoint Setup at winpoint.nl and choose Pause WinPoint and install."))
         if not sys.stdin.isatty():
             raise PauseError(_tr(lang, "WinPoint draait nog. Start de installer in een terminal of gebruik de grafische setup om tijdelijk pauzeren toe te staan.",
                                  "WinPoint is still running. Run setup in a terminal or use graphical setup to allow temporary pausing."))
@@ -474,7 +479,10 @@ def run_installer(argv, lang=None):
         if not approved:
             return 130
     with tempfile.TemporaryDirectory(prefix="winpoint-setup-cancel-") as folder:
-        cancel = Path(folder)/"cancel"
+        # A previous graphical wrapper already owns this cancellation marker.
+        # The child must keep reading that same path for cancellation to work.
+        previous_cancel = os.environ.get("WINPOINT_SETUP_CANCEL_FILE")
+        cancel = Path(previous_cancel) if previous_cancel else Path(folder)/"cancel"
 
         def request_cancel(*_):
             cancel.touch(mode=0o600, exist_ok=True)
