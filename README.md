@@ -132,7 +132,7 @@ WinPoint 0.9.0 has no `winpoint-uninstall`. Update it first or run `./scripts/un
 
 The commands below build a Git checkout. Official source archives run their own build step automatically.
 
-Development takes place on `main`. For the latest tested release source, use the [stable branch](https://github.com/roboburr/WinPoint/tree/stable). Installed WinPoint checks published stable releases for updates.
+The default [stable branch](https://github.com/roboburr/WinPoint/tree/stable) provides the latest tested release source. Development and contributions target `main`. Installed WinPoint checks published stable releases for updates.
 
 See [the release procedure](docs/RELEASING.md) for publishing and updating winpoint.nl in the same release.
 
@@ -140,7 +140,7 @@ For a developer build on Ubuntu, use Rust 1.92 or newer and the GTK 4 developmen
 
 ```bash
 sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
-git clone https://github.com/roboburr/WinPoint.git
+git clone --branch main https://github.com/roboburr/WinPoint.git
 cd WinPoint
 cargo fetch --locked
 cargo fetch --locked --manifest-path native/Cargo.toml

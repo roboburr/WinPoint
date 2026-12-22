@@ -4,7 +4,7 @@ Ubuntu and Omarchy use the same stable source release on x86-64 and ARM64.
 
 ## Branches and update channel
 
-Develop on `main` and validate release candidates on `release/vX.Y.Z`. The `stable` branch tracks the exact commit of the latest tested stable release. The updater reads published stable GitHub releases with a `vX.Y.Z` tag, so commits on `main` and unpublished release candidates are unavailable to installed users.
+Develop on `main`, target contributions at `main` and validate release candidates on `release/vX.Y.Z`. The default branch `stable` tracks the exact commit of the latest tested stable release. Normal Git clones use `stable`; developers can clone with `--branch main`. The updater reads published stable GitHub releases with a `vX.Y.Z` tag, so commits on `main` and unpublished release candidates are unavailable to installed users.
 
 ## Release inputs
 

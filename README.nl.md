@@ -132,7 +132,7 @@ WinPoint 0.9.0 heeft geen `winpoint-uninstall`. Werk die versie eerst bij of voe
 
 Met de opdrachten hieronder bouw je een kopie uit Git. Officiële bronarchieven starten hun eigen bouwstap automatisch.
 
-De ontwikkeling vindt plaats op `main`. De [stable-branch](https://github.com/roboburr/WinPoint/tree/stable) volgt de laatste geteste release. Een geïnstalleerde WinPoint-versie controleert op gepubliceerde stabiele releases.
+De standaard [stable-branch](https://github.com/roboburr/WinPoint/tree/stable) volgt de laatste geteste release. Ontwikkeling en bijdragen lopen via `main`. Een geïnstalleerde WinPoint-versie controleert op gepubliceerde stabiele releases.
 
 Zie [de releaseprocedure](docs/RELEASING.md) voor publicatie en het gelijktijdig bijwerken van winpoint.nl.
 
@@ -140,7 +140,7 @@ Om de code zelf te bouwen op Ubuntu heb je Rust 1.92 of nieuwer en de ontwikkelb
 
 ```bash
 sudo apt install git build-essential pkg-config cargo libglib2.0-dev libgdk-pixbuf-2.0-dev libgtk-4-dev libarchive-dev
-git clone https://github.com/roboburr/WinPoint.git
+git clone --branch main https://github.com/roboburr/WinPoint.git
 cd WinPoint
 cargo fetch --locked
 cargo fetch --locked --manifest-path native/Cargo.toml
