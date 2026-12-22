@@ -5,7 +5,7 @@ Measures allocated GTK rectangles (not minimum-size properties), opens/closes
 power dropdowns with real Escape input, checks full-frame blur redraw ownership,
 and counts actual idle paint signals. Never targets the running desktop.
 """
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 FLAGS = "(await import('gi://Clutter')).default.get_debug_flags()[1]"
 ESCAPE = """(async()=>{const C=(await import('gi://Clutter')).default;const G=(await import('gi://GLib')).default;
 globalThis.__visualKeyboard??=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);

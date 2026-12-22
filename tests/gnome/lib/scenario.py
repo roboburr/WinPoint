@@ -2,8 +2,8 @@
 
 A scenario is a Python file with ``def run(h):``. The harness executes it inside the bubblewrap sandbox, inside
 the private dbus-run-session, after its own GNOME Shell is up and the extension has started the native shell
-(D-G70: win11-shell, one GTK 4 process with the taskbar, its flyouts, Start and the desktop, and its backend
-``win11-panel --http-only``), which has reported its boot. ``h`` is a :class:`Helper`. Everything a scenario does
+(D-G70: winp-shell, one GTK 4 process with the taskbar, its flyouts, Start and the desktop, and its backend
+``winp-panel --http-only``), which has reported its boot. ``h`` is a :class:`Helper`. Everything a scenario does
 goes through ``h``; every helper call is recorded (``steps``) in ``results.json`` next to the screenshots.
 
 Run one (from G; the heavy lock and the memory check come from tools/heavy.sh, contracts C8):
@@ -11,10 +11,10 @@ Run one (from G; the heavy lock and the memory check come from tools/heavy.sh, c
     tools/heavy.sh --min-mb 2560 --tag <step> -- \\
         python3 -B tests/gnome/harness.py launch run --lang nl --scenario tests/gnome/scenarios/native-shell.py
 
-Surfaces (``h.open(spec)``): ``panel``, ``desktop``, ``start`` (windows of the native shell, win11-shell),
+Surfaces (``h.open(spec)``): ``panel``, ``desktop``, ``start`` (windows of the native shell, winp-shell),
 ``explorer``, ``settings`` or ``settings:<page>`` (a page id from ``native/apps/settings/src/registry.rs``, e.g.
 ``settings:language``), ``taskmgr``, ``alles``, ``disks``, ``defaultapps``, ``installer`` (the native GTK 4 apps,
-win11-gtk-<kind>, started through their launchers). After ``open``, a surface is addressed by its name (the spec
+winp-gtk-<kind>, started through their launchers). After ``open``, a surface is addressed by its name (the spec
 without the page, or the ``name=`` given to ``open``).
 
 Text, widget state and input come from the dev channels on WIN11_DEV_COMMAND/WIN11_DEV_REPORT: the shell's
@@ -45,7 +45,7 @@ WM = {'panel': 'io.github.win11shell.Panel', 'desktop': 'io.github.win11shell.De
       'alles': 'io.github.win11shell.Search', 'disks': 'io.github.win11shell.Disks',
       'defaultapps': 'io.github.win11shell.DefaultApps', 'installer': 'io.github.win11shell.Installer'}
 KINDS = tuple(WM)
-# Started by the extension, not by h.open: windows of the one native shell process (win11-shell)
+# Started by the extension, not by h.open: windows of the one native shell process (winp-shell)
 RESIDENT = ('panel', 'desktop', 'start')
 # The option label prefixes of Settings > Tijd en taal > Taal en regio's display language drop-down
 # (native/apps/settings/src/pages/time.rs language(): "Nederlands", "English (United Kingdom)")
@@ -86,7 +86,7 @@ PID_WINDOWS_JS = ("(()=>{const type=t=>Object.keys(Meta.WindowType).find(k=>Meta
 APP_NAMES_JS = ("(async()=>{{const Shell=(await import('gi://Shell')).default;const s=Shell.AppSystem.get_default();"
                 "return Object.fromEntries({ids}.map(id=>{{const a=s.lookup_app(id);return [id,a?a.get_name():null];}}));}})()")
 
-# The extension's own St widgets: the fallback taskbar (shown while win11-shell is missing), every accessible
+# The extension's own St widgets: the fallback taskbar (shown while winp-shell is missing), every accessible
 # name and label in it, the clock text and the Ctrl+Alt+Tab group. Walks the actor tree, so it does not depend
 # on the field names GE1c may add.
 EXTENSION_LABELS_JS = (
@@ -108,7 +108,7 @@ EXTENSION_LABELS_JS = (
     "ctrlAltTab:cat.filter(i=>i.root===bar).map(i=>i.name),ctrlAltTabAll:cat.map(i=>i.name)}};}})()")
 
 # More than one monitor (--second-monitor): the monitors as GNOME has them, the taskbar windows of the other monitors
-# (win11-shell, app id io.github.win11shell.SecondaryTaskbar.Monitor<N>) and a monitor's work area.
+# (winp-shell, app id io.github.win11shell.SecondaryTaskbar.Monitor<N>) and a monitor's work area.
 MONITORS_JS = ("Main.layoutManager.monitors.map(m=>({index:m.index,x:m.x,y:m.y,w:m.width,h:m.height,"
                "primary:m.index===Main.layoutManager.primaryIndex,"
                "fullscreen:global.display.get_monitor_in_fullscreen(m.index)}))")
@@ -162,8 +162,8 @@ SCROLL_JS = "(async()=>{{const Clutter=(await import('gi://Clutter')).default;co
 
 class Surface:
     """One open Win11 surface: a window of the native shell (``shell``: panel, desktop or Start, all of the one
-    win11-shell process) or a native app, with the process the helper started (its launcher, which the host turns
-    into win11-gtk-<kind> in place) and the app's pid from its boot row. ``window`` is the id its dev channel
+    winp-shell process) or a native app, with the process the helper started (its launcher, which the host turns
+    into winp-gtk-<kind> in place) and the app's pid from its boot row. ``window`` is the id its dev channel
     answers with: "native" for the shell, "native-<kind>" for an app."""
 
     def __init__(self, name: str, kind: str, window: str, proc=None, pid: int | None = None):
@@ -201,7 +201,7 @@ class Helper:
     Evidence    screenshot(name, surface=None, area=None, settle=0.5), page_text(surface), text(surface),
                 wait_text(surface, text, timeout=20, required=False), wait_lang(surface, lang, timeout=20)
     Language    set_language(lang, via='rename'|'dropdown'|'rewrite', skip=()), settings_file(), lang
-    Native      native(command) (win11-shell's dev channel: {"native": "state"|"click"|"flyout", ...}),
+    Native      native(command) (winp-shell's dev channel: {"native": "state"|"click"|"flyout", ...}),
                 native_state(), native_pid
     GNOME       window_titles(), app_names(ids=None), extension_labels(), notifications(), kill_panel(),
                 restart_panel()
@@ -242,7 +242,7 @@ class Helper:
 
     @property
     def native_pid(self) -> int | None:
-        """The pid of the running native shell (win11-shell), or None after kill_panel()."""
+        """The pid of the running native shell (winp-shell), or None after kill_panel()."""
         sf = self.surfaces.get('panel')
         return sf.pid if sf and sf.alive() else None
 
@@ -317,14 +317,14 @@ class Helper:
         return sf
 
     def native(self, command: dict, timeout: float = 15):
-        """One command for win11-shell's dev channel (native/shell/src/dev.rs): {"native": "state"} (the
+        """One command for winp-shell's dev channel (native/shell/src/dev.rs): {"native": "state"} (the
         toplevels' widget trees), {"native": "click", "name": <widget name>}, {"native": "flyout", "name": n}."""
         value = self.s.native(command, timeout)
         self._step('native', command, value if command.get('native') != 'state' else {'toplevels': len(value or [])})
         return value
 
     def native_state(self) -> list[dict]:
-        """win11-shell's toplevels: title, visible, width, height and the widget tree (name, classes, label, rect)."""
+        """winp-shell's toplevels: title, visible, width, height and the widget tree (name, classes, label, rect)."""
         value = self.native({'native': 'state'})
         return value if isinstance(value, list) else []
 
@@ -469,7 +469,7 @@ class Helper:
         """The public asynchronous Shell bridge, inside this harness's private GNOME only."""
         payload = json.dumps(args or {})
         code = """(async()=>{
-const b=Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge;
+const b=Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge;
 const method=METHOD, text=PAYLOAD;
 if(typeof b.CallAsync!=='function')return JSON.parse(b.Call(method,text));
 return await new Promise(resolve=>b.CallAsync([method,text],{
@@ -479,11 +479,11 @@ return_value:value=>resolve(JSON.parse(value.deep_unpack()[0]))}));})()"""
         return value
 
     def backend(self, surface: str, method: str, args: dict | None = None, timeout: float = 15):
-        """A call to the app's own backend (`win11-app --app <kind> --http-only`) as the app makes it, through the
+        """A call to the app's own backend (`winp-app --app <kind> --http-only`) as the app makes it, through the
         instance file it left in the runtime directory (native/kit/src/backend.rs: {port, token}); the answer's
         result, or {"error": ...}."""
         sf = self.surface(surface)
-        data = json.loads((self.hm.RT / 'win11-gnome' / f'native-{sf.kind}-{sf.pid}.json').read_text())
+        data = json.loads((self.hm.RT / 'winp-gnome' / f'native-{sf.kind}-{sf.pid}.json').read_text())
         request = urllib.request.Request(f'http://127.0.0.1:{data["port"]}/api/call/{method}',
                                          data=json.dumps({'args': args or {}}).encode(), method='POST',
                                          headers={'X-Shell-Token': data['token'], 'Content-Type': 'application/json'})
@@ -545,15 +545,15 @@ return_value:value=>resolve(JSON.parse(value.deep_unpack()[0]))}));})()"""
             return sf
         bindir = self.hm.RUN / 'prefix' / 'bin'
         if kind == 'explorer':
-            argv = [str(bindir / 'win11-explorer'), path or str(self.hm.RUN / 'home')]
+            argv = [str(bindir / 'winp-explorer'), path or str(self.hm.RUN / 'home')]
         elif kind == 'settings':
-            argv = [str(bindir / 'win11-app'), '--app', 'settings', '--params', json.dumps({'page': page or 'home'})]
+            argv = [str(bindir / 'winp-app'), '--app', 'settings', '--params', json.dumps({'page': page or 'home'})]
         elif kind == 'defaultapps':
-            argv = [str(bindir / 'win11-default-apps')]
+            argv = [str(bindir / 'winp-default-apps')]
         elif kind == 'installer':
-            argv = [str(bindir / 'win11-installer')] + ([path] if path else [])
+            argv = [str(bindir / 'winp-installer')] + ([path] if path else [])
         else:
-            argv = [str(bindir / 'win11-app'), '--app', kind]
+            argv = [str(bindir / 'winp-app'), '--app', kind]
         proc, boot = self.s.launch(argv, kind, name, env)
         sf = Surface(name, kind, f'native-{kind}', proc, boot.get('pid'))
         self.surfaces[name] = sf
@@ -771,7 +771,7 @@ return_value:value=>resolve(JSON.parse(value.deep_unpack()[0]))}));})()"""
 
     # ---- language ----------------------------------------------------------------------------------------
     def settings_file(self) -> dict:
-        path = self.hm.RUN / 'config' / 'win11-gnome' / 'settings.json'
+        path = self.hm.RUN / 'config' / 'winp-gnome' / 'settings.json'
         try:
             st = path.stat()
             data = json.loads(path.read_text() or '{}')
@@ -976,16 +976,16 @@ return_value:value=>resolve(JSON.parse(value.deep_unpack()[0]))}));})()"""
         return value
 
     def kill_panel(self) -> dict:
-        """Stop the private win11-shell (the native taskbar, Start and desktop; its backend, win11-panel --http-only,
+        """Stop the private winp-shell (the native taskbar, Start and desktop; its backend, winp-panel --http-only,
         dies with it through PR_SET_PDEATHSIG) so the extension shows its fallback St taskbar; returns the bar's
         labels and a screenshot of the bottom strip."""
         panel = next((w for w in self.s.windows() if w['wm'] == WM['panel']), None)
         if not panel:
-            raise RuntimeError('no Panel window (win11-shell) in the private shell')
+            raise RuntimeError('no Panel window (winp-shell) in the private shell')
         pid = panel['pid']
         own = self.hm.descendants(os.getpid())
         if pid not in own:
-            raise RuntimeError(f'win11-shell pid {pid} is not a descendant of this harness; not signalling it')
+            raise RuntimeError(f'winp-shell pid {pid} is not a descendant of this harness; not signalling it')
         before = self.extension_labels()
         t0 = time.monotonic()
         self.hm.stop_pids([pid] + self.hm.descendants(pid), 'kill_panel', grace=5)
@@ -1006,7 +1006,7 @@ return_value:value=>resolve(JSON.parse(value.deep_unpack()[0]))}));})()"""
         return result
 
     def restart_panel(self, timeout: float = 90) -> dict:
-        """Start the taskbar again through its .desktop entry (as the extension does): win11-panel execs win11-shell;
+        """Start the taskbar again through its .desktop entry (as the extension does): winp-panel execs winp-shell;
         waits for the shell's new boot report and its Panel window, then panel, desktop and Start are surfaces again."""
         known = len(self.s.rows())
         ok = self.s.ev(PANEL_OPEN_JS)

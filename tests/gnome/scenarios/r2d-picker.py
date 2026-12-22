@@ -5,8 +5,8 @@ History: GE1b's review saw both pickers of the WebKit Settings with the WM class
 (review m6) kept the caller's GTK application id so the extension's windows.list did not give a non-modal picker a
 taskbar button of its own. Those pickers were windows of the caller's own process (shell.pickFile).
 
-13-11 (WebKit removal): the picker is the native GTK 4 Explorer in picker mode (`win11-gtk-explorer
---picker-stdio`, native/apps/explorer/src/picker.rs), a child process of the file portal (win11-file-portal,
+13-11 (WebKit removal): the picker is the native GTK 4 Explorer in picker mode (`winp-gtk-explorer
+--picker-stdio`, native/apps/explorer/src/picker.rs), a child process of the file portal (winp-file-portal,
 host/src/portal.rs and picker.rs show_native), and shell.pickFile is gone. A caller reaches it as every app does:
 GTK's file dialog asks xdg-desktop-portal's FileChooser, which the installed portal configuration
 (run/config/xdg-desktop-portal/winpoint-portals.conf, scripts/file_portal.py) gives to Win11's backend. The private
@@ -15,7 +15,7 @@ own GtkFileChooserDialog unless GDK_DEBUG=portals (a first run of this port saw 
 Settings process), while a Flatpak app always asks the portal: since 14-11 the native apps set it for themselves
 (native/kit app.rs own_environment), so Settings starts without it and the helper gets it.
 
-1. The portal stack: win11-file-portal owns org.freedesktop.impl.portal.desktop.win11shell (idle exit 300 s here),
+1. The portal stack: winp-file-portal owns org.freedesktop.impl.portal.desktop.win11shell (idle exit 300 s here),
    then xdg-desktop-portal owns org.freedesktop.portal.Desktop.
 2. Two callers: the native Settings on Achtergrond, whose "Foto's zoeken" (background-browse, clicked with the
    pointer) opens a modal picker for its window; then a GTK 4 app of somebody else (picker-helper.py,
@@ -114,7 +114,7 @@ def process(h, pid):
 
 def wallpaper(h):
     try:
-        data = json.loads((h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json').read_text() or '{}')
+        data = json.loads((h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json').read_text() or '{}')
     except (OSError, ValueError):
         return None
     return data.get('wallpaper')
@@ -130,7 +130,7 @@ def run(h):
 
     # 1. the portal stack
     bindir = h.hm.RUN / 'prefix' / 'bin'
-    h.spawn('file-portal', [str(bindir / 'win11-file-portal')], {'WIN11_FILE_PORTAL_IDLE': '300',
+    h.spawn('file-portal', [str(bindir / 'winp-file-portal')], {'WIN11_FILE_PORTAL_IDLE': '300',
                                                                  'WIN11_FILE_PORTAL_TRACE': '1'})
     h.require('the Win11 FileChooser backend is on the bus',
               h.until(lambda: has_owner(h, BACKEND), BACKEND, 20, 0.2), bus=BACKEND)
@@ -191,8 +191,8 @@ def run(h):
     for n, p in enumerate(pickers, 1):
         row, caller = p['row'], caller_rows.get(p['caller']) or {}
         h.check(f'picker {n} ({row["type"]}): Meta WM class is {FILE_PICKER} (o2)', row['wmClass'] == FILE_PICKER, row=row)
-        h.check(f'picker {n}: the portal\'s picker process (win11-gtk-explorer under win11-file-portal)',
-                p['process'] == {'comm': 'win11-gtk-explo', 'parent': 'win11-file-port'}, process=p['process'],
+        h.check(f'picker {n}: the portal\'s picker process (winp-gtk-explorer under winp-file-portal)',
+                p['process'] == {'comm': 'winp-gtk-explo', 'parent': 'win11-file-port'}, process=p['process'],
                 pid=row['pid'])
         h.check(f'picker {n}: transient for the caller\'s window ({p["caller"]})',
                 row['parent'] == p['caller'] and row['parentSeq'] == caller.get('seq'), row=row, caller=caller)

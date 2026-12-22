@@ -16,7 +16,7 @@ reads the daemon again after a write shows what the daemon has now. Per page: th
   email-accounts  without goa-daemon nothing can be added; with the GOA stand-in the Google account is listed with
                   Beheren (mail and contacts on, calendar off; the calendar switch sets CalendarDisabled false),
                   Verwijderen (Account.Remove, interactive; the account goes), and Account toevoegen lists GOA's
-                  providers, one of which starts `win11-gtk-settings --goa-add <provider>`
+                  providers, one of which starts `winp-gtk-settings --goa-add <provider>`
   signin          no fingerprint row without fprintd (caps), no USB row without usbguard; the lock question (real
                   clicks) writes GNOME's lock-enabled and lock-delay and follows both written from outside; Ook
                   vergrendelen wanneer de pc in slaapstand gaat writes ubuntu-lock-on-suspend and follows it;
@@ -213,9 +213,9 @@ def email_page(h):
             h.click('settings', 'st-email-accounts-add-google', real=False)
             helper = e.until(h, lambda: [p for p in e.proc_cmdlines('--goa-add') if 'google' in p[1]] or None,
                              'the GOA helper', 10) or []
-            h.check('email-accounts: a provider starts win11-gtk-settings --goa-add google (GOA’s own dialog)',
+            h.check('email-accounts: a provider starts winp-gtk-settings --goa-add google (GOA’s own dialog)',
                     bool(helper) and helper[0][1][-2:] == ['--goa-add', 'google']
-                    and helper[0][1][0].endswith('win11-gtk-settings'), helper=helper)
+                    and helper[0][1][0].endswith('winp-gtk-settings'), helper=helper)
             h.sleep(2.0)
             h.screenshot(f'email-accounts-goa-helper.{h.lang}')
             if helper:

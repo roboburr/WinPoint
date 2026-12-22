@@ -14,7 +14,7 @@ D. The focused Settings window (window blur on) has glass with refraction and we
 
 import json
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 PANEL = 'io.github.win11shell.Panel'
 CONFIGURE_JS = (f"JSON.stringify({BRIDGE}.configure({{enabled: true, blur: true, windowBlur: true, "
                 "shadows: true, radius: 16}))")
@@ -58,7 +58,7 @@ DRAG_JS = ("(async()=>{const Clutter=(await import('gi://Clutter')).default;cons
 
 def change(h, path, value):
     """Rewrite the private settings.json as the host does; the shell follows the file."""
-    data = json.loads((h.hm.RUN / 'config/win11-gnome/settings.json').read_text() or '{}')
+    data = json.loads((h.hm.RUN / 'config/winp-gnome/settings.json').read_text() or '{}')
     group, key = path.split('.')
     section = dict(data.get(group) or {})
     section[key] = value

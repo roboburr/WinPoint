@@ -10,7 +10,7 @@ and the same with --lang en --out tests/gnome/scenarios/multi-monitor.en.out.
 
 What it checks (every check is language-independent; the screenshots carry the language):
   1. two monitors, the first one primary; the panel window covers monitor 1 (the primary), the taskbar of monitor 2
-     (win11-shell's io.github.win11shell.SecondaryTaskbar.Monitor1) is a dock at its bottom, 48 px high and as wide
+     (winp-shell's io.github.win11shell.SecondaryTaskbar.Monitor1) is a dock at its bottom, 48 px high and as wide
      as the monitor, frosted, with a strut (monitor 2's work area is 48 px shorter); its strip (tb-strip-m1) has only
      app buttons: no Start, search, Task View, tray or clock
   2. the desktop: a desktop window stays in one monitor's work area (Mutter), so the desktop with the icons covers
@@ -47,7 +47,7 @@ import sys
 import time
 
 STRIP = 'io.github.win11shell.SecondaryTaskbar.Monitor'
-EXT = 'win11-gnome@win11shell.local'
+EXT = 'winp-gnome@win11shell.local'
 BAR = 48
 KNOWN_DISPLAYCONFIG = 'headless-displayconfig'
 

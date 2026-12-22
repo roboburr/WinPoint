@@ -9,7 +9,7 @@ every frame that shows Start has its glass, exactly as far down as the window.
 
 import json
 
-PANEL_BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+PANEL_BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 OPEN_JS = ("(async()=>{const GLib=(await import('gi://GLib')).default;"
            "const wait=ms=>new Promise(r=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{r();return GLib.SOURCE_REMOVE;}));"
            f"const pb={PANEL_BRIDGE};const fb=pb._frostedBridge;"

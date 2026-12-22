@@ -11,7 +11,7 @@ Run (from G), in each language, with --winpoint-feed and --strace:
 --winpoint-feed gives every process the updater's test seam (WIN11_WINPOINT_TEST=/tmp/w11-winpoint: origin
 http://127.0.0.1:47811/, running = one below this tree's version) and starts tests/gnome/lib/fake_github.py there, in
 mode "newer": this tree's version V as a real release (scripts/package.py's bundle of the run's build dir, with
-GitHub's digest and its .sha256), a higher draft and a higher prerelease. The owner, win11-shell's backend, checks 5 s
+GitHub's digest and its .sha256), a higher draft and a higher prerelease. The owner, winp-shell's backend, checks 5 s
 after it starts. Checked, in order:
 
 1. that automatic check asked the fake once, with WinPoint's User-Agent and GitHub's API version header;
@@ -44,13 +44,13 @@ after it starts. Checked, in order:
    records which installer runs each click causes (records["winpoint installer runs"]: one --check and one install for
    this one, none for the two later clicks, whose jobs end before --check): harness.py's exec rule fails the run when
    a WinPoint process runs any python3 other than the release bundle's installer (/usr/bin/python3 -E -s -B
-   <RUN>/cache/win11-gnome/winpoint/work/V/bundle/scripts/install.py …, --check or the install, with its frozen
+   <RUN>/cache/winp-gnome/winpoint/work/V/bundle/scripts/install.py …, --check or the install, with its frozen
    environment), one that no click of its own explains, or when the runs per click are not those. The prefix's
    VERSION is set to the running version first, and a stray file put in the payload, so the install can be seen. The
    card shows the download with its progress and Cancel (the fake spreads the tarball over 8 s;
    winpoint-downloading), then the installer running (winpoint-installing), then "WinPoint V is installed" with
    Restart WinPoint (the run's installed extension is this tree's: no sign-out) and the "installed" notification
-   (winpoint-installed). The run prefix's share/win11-gnome/VERSION says V again, in a new payload (another inode,
+   (winpoint-installed). The run prefix's share/winp-gnome/VERSION says V again, in a new payload (another inode,
    the stray file gone), install.log and check.log have no error, the fake saw the 302 hop to its CDN and the whole
    tarball;
 10. Restart WinPoint (shell.restartAll {reason:'update'}): Settings and the shell restart; the new owner runs V, so it
@@ -174,7 +174,7 @@ def mark_click(h, n):
 
 
 def state_dir(h):
-    return h.hm.RUN / 'cache' / 'win11-gnome' / 'winpoint'
+    return h.hm.RUN / 'cache' / 'winp-gnome' / 'winpoint'
 
 
 def load_job(h):
@@ -255,7 +255,7 @@ def start_nm(h, connectivity):
 
 
 def load_state(h):
-    path = h.hm.RUN / 'cache' / 'win11-gnome' / 'winpoint' / 'state.json'
+    path = h.hm.RUN / 'cache' / 'winp-gnome' / 'winpoint' / 'state.json'
     try:
         return json.loads(path.read_text())
     except (OSError, ValueError):
@@ -264,7 +264,7 @@ def load_state(h):
 
 def lock_taken(h):
     """Whether someone holds the owner's check.lock (a non-blocking flock of our own, dropped at once)."""
-    path = h.hm.RUN / 'cache' / 'win11-gnome' / 'winpoint' / 'check.lock'
+    path = h.hm.RUN / 'cache' / 'winp-gnome' / 'winpoint' / 'check.lock'
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
     except OSError:
@@ -324,7 +324,7 @@ def run(h):
         pass
     h.require("GNOME's notification service owns org.freedesktop.Notifications",
               has_owner('org.freedesktop.Notifications'))
-    state = h.hm.RUN / 'cache' / 'win11-gnome' / 'winpoint' / 'state.json'
+    state = h.hm.RUN / 'cache' / 'winp-gnome' / 'winpoint' / 'state.json'
     h.kill_panel()
     state.unlink(missing_ok=True)
     h.restart_panel()
@@ -445,7 +445,7 @@ def run(h):
     sw = h.find('settings', 'advanced-winpoint')
     h.check('Advanced options has the daily check, on', bool(sw) and sw[0].get('active') is True, switch=sw[:1])
     h.screenshot('winpoint-toggle', surface='settings')
-    path = h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json'
+    path = h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json'
     auto = lambda: json.loads(path.read_text() or '{}').get('update', {}).get('winpointAutoCheck')
     if sw:
         h.click('settings', 'advanced-winpoint')
@@ -496,7 +496,7 @@ def install_flow(h, tx, newer):
     before = len(requests_(h))
     # the prefix says the running version, and the payload has a file no release has: after the install VERSION says
     # V again, in another payload directory (install.py swaps a new one in), without that file
-    version = h.hm.RUN / 'prefix' / 'share' / 'win11-gnome' / 'VERSION'
+    version = h.hm.RUN / 'prefix' / 'share' / 'winp-gnome' / 'VERSION'
     stray = version.with_name('.w11-preinstall-sentinel')
     version.write_text(h.hm.winpoint_running() + '\n')
     stray.write_text('not part of any release\n')

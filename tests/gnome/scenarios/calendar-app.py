@@ -1,16 +1,16 @@
-"""Calendar app (13-11): win11-calendar opens on a date, and a second launch goes to the same single window.
+"""Calendar app (13-11): winp-calendar opens on a date, and a second launch goes to the same single window.
 
 Robin (2026-11-13): "kunnen we een windows styled agenda app maken? voor win11shell? het moet werken met de agenda
 rechtsonder in de taakbalk, zodra ik een datum klik dat het die datum opent". The taskbar calendar (HTML
 notifcenter.js and native flyouts/calendar.rs) launches io.github.win11shell.Calendar.desktop through apps.launch
-with the URI win11-calendar:YYYY-MM-DD. The private session has no systemd user manager, so the host cannot spawn an
+with the URI winp-calendar:YYYY-MM-DD. The private session has no systemd user manager, so the host cannot spawn an
 external app there (launch-attention.py); this scenario starts the app the way that launch ends:
 
-  P. The install: win11-calendar in the private prefix, its desktop entry (MimeType, Exec %u, StartupWMClass), GNOME
-     knows the app and x-scheme-handler/win11-calendar defaults to it (install.py set_scheme_default).
-  A. win11-calendar --date 2026-12-24, with an activation token from the extension (apps.activationToken, as the
+  P. The install: winp-calendar in the private prefix, its desktop entry (MimeType, Exec %u, StartupWMClass), GNOME
+     knows the app and x-scheme-handler/winp-calendar defaults to it (install.py set_scheme_default).
+  A. winp-calendar --date 2026-12-24, with an activation token from the extension (apps.activationToken, as the
      host gets one for every launch): one Calendar window appears. Screenshot.
-  B. The URI win11-calendar:2027-01-15 through GNOME's own launch of the desktop entry (Exec %u), else the binary
+  B. The URI winp-calendar:2027-01-15 through GNOME's own launch of the desktop entry (Exec %u), else the binary
      with the URI: the second process hands it to the running one and exits; still one window, the same window and
      pid. Screenshot. The window titles of A and B are recorded (a dev hook of the app, when it has one, is not used
      here: the screenshots show the opened date).
@@ -23,7 +23,7 @@ external app there (launch-attention.py); this scenario starts the app the way t
 Before A a few events are seeded in the private events.json (December 2026), so the views show chips and blocks.
 The taskbar is the native shell's (D-G70: the only one; the harness waits for its boot).
 
-Run (from G; a build dir with the host binaries plus win11-shell and win11-calendar copied from the native
+Run (from G; a build dir with the host binaries plus winp-shell and winp-calendar copied from the native
 workspace's target):
     tools/heavy.sh --min-mb 2560 --tag calendar-app -- python3 -B tests/gnome/harness.py launch run --lang nl \\
         --build-dir tests/build/native-release --source worktree --scenario tests/gnome/scenarios/calendar-app.py
@@ -35,18 +35,18 @@ import subprocess
 
 APP = 'io.github.win11shell.Calendar'
 DESKTOP_ID = f'{APP}.desktop'
-SCHEME = 'x-scheme-handler/win11-calendar'
+SCHEME = 'x-scheme-handler/winp-calendar'
 FIRST, SECOND = '2026-12-24', '2027-01-15'
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 KNOWN_JS = f"Boolean(imports.gi.Shell.AppSystem.get_default().lookup_app('{DESKTOP_ID}'))"
-SCHEME_JS = "imports.gi.Gio.AppInfo.get_default_for_uri_scheme('win11-calendar')?.get_id()??null"
+SCHEME_JS = "imports.gi.Gio.AppInfo.get_default_for_uri_scheme('winp-calendar')?.get_id()??null"
 WINDOWS_JS = ("(()=>{const Meta=imports.gi.Meta;const f=global.display.focus_window;"
               "return global.get_window_actors().map(a=>a.meta_window).filter(w=>(w.get_wm_class()==='" + APP + "'"
               "||w.get_gtk_application_id()==='" + APP + "')&&w.get_window_type()===Meta.WindowType.NORMAL)"
               ".map(w=>{const r=w.get_frame_rect();return {id:String(w.get_id()),pid:w.get_pid(),title:w.get_title(),"
               "focused:f===w,minimized:w.minimized,x:r.x,y:r.y,w:r.width,h:r.height};});})()")
 GNOME_LAUNCH_JS = ("(()=>{const app=imports.gi.Shell.AppSystem.get_default().lookup_app('" + DESKTOP_ID + "');"
-                   "if(!app)return 'no app';try{return app.get_app_info().launch_uris(['win11-calendar:{date}'],"
+                   "if(!app)return 'no app';try{return app.get_app_info().launch_uris(['winp-calendar:{date}'],"
                    "global.create_app_launch_context(0,-1));}catch(e){return String(e);}})()")
 FROSTED_JS = ("(()=>{try{return " + BRIDGE + "._frostedBridge.capabilities().windows.filter(w=>w.pid===__PID__);}"
               "catch(e){return String(e);}})()")
@@ -67,15 +67,15 @@ def spawn(h, binary, args, token=None):
 
 def run(h):
     prefix, data, config = h.hm.RUN / 'prefix', h.hm.RUN / 'data', h.hm.RUN / 'config'
-    binary = prefix / 'bin' / 'win11-calendar'
+    binary = prefix / 'bin' / 'winp-calendar'
     entry = data / 'applications' / DESKTOP_ID
 
     # P. The install.
-    h.require('P: win11-calendar is installed in the private prefix', binary.is_file() and os.access(binary, os.X_OK),
+    h.require('P: winp-calendar is installed in the private prefix', binary.is_file() and os.access(binary, os.X_OK),
               binary=str(binary))
     text = entry.read_text() if entry.is_file() else ''
     h.record('P.entry', text)
-    h.check('P: the Calendar desktop entry handles win11-calendar: and starts the private binary',
+    h.check('P: the Calendar desktop entry handles winp-calendar: and starts the private binary',
             f'MimeType={SCHEME};' in text and str(binary) in text and ' %u' in text
             and f'StartupWMClass={APP}' in text and 'Categories=Office;Calendar;' in text)
     mimeapps = config / 'mimeapps.list'
@@ -86,12 +86,12 @@ def run(h):
         known = False
     h.check('P: GNOME knows io.github.win11shell.Calendar.desktop', known)
     handler = h.eval(SCHEME_JS)
-    h.check('P: win11-calendar: opens the Calendar app (the scheme default)', handler == DESKTOP_ID, handler=handler)
+    h.check('P: winp-calendar: opens the Calendar app (the scheme default)', handler == DESKTOP_ID, handler=handler)
 
     h.record('native.boot', h.s.facts.get('nativeBoot'))
 
     # Seeded events (store.rs format), so the month, week and day views have something to draw.
-    events_dir = data / 'win11-gnome-calendar'
+    events_dir = data / 'winp-gnome-calendar'
     events_dir.mkdir(parents=True, exist_ok=True)
     seed = [
         ('e1', 'Teamoverleg', 'work', False, '2026-12-21T09:30', '2026-12-21T10:30', 'Kantoor'),
@@ -123,7 +123,7 @@ def run(h):
     a = windows(h) or a
     h.record('A.token', bool(token))
     h.record('A.windows', a)
-    h.require('A: win11-calendar --date opens one Calendar window', len(a) == 1, windows=a, exit=first.poll())
+    h.require('A: winp-calendar --date opens one Calendar window', len(a) == 1, windows=a, exit=first.poll())
     h.check('A: the window belongs to the launched process', a[0]['pid'] == first.pid, window=a[0], pid=first.pid)
     h.check('A: the launched window has the focus', a[0]['focused'], window=a[0])
     h.screenshot(f'a-calendar-{FIRST}')
@@ -132,7 +132,7 @@ def run(h):
     how = h.eval(GNOME_LAUNCH_JS.replace('{date}', SECOND))
     second = None
     if how is not True:
-        second = spawn(h, binary, [f'win11-calendar:{SECOND}'], (h.bridge('apps.activationToken', {'desktopId': DESKTOP_ID}) or {}).get('token'))
+        second = spawn(h, binary, [f'winp-calendar:{SECOND}'], (h.bridge('apps.activationToken', {'desktopId': DESKTOP_ID}) or {}).get('token'))
         started.append(second)
     h.record('B.launch', {'gnome': how, 'spawned': bool(second)})
     if second:

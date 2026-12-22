@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the real win11-launch ACK on a new, isolated D-Bus (no GUI).
+"""Exercise the real winp-launch ACK on a new, isolated D-Bus (no GUI).
 
 Default: print the plan. Explicit --run --launcher BIN --report NEW.json runs it.
 Optional --before-launcher BIN also reproduces the old premature success ACK.
@@ -228,7 +228,7 @@ def main():
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
     if not args.run:
-        print(json.dumps(dict(plan=True, run='--run --launcher /absolute/new/win11-launch --report /new/report.json',
+        print(json.dumps(dict(plan=True, run='--run --launcher /absolute/new/winp-launch --report /new/report.json',
             checks=['delayed desktop Activate/Open', 'delayed default URI Open', 'activation errors in both routes',
                 'Exec-only exactly once', 'bounded unanswered activation', 'optional pre-fix premature ACK'],
             privateBus=True, gui=False, installed=False)))
@@ -247,7 +247,7 @@ def main():
                 (root / 'marker').write_text(MARKER)
                 for name in ('home', 'config', 'data', 'cache', 'runtime', 'empty', 'bin'):
                     (root / name).mkdir(mode=0o700)
-                launcher = root / 'bin/win11-launch'
+                launcher = root / 'bin/winp-launch'
                 shutil.copy2(args.launcher, launcher)
                 assert digest(launcher) == report['launcherSha256']
                 env = dict(PATH='/usr/bin:/bin', HOME=str(root / 'home'), LC_ALL='C.UTF-8',

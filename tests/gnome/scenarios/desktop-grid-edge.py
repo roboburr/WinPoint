@@ -22,7 +22,7 @@ DIMS = {'small': (76, 80), 'medium': (76, 100), 'large': (112, 148)}
 
 
 def settings(h):
-    return json.loads((h.hm.RUN / 'config/win11-gnome/settings.json').read_text())
+    return json.loads((h.hm.RUN / 'config/winp-gnome/settings.json').read_text())
 
 
 def settings_set(h, path, value):

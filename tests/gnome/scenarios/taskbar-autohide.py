@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location('autohide_grid', Path(__file__).wi
 G = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(G)
 MM = G.MM
-STATE = """(()=>{const b=Main.extensionManager.lookup('win11-gnome@win11shell.local')?.stateObj?._panelBridge;
+STATE = """(()=>{const b=Main.extensionManager.lookup('winp-gnome@win11shell.local')?.stateObj?._panelBridge;
 if(!b)return null;return {enabled:b._autoHide,present:b._panelPresent,hidden:b._panelInhibited,
 strut:!!b._strut,start:b._startOpen(),exclusive:b._panelExclusive,
 holds:[...b._popoverHolds.values()].reduce((n,s)=>n+s.size,0),

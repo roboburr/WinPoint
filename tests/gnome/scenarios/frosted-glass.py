@@ -11,9 +11,9 @@ Start "hapert een beetje" when opening. Resident Start's window is unmanaged on 
 registration, so only the first open had glass (D2 reopens it); a drag destroyed and rebuilt the window blur on every
 step (F); Start waited for the blur call while opening (now sent without waiting).
 
-D-G70: the taskbar and Start are the native shell's (win11-shell, GTK 4): their tint is GTK CSS (shell/css), not a
+D-G70: the taskbar and Start are the native shell's (winp-shell, GTK 4): their tint is GTK CSS (shell/css), not a
 page, so A, C, D and D2 read the extension's side (frostedBridge _hosts and capabilities(), as native-shell.py does).
-13-11: Settings is the native app (win11-gtk-settings): its Mica over the blur is the kit's (native/kit/css/frame.css,
+13-11: Settings is the native app (winp-gtk-settings): its Mica over the blur is the kit's (native/kit/css/frame.css,
 window.w11-glass, 90 %), read from its dev state (native/kit/src/dev.rs) with its caption buttons and width.
 
 Run (from G; a build of this tree and the tree's UI and extension):
@@ -41,7 +41,7 @@ Run (from G; a build of this tree and the tree's UI and extension):
 import json
 import os
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 STATUS_JS = f"JSON.stringify({BRIDGE}._frostedBridge.status())"
 CONFIGURE_JS = (f"JSON.stringify({BRIDGE}._frostedBridge.configure({{enabled: true, blur: true, windowBlur: %s, "
                 "shadows: true, radius: 32}))")

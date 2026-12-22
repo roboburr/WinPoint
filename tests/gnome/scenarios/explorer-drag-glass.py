@@ -1,7 +1,7 @@
 """Keep Explorer's blur attached during a real, sustained GNOME window move."""
 import json
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 EXPLORER = "io.github.win11shell.Explorer"
 
 

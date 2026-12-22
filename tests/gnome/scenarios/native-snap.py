@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-UUID = 'win11-gnome@win11shell.local'
+UUID = 'winp-gnome@win11shell.local'
 TA = 'tiling-assistant@ubuntu.com'
 KEYS = ('org.gnome.mutter edge-tiling', 'org.gnome.mutter.keybindings toggle-tiled-left',
         'org.gnome.mutter.keybindings toggle-tiled-right')
@@ -33,7 +33,7 @@ def repaired(h):
     h.require('all three native snap settings repaired', value == expected, profile=value)
 
 def restore(h):
-    result = subprocess.run([str(h.hm.RUN / 'prefix/bin/win11-app'), '--gnome-look'],
+    result = subprocess.run([str(h.hm.RUN / 'prefix/bin/winp-app'), '--gnome-look'],
                             env=dict(os.environ), capture_output=True, text=True, timeout=30)
     h.record('restore.last', {'exit': result.returncode, 'stderr': result.stderr[-400:]})
     h.require('GNOME preference restoration succeeds', result.returncode == 0)
@@ -62,7 +62,7 @@ def run(h):
         GLib.Variant('(s)', (TA,)), GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NO_AUTO_START, 500, None).unpack()[0]
     h.require('real GetExtensionInfo reports state 6', info.get('state') == 6, state=info.get('state'))
     repaired(h)
-    record = json.loads((h.hm.RUN / 'config/win11-gnome/gnome-look.json').read_text())['keys']
+    record = json.loads((h.hm.RUN / 'config/winp-gnome/gnome-look.json').read_text())['keys']
     h.record('snap.restore.entries', {key: record.get(key) for key in KEYS})
     h.require('all native snap keys retain the stale user preferences for restoration',
               all(key in record for key in KEYS) and record[KEYS[0]]['gnome'] == 'false'

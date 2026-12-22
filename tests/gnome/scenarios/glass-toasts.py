@@ -13,7 +13,7 @@
 
 import json
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 PANEL = 'io.github.win11shell.Panel'
 PANEL_BUFFER_JS = ("(()=>{const w=global.get_window_actors().map(a=>a.meta_window)"
                    f".find(w=>w.get_wm_class()==='{PANEL}');const r=w.get_buffer_rect();"
@@ -71,7 +71,7 @@ ENTRIES_JS = f"""(()=>[...{BRIDGE}._entries.entries()].map(([key, e])=>({{
 
 
 def change(h, path, value):
-    data = json.loads((h.hm.RUN / 'config/win11-gnome/settings.json').read_text() or '{}')
+    data = json.loads((h.hm.RUN / 'config/winp-gnome/settings.json').read_text() or '{}')
     group, key = path.split('.')
     section = dict(data.get(group) or {})
     section[key] = value

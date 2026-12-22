@@ -33,8 +33,8 @@ Robin's live desktop is this GNOME version. Nothing here may reach it. Layers, o
    ``_inner``. A sampler records the memory of every process in the sandbox and aborts below 1.5 GB.
 4. ``_inner`` starts an empty private system bus, then ``gnome-shell --headless --unsafe-mode
    --virtual-monitor=1440x900 --wayland-display=w11-wl --no-x11`` with the unmodified extension copy, waits for
-   the native GTK 4 shell (D-G70: win11-panel, started by the extension, execs win11-shell, which holds the
-   taskbar, its flyouts, Start and the desktop in one process with ``win11-panel --http-only`` as its backend;
+   the native GTK 4 shell (D-G70: winp-panel, started by the extension, execs winp-shell, which holds the
+   taskbar, its flyouts, Start and the desktop in one process with ``winp-panel --http-only`` as its backend;
    no WebKit) to report its boot on WIN11_DEV_REPORT, opens each surface (the shell's and the native GTK 4
    apps' through screenshots and their dev state on WIN11_DEV_COMMAND/WIN11_DEV_REPORT, native/shell/src/dev.rs
    and native/kit/src/dev.rs), takes screenshots with org.gnome.Shell.Screenshot on the private bus, optionally
@@ -86,7 +86,7 @@ BASELINE = HERE / 'baseline'
 LIB = HERE / 'lib'
 # The machine-wide heavy lock (tools/heavy.sh honours the same override; outside the sandbox only).
 LOCK = Path(os.environ.get('WIN11_HEAVY_LOCK') or G / '.heavy.lock')
-# D-G70: a build dir with the host binaries plus win11-shell, win11-calendar and the win11-gtk-<kind> apps (native/APPS.md)
+# D-G70: a build dir with the host binaries plus winp-shell, winp-calendar and the winp-gtk-<kind> apps (native/APPS.md)
 # copied from the native workspace's target (an older dir may still hold win11-start/-desktop: they are not installed,
 # install.py BINS no longer has them)
 DEFAULT_BUILD = G / 'tests' / 'build' / 'native-release'
@@ -95,22 +95,22 @@ BUILD = DEFAULT_BUILD                             # set from --build-dir (set_bu
 # a private system data dir RUN/sysdata, with the extension turned on by that mode only (not in enabled-extensions)
 SESSION_MODE = None
 SRC = G                                           # tree that is installed: G, or RUN/src for --source <rev>
-BINS_FALLBACK = ('win11-shell', 'win11-explorer', 'win11-panel', 'win11-app', 'win11-calendar', 'win11-launch',
-                 'win11-index-worker', 'win11-image-worker', 'win11-default-apps', 'win11-file-portal',
-                 'win11-installer', 'win11-software-worker',
-                 'win11-gtk-explorer', 'win11-gtk-settings', 'win11-gtk-taskmgr', 'win11-gtk-alles',
-                 'win11-gtk-disks', 'win11-gtk-defaultapps', 'win11-gtk-installer')
+BINS_FALLBACK = ('winp-shell', 'winp-explorer', 'winp-panel', 'winp-app', 'winp-calendar', 'winp-launch',
+                 'winp-index-worker', 'winp-image-worker', 'winp-default-apps', 'winp-file-portal',
+                 'winp-installer', 'winp-software-worker',
+                 'winp-gtk-explorer', 'winp-gtk-settings', 'winp-gtk-taskmgr', 'winp-gtk-alles',
+                 'winp-gtk-disks', 'winp-gtk-defaultapps', 'winp-gtk-installer')
 # D-G70: the native GTK 4 shell is the only shell (no WebKit panel, Start or desktop); it, the Calendar app and the
 # native GTK 4 apps (13-11, native/APPS.md) are required, part of install.py BINS, and verified after the install even
 # if an install.py still lists them apart.
-NATIVE_BINS = ('win11-shell', 'win11-calendar',
-               'win11-gtk-explorer', 'win11-gtk-settings', 'win11-gtk-taskmgr', 'win11-gtk-alles',
-               'win11-gtk-disks', 'win11-gtk-defaultapps', 'win11-gtk-installer')
+NATIVE_BINS = ('winp-shell', 'winp-calendar',
+               'winp-gtk-explorer', 'winp-gtk-settings', 'winp-gtk-taskmgr', 'winp-gtk-alles',
+               'winp-gtk-disks', 'winp-gtk-defaultapps', 'winp-gtk-installer')
 LEGACY_BINS = ('win11-start', 'win11-desktop')    # the WebKit Start and desktop hosts, gone with D-G70
 # install.py's desktop entries: Explorer, Panel, TaskManager, Settings, Search, Disks, DefaultApps, Installer and
 # Calendar (no Start and no Desktop entry since D-G70)
 DESKTOP_ENTRIES = 9
-UUID = 'win11-gnome@win11shell.local'
+UUID = 'winp-gnome@win11shell.local'
 WL = 'w11-wl'                                     # private Wayland display name (socket RT/w11-wl)
 WIDTH, HEIGHT = 1440, 900
 TASKBAR = 48
@@ -226,7 +226,7 @@ def private_env() -> dict[str, str]:
         'DBUS_SESSION_BUS_ADDRESS': f'unix:path={RT}/no-session-bus',
         'DBUS_SYSTEM_BUS_ADDRESS': f'unix:path={RT}/sbus',
         'WIN11_INSTALL_PREFIX': str(RUN / 'prefix'), 'WIN11_BUILD_DIR': str(BUILD),
-        # install.py takes win11-shell from here (D-G63): the build dir, never the native workspace's own target
+        # install.py takes winp-shell from here (D-G63): the build dir, never the native workspace's own target
         'WIN11_NATIVE_BUILD_DIR': str(BUILD),
         'WIN11_DEV_COMMAND': str(RUN / 'logs' / 'command.json'), 'WIN11_DEV_REPORT': str(RUN / 'logs' / 'report.jsonl'),
         'WIN11SHELL_INDEX_AUTOSTART': '0', 'WIN11SHELL_TRASH_DIR': str(RUN / 'data' / 'Trash'),
@@ -524,7 +524,7 @@ def build_dir_problems(path: Path) -> list[tuple[str, str]]:
     missing = [b for b in BINS_FALLBACK if not (path / b).is_file() or not os.access(path / b, os.X_OK)]
     if missing:
         return [('build-dir-incomplete', f'--build-dir {path} lacks {len(missing)} of {len(BINS_FALLBACK)} binaries '
-                                         f'(the host binaries plus win11-shell, win11-calendar and win11-gtk-*): {", ".join(missing)}')]
+                                         f'(the host binaries plus winp-shell, winp-calendar and winp-gtk-*): {", ".join(missing)}')]
     return []
 
 
@@ -1074,7 +1074,7 @@ def private_launch_fixture(raw: str, argv: list[str], cut: bool) -> str | None:
 
 def winpoint_python_report(trace: Path) -> dict:
     """D-G74's harness exec rule, on one session trace. WinPoint starts exactly one Python program of its own: the
-    release bundle's installer, /usr/bin/python3 -E -s -B <RUN>/cache/win11-gnome/winpoint/work/<V>/bundle/scripts/
+    release bundle's installer, /usr/bin/python3 -E -s -B <RUN>/cache/winp-gnome/winpoint/work/<V>/bundle/scripts/
     install.py <bundle> --lang nl|en --no-session and then --check or --status <work>/install.status --log
     <work>/install.log (host/src/services/winpoint/job.rs, the frozen contract of scripts/install.py), with exactly
     its 11 or 12 environment variables. Every python3 that a WinPoint process (one that executed a win11-* program) or
@@ -1152,7 +1152,7 @@ def winpoint_python_report(trace: Path) -> dict:
         if not ours(pid):
             continue
         found.append(row)
-        work = f'{RUN}/cache/win11-gnome/winpoint/work/'
+        work = f'{RUN}/cache/winp-gnome/winpoint/work/'
         version = argv[4][len(work):].split('/', 1)[0] if len(argv) > 4 and argv[4].startswith(work) else ''
         bundle = f'{work}{version}/bundle'
         head = ['/usr/bin/python3', '-E', '-s', '-B', f'{bundle}/scripts/install.py', bundle, '--lang']
@@ -1434,10 +1434,10 @@ def cmd_guard_selftest(args) -> int:
         ('F24 XDG_DATA_DIRS with the live extensions dir', {'XDG_DATA_DIRS': f'/usr/share:{REAL_HOME}/.local/share/gnome-shell'}, 'xdg-data-dirs-home'),
         ('F24 WIN11_REFERENCE_SETTINGS live', {'WIN11_REFERENCE_SETTINGS': f'{REAL_HOME}/.config/win11shell/settings.json'}, 'reference-settings-set'),
         ('F24 WIN11_REFERENCE_SETTINGS empty', {'WIN11_REFERENCE_SETTINGS': ''}, 'reference-settings-set'),
-        ('F24 WIN11_REFERENCE_SETTINGS private path', {'WIN11_REFERENCE_SETTINGS': str(RUN / 'config/win11-gnome/settings.json')}, 'reference-settings-set'),
+        ('F24 WIN11_REFERENCE_SETTINGS private path', {'WIN11_REFERENCE_SETTINGS': str(RUN / 'config/winp-gnome/settings.json')}, 'reference-settings-set'),
         ('F24 WIN11_REFERENCE_INSTANCE empty', {'WIN11_REFERENCE_INSTANCE': ''}, 'reference-instance-set'),
-        ('F24 WIN11_GNOME_CONFIG_DIR live', {'WIN11_GNOME_CONFIG_DIR': f'{REAL_HOME}/.config/win11-gnome'}, 'gnome-config-dir-set'),
-        ('F24 WIN11_GNOME_CONFIG_DIR private path', {'WIN11_GNOME_CONFIG_DIR': str(RUN / 'config/win11-gnome')}, 'gnome-config-dir-set'),
+        ('F24 WIN11_GNOME_CONFIG_DIR live', {'WIN11_GNOME_CONFIG_DIR': f'{REAL_HOME}/.config/winp-gnome'}, 'gnome-config-dir-set'),
+        ('F24 WIN11_GNOME_CONFIG_DIR private path', {'WIN11_GNOME_CONFIG_DIR': str(RUN / 'config/winp-gnome')}, 'gnome-config-dir-set'),
         ('F24 AT_SPI_BUS_ADDRESS live', {'AT_SPI_BUS_ADDRESS': f'unix:path={LIVE_RUNTIME}/at-spi/bus'}, 'at-spi-bus-set'),
         ('F24 AT_SPI_BUS_ADDRESS private path', {'AT_SPI_BUS_ADDRESS': f'unix:path={RT}/at-spi-bus'}, 'at-spi-bus-set'),
         ('F24 XDG_SESSION_ID set', {'XDG_SESSION_ID': '2'}, 'xdg-session-id-set'),
@@ -1493,7 +1493,7 @@ def cmd_guard_selftest(args) -> int:
            'XDG_DATA_DIRS': f'{REAL_HOME}/.local/share:/usr/local/share:/usr/share',
            'WIN11_REFERENCE_SETTINGS': f'{REAL_HOME}/.config/win11shell/settings.json',
            'WIN11_REFERENCE_INSTANCE': f'{LIVE_RUNTIME}/win11shell/instance.json',
-           'WIN11_GNOME_CONFIG_DIR': f'{REAL_HOME}/.config/win11-gnome',
+           'WIN11_GNOME_CONFIG_DIR': f'{REAL_HOME}/.config/winp-gnome',
            'AT_SPI_BUS_ADDRESS': f'unix:path={LIVE_RUNTIME}/at-spi/bus', 'XDG_SESSION_ID': '2'}
     f24_required = ['at-bridge', 'gtk-a11y', 'home-real', 'xdg-data-dirs-home', *F24_POINTERS.values()]
     codes = [c for c, _ in env_problems(mutate(good, f24), 'outer')]
@@ -1755,7 +1755,7 @@ def cmd_guard_selftest(args) -> int:
     #      with its frozen argv and environment, after the scenario's first click mark; the harness's own Python and
     #      GNOME's are no WinPoint processes (synthetic log; nothing is traced or executed).
     synthetic = G / 'tests' / 'logs' / f'strace-python-selftest-{os.getpid()}.txt'
-    work = f'{RUN}/cache/win11-gnome/winpoint/work/0.9.0'
+    work = f'{RUN}/cache/winp-gnome/winpoint/work/0.9.0'
     installer = ['/usr/bin/python3', '-E', '-s', '-B', f'{work}/bundle/scripts/install.py', f'{work}/bundle', '--lang', 'nl',
                  '--no-session']
     check_argv = installer + ['--check']
@@ -1765,7 +1765,7 @@ def cmd_guard_selftest(args) -> int:
         return f'{pid} execve("{argv[0]}", [{", ".join(json.dumps(a) for a in argv)}], 0x7ffd0000 /* {env} vars */) = 0'
     python_lines = [
         ex(200, ['/usr/bin/python3', '-B', '-I', str(HERE / 'harness.py'), '_inner']),
-        ex(201, [f'{RUN}/prefix/bin/win11-panel', '--http-only'], 40),
+        ex(201, [f'{RUN}/prefix/bin/winp-panel', '--http-only'], 40),
         '201 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD, exit_signal=0}, 88) = 202',
         '202 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD}, 88 <unfinished ...>',
         ex(203, check_argv),                                                      # before the click: refused
@@ -2094,7 +2094,7 @@ def prepare(lang: str, seed: str = 'defaults', profile_picture: str | None = Non
     (home / 'Documents' / 'report.txt').write_text('GE0c private fixture\n')
     (home / 'Documents' / 'Project').mkdir()
     (RUN / 'data' / 'Trash').mkdir()
-    config = RUN / 'config' / 'win11-gnome'
+    config = RUN / 'config' / 'winp-gnome'
     config.mkdir(mode=0o700)
     os.chmod(config, 0o700)
     if seed == 'minimal':
@@ -2214,7 +2214,7 @@ def start_fake_github() -> subprocess.Popen:
 
 def write_settings(patch: dict, create: bool = False) -> None:
     """Rewrite the private settings.json the way the host does: under .settings.lock, atomic, 0600."""
-    config = RUN / 'config' / 'win11-gnome'
+    config = RUN / 'config' / 'winp-gnome'
     target = config / 'settings.json'
     fd = os.open(config / '.settings.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
@@ -2232,7 +2232,7 @@ def write_settings(patch: dict, create: bool = False) -> None:
 def rewrite_settings_in_place(patch: dict) -> None:
     """GE1h: the other switch path (plan-critique F27). Same inode: O_TRUNC plus one write, under .settings.lock,
     the way an editor or a naive writer saves. Watchers see a change event, not a rename (WATCH_MOVES)."""
-    config = RUN / 'config' / 'win11-gnome'
+    config = RUN / 'config' / 'winp-gnome'
     target = config / 'settings.json'
     lock = os.open(config / '.settings.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
@@ -2314,7 +2314,7 @@ def install(env: dict[str, str]) -> dict:
         'exit': proc.returncode, 'seconds': seconds, 'mutatingSyscallPaths': writes,
         'writesOutsideRun': sorted(set(outside)), 'failedWritesOutsideRun': sorted(set(failed_writes)),
         'binaries': {b: (prefix / 'bin' / b).is_file() and sha256(prefix / 'bin' / b) == sha256(BUILD / b) for b in bins},
-        'payloadMarker': (prefix / 'share/win11-gnome/.win11-gnome-owned').is_file(),
+        'payloadMarker': (prefix / 'share/winp-gnome/.win11-gnome-owned').is_file(),
         'extensionIdentical': {},
         'desktopEntries': sorted(p.name for p in (data / 'applications').glob('io.github.win11shell.*.desktop')),
         # D-G70: neither the WebKit Start and desktop hosts nor their entries are installed any more
@@ -2326,7 +2326,7 @@ def install(env: dict[str, str]) -> dict:
         'schemasCompiled': (data / 'gnome-shell/extensions' / UUID / 'schemas/gschemas.compiled').is_file(),
         'portalFiles': [str(p.relative_to(RUN)) for p in [data / 'xdg-desktop-portal/portals/win11shell.portal',
                         data / 'dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service',
-                        RUN / 'config/systemd/user/app-win11-file-portal.service',
+                        RUN / 'config/systemd/user/app-winp-file-portal.service',
                         RUN / 'config/xdg-desktop-portal/gnome-portals.conf'] if p.exists()],
     }
     for name in sorted(os.listdir(SRC / 'extension')):
@@ -2914,21 +2914,21 @@ class Session:
         return out
 
     def native_boot(self, after: int = 0, timeout: float = 90) -> dict:
-        """The boot row win11-shell writes once its dev channel is up (native/shell/src/dev.rs):
+        """The boot row winp-shell writes once its dev channel is up (native/shell/src/dev.rs):
         {"event":"test","windowId":"native","data":{"tag":"boot","kind":"native-shell","pid":N}}, looked for in the
         report rows from index ``after`` on (every start of the shell appends one; its windowId is always "native")."""
         try:
             return until(lambda: next((r['data'] for r in self.rows()[after:] if r.get('event') == 'test'
                                        and r.get('windowId') == 'native' and r['data'].get('tag') == 'boot'
                                        and r['data'].get('kind') == 'native-shell'), None),
-                         'native shell (win11-shell) boot report', timeout, 0.2)
+                         'native shell (winp-shell) boot report', timeout, 0.2)
         except TimeoutError as error:
             hosts = sorted(f'{pid}:{row["comm"]}' for pid, row in proc_table().items() if row['comm'].startswith('win11-'))
             self.facts['nativeBootMissing'] = {'win11Processes': hosts}
             raise TimeoutError(f'{error}; win11 processes: {hosts}') from error
 
     def native(self, command: dict, timeout: float = 15):
-        """One dev command for win11-shell ({"native": "state"|"click"|"flyout", ...}); returns its report's value.
+        """One dev command for winp-shell ({"native": "state"|"click"|"flyout", ...}); returns its report's value.
         The shell takes only commands with a "native" key and no "app" key (native_app sends an app's)."""
         self.counter += 1
         tag = f'native-{self.counter}'
@@ -2947,7 +2947,7 @@ class Session:
         return row.get('value')
 
     def native_state(self) -> list[dict]:
-        """win11-shell's toplevels: title, visible, size and the widget tree (name, classes, label, rect)."""
+        """winp-shell's toplevels: title, visible, size and the widget tree (name, classes, label, rect)."""
         value = self.native({'native': 'state'})
         return value if isinstance(value, list) else []
 
@@ -3066,8 +3066,8 @@ class Session:
         return out
 
     def launch(self, argv: list[str], kind: str, name: str, env: dict | None = None):
-        """Start an app through its launcher (win11-explorer, win11-app --app <kind>, ...: the host execs
-        win11-gtk-<kind> in place, native/APPS.md), wait for the app's boot row on the kit's dev channel and for its
+        """Start an app through its launcher (winp-explorer, winp-app --app <kind>, ...: the host execs
+        winp-gtk-<kind> in place, native/APPS.md), wait for the app's boot row on the kit's dev channel and for its
         window with a size, and focus it like a launch from Start; returns the process and the boot row (whose pid
         is the app's)."""
         rows = len(self.rows())
@@ -3120,7 +3120,7 @@ class Session:
 
     # ---- the scenario ----------------------------------------------------------------------------------
     def start_flyout(self, want_open: bool, pid: int | None = None):
-        """Open or close the native Start (a window of win11-shell, ``pid``) with the extension's _toggleStart, as the
+        """Open or close the native Start (a window of winp-shell, ``pid``) with the extension's _toggleStart, as the
         taskbar button and the Super key do; if it does not close, a click on the shell's own tb-start button."""
         pid = pid or self.facts.get('windowIds', {}).get('native')
         visible = lambda: bool(self.window_of('io.github.win11shell.Start', pid))
@@ -3139,7 +3139,7 @@ class Session:
     def settings_page(self, page: str):
         """Show a page in the running Settings as Start's settings search does: one more launch with --params
         {"page": ...}, which GApplication hands to the running app (that launch then ends); then its title."""
-        argv = [str(RUN / 'prefix/bin/win11-app'), '--app', 'settings', '--params', json.dumps({'page': page})]
+        argv = [str(RUN / 'prefix/bin/winp-app'), '--app', 'settings', '--params', json.dumps({'page': page})]
         relay = subprocess.Popen(argv, env=dict(os.environ, WAYLAND_DISPLAY=WL, GDK_BACKEND='wayland'),
                                  stdout=open(self.logs / 'app-settings-relay.log', 'a'), stderr=subprocess.STDOUT)
         self.apps.append(relay)
@@ -3182,8 +3182,8 @@ class Session:
         problems = extension_copy_problems(extension.get('path'))
         if problems:                                    # F24: the shell must have loaded the private copy
             raise Fatal('; '.join(msg for _, msg in problems))
-        # D-G70: the extension starts win11-panel, which execs win11-shell (taskbar, flyouts, Start and desktop in one
-        # GTK 4 process; its backend is a child, win11-panel --http-only). No WebKit panel, Start or desktop.
+        # D-G70: the extension starts winp-panel, which execs winp-shell (taskbar, flyouts, Start and desktop in one
+        # GTK 4 process; its backend is a child, winp-panel --http-only). No WebKit panel, Start or desktop.
         boot = self.native_boot(0, 90)
         pid = boot.get('pid')
         self.facts['nativeBoot'] = boot
@@ -3223,7 +3223,7 @@ class Session:
         if want('desktop'):
             def desktop_shot():
                 if not self.window_of('io.github.win11shell.Desktop', pid):
-                    raise RuntimeError(f'no Desktop window of win11-shell (pid {pid})')
+                    raise RuntimeError(f'no Desktop window of winp-shell (pid {pid})')
                 return self.native_shot('desktop', (0, 0, WIDTH, HEIGHT - TASKBAR))
             self.surface('desktop', desktop_shot)
         if want('panel'):
@@ -3240,7 +3240,7 @@ class Session:
             self.surface('start', start_shot)
         if want('explorer'):
             def explorer_shot():
-                proc, boot = self.launch([str(RUN / 'prefix/bin/win11-explorer'), str(RUN / 'home')], 'explorer', 'explorer')
+                proc, boot = self.launch([str(RUN / 'prefix/bin/winp-explorer'), str(RUN / 'home')], 'explorer', 'explorer')
                 w = self.window_of_pid(boot['pid'])
                 out = self.finish_shot('explorer', 'explorer', (w['x'], w['y'], w['w'], w['h']), settle=2.5)
                 self.close(proc, 'explorer')
@@ -3253,7 +3253,7 @@ class Session:
                 def settings_shot(page=page):
                     nonlocal proc, boot
                     if proc is None:
-                        proc, boot = self.launch([str(RUN / 'prefix/bin/win11-app'), '--app', 'settings', '--params',
+                        proc, boot = self.launch([str(RUN / 'prefix/bin/winp-app'), '--app', 'settings', '--params',
                                                   json.dumps({'page': page})], 'settings', 'settings')
                         self.settings_title(page)
                     else:
@@ -3266,7 +3266,7 @@ class Session:
         for app, label in APPS:
             if want(app):
                 def app_shot(app=app):
-                    proc, boot = self.launch([str(RUN / 'prefix/bin/win11-app'), '--app', app], app, app)
+                    proc, boot = self.launch([str(RUN / 'prefix/bin/winp-app'), '--app', app], app, app)
                     w = self.window_of_pid(boot['pid'])
                     out = self.finish_shot(app, app, (w['x'], w['y'], w['w'], w['h']), settle=3.0)
                     self.close(proc, app)
@@ -3283,7 +3283,7 @@ class Session:
             self.window_of('io.github.win11shell.Start', pid))
 
         def before():
-            proc, boot = self.launch([str(RUN / 'prefix/bin/win11-app'), '--app', 'settings', '--params',
+            proc, boot = self.launch([str(RUN / 'prefix/bin/winp-app'), '--app', 'settings', '--params',
                                       json.dumps({'page': 'language'})], 'settings', 'settings-switch')
             state.update(proc=proc, pid=boot['pid'])
             self.settings_title('language')
@@ -3450,8 +3450,8 @@ def add_run_options(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument('--lock', help=argparse.SUPPRESS)        # set by launch: "parent[:kind]" or "fd:N"
     p.add_argument('--seed', choices=('defaults', 'minimal'), default='defaults',
                    help='settings.json seed: complete defaults (default) or only {"language"} (bug repro)')
-    p.add_argument('--build-dir', help=f'the {len(BINS_FALLBACK)} binaries to install, win11-shell, win11-calendar and '
-                                       f'the win11-gtk-* apps included (inside G; default {DEFAULT_BUILD.relative_to(G)})')
+    p.add_argument('--build-dir', help=f'the {len(BINS_FALLBACK)} binaries to install, winp-shell, winp-calendar and '
+                                       f'the winp-gtk-* apps included (inside G; default {DEFAULT_BUILD.relative_to(G)})')
     p.add_argument('--source', default='worktree',
                    help='tree to install the assets, extension and scripts from: "worktree" (default) or a git '
                         'revision (exported with git archive into run/src)')

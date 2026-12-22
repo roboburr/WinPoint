@@ -1,7 +1,7 @@
 """Native restart (lifecycle, 13-11): `shell.restartAll` (Windows Update) restarts every native program with the
 new build, each with a new backend, and the windows come back.
 
-The backends of the native programs (win11-shell's `win11-panel --http-only`, each win11-gtk-<kind>'s `win11-app
+The backends of the native programs (winp-shell's `winp-panel --http-only`, each winp-gtk-<kind>'s `winp-app
 --app <kind> --http-only`) do not re-exec themselves: once their waits are over they leave `<instance>.restart` and
 exit with 75 (host/src/lib.rs run_http_only); the GUI saves its state and execs itself (native/kit/src/app.rs,
 native/shell/src/main.rs). This scenario:
@@ -38,13 +38,13 @@ from pathlib import Path
 
 APPS = (
     # kind, argv after the prefix's bin dir, GApplication id, native binary
-    ('explorer', ['win11-explorer', '__HOME__'], 'io.github.win11shell.Explorer', 'win11-gtk-explorer'),
-    ('settings', ['win11-app', '--app', 'settings', '--params', json.dumps({'page': 'home'})],
-     'io.github.win11shell.Settings', 'win11-gtk-settings'),
-    ('taskmgr', ['win11-app', '--app', 'taskmgr'], 'io.github.win11shell.TaskManager', 'win11-gtk-taskmgr'),
+    ('explorer', ['winp-explorer', '__HOME__'], 'io.github.win11shell.Explorer', 'winp-gtk-explorer'),
+    ('settings', ['winp-app', '--app', 'settings', '--params', json.dumps({'page': 'home'})],
+     'io.github.win11shell.Settings', 'winp-gtk-settings'),
+    ('taskmgr', ['winp-app', '--app', 'taskmgr'], 'io.github.win11shell.TaskManager', 'winp-gtk-taskmgr'),
 )
 # what the restart replaces: the GUIs and the backends
-REPLACED = ('win11-gtk-explorer', 'win11-gtk-settings', 'win11-gtk-taskmgr', 'win11-shell', 'win11-panel', 'win11-app')
+REPLACED = ('winp-gtk-explorer', 'winp-gtk-settings', 'winp-gtk-taskmgr', 'winp-shell', 'winp-panel', 'winp-app')
 PANEL = 'io.github.win11shell.Panel'
 WINDOWS_JS = ("(()=>{const Meta=imports.gi.Meta;return global.get_window_actors().map(a=>a.meta_window)"
               ".filter(w=>(w.get_wm_class()==='__ID__'||w.get_gtk_application_id()==='__ID__')"
@@ -110,7 +110,7 @@ def backends(pid):
 # ---- the backend API -------------------------------------------------------------------------------------------
 def instance_file(h, kind, pid):
     name = 'native-backend' if kind == 'shell' else f'native-{kind}'
-    return h.hm.RT / 'win11-gnome' / f'{name}-{pid}.json'
+    return h.hm.RT / 'winp-gnome' / f'{name}-{pid}.json'
 
 
 def api(h, kind, pid, method, args=None, timeout=10):
@@ -228,7 +228,7 @@ def run(h):
     # a second Explorer window (one tab): a second launch, handed to the running Explorer
     second = h.hm.RUN / 'home' / 'Tweede venster'
     second.mkdir(exist_ok=True)
-    launcher = spawn(h, 'explorer-2', ['win11-explorer', str(second)])
+    launcher = spawn(h, 'explorer-2', ['winp-explorer', str(second)])
     try:
         launcher.wait(timeout=20)
     except subprocess.TimeoutExpired:
@@ -299,13 +299,13 @@ def run(h):
         except TimeoutError:
             pass
         snap = after[kind] = snapshot(h, kind, pid)
-        binary = gui[kind]['binary'] if kind in gui else 'win11-shell'
+        binary = gui[kind]['binary'] if kind in gui else 'winp-shell'
         h.check(f'D: {kind} runs the installed binary', snap['exe'] == str(bindir / binary), exe=snap['exe'])
         h.check(f'D: {kind} has a NEW backend child that answers',
                 len(snap['backends']) == 1 and not set(snap['backends']) & set(old['backends'])
                 and snap['answers']['ok'] and snap['answers']['pid'] in snap['backends'], before=old, after=snap)
         h.check(f'D: {kind} backend runs the installed win11-{"panel" if kind == "shell" else "app"}',
-                all(exe(b) == str(bindir / ('win11-panel' if kind == 'shell' else 'win11-app')) for b in snap['backends']),
+                all(exe(b) == str(bindir / ('winp-panel' if kind == 'shell' else 'winp-app')) for b in snap['backends']),
                 exe=[exe(b) for b in snap['backends']])
         h.check(f'D: {kind} backend reports mainLoopLagMs', isinstance(snap['answers'].get('mainLoopLagMs'), int),
                 answers=snap['answers'])
@@ -389,11 +389,11 @@ def run(h):
                     os.kill(p, 9)
                 except OSError:
                     pass
-    instances = sorted(p.name for p in (h.hm.RT / 'win11-gnome').glob('native-*.json*')
+    instances = sorted(p.name for p in (h.hm.RT / 'winp-gnome').glob('native-*.json*')
                        if not p.name.startswith(f'native-backend-{shell_pid}'))
     h.check('F: no instance or restart file of an ended app is left', not instances, files=instances)
     # the new Explorer image read (and removed) the restart file of the old one (transfer.rs take_restart_sessions)
-    restart_files = sorted(p.name for p in (h.hm.RT / 'win11-gnome').glob('explorer-restart-*.json*'))
+    restart_files = sorted(p.name for p in (h.hm.RT / 'winp-gnome').glob('explorer-restart-*.json*'))
     h.check('F: no Explorer restart file is left', not restart_files, files=restart_files)
 
     failed = [c['check'] for c in h.results['checks'] if not c['ok']]

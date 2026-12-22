@@ -9,9 +9,9 @@ A copy of GE1a's ge1a-disks-race.py (removed with WebKit; git keeps it) for R2-B
   copy looks for the 3b898e6 wording "UDisks isn't available on this computer" (ASCII apostrophe), so its English
   checks cannot pass on this host; this copy looks for the new text and checks that the heading is not repeated.
 Dutch is unchanged ("Schijfbeheer werkt niet: UDisks is op deze computer niet beschikbaar.").
-13-11: Schijven is the native app (win11-gtk-disks): its text and language come from its dev state
+13-11: Schijven is the native app (winp-gtk-disks): its text and language come from its dev state
 (native/kit/src/dev.rs; the language from its close button, harness app_lang), and disks.list goes to its own
-backend (`win11-app --app disks --http-only`, h.backend) as the app's calls do.
+backend (`winp-app --app disks --http-only`, h.backend) as the app's calls do.
 
 1. Schijven open in the start language (the private session has no UDisks, so the app shows the host's
    "unavailable" text).

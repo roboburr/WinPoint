@@ -29,9 +29,9 @@ def fixture(name):
 
 
 def ancestry():
-    return [command(100, [str(H.RUN / 'prefix/bin/win11-panel'), '--http-only']),
+    return [command(100, [str(H.RUN / 'prefix/bin/winp-panel'), '--http-only']),
             '100 clone(child_stack=NULL, flags=SIGCHLD) = 101',
-            command(101, [str(H.RUN / 'prefix/bin/win11-launch'), '{}']),
+            command(101, [str(H.RUN / 'prefix/bin/winp-launch'), '{}']),
             '101 clone(child_stack=NULL, flags=SIGCHLD) = 102']
 
 
@@ -103,7 +103,7 @@ class LaunchFixtureExecTests(unittest.TestCase):
         self.assertEqual(result['privateLaunchFixtureExecs'], [])
 
     def test_fixture_does_not_consume_or_bypass_installer_clicks(self):
-        work = str(H.RUN / 'cache/win11-gnome/winpoint/work/0.9.0')
+        work = str(H.RUN / 'cache/winp-gnome/winpoint/work/0.9.0')
         head = ['/usr/bin/python3', '-E', '-s', '-B', work + '/bundle/scripts/install.py',
                 work + '/bundle', '--lang', 'en', '--no-session']
         check = head + ['--check']

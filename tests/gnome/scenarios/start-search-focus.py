@@ -5,7 +5,7 @@ channel only observes fields, plus one deliberate same-callback lifecycle race.
 """
 import json
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 
 
 def walk(node):

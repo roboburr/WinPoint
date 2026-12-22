@@ -1,12 +1,12 @@
-"""Native GTK 4 apps (13-11): every app starts through the host's switch as win11-gtk-<kind>, with no WebKit.
+"""Native GTK 4 apps (13-11): every app starts through the host's switch as winp-gtk-<kind>, with no WebKit.
 
-Robin (2026-11-13): "zet de apps ook om naar GTK 4". The launchers stay as they were (win11-explorer, win11-app --app
-<kind>, win11-default-apps, win11-installer); the host execs the native app (host/src/lib.rs exec_native_app),
-which starts `win11-app --app <kind> --http-only` as its backend (native/APPS.md). Per app this checks:
+Robin (2026-11-13): "zet de apps ook om naar GTK 4". The launchers stay as they were (winp-explorer, winp-app --app
+<kind>, winp-default-apps, winp-installer); the host execs the native app (host/src/lib.rs exec_native_app),
+which starts `winp-app --app <kind> --http-only` as its backend (native/APPS.md). Per app this checks:
 
   boot      the app's dev boot report (native/kit dev.rs, windowId native-<kind>)
   window    a normal window with the app's id, on screen, a sensible size
-  process   the window's pid runs win11-gtk-<kind>; its backend child runs win11-app --http-only; no
+  process   the window's pid runs winp-gtk-<kind>; its backend child runs winp-app --http-only; no
             WebKitWebProcess or WebKitNetworkProcess anywhere under it; the backend's environment has the app's own
             GTK switches (GSK_RENDERER=cairo, GDK_DEBUG=portals unless the launch set them) and the launch's own
             values in WIN11SHELL_USER_GPU, which the host gives the apps it launches (native/kit app.rs
@@ -26,7 +26,7 @@ which starts `win11-app --app <kind> --http-only` as its backend (native/APPS.md
               installer    the empty state: the drop zone and "Nog geen installaties"
               alles        (its own launch with a small index root) a typed query lists the matching files
   procs     Explorer, Settings and Alles running, then Task Manager › Processen: each app is one row of the Apps
-            group in its dev state (its backend `win11-app --http-only` is no row of its own), and the backend's
+            group in its dev state (its backend `winp-app --http-only` is no row of its own), and the backend's
             sysmon.processes groups the window and its backend under one app key
   close     closing the window ends the app and its backend
 
@@ -45,13 +45,13 @@ from pathlib import Path
 
 APPS = (
     # kind, argv after the prefix's bin dir, GApplication id
-    ('explorer', ['win11-explorer', '__HOME__'], 'io.github.win11shell.Explorer'),
-    ('settings', ['win11-app', '--app', 'settings', '--params', json.dumps({'page': 'home'})], 'io.github.win11shell.Settings'),
-    ('taskmgr', ['win11-app', '--app', 'taskmgr'], 'io.github.win11shell.TaskManager'),
-    ('alles', ['win11-app', '--app', 'alles'], 'io.github.win11shell.Search'),
-    ('disks', ['win11-app', '--app', 'disks'], 'io.github.win11shell.Disks'),
-    ('defaultapps', ['win11-default-apps'], 'io.github.win11shell.DefaultApps'),
-    ('installer', ['win11-installer'], 'io.github.win11shell.Installer'),
+    ('explorer', ['winp-explorer', '__HOME__'], 'io.github.win11shell.Explorer'),
+    ('settings', ['winp-app', '--app', 'settings', '--params', json.dumps({'page': 'home'})], 'io.github.win11shell.Settings'),
+    ('taskmgr', ['winp-app', '--app', 'taskmgr'], 'io.github.win11shell.TaskManager'),
+    ('alles', ['winp-app', '--app', 'alles'], 'io.github.win11shell.Search'),
+    ('disks', ['winp-app', '--app', 'disks'], 'io.github.win11shell.Disks'),
+    ('defaultapps', ['winp-default-apps'], 'io.github.win11shell.DefaultApps'),
+    ('installer', ['winp-installer'], 'io.github.win11shell.Installer'),
 )
 LIGHT = ('explorer', 'settings', 'taskmgr')
 
@@ -268,7 +268,7 @@ def texts(state):
 
 
 def set_theme(h, mode):
-    path = h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json'
+    path = h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json'
     try:
         data = json.loads(path.read_text() or '{}')
     except (OSError, ValueError):
@@ -537,7 +537,7 @@ def use_alles(h):
     for name in ('alpha-notes.txt', 'alpha-plan.md', 'beta.txt'):
         (roots / name).write_text(name)
     rows = len(h.s.rows())
-    proc = spawn(h, 'alles-use', ['win11-app', '--app', 'alles'], extra={'WIN11SHELL_INDEX_ROOTS': str(roots)})
+    proc = spawn(h, 'alles-use', ['winp-app', '--app', 'alles'], extra={'WIN11SHELL_INDEX_ROOTS': str(roots)})
     try:
         h.s.native_app_boot('alles', rows, 45)
         win = window_of(h, 'io.github.win11shell.Search')
@@ -599,12 +599,12 @@ def procs(h):
     h.check('procs: each running native app is one row in Processen',
             bool(counts) and all(c == 1 for c in counts.values()),
             counts={name: labels.count(name) for name in names}, labels=labels[:60])
-    backend_rows = [k for k in labels if k and ('--http-only' in k or k == 'win11-app')]
+    backend_rows = [k for k in labels if k and ('--http-only' in k or k == 'winp-app')]
     h.check('procs: no backend row of its own in the visible table', not backend_rows, rows=backend_rows)
     shot(h, 'taskmgr-procs', settle=1.0)
     # the same through Task Manager's backend (its instance file: port and token)
     try:
-        data = json.loads((h.hm.RT / 'win11-gnome' / f'native-taskmgr-{pid}.json').read_text())
+        data = json.loads((h.hm.RT / 'winp-gnome' / f'native-taskmgr-{pid}.json').read_text())
         request = urllib.request.Request(f'http://127.0.0.1:{data["port"]}/api/call/sysmon.processes',
                                          data=json.dumps({'args': {}}).encode(), method='POST',
                                          headers={'X-Shell-Token': data['token'], 'Content-Type': 'application/json'})
@@ -658,7 +658,7 @@ def one(h, kind, argv, app_id, light=False):
     h.check(f'{label}: window', win['w'] >= 400 and win['h'] >= 300, window=win)
     pid = win['pid']
     comm = proc_comm(pid)
-    h.check(f'{label}: native process', comm == f'win11-gtk-{kind}'[:15], comm=comm, pid=pid)
+    h.check(f'{label}: native process', comm == f'winp-gtk-{kind}'[:15], comm=comm, pid=pid)
     h.sleep(2.5)
     kids = descendants(pid)
     kid_rows = [{'pid': k, 'comm': proc_comm(k), 'http': b'--http-only' in proc_cmdline(k)} for k in kids]

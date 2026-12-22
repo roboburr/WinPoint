@@ -12,7 +12,7 @@ org.gnome.desktop.interface icon-theme of its own: Adwaita), which has none of t
 drive-harddisk. The catalogue (apps.list) gives its own apps (win11shell-<kind>.desktop) those entries' icons and
 names the entry (`entry`), and leaves our entries themselves out (host/src/apps/catalog.rs).
 
-Per app this launches the app (the launcher as Start does: win11-app --app <kind>, win11-explorer, ...), waits
+Per app this launches the app (the launcher as Start does: winp-app --app <kind>, winp-explorer, ...), waits
 for its boot report and a sized window, focuses it and then records:
 
   entry     the extension's window JSON (appId, desktopId, icon = the desktop entry's Icon= through GNOME's
@@ -44,13 +44,13 @@ from pathlib import Path
 
 APPS = (
     # kind, argv after the prefix's bin dir, GApplication id (= the desktop entry's name and StartupWMClass)
-    ('explorer', ['win11-explorer', '__HOME__'], 'io.github.win11shell.Explorer'),
-    ('settings', ['win11-app', '--app', 'settings', '--params', json.dumps({'page': 'home'})], 'io.github.win11shell.Settings'),
-    ('taskmgr', ['win11-app', '--app', 'taskmgr'], 'io.github.win11shell.TaskManager'),
-    ('alles', ['win11-app', '--app', 'alles'], 'io.github.win11shell.Search'),
-    ('disks', ['win11-app', '--app', 'disks'], 'io.github.win11shell.Disks'),
-    ('defaultapps', ['win11-default-apps'], 'io.github.win11shell.DefaultApps'),
-    ('installer', ['win11-installer'], 'io.github.win11shell.Installer'),
+    ('explorer', ['winp-explorer', '__HOME__'], 'io.github.win11shell.Explorer'),
+    ('settings', ['winp-app', '--app', 'settings', '--params', json.dumps({'page': 'home'})], 'io.github.win11shell.Settings'),
+    ('taskmgr', ['winp-app', '--app', 'taskmgr'], 'io.github.win11shell.TaskManager'),
+    ('alles', ['winp-app', '--app', 'alles'], 'io.github.win11shell.Search'),
+    ('disks', ['winp-app', '--app', 'disks'], 'io.github.win11shell.Disks'),
+    ('defaultapps', ['winp-default-apps'], 'io.github.win11shell.DefaultApps'),
+    ('installer', ['winp-installer'], 'io.github.win11shell.Installer'),
 )
 # Every name the taskbar, Start or Task View may ask /icon for our apps: the entries' Icon= values, the
 # catalogue's own lists (host/src/apps/catalog-data.json) and the generic fallback.
@@ -60,7 +60,7 @@ ICON_NAMES = (
     'io.github.win11shell.TaskManager', 'application-x-executable',
 )
 
-# The Icon= scripts/install.py writes per app, below the payload (prefix/share/win11-gnome)
+# The Icon= scripts/install.py writes per app, below the payload (prefix/share/winp-gnome)
 ENTRY_ICONS = {
     'explorer': 'icons/Win11/apps/scalable/system-file-manager.svg',
     'settings': 'ui/assets/icons/settings.svg',
@@ -134,12 +134,12 @@ def spawn(h, kind, argv):
     return subprocess.Popen(argv, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
-# ---- the shell's backend (win11-panel --http-only, native/shell/src/backend.rs) ------------------------------
+# ---- the shell's backend (winp-panel --http-only, native/shell/src/backend.rs) ------------------------------
 def endpoint(h):
-    """(port, token) of the native shell's backend: it writes them to $XDG_RUNTIME_DIR/win11-gnome/
+    """(port, token) of the native shell's backend: it writes them to $XDG_RUNTIME_DIR/winp-gnome/
     native-backend-<shell pid>.json."""
     pid = h.native_pid
-    path = h.hm.RT / 'win11-gnome' / f'native-backend-{pid}.json'
+    path = h.hm.RT / 'winp-gnome' / f'native-backend-{pid}.json'
     data = json.loads(path.read_text())
     return int(data['port']), data['token']
 
@@ -228,7 +228,7 @@ def first_icon(node):
 
 def own_icon(h, kind, icon):
     """Whether `icon` is the Icon= install.py gives `kind`: that file of the payload."""
-    return isinstance(icon, str) and icon.endswith(f'/share/win11-gnome/{ENTRY_ICONS[kind]}') and Path(icon).is_file()
+    return isinstance(icon, str) and icon.endswith(f'/share/winp-gnome/{ENTRY_ICONS[kind]}') and Path(icon).is_file()
 
 
 def start_nodes(h):

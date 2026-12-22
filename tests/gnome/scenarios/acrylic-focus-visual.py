@@ -2,7 +2,7 @@
 import json
 from PIL import Image, ImageChops, ImageStat
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 EXPLORER = 'io.github.win11shell.Explorer'
 SETTINGS = 'io.github.win11shell.Settings'
 
@@ -56,7 +56,7 @@ app.run([])
 
 
 def change_theme(h, mode):
-    data = json.loads((h.hm.RUN / 'config/win11-gnome/settings.json').read_text())
+    data = json.loads((h.hm.RUN / 'config/winp-gnome/settings.json').read_text())
     theme = dict(data.get('theme', {}))
     theme.update(mode=mode, transparency=True)
     h.hm.write_settings({'theme': theme})

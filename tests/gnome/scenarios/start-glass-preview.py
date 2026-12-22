@@ -1,6 +1,6 @@
 """Check Start glass, opaque fallbacks and search in the private Wayland session."""
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 
 
 def change(h, path, value):

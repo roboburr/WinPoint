@@ -1,32 +1,32 @@
-"""Native shell smoke (D-G63, D-G70): win11-shell, the GTK 4 taskbar with its flyouts, Start and the desktop in one
+"""Native shell smoke (D-G63, D-G70): winp-shell, the GTK 4 taskbar with its flyouts, Start and the desktop in one
 process without WebKit. Since D-G70 it is the only shell: the harness waits for its boot report before a scenario
 runs (harness.py Session.run), so there is no switch any more.
 
 Robin (2026-11-12): "ultracode, meer bouwen, minder review, minder testen, opschieten"; (2026-11-13) "ik wil de GTK4
-versie op github hebben, verwijder de GTK3 variant". win11-panel, started by the extension, execs win11-shell, which
-starts its backend (win11-panel --http-only) as a child; extension/frostedBridge.js holds one pid with several
+versie op github hebben, verwijder de GTK3 variant". winp-panel, started by the extension, execs winp-shell, which
+starts its backend (winp-panel --http-only) as a child; extension/frostedBridge.js holds one pid with several
 identities.
 
-Run (from G; a build dir with the host binaries plus win11-shell and win11-calendar copied from the native
+Run (from G; a build dir with the host binaries plus winp-shell and winp-calendar copied from the native
 workspace's target):
     tools/heavy.sh --min-mb 2560 --tag native -- python3 -B tests/gnome/harness.py launch run --lang nl \\
         --build-dir tests/build/native-release --source worktree --scenario tests/gnome/scenarios/native-shell.py
 
-  A. The boot: the harness's native boot row names a pid whose process is win11-shell; its backend win11-panel
+  A. The boot: the harness's native boot row names a pid whose process is winp-shell; its backend winp-panel
      --http-only is its child; no win11-start or win11-desktop process runs and no WebKit process is a descendant of
-     win11-shell.
+     winp-shell.
   B. The native state (dev channel {"native":"state"}): a taskbar window, and the widgets tb-start, tb-clock and tb-sys.
      GNOME sees a Panel window of the native pid; the extension holds the native pid with the Panel identity.
   C. Flyouts quick and notifications open and close ({"native":"flyout"}), with screenshots.
   D. Start through a click on tb-start: a Start window of the same pid; the extension holds both identities under
      that pid; a second click closes it.
-  N. Memory of the native process tree (win11-shell and its backend), PSS + SwapPss and Anonymous + Swap as
+  N. Memory of the native process tree (winp-shell and its backend), PSS + SwapPss and Anonymous + Swap as
      gtk-native.md measures (recorded; the WebKit comparison of D-G63 is history: 443 / 269 MiB).
 """
 import json
 import os
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 HOSTS_JS = (f"(()=>{{const f={BRIDGE}._frostedBridge;return Object.fromEntries([...f._hosts].map(([p,ids])=>"
             "[String(p),[...ids]]));})()")
 CAPS_JS = f"JSON.stringify({BRIDGE}._frostedBridge.capabilities())"
@@ -93,7 +93,7 @@ def legacy_hosts(h):
 
 
 def webkit_children(h, pid):
-    """WebKit processes below win11-shell (D-G70: none; the shell has no WebView)."""
+    """WebKit processes below winp-shell (D-G70: none; the shell has no WebView)."""
     table = h.hm.proc_table()
     return [{'pid': p, 'comm': table[p]['comm']} for p in h.hm.descendants(pid, table)
             if table.get(p, {}).get('comm', '').startswith('WebKit') and not zombie(p)]
@@ -105,7 +105,7 @@ def settle(h, seconds=4.0):
 
 # ---- the native dev channel ---------------------------------------------------------------------------------
 def native(h, command, timeout=15):
-    """One dev command for win11-shell ({"native": ...}); its report row's value (harness Session.native)."""
+    """One dev command for winp-shell ({"native": ...}); its report row's value (harness Session.native)."""
     return h.s.native(command, timeout)
 
 
@@ -134,21 +134,21 @@ def start_shown(h, pid):
 
 
 def run(h):
-    # A. The boot the harness waited for: win11-shell with its backend, no WebKit shell host.
+    # A. The boot the harness waited for: winp-shell with its backend, no WebKit shell host.
     settle(h)
     boot = h.record('A.boot', h.s.facts.get('nativeBoot'))
-    h.require('A: win11-shell reported its boot', bool(boot and boot.get('pid')))
+    h.require('A: winp-shell reported its boot', bool(boot and boot.get('pid')))
     pid = boot['pid']
     table = h.hm.proc_table()
-    h.check('A: the panel process is win11-shell', table.get(pid, {}).get('comm') == 'win11-shell',
+    h.check('A: the panel process is winp-shell', table.get(pid, {}).get('comm') == 'winp-shell',
             pid=pid, comm=table.get(pid, {}).get('comm'))
-    backend = [p for p in h.hm.descendants(pid, table) if table[p]['comm'] == 'win11-panel' and http_only(p)]
+    backend = [p for p in h.hm.descendants(pid, table) if table[p]['comm'] == 'winp-panel' and http_only(p)]
     h.record('A.backend', backend)
-    h.check('A: its backend win11-panel --http-only is a child of win11-shell', bool(backend), backend=backend)
+    h.check('A: its backend winp-panel --http-only is a child of winp-shell', bool(backend), backend=backend)
     legacy = legacy_hosts(h)
     h.check('A: no win11-start or win11-desktop process runs', not legacy, legacy=legacy)
     webkit = webkit_children(h, pid)
-    h.check('A: no WebKit process below win11-shell', not webkit, webkit=webkit)
+    h.check('A: no WebKit process below winp-shell', not webkit, webkit=webkit)
 
     # B. Taskbar window and widgets.
     try:

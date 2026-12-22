@@ -37,7 +37,7 @@ def pointer(h, steps):
 
 
 def change(h, path, value):
-    data = json.loads((h.hm.RUN / 'config/win11-gnome/settings.json').read_text() or '{}')
+    data = json.loads((h.hm.RUN / 'config/winp-gnome/settings.json').read_text() or '{}')
     group, key = path.split('.')
     section = dict(data.get(group) or {})
     section[key] = value

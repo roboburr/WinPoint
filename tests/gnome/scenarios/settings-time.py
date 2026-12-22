@@ -65,7 +65,7 @@ LOCALE = 'org.gnome.system.locale'
 
 def winpoint_settings(h) -> dict:
     try:
-        return json.loads((h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json').read_text())
+        return json.loads((h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json').read_text())
     except (OSError, ValueError):
         return {}
 

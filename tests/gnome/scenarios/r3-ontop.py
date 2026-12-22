@@ -8,7 +8,7 @@ Run (from G; the step's build and the tree's UI and extension), once per start l
 Each run does the whole cycle in its start language, switches Win11's language and does it again, so a run
 covers nl and en; the en run covers the other order.
 
-13-11: Task Manager is the native app (win11-gtk-taskmgr): its Settings page, the card and the switch
+13-11: Task Manager is the native app (winp-gtk-taskmgr): its Settings page, the card and the switch
 (taskmgr-setting-ontop, native/apps/taskmgr/src/pages/settings.rs) come from its dev state (native/kit/src/dev.rs)
 and are clicked with the virtual pointer at the widget's place.
 
@@ -80,7 +80,7 @@ def state(h):
 def on_top_in_file(h):
     """taskmgr.alwaysOnTop in the private settings.json (None when missing or unreadable)."""
     try:
-        data = json.loads((h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json').read_text() or '{}')
+        data = json.loads((h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json').read_text() or '{}')
     except (OSError, ValueError):
         return None
     return (data.get('taskmgr') or {}).get('alwaysOnTop')

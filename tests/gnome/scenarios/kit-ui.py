@@ -83,7 +83,7 @@ def gone(pid):
 
 
 def set_theme(h, mode):
-    path = h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json'
+    path = h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json'
     try:
         data = json.loads(path.read_text() or '{}')
     except (OSError, ValueError):
@@ -190,7 +190,7 @@ def item_rect(h, text):
 def explorer(h, folder, light=False, tag=None, menu=True):
     tag = tag or ('light' if light else 'dark')
     rows = len(h.s.rows())
-    proc = spawn(h, f'explorer-{tag}', ['win11-explorer', str(folder)])
+    proc = spawn(h, f'explorer-{tag}', ['winp-explorer', str(folder)])
     boot(h, 'explorer', rows)
     win = window(h, 'io.github.win11shell.Explorer')
     h.record(f'explorer.{tag}.window', win)
@@ -263,7 +263,7 @@ def band(h, win):
 
 def alles(h, roots):
     rows = len(h.s.rows())
-    proc = spawn(h, 'alles', ['win11-app', '--app', 'alles'], {'WIN11SHELL_INDEX_ROOTS': str(roots)})
+    proc = spawn(h, 'alles', ['winp-app', '--app', 'alles'], {'WIN11SHELL_INDEX_ROOTS': str(roots)})
     boot(h, 'alles', rows)
     win = window(h, 'io.github.win11shell.Search')
     h.record('alles.window', win)

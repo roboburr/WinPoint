@@ -256,8 +256,8 @@ def set_setting(h, path, value):
 
 
 def deep_link(h, params):
-    """Show a page with parameters in the running Settings, as a deep link does (win11-app --params)."""
-    argv = [str(h.hm.RUN / 'prefix' / 'bin' / 'win11-app'), '--app', 'settings', '--params', json.dumps(params)]
+    """Show a page with parameters in the running Settings, as a deep link does (winp-app --params)."""
+    argv = [str(h.hm.RUN / 'prefix' / 'bin' / 'winp-app'), '--app', 'settings', '--params', json.dumps(params)]
     proc = h.spawn(f'relay-{params["page"]}', argv)
     try:
         proc.wait(timeout=20)

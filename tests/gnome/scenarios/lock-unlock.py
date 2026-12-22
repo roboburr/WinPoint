@@ -6,7 +6,7 @@ Run (from G):
         --out tests/gnome/scenarios/lock-unlock.out
 
 Until 14-11 the taskbar did not come back after an unlock: the extension's disable() closed the panel window (and
-GNOME's overview could throw halfway through it), win11-shell let GTK destroy it and ignored the activate that asked
+GNOME's overview could throw halfway through it), winp-shell let GTK destroy it and ignored the activate that asked
 for it again, and the new desktop window, briefly carrying the Panel's app ID, was taken for the taskbar.
 
 GNOME disables extensions without "unlock-dialog" in their session-modes on the lock screen and enables them again on
@@ -16,7 +16,7 @@ the taskbar is back, covers the monitor (the extension took the right window), a
 """
 import time
 
-EXT = 'win11-gnome@win11shell.local'
+EXT = 'winp-gnome@win11shell.local'
 BRIDGE_JS = ("(()=>{const Meta=imports.gi.Meta;const e=Main.extensionManager.lookup('" + EXT + "');"
              "const b=e&&e.stateObj&&e.stateObj._panelBridge;const r=w=>{const f=w.get_frame_rect();return [f.x,f.y,f.width,f.height];};"
              "const wins=global.get_window_actors().map(a=>a.meta_window).map(w=>({wm:w.get_wm_class(),app:w.get_gtk_application_id(),"

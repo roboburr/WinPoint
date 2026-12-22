@@ -36,7 +36,7 @@ PANEL = 'io.github.win11shell.Panel'
 START = 'io.github.win11shell.Start'
 CAL_APP = 'io.github.win11shell.Calendar'
 CAL_DESKTOP = f'{CAL_APP}.desktop'
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 CAL_WINDOWS_JS = ("(()=>{const Meta=imports.gi.Meta;return global.get_window_actors().map(a=>a.meta_window)"
                   ".filter(w=>(w.get_wm_class()==='" + CAL_APP + "'||w.get_gtk_application_id()==='" + CAL_APP + "')"
                   "&&w.get_window_type()===Meta.WindowType.NORMAL).map(w=>{const r=w.get_frame_rect();"
@@ -179,7 +179,7 @@ def win11_icons(h, dark=True):
 
 
 def set_theme(h, mode):
-    path = h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json'
+    path = h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json'
     data = json.loads(path.read_text() or '{}')
     theme = dict(data.get('theme') or {})
     theme['mode'] = mode
@@ -202,7 +202,7 @@ def seed_events(h, today):
         ('r8', 'Weekend away', 'family', True, day(26), day(28), ''),
         ('r9', 'Book club', 'family', False, f'{day(24)}T19:30', f'{day(24)}T21:00', ''),
     ]
-    folder = h.hm.RUN / 'data' / 'win11-gnome-calendar'
+    folder = h.hm.RUN / 'data' / 'winp-gnome-calendar'
     folder.mkdir(parents=True, exist_ok=True)
     (folder / 'events.json').write_text(json.dumps({'version': 1, 'events': [
         {'id': i, 'title': title, 'calendar': cal, 'allDay': all_day, 'start': start, 'end': end,
@@ -210,7 +210,7 @@ def seed_events(h, today):
 
 
 def spawn_calendar(h, args):
-    binary = h.hm.RUN / 'prefix' / 'bin' / 'win11-calendar'
+    binary = h.hm.RUN / 'prefix' / 'bin' / 'winp-calendar'
     env = dict(os.environ, WAYLAND_DISPLAY=h.hm.WL, GDK_BACKEND='wayland')
     token = (h.bridge('apps.activationToken', {'desktopId': CAL_DESKTOP}) or {}).get('token')
     if token:

@@ -10,7 +10,7 @@ Order:
  2. nl -> en through the real Settings dropdown (since 13-11 the native Settings: pointer clicks on its Taal en
     regio drop-down and its English option, h.set_language; Settings writes settings.json itself); a probe in the
     extension times its re-label against the file's mtime. Same checks in en.
- 3. C6 at runtime, simulated: the harness rewrites Name= of the Explorer entry the way win11-panel will (GE1b;
+ 3. C6 at runtime, simulated: the harness rewrites Name= of the Explorer entry the way winp-panel will (GE1b;
     the 3b898e6 binaries do not), so the extension's new installed-changed handler is tested on its own.
  4. en -> nl by rename (Settings closed), nl -> en by in-place rewrite.
  5. C1 edge values live (from en): "EN", the object form, settings.json moved away, then back.
@@ -26,7 +26,7 @@ import os
 import re
 import time
 
-UUID = 'win11-gnome@win11shell.local'
+UUID = 'winp-gnome@win11shell.local'
 NAMES = {'nl': ['Start', 'Zoeken', 'Taakweergave', 'Netwerk, geluid en snelle instellingen'],
          'en': ['Start', 'Search', 'Task view', 'Network, sound and quick settings']}
 SEARCH_LABEL = {'nl': 'Zoeken', 'en': 'Search'}
@@ -135,7 +135,7 @@ def relabel_latency(h, label, before_count):
 
 
 def rewrite_name(h, entry_id, name):
-    """What win11-panel will do (C6, GE1b): replace only the Name= line, atomically (temp file + rename)."""
+    """What winp-panel will do (C6, GE1b): replace only the Name= line, atomically (temp file + rename)."""
     path = h.hm.RUN / 'data' / 'applications' / entry_id
     text = path.read_text()
     new = re.sub(r'(?m)^Name=.*$', 'Name=' + name, text, count=1)
@@ -159,7 +159,7 @@ def explorer_button(h, name, label, timeout=8.0):
 
 
 def c6_runtime(h, label, name, timeout=12.0):
-    """C6 end to end: after a switch win11-panel rewrites Name= (GE1b) and GNOME shows it on the pinned button.
+    """C6 end to end: after a switch winp-panel rewrites Name= (GE1b) and GNOME shows it on the pinned button.
     GNOME's desktop-dir monitor and Shell.AppSystem take about 5 s (ge1c-review m9), hence 12 s. The check is a
     hard one with a panel that has the rewriter (any --build-dir but the 3b898e6 one); with the 3b898e6 panel it is
     the known C6-runtime gap."""
@@ -170,7 +170,7 @@ def c6_runtime(h, label, name, timeout=12.0):
     except TimeoutError:
         seconds = None
     baseline = h.hm.BUILD.name == '3b898e6-debug'
-    h.check(f'{label}: pinned File Explorer button follows the .desktop Name= rewritten by win11-panel (C6)',
+    h.check(f'{label}: pinned File Explorer button follows the .desktop Name= rewritten by winp-panel (C6)',
             seconds is not None, known='C6-runtime' if baseline else None, seconds=seconds, build=str(h.hm.BUILD),
             gnome=h.app_names([EXPLORER_ID]))
 
@@ -234,7 +234,7 @@ def run(h):
         count = relabel_latency(h, lab, count)
         h.hm.write_settings({'language': 'en'})
         wait_labels(h, 'en', lab + '-back', 5)
-    config = h.hm.RUN / 'config' / 'win11-gnome'
+    config = h.hm.RUN / 'config' / 'winp-gnome'
     os.rename(config / 'settings.json', config / 'settings.json.ge1c-away')
     got, seconds = wait_labels(h, 'nl', 'c1-missing', 5)
     h.check('c1-missing: settings.json moved away means nl (C1)', labels_ok(got, 'nl'), seconds=seconds, seen=own_names(got))

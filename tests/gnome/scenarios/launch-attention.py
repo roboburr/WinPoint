@@ -31,7 +31,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 APP = 'org.example.AttentionTest'
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 STATE_JS = ("(()=>{const Shell=imports.gi.Shell;"
             "const w=global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_wm_class()==='" + APP + "'"
             "||w.get_gtk_application_id()==='" + APP + "');const f=global.display.focus_window;"

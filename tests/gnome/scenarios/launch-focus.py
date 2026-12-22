@@ -3,7 +3,7 @@
 Run with the reviewed 19 binaries, --source worktree, --session-mode winpoint,
 --scenario tests/gnome/scenarios/launch-focus.py and --strace <OUT>/strace.txt.
 No harness changes, installed apps, system services, X11 or network are needed.
-The host's real apps.launch -> win11-launch -> GIO route launches only private
+The host's real apps.launch -> winp-launch -> GIO route launches only private
 desktop entries. Pointer and keyboard input never pre-focus the clicked window.
 Control windows are activated only while setting up a case, never during its
 observation period. The old release should fail quiet-map/late-window cases.
@@ -19,7 +19,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 HELPER = HERE / 'launch-focus-helper.py'
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge"
 IDS = {name: 'org.example.WinPointLaunchFocus' + name.capitalize() for name in ('normal', 'warm', 'other')}
 NAMES = {'normal': 'FocusFresh', 'warm': 'FocusTerminal', 'other': 'FocusOther'}
 SNAPSHOT = """(()=>{const b=BRIDGE,f=global.display.focus_window;

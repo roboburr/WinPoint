@@ -21,7 +21,7 @@ POINTER_CLICK_JS = (
     "d.notify_button(us(),Clutter.BUTTON_PRIMARY,Clutter.ButtonState.RELEASED);await wait(30);"
     "return global.get_pointer().slice(0,2);}})()")
 
-BRIDGE = "Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
+BRIDGE = "Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge._frostedBridge"
 KEYBOARD_JS = (
     "(async()=>{const Clutter=(await import('gi://Clutter')).default;const GLib=(await import('gi://GLib')).default;"
     "const seat=global.stage.get_context().get_backend().get_default_seat();"
@@ -73,7 +73,7 @@ def run(h):
                                     for e in h.eval(f'{BRIDGE}.status()')['entries']),
                         label+' has blur', 6, 0.05)
                 armed = h.eval("""(()=>{
-                    const b=Main.extensionManager.lookup('win11-gnome@win11shell.local').stateObj._panelBridge;
+                    const b=Main.extensionManager.lookup('winp-gnome@win11shell.local').stateObj._panelBridge;
                     const w=global.get_window_actors().map(a=>a.meta_window)
                         .find(w=>w.get_wm_class()==='io.github.win11shell.Start');
                     if(!w)return false;

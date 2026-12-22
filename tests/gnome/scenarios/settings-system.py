@@ -202,7 +202,7 @@ def number(text):
 
 def settings_json(h):
     try:
-        return json.loads((h.hm.RUN / 'config' / 'win11-gnome' / 'settings.json').read_text() or '{}')
+        return json.loads((h.hm.RUN / 'config' / 'winp-gnome' / 'settings.json').read_text() or '{}')
     except (OSError, ValueError):
         return {}
 

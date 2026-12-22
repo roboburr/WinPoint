@@ -58,10 +58,10 @@ for name in pkexec systemctl systemd-run loginctl gsettings dconf gnome-extensio
             wpctl pactl udisksctl pkill killall update-desktop-database xdg-mime \
             grdctl tecla bluetooth-sendto passwd localedef ubuntu-insights simple-scan orca ibus ibus-setup \
             snap-store gnome-remote-desktop-enable-service gnome-control-center-set-debian-keyboard \
-            win11-shell win11-explorer win11-panel win11-app win11-calendar win11-launch \
-            win11-index-worker win11-image-worker win11-default-apps win11-file-portal \
-            win11-installer win11-software-worker win11-gtk-explorer win11-gtk-settings win11-gtk-taskmgr \
-            win11-gtk-alles win11-gtk-disks win11-gtk-defaultapps win11-gtk-installer; do
+            winp-shell winp-explorer winp-panel winp-app winp-calendar winp-launch \
+            winp-index-worker winp-image-worker winp-default-apps winp-file-portal \
+            winp-installer winp-software-worker winp-gtk-explorer winp-gtk-settings winp-gtk-taskmgr \
+            winp-gtk-alles winp-gtk-disks winp-gtk-defaultapps winp-gtk-installer; do
   cat > "$SANDBOX/guard-bin/$name" <<EOF
 #!/bin/sh
 printf '%s\t%s\n' "\$(date -Is)" "$name \$*" >> "$SANDBOX/logs/guard-calls.log"
