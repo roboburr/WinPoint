@@ -200,10 +200,13 @@ impl Files {
             .map(PathBuf::from)
             .unwrap_or_else(|| glib::user_config_dir().join("winp-gnome"));
         let watcher = if external.is_none() {
-            Some(watch::Watcher::new(
-                events.clone(),
-                desktop_dir(&glib::home_dir()),
-            )?)
+            let home = glib::home_dir();
+            let desktop = desktop_dir(&home);
+            // Before the watcher starts: it follows the desktop folder only when that folder exists.
+            if !dry_run && let Err(error) = create_fallback_desktop(&home, &desktop) {
+                eprintln!("WinPoint: {}: {error}", desktop.display());
+            }
+            Some(watch::Watcher::new(events.clone(), desktop)?)
         } else {
             None
         };
@@ -454,6 +457,22 @@ fn show_hidden_of(settings: &Value) -> bool {
     settings["explorer"]["showHidden"]
         .as_bool()
         .unwrap_or(false)
+}
+
+/// Windows always has a Desktop folder. Where the user dirs name none (Omarchy sets XDG_DESKTOP_DIR to the home
+/// folder), WinPoint's desktop is `~/Desktop`: it is created when it is missing, so drops on the desktop work and the
+/// desktop shows files that other apps put there. A desktop folder that is configured (the user dirs or
+/// WIN11SHELL_DESKTOP_DIR) is left as it is: it may be on a drive that is not mounted.
+fn create_fallback_desktop(home: &Path, desktop: &Path) -> io::Result<bool> {
+    if desktop != home.join("Desktop") || fs::symlink_metadata(desktop).is_ok() || !home.is_dir() {
+        return Ok(false);
+    }
+    use std::os::unix::fs::DirBuilderExt;
+    match fs::DirBuilder::new().mode(0o755).create(desktop) {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+        Err(error) => Err(error),
+    }
 }
 
 fn desktop_dir(home: &Path) -> PathBuf {
@@ -916,6 +935,27 @@ pub(crate) fn storage_trash_dirs() -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_fallback_desktop_folder_is_created_and_a_configured_one_is_left_alone() {
+        let home = std::env::temp_dir().join(format!("winp-desktop-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let _ = fs::remove_dir_all(&home);
+        fs::create_dir_all(&home).unwrap();
+        let fallback = home.join("Desktop");
+        // Omarchy: no Desktop folder, WinPoint falls back to ~/Desktop and creates it once.
+        assert!(create_fallback_desktop(&home, &fallback).unwrap());
+        assert!(fallback.is_dir());
+        assert!(!create_fallback_desktop(&home, &fallback).unwrap(), "an existing folder stays as it is");
+        // A configured desktop folder that is missing (an unmounted drive) is not created.
+        let configured = home.join("mnt/usb/Bureaublad");
+        assert!(!create_fallback_desktop(&home, &configured).unwrap());
+        assert!(!configured.exists() && !home.join("mnt").exists());
+        // A dangling link named Desktop is not replaced.
+        fs::remove_dir(&fallback).unwrap();
+        std::os::unix::fs::symlink(home.join("elsewhere"), &fallback).unwrap();
+        assert!(!create_fallback_desktop(&home, &fallback).unwrap());
+        assert!(fs::symlink_metadata(&fallback).unwrap().file_type().is_symlink());
+        fs::remove_dir_all(&home).unwrap();
+    }
     #[test]
     fn a_reference_instances_language_system_is_the_sessions_language() {
         assert_eq!(context_language(&json!({"language": "en"})), "en");
