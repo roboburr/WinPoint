@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 0.9.51
+
+2026-12-22
+
+- **One source release for x86-64 and ARM64.** Ubuntu and Omarchy share a graphical setup script and a source archive. Your computer builds the wizard and WinPoint locally. On Omarchy it also builds Acrylic for the installed Hyprland version.
+- **Faster repeat builds.** Setup and the built-in updater verify the source download and reuse the local Cargo cache. The first build takes longer. You can cancel an update during preparation.
+- **New program and data names.** WinPoint programs now use the `winp-` prefix. Setup moves settings and calendar events to `winp-gnome` and `winp-gnome-calendar`. It stops if both old and new folders exist so you can check your files. Existing calendar links still open.
+
 ## 0.9.50
 
 2026-12-22

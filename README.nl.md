@@ -70,7 +70,7 @@ Instellingen bevat de GNOME-functies voor beeldscherm, geluid, muis, touchpad, t
 
 ## Installeren
 
-**Deze ontwikkelversie beschrijft de komende installatie vanuit broncode.** Voor de [gepubliceerde versie 0.9.50](https://github.com/roboburr/WinPoint/releases/tag/v0.9.50) gelden de [bestaande downloads](https://winpoint.nl/#get). Gebruik de uitleg hieronder zodra je bij een [uitgave](https://github.com/roboburr/WinPoint/releases/latest) de bestanden `WinPoint-Installer.sh` en `winpoint-<versie>-source.tar.gz` ziet.
+Download [de nieuwste versie](https://github.com/roboburr/WinPoint/releases/latest). Gebruik je WinPoint al? Lees dan eerst hoe je [eenmalig overstapt](#bijwerken).
 
 Beide processortypen gebruiken dezelfde bestanden. Start de installatie als gewone gebruiker en geef desgevraagd toestemming om systeempakketten toe te voegen. Je computer bouwt WinPoint zelf. De eerste keer kan dat lang duren en enkele GiB aan schijfruimte kosten.
 
@@ -79,7 +79,7 @@ Beide processortypen gebruiken dezelfde bestanden. Start de installatie als gewo
 - Voor een **handmatige installatie** download je `winpoint-<versie>-source.tar.gz` en het bijbehorende `.sha256`-bestand. In de automatisch aangemaakte archieven van GitHub ontbreekt `SOURCE.json`. Controleer het archief vóór het uitpakken met `sha256sum -c` en de naam van het controlebestand. Het voorbeeld hieronder volgt de versie van deze broncode. De uitgavenotities geven de opdracht voor jouw download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.50-source.tar.gz && ./winpoint-0.9.50/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.51-source.tar.gz && ./winpoint-0.9.51/scripts/install.sh
 ```
 
 **Op Omarchy** kies je na de installatie **WinPoint starten** of open je **WinPoint opstarten** in het appmenu. Via **Instellingen › Apps › Opstarten** kies je of WinPoint automatisch start. Meld je af en weer aan om de wijziging toe te passen.
@@ -104,7 +104,7 @@ Met `~/.local/bin/winpoint-hyprland --acrylic-status` zie je de reden. Ook vanui
 
 ## Bijwerken
 
-**Gebruik je 0.9.50 of een oudere versie?** Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Sluit bij de eerste bronuitgave alle WinPoint-apps. Meld je op Ubuntu af bij WinPoint en kies Ubuntu bij het inloggen. Stop op Omarchy de oude werkbalk met `~/.local/bin/winpoint-hyprland --off`. Voer het nieuwe installatieprogramma één keer uit over je bestaande installatie.
+**Gebruik je 0.9.50 of een oudere versie?** Oudere versies zoeken bij een update naar kant-en-klare programma’s voor jouw processor. Sluit alle WinPoint-apps. Meld je op Ubuntu af bij WinPoint en kies Ubuntu bij het inloggen. Stop op Omarchy de oude werkbalk met `~/.local/bin/winpoint-hyprland --off`. Voer het nieuwe installatieprogramma één keer uit over je bestaande installatie.
 
 Het installatieprogramma verplaatst je instellingen en afspraken naar de nieuwe mappen `winp-gnome` en `winp-gnome-calendar`. Als de oude en de nieuwe map allebei gegevens bevatten, stopt het en toont het de paden. Bewaar beide exemplaren totdat je de inhoud hebt gecontroleerd.
 

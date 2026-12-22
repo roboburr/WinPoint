@@ -70,7 +70,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 
 ## Install
 
-**This branch describes the upcoming source installer.** The [published 0.9.50 release](https://github.com/roboburr/WinPoint/releases/tag/v0.9.50) still uses the [existing downloads](https://winpoint.nl/#get). Use the instructions below when a [release](https://github.com/roboburr/WinPoint/releases/latest) lists `WinPoint-Installer.sh` and `winpoint-<version>-source.tar.gz`.
+Download [the latest release](https://github.com/roboburr/WinPoint/releases/latest). If you already use WinPoint, read the [one-time upgrade instructions](#update) first.
 
 Both processors use the same source files. Run setup as a regular user and approve any system package changes when prompted. The first local build can take considerable time and several GiB of disk space.
 
@@ -79,7 +79,7 @@ Both processors use the same source files. Run setup as a regular user and appro
 - For **manual setup**, download the `winpoint-<version>-source.tar.gz` asset and its `.sha256` file. GitHub’s automatic archives lack `SOURCE.json`. Use `sha256sum -c` with the checksum file before extracting. The example below follows the version in this checkout. Use the command from the release notes for your download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.50-source.tar.gz && ./winpoint-0.9.50/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-0.9.51-source.tar.gz && ./winpoint-0.9.51/scripts/install.sh
 ```
 
 **On Omarchy**, choose **Start WinPoint** when setup finishes or open **WinPoint startup** in the app menu. In **Settings › Apps › Startup** you can change whether WinPoint starts at sign-in. Sign out and back in to apply that setting.
@@ -104,7 +104,7 @@ Check the reason with `~/.local/bin/winpoint-hyprland --acrylic-status`. For man
 
 ## Update
 
-**Coming from 0.9.50 or earlier?** Older updaters look for architecture-specific binary archives. Once the first source release is available, close all WinPoint apps. On Ubuntu, sign out of WinPoint and select Ubuntu at sign-in. On Omarchy, stop the old shell with `~/.local/bin/winpoint-hyprland --off`. Run the new installer once over your existing installation.
+**Upgrading from 0.9.50 or earlier?** The older updater expects a separate binary download for each processor. Close all WinPoint apps. On Ubuntu, sign out of WinPoint and select Ubuntu at sign-in. On Omarchy, stop the old shell with `~/.local/bin/winpoint-hyprland --off`. Run the new installer once over your existing installation.
 
 The installer moves your settings and Calendar events to the new `winp-gnome` and `winp-gnome-calendar` folders. If both old and new folders contain data, the installer stops and shows their paths. Keep both copies until you have checked their contents.
 
