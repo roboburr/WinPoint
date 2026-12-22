@@ -9,10 +9,12 @@ section here.
 
 2026-12-22
 
+- **Start searches your files with Alles and shows web results.** In Start, All and Files now search the index of Alles, newest first, so typing "pdf" puts your latest PDF on top. The Web tab shows DuckDuckGo's results right in Start, as in Windows, and a result opens in your default browser. Nothing goes online until you open the Web tab, and you can turn it off in Privacy & security > Search permissions.
 - **Notifications work on Omarchy and other Hyprland setups.** Notifications from apps now appear as pop-ups and in the notification centre, as in Windows. Before, the WinPoint session stopped Omarchy's own notification service without taking over, so these notifications were lost.
 - **The desktop folder exists on Omarchy and other Hyprland setups.** Some setups have no Desktop folder, so files dropped on the desktop could not be saved. WinPoint now creates it when it is missing. Files that other apps save there appear on the desktop straight away, without pressing F5.
 - **The desktop asks before it replaces a file.** When you drop or paste files on the desktop and one with the same name is already there, the desktop now asks whether to replace it, skip it or keep both, as in Windows. With more than one file you can apply your answer to all of them. Before, the desktop silently kept both.
 - **Taskbar settings no longer mention the Ubuntu Dock on Hyprland.** The note about the Ubuntu Dock only applies to Ubuntu, so it is now hidden on Omarchy and other Hyprland setups.
+- **This update asks once for your password.** The Web tab needs WebKitGTK, so the update installs it: a few small packages on Ubuntu, about 38 MB on Omarchy. If WinPoint asks you to update Omarchy first, run the Omarchy system update and then update WinPoint again.
 
 ## 1.0.4
 
