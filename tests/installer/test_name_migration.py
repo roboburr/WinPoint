@@ -173,6 +173,17 @@ class InstalledNames(unittest.TestCase):
         self.install()
         self.personal_files()
 
+    def test_explicit_file_chooser_preference_survives_unit_rename(self):
+        edited = self.selector.read_bytes().replace(b"FileChooser=win11shell", b"FileChooser=gtk")
+        self.assertIn(b"FileChooser=gtk", edited)
+        self.selector.write_bytes(edited)
+        self.install()
+        self.assertEqual(self.selector.read_bytes(), edited)
+        result = self.c.run(self.c.prefix / "bin/winpoint-uninstall", None, ["--files-only"], self.env,
+                            interpreter=["/bin/sh"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.selector.read_bytes(), edited)
+
     def test_interrupted_move_resumes_without_forking_settings(self):
         c = self.c
         step = "paths:wait"

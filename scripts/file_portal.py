@@ -229,10 +229,17 @@ def preflight(payload: Path, prefix: Path, data: Path, config: Path, session: bo
     previous = _load(payload,prefix,data,config)
     wanted = session_selector(config)
     undo = {}
-    if previous and ((Path(previous['files']['selector']['path']) == wanted) != session
-                     or Path(previous['files']['unit']['path']).name == OLD_UNIT):
+    if previous and (Path(previous['files']['selector']['path']) == wanted) != session:
         undo = _undo_plan(previous)
         previous = None
+    elif previous and Path(previous['files']['unit']['path']).name == OLD_UNIT:
+        # The service and activation paths change, but this selector still belongs
+        # to the same session. Preserve explicit FileChooser edits and its original
+        # pre-install value just as on any other in-place update.
+        selector_entry = previous['files']['selector']
+        undo = _undo_plan(previous)
+        undo.pop(Path(selector_entry['path']), None)
+        previous = {'files': {'selector': selector_entry}}
     selector = Path(previous['files']['selector']['path']) if previous else (wanted if session else _selector(config,undo))
     paths = _paths(prefix,data,config,selector)
     generated = _contents(prefix)
