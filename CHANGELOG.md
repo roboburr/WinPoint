@@ -5,6 +5,9 @@ section here.
 
 ## Unreleased
 
+- **GNOME asks for administrator rights as Windows does.** When an app or an update needs administrator rights in GNOME, the screen dims and WinPoint asks whether the app may make changes to your device, with Yes and No as in Windows. This is the same prompt as on Omarchy and other Hyprland setups. GNOME still checks your password itself. If you turn WinPoint off, GNOME's own password prompt is back.
+- **"Show more details" is readable in dark mode on Omarchy and other Hyprland setups.** In the password prompt, the link was almost black on the dark background. It now has the accent colour.
+
 ## 1.0.6
 
 2026-12-22
