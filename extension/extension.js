@@ -11,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {NativePanelBridge} from './panelBridge.js';
 import {ShortcutBridge} from './shortcutBridge.js';
 import {TitlebarOverlay} from './titlebarBridge.js';
+import {ElevationPrompt, accentCss} from './elevation.js';
 
 const UUID = 'winp-gnome@win11shell.local';
 // An old Start entry may remain from a WebKit-era install: never list it as a running app in the fallback bar.
@@ -252,7 +253,8 @@ export class TaskManagerOnTop {
 
 /** GNOME's and Tiling Assistant's window snap preview (.tile-preview) in the Win11 accent rather than the GNOME
  *  accent (Ubuntu's orange): a generated stylesheet in the shell theme, renewed when the accent or the shell theme
- *  changes (D-G69, Robin 13-11: "de snap preview pane is nu nog oranje, kan het meegaan met accent kleur?"). */
+ *  changes (D-G69, Robin 13-11: "de snap preview pane is nu nog oranje, kan het meegaan met accent kleur?"). The same
+ *  sheet carries the accent of the User Account Control dialog (elevation.js accentCss). */
 class AccentPreview {
     set(settings) {
         const accent = /^#[0-9a-f]{6}$/i.test(settings?.theme?.accent ?? '') ? settings.theme.accent.toLowerCase() : '#0078d4';
@@ -261,11 +263,11 @@ class AccentPreview {
         if (this._loading || (accent === this._accent && theme === this._theme)) return;
         const [r, g, b] = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
         const css = `.tile-preview { background-color: rgba(${r},${g},${b},0.28); border: 1px solid rgba(${r},${g},${b},0.85);` +
-            ` border-radius: 8px; }\n`;
+            ` border-radius: 8px; }\n` + accentCss(accent);
         try {
             const dir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'winp-gnome']);
             GLib.mkdir_with_parents(dir, 0o700);
-            const file = Gio.File.new_for_path(GLib.build_filenamev([dir, `tile-preview-${accent.slice(1)}.css`]));
+            const file = Gio.File.new_for_path(GLib.build_filenamev([dir, `accent-${accent.slice(1)}.css`]));
             file.replace_contents(new TextEncoder().encode(css), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             this._loading = true;
             if (this._file && this._theme === theme) theme.unload_stylesheet(this._file);
@@ -327,10 +329,14 @@ export default class Win11Taskbar extends Extension {
                 this._titlebars?.set(settings);
                 this._accentPreview?.set(settings);
                 this._panelBridge?.setAutoHide(settings?.taskbar?.autoHide === true);
+                this._elevation?.retheme();
             });
         this._accentPreview.set(this._language.settings);
         this._taskManagerOnTop.enable(alwaysOnTopOf(this._language.settings));
         this._titlebars.enable(this._language.settings);
+        // User Account Control: GNOME Shell stays the polkit agent, its dialog asks as Windows does (elevation.js)
+        this._elevation = new ElevationPrompt(() => this._language?.language ?? 'nl', () => this._language?.settings);
+        this._elevation.enable();
         this._settings = readSettings();
         this._bar = new St.Widget({style_class: 'win11-taskbar', reactive: true,
             height: HEIGHT, layout_manager: new Clutter.FixedLayout()});
@@ -575,6 +581,7 @@ export default class Win11Taskbar extends Extension {
 
     /** Re-label everything this bar shows after a language switch (C1); app names are GNOME's own. */
     _relabel() {
+        this._elevation?.relabel();
         if (this._destroyed || !this._bar) return;
         this._startButton.accessible_name = this._t('start');
         if (this._searchButton) this._searchButton.accessible_name = this._t('search');
@@ -783,6 +790,8 @@ export default class Win11Taskbar extends Extension {
         this._taskManagerOnTop = null;
         this._titlebars?.disable();
         this._titlebars = null;
+        this._elevation?.disable();
+        this._elevation = null;
         if (this._refreshId) GLib.source_remove(this._refreshId);
         if (this._layoutId) GLib.source_remove(this._layoutId);
         if (this._clockId) GLib.source_remove(this._clockId);

@@ -32,3 +32,52 @@
 .win11-titlebar-btn.close:hover { background-color: #c42b1c; color: #ffffff; border-top-right-radius: 1px; }
 .win11-titlebar.flat .win11-titlebar-btn.close:hover { border-top-right-radius: 0; }
 .win11-titlebar-btn.close:active { background-color: rgba(196,43,28,0.85); color: #ffffff; }
+/* User Account Control (elevation.js): GNOME Shell's polkit dialog as native/shell/css/elevation.css draws the
+   Hyprland one; the accent rules are generated (elevation.js accentCss). Sizes follow the Hyprland dialog: 590 px
+   wide (its labels' 50 characters), 32 px buttons in a 24 px footer. */
+.winp-uac-dim { background-color: rgba(0,0,0,0.45); }
+.modal-dialog.winp-uac { width: 588px; max-width: 588px; padding: 0; spacing: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.0837); background-color: #2b2b2b; color: #ffffff; box-shadow: 0 32px 64px rgba(0,0,0,0.37); font-family: "Segoe UI"; font-size: 14px; font-weight: normal; }
+.modal-dialog.winp-uac .modal-dialog-content-box { padding: 0; spacing: 0; max-width: 588px; }
+.modal-dialog.winp-uac .winp-uac-head { padding: 20px 24px 12px 24px; spacing: 12px; }
+.modal-dialog.winp-uac .winp-uac-caption { font-size: 12px; color: rgba(255,255,255,0.786); }
+.modal-dialog.winp-uac .winp-uac-question { font-size: 20px; font-weight: 600; }
+.modal-dialog.winp-uac .message-dialog-content.winp-uac-body { padding: 4px 24px 24px 24px; spacing: 12px; }
+.modal-dialog.winp-uac .winp-uac-app-row { spacing: 12px; }
+.modal-dialog.winp-uac .winp-uac-names, .modal-dialog.winp-uac .winp-uac-details { spacing: 2px; }
+.modal-dialog.winp-uac .winp-uac-app { font-weight: 600; }
+.modal-dialog.winp-uac .winp-uac-meta { font-size: 12px; color: rgba(255,255,255,0.786); }
+.modal-dialog.winp-uac .winp-uac-link { padding: 0; min-height: 0; border: none; border-radius: 0; background-color: transparent; box-shadow: none; font-size: 12px; }
+.modal-dialog.winp-uac .winp-uac-link:hover { text-decoration: underline; }
+.modal-dialog.winp-uac .prompt-dialog-password-layout.winp-uac-password { spacing: 0; }
+.modal-dialog.winp-uac StEntry.prompt-dialog-password-entry.winp-uac-entry { width: auto; min-height: 30px; padding: 0 10px 1px 11px; border: 1px solid rgba(255,255,255,0.10); border-radius: 4px; background-color: rgba(50,52,60,0.76); box-shadow: inset 0 -1px 0 rgba(255,255,255,0.5442); color: #ffffff; caret-color: #ffffff; font-size: 14px; }
+.modal-dialog.winp-uac StEntry.prompt-dialog-password-entry.winp-uac-entry:hover { background-color: rgba(62,65,74,0.84); }
+.modal-dialog.winp-uac StEntry.prompt-dialog-password-entry.winp-uac-entry:focus { background-color: rgba(30,32,38,0.92); }
+.modal-dialog.winp-uac StEntry.winp-uac-entry StLabel.hint-text { margin-left: 0; color: rgba(255,255,255,0.786); }
+.modal-dialog.winp-uac StEntry.winp-uac-entry:focus StLabel.hint-text { color: rgba(255,255,255,0.5442); }
+.modal-dialog.winp-uac StEntry.winp-uac-entry StIcon.peek-password { icon-size: 16px; padding: 0 0 0 4px; color: rgba(255,255,255,0.786); }
+.modal-dialog.winp-uac .winp-uac-password .caps-lock-warning-label { text-align: left; font-size: 12px; margin: 0; padding: 12px 0 0 0; }
+.modal-dialog.winp-uac .prompt-dialog-error-label.winp-uac-error, .modal-dialog.winp-uac .prompt-dialog-info-label.winp-uac-info { text-align: left; padding: 0; margin: 12px 0 0 0; border-radius: 0; background-color: transparent; font-size: 12px; }
+.modal-dialog.winp-uac .prompt-dialog-error-label.winp-uac-error { color: #ff99a4; }
+.modal-dialog.winp-uac .prompt-dialog-info-label.winp-uac-info { color: rgba(255,255,255,0.786); }
+.modal-dialog.winp-uac .prompt-dialog-null-label.winp-uac-spacer { height: 0; padding: 0; margin: 0; }
+.modal-dialog.winp-uac .modal-dialog-button-box.winp-uac-footer { padding: 24px; background-color: #202020; border-top: 1px solid rgba(255,255,255,0.0837); border-radius: 0 0 7px 7px; }
+.modal-dialog.winp-uac .modal-dialog-button-box .modal-dialog-button.winp-uac-button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,0.07); border-radius: 2px; background-color: rgba(255,255,255,0.0605); box-shadow: none; color: rgba(255,255,255,0.96); font-size: 14px; font-weight: normal; }
+.modal-dialog.winp-uac .modal-dialog-button-box .modal-dialog-button.winp-uac-button:hover { background-color: rgba(255,255,255,0.0837); color: rgba(255,255,255,0.96); }
+.modal-dialog.winp-uac .modal-dialog-button-box .modal-dialog-button.winp-uac-button:active { background-color: rgba(255,255,255,0.0326); color: rgba(255,255,255,0.79); }
+.modal-dialog.winp-uac .modal-dialog-button-box .modal-dialog-button.winp-uac-button:focus { box-shadow: 0 0 0 2px #ffffff !important; }
+.modal-dialog.winp-uac .modal-dialog-button-box .modal-dialog-button.winp-uac-button:insensitive { background-color: rgba(255,255,255,0.0419); color: rgba(255,255,255,0.3628); }
+.modal-dialog.winp-uac .modal-dialog-button-box StButton.modal-dialog-button.winp-uac-button.winp-uac-yes:insensitive { background-color: rgba(255,255,255,0.1581); color: rgba(255,255,255,0.5302); border-color: transparent; }
+.modal-dialog.winp-uac.winp-uac-light { background-color: #ffffff; border-color: rgba(0,0,0,0.12); color: rgba(0,0,0,0.8956); }
+.modal-dialog.winp-uac.winp-uac-light .winp-uac-caption, .modal-dialog.winp-uac.winp-uac-light .winp-uac-meta, .modal-dialog.winp-uac.winp-uac-light .prompt-dialog-info-label.winp-uac-info { color: rgba(0,0,0,0.6063); }
+.modal-dialog.winp-uac.winp-uac-light .prompt-dialog-error-label.winp-uac-error { color: #c42b1c; }
+.modal-dialog.winp-uac.winp-uac-light StEntry.prompt-dialog-password-entry.winp-uac-entry { border-color: rgba(0,0,0,0.0578); background-color: rgba(255,255,255,0.7); box-shadow: inset 0 -1px 0 rgba(0,0,0,0.4458); color: rgba(0,0,0,0.8956); caret-color: rgba(0,0,0,0.8956); }
+.modal-dialog.winp-uac.winp-uac-light StEntry.prompt-dialog-password-entry.winp-uac-entry:hover { background-color: rgba(249,249,249,0.5); }
+.modal-dialog.winp-uac.winp-uac-light StEntry.prompt-dialog-password-entry.winp-uac-entry:focus { background-color: #ffffff; }
+.modal-dialog.winp-uac.winp-uac-light StEntry.winp-uac-entry StLabel.hint-text, .modal-dialog.winp-uac.winp-uac-light StEntry.winp-uac-entry StIcon.peek-password { color: rgba(0,0,0,0.6063); }
+.modal-dialog.winp-uac.winp-uac-light StEntry.winp-uac-entry:focus StLabel.hint-text { color: rgba(0,0,0,0.4458); }
+.modal-dialog.winp-uac.winp-uac-light .modal-dialog-button-box.winp-uac-footer { background-color: #f3f3f3; border-top-color: rgba(0,0,0,0.0803); }
+.modal-dialog.winp-uac.winp-uac-light .modal-dialog-button-box .modal-dialog-button.winp-uac-button { border-color: rgba(0,0,0,0.0578); background-color: rgba(255,255,255,0.7); color: rgba(0,0,0,0.9); }
+.modal-dialog.winp-uac.winp-uac-light .modal-dialog-button-box .modal-dialog-button.winp-uac-button:hover { background-color: rgba(249,249,249,0.5); color: rgba(0,0,0,0.9); }
+.modal-dialog.winp-uac.winp-uac-light .modal-dialog-button-box .modal-dialog-button.winp-uac-button:active { background-color: rgba(249,249,249,0.3); color: rgba(0,0,0,0.61); }
+.modal-dialog.winp-uac.winp-uac-light .modal-dialog-button-box .modal-dialog-button.winp-uac-button:focus { box-shadow: 0 0 0 2px rgba(0,0,0,0.8956) !important; }
+.modal-dialog.winp-uac.winp-uac-light .modal-dialog-button-box StButton.modal-dialog-button.winp-uac-button.winp-uac-yes:insensitive { background-color: rgba(0,0,0,0.2169); color: #ffffff; }

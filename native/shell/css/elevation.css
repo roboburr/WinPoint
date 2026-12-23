@@ -14,7 +14,7 @@ window.w11-uac .uac-question { font-size: var(--fs-subtitle); font-weight: 600; 
 window.w11-uac .uac-body { padding: 4px 24px 24px; }
 window.w11-uac .uac-app { font-size: var(--fs-body); font-weight: 600; }
 window.w11-uac .uac-meta { font-size: var(--fs-caption); color: var(--text-2); }
-window.w11-uac button.uac-link { padding: 0; min-height: 0; border: none; background: none; box-shadow: none; color: var(--accent-text, #99ebff); font-size: var(--fs-caption); }
+window.w11-uac button.uac-link { padding: 0; min-height: 0; border: none; background: none; box-shadow: none; color: var(--accent-fg, #99ebff); font-size: var(--fs-caption); }
 window.w11-uac button.uac-link:hover { text-decoration: underline; }
 window.w11-uac .uac-prompt { font-size: var(--fs-body); }
 window.w11-uac .uac-info { font-size: var(--fs-caption); color: var(--text-2); }

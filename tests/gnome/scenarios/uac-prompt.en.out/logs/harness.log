@@ -1,0 +1,79 @@
+09:25:34 GE0c run lang=en switch=False seed=defaults MemAvailable=7594708 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/build/native-release; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.py
+09:26:51 private install: exit 0 in 63.8 s, 87336 mutated paths, 0 outside the run dir, ok=True
+09:26:55 GNOME Shell 51.0 up (mode user, unsafe True)
+09:27:00 scenario /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.py
+09:27:00   check PASS: GNOME Shell's polkit agent is registered with polkit
+09:27:00   check PASS: pkexec /bin/true opens the restyled dialog
+09:27:00   check PASS: en: User Account Control, the question, polkit's message, Show more details and whose password, in that order
+09:27:00   check PASS: en: GNOME's title, Cancel and Authenticate are gone
+09:27:00   check PASS: en: Yes then No, as Windows orders them
+09:27:00   check PASS: en: Yes is the accent button
+09:27:00   check PASS: en: the password's hint is Password
+09:27:00   check PASS: the four wrapped AuthenticationDialog methods are in place
+09:27:00   check PASS: an even dim (45 %) instead of GNOME's vignette
+09:27:00   check PASS: the password box has the keyboard focus
+09:27:00   check PASS: the dialog is as wide as the Hyprland one (590 px)
+09:27:00   check PASS: polkit's message: every line is shown (the label is as tall as its lines)
+09:27:00   check PASS: polkit's message fits on one line within 50 characters, as GTK keeps it
+09:27:00   check PASS: Yes can be clicked with the password box still empty (elevation.rs, Windows)
+09:27:01   check PASS: empty box, Yes is drawn in the accent (blue, not grey)
+09:27:02   check PASS: Show more details shows the action and becomes Show fewer details
+09:27:04   check PASS: Yes with the box empty answers PAM with it (the helper got an empty answer)
+09:27:04   check PASS: then "The password is incorrect. Try again." and the password is asked again
+09:27:05   check PASS: a wrong password says "The password is incorrect. Try again."
+09:27:05   check PASS: the password is asked again (a third try at the helper)
+09:27:05   check PASS: pkexec still waits
+09:27:06   check PASS: Yes can be clicked once the password is typed
+09:27:07   check PASS: typed, Yes is drawn in the accent (blue, not grey)
+09:27:07   check PASS: the right password and Yes authorize: pkexec runs /bin/true
+09:27:07   check PASS: the dialog closes
+09:27:08   check PASS: Escape cancels: pkexec ends as dismissed (126)
+09:27:08   check PASS: No cancels: pkexec ends as dismissed (126)
+09:27:08   check PASS: a long command: every line is shown (the label is as tall as its lines)
+09:27:08   check PASS: a long command breaks into 3 even lines, as narrow as GTK makes them
+09:27:09   check PASS: Escape cancels the long command
+09:27:10   check PASS: nl (live): Gebruikersaccountbeheer, the question, polkit's message, Meer details weergeven and whose password, in that order
+09:27:10   check PASS: nl (live): GNOME's title, Cancel and Authenticate are gone
+09:27:10   check PASS: nl (live): Ja then Nee, as Windows orders them
+09:27:10   check PASS: nl (live): Ja is the accent button
+09:27:10   check PASS: nl (live): the password's hint is Wachtwoord
+09:27:11   check PASS: nl: a wrong password says "Het wachtwoord is onjuist. Probeer het opnieuw."
+09:27:12   check PASS: light mode restyles the open dialog
+09:27:13   check PASS: Escape cancels after the switch
+09:27:14   check PASS: disabling restores GNOME's dialog in place: its title, Cancel before Authenticate, its hint
+09:27:14   check PASS: GNOME's vignette is back and no WinPoint text is left
+09:27:14   check PASS: the wrapped methods are GNOME's own again
+09:27:14   check PASS: GNOME's Authenticate waits for a typed password again
+09:27:17   check PASS: enabling restyles the same dialog again (as after a screen lock)
+09:27:18   check PASS: Escape cancels the restyled-again dialog
+09:27:19   check PASS: with the extension disabled GNOME's own dialog asks, untouched
+09:27:21   check PASS: GNOME says its own "Sorry, that didn't work" after a wrong password
+09:27:21   check PASS: Escape cancels GNOME's own dialog
+09:27:23   check PASS: partsOf() refuses what is not GNOME Shell's polkit dialog (it then keeps its own look)
+09:27:23   check PASS: no password reached the log
+09:27:23 shutdown shell clients: signalled own descendants 188:ibus-daemon, 201:glycin-svg, 518:winp-shell, 1683:glycin-image-rs, 3133:winp-shell, 635:winp-panel, 1131:glycin-svg, 3134:wpctl, 244:ibus-memconf, 246:ibus-extension-, 523:ibus-engine-sim
+09:27:23 shutdown gnome-shell: signalled own descendants 164:gnome-shell
+09:27:23 shutdown system bus: signalled own descendants 163:dbus-daemon
+09:27:24 inner sweep: signalled own descendants 1695:glycin-image-rs
+09:27:24 inner done: 0 surfaces, 0 failed []
+09:27:25 strace connect:     51 x AF_INET 127.0.0.1 -> EINPROGRESS
+09:27:25 strace connect:     31 x AF_INET 127.0.0.1 -> UNFINISHED
+09:27:25 strace connect:      4 x AF_INET 127.0.0.1 -> ok
+09:27:25 strace connect:      1 x AF_UNIX /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/cache/ibus/dbus-* -> UNFINISHED
+09:27:25 strace connect:      3 x AF_UNIX /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/cache/ibus/dbus-* -> ok
+09:27:25 strace connect:      1 x AF_UNIX /run/pipewire/pipewire-0 -> ENOENT
+09:27:25 strace connect:     11 x AF_UNIX /run/polkit/agent-helper.socket -> ok
+09:27:25 strace connect:      3 x AF_UNIX /run/systemd/journal/stdout -> ENOENT
+09:27:25 strace connect:     10 x AF_UNIX /tmp/w11-rt/bus -> ok
+09:27:25 strace connect:      1 x AF_UNIX /tmp/w11-rt/pipewire-0 -> ENOENT
+09:27:25 strace connect:      7 x AF_UNIX /tmp/w11-rt/pulse/native -> ENOENT
+09:27:25 strace connect:      1 x AF_UNIX /tmp/w11-rt/pulse/native -> UNFINISHED
+09:27:25 strace connect:      1 x AF_UNIX /tmp/w11-rt/sbus -> UNFINISHED
+09:27:25 strace connect:     12 x AF_UNIX /tmp/w11-rt/sbus -> ok
+09:27:25 strace connect:      2 x AF_UNIX /tmp/w11-rt/w11-wl -> ok
+09:27:25 strace connect:      7 x AF_UNIX /var/lib/sss/pipes/nss -> ENOENT
+09:27:25 strace connect:     28 x AF_UNIX /var/run/nscd/socket -> ENOENT
+09:27:25 strace connect:      1 x AF_UNIX /var/run/nscd/socket -> UNFINISHED
+09:27:25 strace connect:      8 x AF_UNIX /var/run/pulse/native -> ENOENT
+09:27:25 strace connect check: 281 connect() calls, OK
+09:27:29 strace exec check: 211 execve() calls, OK

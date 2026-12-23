@@ -1,0 +1,125 @@
+{
+ "files": [
+  "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/logs/install.strace",
+  "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.en.out/strace.txt"
+ ],
+ "connects": 281,
+ "ok": true,
+ "violations": [],
+ "byTarget": [
+  {
+   "family": "AF_INET",
+   "target": "127.0.0.1",
+   "result": "EINPROGRESS",
+   "count": 51
+  },
+  {
+   "family": "AF_INET",
+   "target": "127.0.0.1",
+   "result": "UNFINISHED",
+   "count": 31
+  },
+  {
+   "family": "AF_INET",
+   "target": "127.0.0.1",
+   "result": "ok",
+   "count": 4
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/cache/ibus/dbus-*",
+   "result": "UNFINISHED",
+   "count": 1
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/cache/ibus/dbus-*",
+   "result": "ok",
+   "count": 3
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/run/pipewire/pipewire-0",
+   "result": "ENOENT",
+   "count": 1
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/run/polkit/agent-helper.socket",
+   "result": "ok",
+   "count": 11
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/run/systemd/journal/stdout",
+   "result": "ENOENT",
+   "count": 3
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/bus",
+   "result": "ok",
+   "count": 10
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/pipewire-0",
+   "result": "ENOENT",
+   "count": 1
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/pulse/native",
+   "result": "ENOENT",
+   "count": 7
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/pulse/native",
+   "result": "UNFINISHED",
+   "count": 1
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/sbus",
+   "result": "UNFINISHED",
+   "count": 1
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/sbus",
+   "result": "ok",
+   "count": 12
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/tmp/w11-rt/w11-wl",
+   "result": "ok",
+   "count": 2
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/var/lib/sss/pipes/nss",
+   "result": "ENOENT",
+   "count": 7
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/var/run/nscd/socket",
+   "result": "ENOENT",
+   "count": 28
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/var/run/nscd/socket",
+   "result": "UNFINISHED",
+   "count": 1
+  },
+  {
+   "family": "AF_UNIX",
+   "target": "/var/run/pulse/native",
+   "result": "ENOENT",
+   "count": 8
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "files": [
+  "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/logs/install.strace",
+  "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.en.out/strace.txt"
+ ],
+ "execs": 211,
+ "ok": true,
+ "violations": [],
+ "forbidden": [
+  "pkexec",
+  "check-new-release",
+  "apt-get",
+  "apt-cache",
+  "do-release-upgrade",
+  "loginctl",
+  "apt",
+  "pkcon"
+ ],
+ "privateLaunchFixtureExecs": [],
+ "byProgram": [],
+ "winpointPython": {
+  "execs": [],
+  "clicks": 0,
+  "perClick": {}
+ }
+}

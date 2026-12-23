@@ -1,0 +1,58 @@
+09:23:25 GE0c run lang=nl switch=False seed=defaults MemAvailable=7528756 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/build/native-release; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.py
+09:24:43 private install: exit 0 in 64.8 s, 87336 mutated paths, 0 outside the run dir, ok=True
+09:24:48 GNOME Shell 51.0 up (mode user, unsafe True)
+09:24:53 scenario /home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.py
+09:24:53   check PASS: GNOME Shell's polkit agent is registered with polkit
+09:24:53   check PASS: pkexec /bin/true opens the restyled dialog
+09:24:53   check PASS: nl: Gebruikersaccountbeheer, the question, polkit's message, Meer details weergeven and whose password, in that order
+09:24:53   check PASS: nl: GNOME's title, Cancel and Authenticate are gone
+09:24:53   check PASS: nl: Ja then Nee, as Windows orders them
+09:24:53   check PASS: nl: Ja is the accent button
+09:24:53   check PASS: nl: the password's hint is Wachtwoord
+09:24:53   check PASS: the four wrapped AuthenticationDialog methods are in place
+09:24:53   check PASS: an even dim (45 %) instead of GNOME's vignette
+09:24:53   check PASS: the password box has the keyboard focus
+09:24:53   check PASS: the dialog is as wide as the Hyprland one (590 px)
+09:24:53   check PASS: polkit's message: every line is shown (the label is as tall as its lines)
+09:24:53   check PASS: polkit's message fits on one line within 50 characters, as GTK keeps it
+09:24:53   check PASS: Ja can be clicked with the password box still empty (elevation.rs, Windows)
+09:24:54   check PASS: empty box, Ja is drawn in the accent (blue, not grey)
+09:24:55   check PASS: Meer details weergeven shows the action and becomes Minder details weergeven
+09:24:56   check PASS: Ja with the box empty answers PAM with it (the helper got an empty answer)
+09:24:56   check PASS: then "Het wachtwoord is onjuist. Probeer het opnieuw." and the password is asked again
+09:24:57   check PASS: a wrong password says "Het wachtwoord is onjuist. Probeer het opnieuw."
+09:24:57   check PASS: the password is asked again (a third try at the helper)
+09:24:57   check PASS: pkexec still waits
+09:24:59   check PASS: Ja can be clicked once the password is typed
+09:25:00   check PASS: typed, Ja is drawn in the accent (blue, not grey)
+09:25:00   check PASS: the right password and Ja authorize: pkexec runs /bin/true
+09:25:00   check PASS: the dialog closes
+09:25:00   check PASS: Escape cancels: pkexec ends as dismissed (126)
+09:25:01   check PASS: Nee cancels: pkexec ends as dismissed (126)
+09:25:01   check PASS: a long command: every line is shown (the label is as tall as its lines)
+09:25:01   check PASS: a long command breaks into 3 even lines, as narrow as GTK makes them
+09:25:02   check PASS: Escape cancels the long command
+09:25:02   check PASS: en (live): User Account Control, the question, polkit's message, Show more details and whose password, in that order
+09:25:02   check PASS: en (live): GNOME's title, Cancel and Authenticate are gone
+09:25:02   check PASS: en (live): Yes then No, as Windows orders them
+09:25:02   check PASS: en (live): Yes is the accent button
+09:25:02   check PASS: en (live): the password's hint is Password
+09:25:04   check PASS: en: a wrong password says "The password is incorrect. Try again."
+09:25:05   check PASS: light mode restyles the open dialog
+09:25:06   check PASS: Escape cancels after the switch
+09:25:07   check PASS: disabling restores GNOME's dialog in place: its title, Cancel before Authenticate, its hint
+09:25:07   check PASS: GNOME's vignette is back and no WinPoint text is left
+09:25:07   check PASS: the wrapped methods are GNOME's own again
+09:25:07   check PASS: GNOME's Authenticate waits for a typed password again
+09:25:11   check PASS: enabling restyles the same dialog again (as after a screen lock)
+09:25:12   check PASS: Escape cancels the restyled-again dialog
+09:25:12   check PASS: with the extension disabled GNOME's own dialog asks, untouched
+09:25:14   check PASS: GNOME says its own "Sorry, that didn't work" after a wrong password
+09:25:14   check PASS: Escape cancels GNOME's own dialog
+09:25:16   check PASS: partsOf() refuses what is not GNOME Shell's polkit dialog (it then keeps its own look)
+09:25:16   check PASS: no password reached the log
+09:25:16 shutdown shell clients: signalled own descendants 181:ibus-daemon, 196:glycin-svg, 472:winp-shell, 590:glycin-image-rs, 1558:glycin-image-rs, 2989:winp-shell, 628:winp-panel, 651:glycin-svg, 307:ibus-memconf, 309:ibus-extension-, 584:ibus-engine-sim
+09:25:17 shutdown gnome-shell: signalled own descendants 160:gnome-shell
+09:25:17 shutdown system bus: signalled own descendants 159:dbus-daemon
+09:25:17 inner sweep: signalled own descendants 1569:glycin-image-rs
+09:25:17 inner done: 0 surfaces, 0 failed []

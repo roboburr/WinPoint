@@ -1,0 +1,121 @@
+libmutter-Message: 09:24:43.525: Running GNOME Shell (using mutter 51.0) as a Wayland display server
+libmutter-Message: 09:24:43.672: Added device '/dev/dri/renderD128' (nvidia-drm) using no mode setting.
+libmutter-Message: 09:24:43.674: Created gbm renderer for '/dev/dri/renderD128'
+libmutter-Message: 09:24:43.674: Boot VGA GPU /dev/dri/renderD128 selected as primary
+** Message: 09:24:43.674: Obtained a high priority EGL context
+libmutter-Message: 09:24:43.689: Added virtual monitor Meta-0
+libmutter-Message: 09:24:43.692: Using Wayland display name 'w11-wl'
+
+(gnome-shell:160): libmutter-WARNING **: 09:24:43.733: There is no colord server available
+GNOME Shell-Message: 09:24:44.270: Registering session with GDM
+GNOME Shell-Message: 09:24:44.281: Error registering session with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+
+(gnome-shell:160): GNOME Shell-CRITICAL **: 09:24:44.326: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.Shell.CalendarServer was not provided by any .service files
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:117:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+
+(gnome-shell:160): GNOME Shell-CRITICAL **: 09:24:44.347: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.Shell.CalendarServer was not provided by any .service files
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:117:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+GNOME Shell-Message: 09:24:44.347: Update check failed: Error resolving “extensions.gnome.org”: Temporary failure in name resolution
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+GNOME Shell-Message: 09:24:44.365: Failed to register AuthenticationAgent
+portal is not running: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.IBus was not provided by any .service files
+
+(gnome-shell:160): GnomeDesktop-WARNING **: 09:24:47.193: Could not create transient scope for PID 472: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.systemd1" does not exist
+GNOME Shell-Message: 09:24:47.194: Update check failed: Error resolving “extensions.gnome.org”: Temporary failure in name resolution
+GNOME Shell-Message: 09:24:47.194: No permission to control network connections: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.PolicyKit1 was not provided by any .service files
+** Message: 09:24:47.206: Failed to start camera monitor
+GNOME Shell-Message: 09:24:47.242: Failed to get PolKit permission: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.PolicyKit1 was not provided by any .service files
+GNOME Shell-Message: 09:24:47.243: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.GeoClue2 was not provided by any .service files
+Win11 GNOME: geen systemd-gebruikersbeheerder; procesisolatie en de shell-geheugenlimiet zijn hier niet beschikbaar.
+
+(gnome-shell:160): accountsservice-WARNING **: 09:24:47.379: ActUserManager: user (null) has no username (uid: -1)
+
+(gnome-shell:160): libmutter-WARNING **: 09:24:47.414: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:24:47.415: (../src/wayland/meta-wayland-xdg-shell.c:982):meta_wayland_xdg_toplevel_apply_state: runtime check failed: ((!xdg_surface_priv->has_initial_config && !xdg_surface_priv->configure_sent) || (xdg_surface_priv->has_initial_config && xdg_surface_priv->configure_sent))
+
+(gnome-shell:160): libmutter-WARNING **: 09:24:47.419: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+
+(gnome-shell:160): libmutter-WARNING **: 09:24:47.578: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+GNOME Shell-Message: 09:24:48.359: GNOME Shell started at Wed Dec 23 2026 09:24:44 GMT+0100 (Central European Standard Time)
+GNOME Shell-Message: 09:24:48.359: Registering display with GDM
+GNOME Shell-Message: 09:24:48.368: Error registering display with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+libmutter-Message: 09:24:52.565: Disabling hardware cursors because MUTTER_DEBUG_DISABLE_HW_CURSORS is set
+
+** (gnome-shell:160): CRITICAL **: 09:24:53.711: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:24:57.546: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:24:57.559: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:00.265: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:00.283: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:00.428: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:00.772: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:01.043: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:01.297: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:01.430: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:02.306: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:02.579: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+** (gnome-shell:160): CRITICAL **: 09:25:06.855: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:07.268: Tried to ping window W0 (Taakbalk) with a bad serial! Not allowed.
+
+(gnome-shell:160): GnomeDesktop-WARNING **: 09:25:10.860: Could not create transient scope for PID 2719: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.systemd1" does not exist
+
+** (gnome-shell:160): CRITICAL **: 09:25:10.870: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.890: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.890: (../src/wayland/meta-wayland-xdg-shell.c:982):meta_wayland_xdg_toplevel_apply_state: runtime check failed: ((!xdg_surface_priv->has_initial_config && !xdg_surface_priv->configure_sent) || (xdg_surface_priv->has_initial_config && xdg_surface_priv->configure_sent))
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.892: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.892: (../src/wayland/meta-wayland-xdg-shell.c:982):meta_wayland_xdg_toplevel_apply_state: runtime check failed: ((!xdg_surface_priv->has_initial_config && !xdg_surface_priv->configure_sent) || (xdg_surface_priv->has_initial_config && xdg_surface_priv->configure_sent))
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.893: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.894: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.904: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.908: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:10.911: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+** (gnome-shell:160): CRITICAL **: 09:25:11.852: cogl_framebuffer_set_viewport: assertion 'width > 0 && height > 0' failed
+
+(gnome-shell:160): libmutter-WARNING **: 09:25:12.128: Tried to ping window W3 (Taakbalk) with a bad serial! Not allowed.
+
+(gnome-shell:160): GnomeDesktop-WARNING **: 09:25:16.703: Could not create transient scope for PID 2989: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.systemd1" does not exist
+** Message: 09:25:16.817: Shutting down GNOME Shell
+
+(gnome-shell:160): Gjs-CRITICAL **: 09:25:16.944: Object St.Widget (0x5611b807f4b0), has been already disposed — impossible to access it. This might be caused by the object having been destroyed from C code using something such as destroy(), dispose(), or remove() vfuncs.
+== Stack trace for context 0x5611b681ca10 ==
+#0   7ffcdac180e0 b   resource:///org/gnome/gjs/modules/core/overrides/GObject.js:674 (1c3cf4ec78d0 @ 25)
+#1   5611b691e390 i   file:///home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local/elevation.js:511 (3107936e6fb0 @ 534)
+#2   5611b691e2c8 i   file:///home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local/extension.js:793 (310793640f60 @ 339)
+#3   5611b691e248 i   file:///home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local/extension.js:448 (3107936400b0 @ 12)
+
+(gnome-shell:160): GLib-GObject-CRITICAL **: 09:25:16.944: ../../../gobject/gsignal.c:2723: instance '0x5611b807f4b0' has no handler with id '57464'
+
+** (gnome-shell:160): WARNING **: 09:25:16.979: App "(name unknown)" (/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/data/applications/io.github.win11shell.Panel.desktop) claims to still be starting when being disposed. Please ask the app developer to check if StartupNotify=true in the .desktop file is properly implemented.
+libmutter-Message: 09:25:17.005: Removed virtual monitor Meta-0

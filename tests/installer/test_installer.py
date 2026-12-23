@@ -198,8 +198,10 @@ SHELL_SPLIT = shell_split()
 
 
 PAYLOAD = "prefix/share/winp-gnome/"
-# 3b898e6 did not ship these settings or window bridges. Check their installed contents separately.
-NEW_EXTENSION_FILES = {"launchBridge.js", "displayBridge.js", "inputBridge.js", "cloneBridge.js", "titlebarBridge.js"}
+# 3b898e6 did not ship these settings or window bridges, nor the User Account Control restyle. Check their installed
+# contents separately.
+NEW_EXTENSION_FILES = {"launchBridge.js", "displayBridge.js", "inputBridge.js", "cloneBridge.js", "titlebarBridge.js",
+                       "elevation.js"}
 
 
 def same_as_baseline(tree: dict[str, str]) -> dict[str, str]:

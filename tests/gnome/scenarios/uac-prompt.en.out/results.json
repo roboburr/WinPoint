@@ -1,0 +1,3101 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "en",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-23 09:25:34",
+ "seconds": 115.0,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/build/native-release",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 63,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 723213,
+   "rss_kb": 1007500,
+   "processes": 21,
+   "t": 28.3
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 633691,
+   "rss_kb": 879912
+  },
+  "minMemAvailableKb": 6956676,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 383084,
+    "rss_kb": 457296
+   },
+   "python3": {
+    "count": 4,
+    "pss_kb": 119881,
+    "rss_kb": 181496
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 78465,
+    "rss_kb": 114804
+   },
+   "glycin-svg": {
+    "count": 2,
+    "pss_kb": 65964,
+    "rss_kb": 92220
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 30676,
+    "rss_kb": 42016
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 18151,
+    "rss_kb": 36184
+   },
+   "glycin-image-rs": {
+    "count": 3,
+    "pss_kb": 16831,
+    "rss_kb": 34992
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4183,
+    "rss_kb": 12080
+   },
+   "strace": {
+    "count": 1,
+    "pss_kb": 2267,
+    "rss_kb": 4936
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1451,
+    "rss_kb": 9984
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 921,
+    "rss_kb": 8592
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 850,
+    "rss_kb": 8468
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 283,
+    "rss_kb": 1552
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 206,
+    "rss_kb": 2880
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 383084,
+    "first": 0.5
+   },
+   "winp-shell": {
+    "pss_kb": 94787,
+    "first": 3.6
+   },
+   "python3": {
+    "pss_kb": 52456,
+    "first": 0.0
+   },
+   "glycin-svg": {
+    "pss_kb": 44803,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 30679,
+    "first": 3.6
+   },
+   "ibus-extension-": {
+    "pss_kb": 18154,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 11887,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4237,
+    "first": 1.5
+   },
+   "strace": {
+    "pss_kb": 2276,
+    "first": 0.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 923,
+    "first": 3.6
+   },
+   "ibus-memconf": {
+    "pss_kb": 917,
+    "first": 1.5
+   },
+   "dbus-daemon": {
+    "pss_kb": 906,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 284,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 212,
+    "first": 0.5
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/build/native-release",
+  "exit": 0,
+  "seconds": 63.8,
+  "mutatingSyscallPaths": 87336,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "elevation.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "09:26:55\tpw-dump\t--monitor --no-colors",
+  "09:26:55\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:26:55\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:26:55\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:26:57\tpw-dump\t--monitor --no-colors",
+  "09:26:57\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:00\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:01\tpw-dump\t--monitor --no-colors",
+  "09:27:02\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:05\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:07\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:09\tpw-dump\t--monitor --no-colors",
+  "09:27:09\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:10\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:15\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:18\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:20\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "09:27:23\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-vTWwNJyk"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 16,
+  "maxScanSeconds": 0.056,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-vTWwNJyk"
+  ],
+  "runUnlisted": []
+ },
+ "straceConnect": {
+  "files": [
+   "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/logs/install.strace",
+   "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.en.out/strace.txt"
+  ],
+  "connects": 281,
+  "ok": true,
+  "violations": [],
+  "byTarget": [
+   {
+    "family": "AF_INET",
+    "target": "127.0.0.1",
+    "result": "EINPROGRESS",
+    "count": 51
+   },
+   {
+    "family": "AF_INET",
+    "target": "127.0.0.1",
+    "result": "UNFINISHED",
+    "count": 31
+   },
+   {
+    "family": "AF_INET",
+    "target": "127.0.0.1",
+    "result": "ok",
+    "count": 4
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/cache/ibus/dbus-*",
+    "result": "UNFINISHED",
+    "count": 1
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/cache/ibus/dbus-*",
+    "result": "ok",
+    "count": 3
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/run/pipewire/pipewire-0",
+    "result": "ENOENT",
+    "count": 1
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/run/polkit/agent-helper.socket",
+    "result": "ok",
+    "count": 11
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/run/systemd/journal/stdout",
+    "result": "ENOENT",
+    "count": 3
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/bus",
+    "result": "ok",
+    "count": 10
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/pipewire-0",
+    "result": "ENOENT",
+    "count": 1
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/pulse/native",
+    "result": "ENOENT",
+    "count": 7
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/pulse/native",
+    "result": "UNFINISHED",
+    "count": 1
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/sbus",
+    "result": "UNFINISHED",
+    "count": 1
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/sbus",
+    "result": "ok",
+    "count": 12
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/tmp/w11-rt/w11-wl",
+    "result": "ok",
+    "count": 2
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/var/lib/sss/pipes/nss",
+    "result": "ENOENT",
+    "count": 7
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/var/run/nscd/socket",
+    "result": "ENOENT",
+    "count": 28
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/var/run/nscd/socket",
+    "result": "UNFINISHED",
+    "count": 1
+   },
+   {
+    "family": "AF_UNIX",
+    "target": "/var/run/pulse/native",
+    "result": "ENOENT",
+    "count": 8
+   }
+  ]
+ },
+ "straceExec": {
+  "files": [
+   "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/logs/install.strace",
+   "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.en.out/strace.txt"
+  ],
+  "execs": 211,
+  "ok": true,
+  "violations": [],
+  "forbidden": [
+   "pkexec",
+   "check-new-release",
+   "apt-get",
+   "apt-cache",
+   "do-release-upgrade",
+   "loginctl",
+   "apt",
+   "pkcon"
+  ],
+  "privateLaunchFixtureExecs": [],
+  "byProgram": [],
+  "winpointPython": {
+   "execs": [],
+   "clicks": 0,
+   "perClick": {}
+  }
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/scenarios/uac-prompt.py",
+  "startLanguage": "en",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 0.81,
+    "args": {
+     "name": "fake-polkitd",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 1596
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.02,
+    "args": {
+     "key": "GNOME Shell's polkit agent registers again"
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 1.02,
+    "args": {
+     "name": "pkexec-1",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 1600
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.23,
+    "args": {
+     "key": "dialog (nl)"
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.23,
+    "args": {
+     "key": "en: texts top to bottom"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 1.96,
+    "args": {
+     "name": "uac-prompt.en"
+    },
+    "result": {
+     "png": "uac-prompt.en.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1256,
+      "meanLevel": 31.8,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 3.24,
+    "args": {
+     "name": "uac-details.en"
+    },
+    "result": {
+     "png": "uac-details.en.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1239,
+      "meanLevel": 32.3,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 4.28,
+    "args": {
+     "key": "after Ja with an empty box"
+    }
+   },
+   {
+    "step": "record",
+    "t": 5.38,
+    "args": {
+     "key": "after a wrong password"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 6.06,
+    "args": {
+     "name": "uac-wrong.en"
+    },
+    "result": {
+     "png": "uac-wrong.en.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1249,
+      "meanLevel": 31.8,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 7.47,
+    "args": {
+     "name": "uac-typed.en"
+    },
+    "result": {
+     "png": "uac-typed.en.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1248,
+      "meanLevel": 32.1,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 7.66,
+    "args": {
+     "key": "pkexec after Ja"
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 7.67,
+    "args": {
+     "name": "pkexec-2",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 1734
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 8.32,
+    "args": {
+     "name": "pkexec-3",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 1750
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 8.7,
+    "args": {
+     "name": "pkexec-4",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 1762
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 9.58,
+    "args": {
+     "name": "uac-long.en"
+    },
+    "result": {
+     "png": "uac-long.en.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1246,
+      "meanLevel": 32.2,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 9.83,
+    "args": {
+     "name": "pkexec-5",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 1778
+    }
+   },
+   {
+    "step": "set_language",
+    "t": 10.04,
+    "args": {
+     "lang": "nl",
+     "via": "rename"
+    },
+    "result": {
+     "lang": "nl",
+     "via": "rename",
+     "seconds": {},
+     "fileBefore": {
+      "language": "en",
+      "inode": 53781047,
+      "mtime": 1798014415.256071,
+      "keys": 19
+     },
+     "fileAfter": {
+      "language": "nl",
+      "inode": 53781081,
+      "mtime": 1798014429.802533,
+      "keys": 19
+     },
+     "fileLanguageOk": true,
+     "sameInode": false
+    }
+   },
+   {
+    "step": "record",
+    "t": 10.04,
+    "args": {
+     "key": "language switch"
+    }
+   },
+   {
+    "step": "record",
+    "t": 10.24,
+    "args": {
+     "key": "nl (live): texts top to bottom"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 10.93,
+    "args": {
+     "name": "uac-prompt.nl"
+    },
+    "result": {
+     "png": "uac-prompt.nl.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1253,
+      "meanLevel": 31.9,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 12.7,
+    "args": {
+     "name": "uac-wrong.nl"
+    },
+    "result": {
+     "png": "uac-wrong.nl.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1247,
+      "meanLevel": 32.2,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 13.74,
+    "args": {
+     "name": "uac-light.nl"
+    },
+    "result": {
+     "png": "uac-light.nl.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1224,
+      "meanLevel": 68.4,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "set_language",
+    "t": 13.99,
+    "args": {
+     "lang": "en",
+     "via": "rename"
+    },
+    "result": {
+     "lang": "en",
+     "via": "rename",
+     "seconds": {},
+     "fileBefore": {
+      "language": "nl",
+      "inode": 53781084,
+      "mtime": 1798014433.5082996,
+      "keys": 19
+     },
+     "fileAfter": {
+      "language": "en",
+      "inode": 53781081,
+      "mtime": 1798014433.7566702,
+      "keys": 19
+     },
+     "fileLanguageOk": true,
+     "sameInode": false
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 14.0,
+    "args": {
+     "name": "pkexec-6",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 2158
+    }
+   },
+   {
+    "step": "record",
+    "t": 14.53,
+    "args": {
+     "key": "disable"
+    }
+   },
+   {
+    "step": "record",
+    "t": 15.03,
+    "args": {
+     "key": "restored dialog"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 15.81,
+    "args": {
+     "name": "gnome-restored"
+    },
+    "result": {
+     "png": "gnome-restored.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 716,
+      "meanLevel": 24.2,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 17.9,
+    "args": {
+     "key": "enable"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 18.84,
+    "args": {
+     "name": "uac-reenabled"
+    },
+    "result": {
+     "png": "uac-reenabled.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 1220,
+      "meanLevel": 33.9,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 19.18,
+    "args": {
+     "key": "disable for a new request"
+    }
+   },
+   {
+    "step": "spawn",
+    "t": 19.18,
+    "args": {
+     "name": "pkexec-7",
+     "argv": [
+      "python3",
+      "-I",
+      "-B",
+      "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/lib/fake_polkit.py"
+     ]
+    },
+    "result": {
+     "pid": 3017
+    }
+   },
+   {
+    "step": "record",
+    "t": 19.39,
+    "args": {
+     "key": "GNOME's own dialog"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 20.16,
+    "args": {
+     "name": "gnome-own"
+    },
+    "result": {
+     "png": "gnome-own.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       900
+      ],
+      "distinctColours": 716,
+      "meanLevel": 24.2,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 23.69,
+    "args": {
+     "key": "enable at the end"
+    }
+   },
+   {
+    "step": "record",
+    "t": 23.71,
+    "args": {
+     "key": "fake polkitd calls"
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "GNOME Shell's polkit agent is registered with polkit",
+    "ok": true,
+    "t": 1.02,
+    "call": {
+     "t": 119532.789,
+     "method": "RegisterAuthenticationAgent",
+     "sender": ":1.0",
+     "subject": "unix-session",
+     "locale": "en_US.UTF-8",
+     "path": "/org/freedesktop/PolicyKit1/AuthenticationAgent"
+    }
+   },
+   {
+    "check": "pkexec /bin/true opens the restyled dialog",
+    "ok": true,
+    "t": 1.23,
+    "state": {
+     "state": 0,
+     "opened": true,
+     "uac": true,
+     "light": false,
+     "box": [
+      425,
+      266,
+      590,
+      368
+     ],
+     "texts": [
+      {
+       "text": "User Account Control",
+       "cls": "winp-uac-caption",
+       "rect": [
+        450,
+        287,
+        540,
+        15
+       ]
+      },
+      {
+       "text": "Do you want to allow this app to make changes to your device?",
+       "cls": "winp-uac-question",
+       "rect": [
+        450,
+        314,
+        540,
+        50
+       ]
+      },
+      {
+       "text": "Authentication is needed to run `/bin/true' as the super user",
+       "cls": "winp-uac-app",
+       "rect": [
+        494,
+        380,
+        418,
+        18
+       ]
+      },
+      {
+       "text": "Show more details",
+       "cls": "winp-uac-link",
+       "rect": [
+        450,
+        424,
+        104,
+        15
+       ]
+      },
+      {
+       "text": "To continue, enter the password for robin.",
+       "cls": "winp-uac-prompt",
+       "rect": [
+        450,
+        463,
+        540,
+        18
+       ]
+      },
+      {
+       "text": "Password",
+       "cls": "hint-text",
+       "rect": [
+        462,
+        500,
+        64,
+        18
+       ]
+      },
+      {
+       "text": "Caps lock is on",
+       "cls": "caps-lock-warning-label",
+       "rect": [
+        450,
+        526,
+        540,
+        0
+       ]
+      },
+      {
+       "text": "Yes",
+       "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+       "rect": [
+        450,
+        575,
+        266,
+        34
+       ]
+      },
+      {
+       "text": "No",
+       "cls": "modal-dialog-button winp-uac-button",
+       "rect": [
+        724,
+        575,
+        266,
+        34
+       ]
+      }
+     ],
+     "buttons": [
+      {
+       "label": "Yes",
+       "reactive": true,
+       "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+       "rect": [
+        450,
+        575,
+        266,
+        34
+       ]
+      },
+      {
+       "label": "No",
+       "reactive": true,
+       "cls": "modal-dialog-button winp-uac-button",
+       "rect": [
+        724,
+        575,
+        266,
+        34
+       ]
+      }
+     ],
+     "hint": "Password",
+     "entryShown": true,
+     "entryReactive": true,
+     "entryFocus": true,
+     "error": {
+      "shown": false,
+      "text": ""
+     },
+     "dim": {
+      "radialEnabled": false,
+      "uacDim": true
+     },
+     "patched": [
+      "_initiateSession",
+      "_onSessionRequest",
+      "_onSessionCompleted",
+      "_onEntryActivate"
+     ],
+     "user": "robin"
+    }
+   },
+   {
+    "check": "en: User Account Control, the question, polkit's message, Show more details and whose password, in that order",
+    "ok": true,
+    "t": 1.23,
+    "shown": [
+     "User Account Control",
+     "Do you want to allow this app to make changes to your device?",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Show more details",
+     "To continue, enter the password for robin.",
+     "Password",
+     "Caps lock is on",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "check": "en: GNOME's title, Cancel and Authenticate are gone",
+    "ok": true,
+    "t": 1.23,
+    "shown": [
+     "User Account Control",
+     "Do you want to allow this app to make changes to your device?",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Show more details",
+     "To continue, enter the password for robin.",
+     "Password",
+     "Caps lock is on",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "check": "en: Yes then No, as Windows orders them",
+    "ok": true,
+    "t": 1.23,
+    "buttons": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "check": "en: Yes is the accent button",
+    "ok": true,
+    "t": 1.23,
+    "yes": {
+     "label": "Yes",
+     "reactive": true,
+     "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+     "rect": [
+      450,
+      575,
+      266,
+      34
+     ]
+    }
+   },
+   {
+    "check": "en: the password's hint is Password",
+    "ok": true,
+    "t": 1.23,
+    "hint": "Password"
+   },
+   {
+    "check": "the four wrapped AuthenticationDialog methods are in place",
+    "ok": true,
+    "t": 1.23,
+    "patched": [
+     "_initiateSession",
+     "_onSessionRequest",
+     "_onSessionCompleted",
+     "_onEntryActivate"
+    ]
+   },
+   {
+    "check": "an even dim (45 %) instead of GNOME's vignette",
+    "ok": true,
+    "t": 1.23,
+    "dim": {
+     "radialEnabled": false,
+     "uacDim": true
+    }
+   },
+   {
+    "check": "the password box has the keyboard focus",
+    "ok": true,
+    "t": 1.23
+   },
+   {
+    "check": "the dialog is as wide as the Hyprland one (590 px)",
+    "ok": true,
+    "t": 1.23,
+    "box": [
+     425,
+     266,
+     590,
+     368
+    ]
+   },
+   {
+    "check": "polkit's message: every line is shown (the label is as tall as its lines)",
+    "ok": true,
+    "t": 1.23,
+    "app": {
+     "text": "Authentication is needed to run `/bin/true' as the super user",
+     "width": 418,
+     "height": 18,
+     "needed": 18,
+     "max": 450,
+     "linesAtMax": 1,
+     "linesAtWidth": 1,
+     "linesNarrower": 2,
+     "shown": 1
+    }
+   },
+   {
+    "check": "polkit's message fits on one line within 50 characters, as GTK keeps it",
+    "ok": true,
+    "t": 1.23,
+    "app": {
+     "text": "Authentication is needed to run `/bin/true' as the super user",
+     "width": 418,
+     "height": 18,
+     "needed": 18,
+     "max": 450,
+     "linesAtMax": 1,
+     "linesAtWidth": 1,
+     "linesNarrower": 2,
+     "shown": 1
+    }
+   },
+   {
+    "check": "Yes can be clicked with the password box still empty (elevation.rs, Windows)",
+    "ok": true,
+    "t": 1.23,
+    "yes": {
+     "label": "Yes",
+     "reactive": true,
+     "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+     "rect": [
+      450,
+      575,
+      266,
+      34
+     ]
+    }
+   },
+   {
+    "check": "empty box, Yes is drawn in the accent (blue, not grey)",
+    "ok": true,
+    "t": 1.98,
+    "rgb": [
+     76,
+     194,
+     255
+    ]
+   },
+   {
+    "check": "Show more details shows the action and becomes Show fewer details",
+    "ok": true,
+    "t": 2.54,
+    "shown": [
+     "User Account Control",
+     "Do you want to allow this app to make changes to your device?",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Show fewer details",
+     "Action: org.freedesktop.policykit.exec",
+     "To continue, enter the password for robin.",
+     "Password",
+     "Caps lock is on",
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "check": "Yes with the box empty answers PAM with it (the helper got an empty answer)",
+    "ok": true,
+    "t": 4.28,
+    "answers": [
+     {
+      "t": 119535.612,
+      "helper": "answer",
+      "cookie": "winpoint-harness-1596-1",
+      "right": false,
+      "empty": true
+     }
+    ]
+   },
+   {
+    "check": "then \"The password is incorrect. Try again.\" and the password is asked again",
+    "ok": true,
+    "t": 4.28,
+    "error": {
+     "shown": true,
+     "text": "The password is incorrect. Try again."
+    }
+   },
+   {
+    "check": "a wrong password says \"The password is incorrect. Try again.\"",
+    "ok": true,
+    "t": 5.38,
+    "error": {
+     "shown": true,
+     "text": "The password is incorrect. Try again."
+    }
+   },
+   {
+    "check": "the password is asked again (a third try at the helper)",
+    "ok": true,
+    "t": 5.38,
+    "tries": 3
+   },
+   {
+    "check": "pkexec still waits",
+    "ok": true,
+    "t": 5.38
+   },
+   {
+    "check": "Yes can be clicked once the password is typed",
+    "ok": true,
+    "t": 6.79,
+    "yes": {
+     "label": "Yes",
+     "reactive": true,
+     "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+     "rect": [
+      450,
+      588,
+      266,
+      34
+     ]
+    }
+   },
+   {
+    "check": "typed, Yes is drawn in the accent (blue, not grey)",
+    "ok": true,
+    "t": 7.49,
+    "rgb": [
+     68,
+     175,
+     230
+    ]
+   },
+   {
+    "check": "the right password and Yes authorize: pkexec runs /bin/true",
+    "ok": true,
+    "t": 7.67,
+    "result": {
+     "exit": 0,
+     "authorized": true,
+     "status": 0
+    }
+   },
+   {
+    "check": "the dialog closes",
+    "ok": true,
+    "t": 7.67
+   },
+   {
+    "check": "Escape cancels: pkexec ends as dismissed (126)",
+    "ok": true,
+    "t": 8.32,
+    "result": {
+     "exit": 126,
+     "authorized": false,
+     "dismissed": true
+    }
+   },
+   {
+    "check": "No cancels: pkexec ends as dismissed (126)",
+    "ok": true,
+    "t": 8.69,
+    "result": {
+     "exit": 126,
+     "authorized": false,
+     "dismissed": true
+    }
+   },
+   {
+    "check": "a long command: every line is shown (the label is as tall as its lines)",
+    "ok": true,
+    "t": 8.9,
+    "app": {
+     "text": "Authentication is needed to run `/usr/bin/env WINPOINT_HARNESS=a-long-command-line-for-the-app-line /bin/true' as the super user",
+     "width": 315,
+     "height": 54,
+     "needed": 54,
+     "max": 450,
+     "linesAtMax": 3,
+     "linesAtWidth": 3,
+     "linesNarrower": 4,
+     "shown": 3
+    }
+   },
+   {
+    "check": "a long command breaks into 3 even lines, as narrow as GTK makes them",
+    "ok": true,
+    "t": 8.91,
+    "app": {
+     "text": "Authentication is needed to run `/usr/bin/env WINPOINT_HARNESS=a-long-command-line-for-the-app-line /bin/true' as the super user",
+     "width": 315,
+     "height": 54,
+     "needed": 54,
+     "max": 450,
+     "linesAtMax": 3,
+     "linesAtWidth": 3,
+     "linesNarrower": 4,
+     "shown": 3
+    }
+   },
+   {
+    "check": "Escape cancels the long command",
+    "ok": true,
+    "t": 9.83
+   },
+   {
+    "check": "nl (live): Gebruikersaccountbeheer, the question, polkit's message, Meer details weergeven and whose password, in that order",
+    "ok": true,
+    "t": 10.24,
+    "shown": [
+     "Gebruikersaccountbeheer",
+     "Wil je toestaan dat deze app wijzigingen aanbrengt op je apparaat?",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Meer details weergeven",
+     "Voer het wachtwoord van robin in om door te gaan.",
+     "Wachtwoord",
+     "Caps lock is on",
+     "Ja",
+     "Nee"
+    ]
+   },
+   {
+    "check": "nl (live): GNOME's title, Cancel and Authenticate are gone",
+    "ok": true,
+    "t": 10.25,
+    "shown": [
+     "Gebruikersaccountbeheer",
+     "Wil je toestaan dat deze app wijzigingen aanbrengt op je apparaat?",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Meer details weergeven",
+     "Voer het wachtwoord van robin in om door te gaan.",
+     "Wachtwoord",
+     "Caps lock is on",
+     "Ja",
+     "Nee"
+    ]
+   },
+   {
+    "check": "nl (live): Ja then Nee, as Windows orders them",
+    "ok": true,
+    "t": 10.25,
+    "buttons": [
+     "Ja",
+     "Nee"
+    ]
+   },
+   {
+    "check": "nl (live): Ja is the accent button",
+    "ok": true,
+    "t": 10.25,
+    "yes": {
+     "label": "Ja",
+     "reactive": true,
+     "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+     "rect": [
+      450,
+      575,
+      266,
+      34
+     ]
+    }
+   },
+   {
+    "check": "nl (live): the password's hint is Wachtwoord",
+    "ok": true,
+    "t": 10.25,
+    "hint": "Wachtwoord"
+   },
+   {
+    "check": "nl: a wrong password says \"Het wachtwoord is onjuist. Probeer het opnieuw.\"",
+    "ok": true,
+    "t": 12.02,
+    "error": {
+     "shown": true,
+     "text": "Het wachtwoord is onjuist. Probeer het opnieuw."
+    }
+   },
+   {
+    "check": "light mode restyles the open dialog",
+    "ok": true,
+    "t": 12.94
+   },
+   {
+    "check": "Escape cancels after the switch",
+    "ok": true,
+    "t": 13.99
+   },
+   {
+    "check": "disabling restores GNOME's dialog in place: its title, Cancel before Authenticate, its hint",
+    "ok": true,
+    "t": 15.03,
+    "shown": [
+     "Authentication Required",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Password",
+     "Caps lock is on",
+     "Cancel",
+     "Authenticate"
+    ],
+    "buttons": [
+     "Cancel",
+     "Authenticate"
+    ],
+    "hint": "Password"
+   },
+   {
+    "check": "GNOME's vignette is back and no WinPoint text is left",
+    "ok": true,
+    "t": 15.03,
+    "dim": {
+     "radialEnabled": true,
+     "uacDim": false
+    }
+   },
+   {
+    "check": "the wrapped methods are GNOME's own again",
+    "ok": true,
+    "t": 15.03,
+    "patched": []
+   },
+   {
+    "check": "GNOME's Authenticate waits for a typed password again",
+    "ok": true,
+    "t": 15.03,
+    "authenticate": {
+     "label": "Authenticate",
+     "reactive": false,
+     "cls": "modal-dialog-button",
+     "rect": [
+      726,
+      601,
+      199,
+      43
+     ]
+    }
+   },
+   {
+    "check": "enabling restyles the same dialog again (as after a screen lock)",
+    "ok": true,
+    "t": 18.12,
+    "state": {
+     "state": 0,
+     "opened": true,
+     "uac": true,
+     "light": false,
+     "box": [
+      425,
+      262,
+      590,
+      376
+     ],
+     "texts": [
+      {
+       "text": "User Account Control",
+       "cls": "winp-uac-caption",
+       "rect": [
+        450,
+        283,
+        540,
+        15
+       ]
+      },
+      {
+       "text": "Do you want to allow this app to make changes to your device?",
+       "cls": "winp-uac-question",
+       "rect": [
+        450,
+        310,
+        540,
+        50
+       ]
+      },
+      {
+       "text": "Authentication is needed to run `/bin/true' as the super user",
+       "cls": "winp-uac-app",
+       "rect": [
+        494,
+        376,
+        418,
+        18
+       ]
+      },
+      {
+       "text": "Show more details",
+       "cls": "winp-uac-link",
+       "rect": [
+        450,
+        420,
+        139,
+        23
+       ]
+      },
+      {
+       "text": "To continue, enter the password for robin.",
+       "cls": "winp-uac-prompt",
+       "rect": [
+        450,
+        467,
+        540,
+        18
+       ]
+      },
+      {
+       "text": "Password",
+       "cls": "hint-text",
+       "rect": [
+        462,
+        504,
+        64,
+        18
+       ]
+      },
+      {
+       "text": "Caps lock is on",
+       "cls": "caps-lock-warning-label",
+       "rect": [
+        450,
+        530,
+        540,
+        0
+       ]
+      },
+      {
+       "text": "Yes",
+       "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+       "rect": [
+        450,
+        579,
+        266,
+        34
+       ]
+      },
+      {
+       "text": "No",
+       "cls": "modal-dialog-button winp-uac-button",
+       "rect": [
+        724,
+        579,
+        266,
+        34
+       ]
+      }
+     ],
+     "buttons": [
+      {
+       "label": "Yes",
+       "reactive": true,
+       "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+       "rect": [
+        450,
+        579,
+        266,
+        34
+       ]
+      },
+      {
+       "label": "No",
+       "reactive": true,
+       "cls": "modal-dialog-button winp-uac-button",
+       "rect": [
+        724,
+        579,
+        266,
+        34
+       ]
+      }
+     ],
+     "hint": "Password",
+     "entryShown": true,
+     "entryReactive": true,
+     "entryFocus": true,
+     "error": {
+      "shown": false,
+      "text": ""
+     },
+     "dim": {
+      "radialEnabled": false,
+      "uacDim": true
+     },
+     "patched": [
+      "_initiateSession",
+      "_onSessionRequest",
+      "_onSessionCompleted",
+      "_onEntryActivate"
+     ],
+     "user": "robin"
+    }
+   },
+   {
+    "check": "Escape cancels the restyled-again dialog",
+    "ok": true,
+    "t": 19.08
+   },
+   {
+    "check": "with the extension disabled GNOME's own dialog asks, untouched",
+    "ok": true,
+    "t": 19.39,
+    "shown": [
+     "Authentication Required",
+     "Authentication is needed to run `/bin/true' as the super user",
+     "Password",
+     "Caps lock is on",
+     "Cancel",
+     "Authenticate"
+    ],
+    "buttons": [
+     {
+      "label": "Cancel",
+      "reactive": true,
+      "cls": "modal-dialog-button",
+      "rect": [
+       514,
+       601,
+       200,
+       43
+      ]
+     },
+     {
+      "label": "Authenticate",
+      "reactive": false,
+      "cls": "modal-dialog-button",
+      "rect": [
+       726,
+       601,
+       199,
+       43
+      ]
+     }
+    ]
+   },
+   {
+    "check": "GNOME says its own \"Sorry, that didn't work\" after a wrong password",
+    "ok": true,
+    "t": 21.26,
+    "error": {
+     "shown": true,
+     "text": "Sorry, that didn’t work. Please try again."
+    }
+   },
+   {
+    "check": "Escape cancels GNOME's own dialog",
+    "ok": true,
+    "t": 21.5
+   },
+   {
+    "check": "partsOf() refuses what is not GNOME Shell's polkit dialog (it then keeps its own look)",
+    "ok": true,
+    "t": 23.71,
+    "feature": {
+     "widget": null,
+     "object": null,
+     "nothing": null
+    }
+   },
+   {
+    "check": "no password reached the log",
+    "ok": true,
+    "t": 23.71
+   }
+  ],
+  "records": {
+   "GNOME Shell's polkit agent registers again": "ok",
+   "dialog (nl)": {
+    "state": 0,
+    "opened": true,
+    "uac": true,
+    "light": false,
+    "box": [
+     425,
+     266,
+     590,
+     368
+    ],
+    "texts": [
+     {
+      "text": "User Account Control",
+      "cls": "winp-uac-caption",
+      "rect": [
+       450,
+       287,
+       540,
+       15
+      ]
+     },
+     {
+      "text": "Do you want to allow this app to make changes to your device?",
+      "cls": "winp-uac-question",
+      "rect": [
+       450,
+       314,
+       540,
+       50
+      ]
+     },
+     {
+      "text": "Authentication is needed to run `/bin/true' as the super user",
+      "cls": "winp-uac-app",
+      "rect": [
+       494,
+       380,
+       418,
+       18
+      ]
+     },
+     {
+      "text": "Show more details",
+      "cls": "winp-uac-link",
+      "rect": [
+       450,
+       424,
+       104,
+       15
+      ]
+     },
+     {
+      "text": "To continue, enter the password for robin.",
+      "cls": "winp-uac-prompt",
+      "rect": [
+       450,
+       463,
+       540,
+       18
+      ]
+     },
+     {
+      "text": "Password",
+      "cls": "hint-text",
+      "rect": [
+       462,
+       500,
+       64,
+       18
+      ]
+     },
+     {
+      "text": "Caps lock is on",
+      "cls": "caps-lock-warning-label",
+      "rect": [
+       450,
+       526,
+       540,
+       0
+      ]
+     },
+     {
+      "text": "Yes",
+      "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+      "rect": [
+       450,
+       575,
+       266,
+       34
+      ]
+     },
+     {
+      "text": "No",
+      "cls": "modal-dialog-button winp-uac-button",
+      "rect": [
+       724,
+       575,
+       266,
+       34
+      ]
+     }
+    ],
+    "buttons": [
+     {
+      "label": "Yes",
+      "reactive": true,
+      "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+      "rect": [
+       450,
+       575,
+       266,
+       34
+      ]
+     },
+     {
+      "label": "No",
+      "reactive": true,
+      "cls": "modal-dialog-button winp-uac-button",
+      "rect": [
+       724,
+       575,
+       266,
+       34
+      ]
+     }
+    ],
+    "hint": "Password",
+    "entryShown": true,
+    "entryReactive": true,
+    "entryFocus": true,
+    "error": {
+     "shown": false,
+     "text": ""
+    },
+    "dim": {
+     "radialEnabled": false,
+     "uacDim": true
+    },
+    "patched": [
+     "_initiateSession",
+     "_onSessionRequest",
+     "_onSessionCompleted",
+     "_onEntryActivate"
+    ],
+    "user": "robin"
+   },
+   "en: texts top to bottom": [
+    "User Account Control",
+    "Do you want to allow this app to make changes to your device?",
+    "Authentication is needed to run `/bin/true' as the super user",
+    "Show more details",
+    "To continue, enter the password for robin.",
+    "Password",
+    "Caps lock is on",
+    "Yes",
+    "No"
+   ],
+   "after Ja with an empty box": {
+    "state": 0,
+    "opened": true,
+    "uac": true,
+    "light": false,
+    "box": [
+     425,
+     252,
+     590,
+     395
+    ],
+    "texts": [
+     {
+      "text": "User Account Control",
+      "cls": "winp-uac-caption",
+      "rect": [
+       450,
+       273,
+       540,
+       15
+      ]
+     },
+     {
+      "text": "Do you want to allow this app to make changes to your device?",
+      "cls": "winp-uac-question",
+      "rect": [
+       450,
+       300,
+       540,
+       50
+      ]
+     },
+     {
+      "text": "Authentication is needed to run `/bin/true' as the super user",
+      "cls": "winp-uac-app",
+      "rect": [
+       494,
+       366,
+       418,
+       18
+      ]
+     },
+     {
+      "text": "Show more details",
+      "cls": "winp-uac-link",
+      "rect": [
+       450,
+       410,
+       104,
+       15
+      ]
+     },
+     {
+      "text": "To continue, enter the password for robin.",
+      "cls": "winp-uac-prompt",
+      "rect": [
+       450,
+       449,
+       540,
+       18
+      ]
+     },
+     {
+      "text": "Password",
+      "cls": "hint-text",
+      "rect": [
+       459,
+       486,
+       64,
+       18
+      ]
+     },
+     {
+      "text": "Caps lock is on",
+      "cls": "caps-lock-warning-label",
+      "rect": [
+       450,
+       512,
+       540,
+       0
+      ]
+     },
+     {
+      "text": "The password is incorrect. Try again.",
+      "cls": "prompt-dialog-error-label winp-uac-error",
+      "rect": [
+       450,
+       524,
+       540,
+       15
+      ]
+     },
+     {
+      "text": "Yes",
+      "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+      "rect": [
+       450,
+       588,
+       266,
+       34
+      ]
+     },
+     {
+      "text": "No",
+      "cls": "modal-dialog-button winp-uac-button",
+      "rect": [
+       724,
+       588,
+       266,
+       34
+      ]
+     }
+    ],
+    "buttons": [
+     {
+      "label": "Yes",
+      "reactive": true,
+      "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+      "rect": [
+       450,
+       588,
+       266,
+       34
+      ]
+     },
+     {
+      "label": "No",
+      "reactive": true,
+      "cls": "modal-dialog-button winp-uac-button",
+      "rect": [
+       724,
+       588,
+       266,
+       34
+      ]
+     }
+    ],
+    "hint": "Password",
+    "entryShown": true,
+    "entryReactive": true,
+    "entryFocus": true,
+    "error": {
+     "shown": true,
+     "text": "The password is incorrect. Try again."
+    },
+    "dim": {
+     "radialEnabled": false,
+     "uacDim": true
+    },
+    "patched": [
+     "_initiateSession",
+     "_onSessionRequest",
+     "_onSessionCompleted",
+     "_onEntryActivate"
+    ],
+    "user": "robin"
+   },
+   "after a wrong password": {
+    "state": 0,
+    "opened": true,
+    "uac": true,
+    "light": false,
+    "box": [
+     425,
+     252,
+     590,
+     395
+    ],
+    "texts": [
+     {
+      "text": "User Account Control",
+      "cls": "winp-uac-caption",
+      "rect": [
+       450,
+       273,
+       540,
+       15
+      ]
+     },
+     {
+      "text": "Do you want to allow this app to make changes to your device?",
+      "cls": "winp-uac-question",
+      "rect": [
+       450,
+       300,
+       540,
+       50
+      ]
+     },
+     {
+      "text": "Authentication is needed to run `/bin/true' as the super user",
+      "cls": "winp-uac-app",
+      "rect": [
+       494,
+       366,
+       418,
+       18
+      ]
+     },
+     {
+      "text": "Show more details",
+      "cls": "winp-uac-link",
+      "rect": [
+       450,
+       410,
+       104,
+       15
+      ]
+     },
+     {
+      "text": "To continue, enter the password for robin.",
+      "cls": "winp-uac-prompt",
+      "rect": [
+       450,
+       449,
+       540,
+       18
+      ]
+     },
+     {
+      "text": "Password",
+      "cls": "hint-text",
+      "rect": [
+       459,
+       486,
+       64,
+       18
+      ]
+     },
+     {
+      "text": "Caps lock is on",
+      "cls": "caps-lock-warning-label",
+      "rect": [
+       450,
+       512,
+       540,
+       0
+      ]
+     },
+     {
+      "text": "The password is incorrect. Try again.",
+      "cls": "prompt-dialog-error-label winp-uac-error",
+      "rect": [
+       450,
+       524,
+       540,
+       15
+      ]
+     },
+     {
+      "text": "Yes",
+      "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+      "rect": [
+       450,
+       588,
+       266,
+       34
+      ]
+     },
+     {
+      "text": "No",
+      "cls": "modal-dialog-button winp-uac-button",
+      "rect": [
+       724,
+       588,
+       266,
+       34
+      ]
+     }
+    ],
+    "buttons": [
+     {
+      "label": "Yes",
+      "reactive": true,
+      "cls": "modal-dialog-button winp-uac-button winp-uac-yes",
+      "rect": [
+       450,
+       588,
+       266,
+       34
+      ]
+     },
+     {
+      "label": "No",
+      "reactive": true,
+      "cls": "modal-dialog-button winp-uac-button",
+      "rect": [
+       724,
+       588,
+       266,
+       34
+      ]
+     }
+    ],
+    "hint": "Password",
+    "entryShown": true,
+    "entryReactive": true,
+    "entryFocus": true,
+    "error": {
+     "shown": true,
+     "text": "The password is incorrect. Try again."
+    },
+    "dim": {
+     "radialEnabled": false,
+     "uacDim": true
+    },
+    "patched": [
+     "_initiateSession",
+     "_onSessionRequest",
+     "_onSessionCompleted",
+     "_onEntryActivate"
+    ],
+    "user": "robin"
+   },
+   "pkexec after Ja": {
+    "exit": 0,
+    "authorized": true,
+    "status": 0
+   },
+   "language switch": {
+    "lang": "nl",
+    "via": "rename",
+    "seconds": {},
+    "fileBefore": {
+     "language": "en",
+     "inode": 53781047,
+     "mtime": 1798014415.256071,
+     "keys": 19
+    },
+    "fileAfter": {
+     "language": "nl",
+     "inode": 53781081,
+     "mtime": 1798014429.802533,
+     "keys": 19
+    },
+    "fileLanguageOk": true,
+    "sameInode": false
+   },
+   "nl (live): texts top to bottom": [
+    "Gebruikersaccountbeheer",
+    "Wil je toestaan dat deze app wijzigingen aanbrengt op je apparaat?",
+    "Authentication is needed to run `/bin/true' as the super user",
+    "Meer details weergeven",
+    "Voer het wachtwoord van robin in om door te gaan.",
+    "Wachtwoord",
+    "Caps lock is on",
+    "Ja",
+    "Nee"
+   ],
+   "disable": 2,
+   "restored dialog": {
+    "state": 0,
+    "opened": true,
+    "uac": false,
+    "light": false,
+    "box": [
+     490,
+     232,
+     459,
+     436
+    ],
+    "texts": [
+     {
+      "text": "Authentication Required",
+      "cls": "message-dialog-title",
+      "rect": [
+       514,
+       268,
+       411,
+       25
+      ]
+     },
+     {
+      "text": "Authentication is needed to run `/bin/true' as the super user",
+      "cls": "message-dialog-description",
+      "rect": [
+       514,
+       311,
+       411,
+       38
+      ]
+     },
+     {
+      "text": "Password",
+      "cls": "hint-text",
+      "rect": [
+       581,
+       497,
+       68,
+       19
+      ]
+     },
+     {
+      "text": "Caps lock is on",
+      "cls": "caps-lock-warning-label",
+      "rect": [
+       514,
+       536,
+       411,
+       0
+      ]
+     },
+     {
+      "text": "Cancel",
+      "cls": "modal-dialog-button",
+      "rect": [
+       514,
+       601,
+       200,
+       43
+      ]
+     },
+     {
+      "text": "Authenticate",
+      "cls": "modal-dialog-button",
+      "rect": [
+       726,
+       601,
+       199,
+       43
+      ]
+     }
+    ],
+    "buttons": [
+     {
+      "label": "Cancel",
+      "reactive": true,
+      "cls": "modal-dialog-button",
+      "rect": [
+       514,
+       601,
+       200,
+       43
+      ]
+     },
+     {
+      "label": "Authenticate",
+      "reactive": false,
+      "cls": "modal-dialog-button",
+      "rect": [
+       726,
+       601,
+       199,
+       43
+      ]
+     }
+    ],
+    "hint": "Password",
+    "entryShown": true,
+    "entryReactive": true,
+    "entryFocus": true,
+    "error": {
+     "shown": false,
+     "text": ""
+    },
+    "dim": {
+     "radialEnabled": true,
+     "uacDim": false
+    },
+    "patched": [],
+    "user": "robin"
+   },
+   "enable": 1,
+   "disable for a new request": 2,
+   "GNOME's own dialog": {
+    "state": 0,
+    "opened": true,
+    "uac": false,
+    "light": false,
+    "box": [
+     490,
+     232,
+     459,
+     436
+    ],
+    "texts": [
+     {
+      "text": "Authentication Required",
+      "cls": "message-dialog-title",
+      "rect": [
+       514,
+       268,
+       411,
+       25
+      ]
+     },
+     {
+      "text": "Authentication is needed to run `/bin/true' as the super user",
+      "cls": "message-dialog-description",
+      "rect": [
+       514,
+       311,
+       411,
+       38
+      ]
+     },
+     {
+      "text": "Password",
+      "cls": "hint-text",
+      "rect": [
+       581,
+       497,
+       68,
+       19
+      ]
+     },
+     {
+      "text": "Caps lock is on",
+      "cls": "caps-lock-warning-label",
+      "rect": [
+       514,
+       536,
+       411,
+       0
+      ]
+     },
+     {
+      "text": "Cancel",
+      "cls": "modal-dialog-button",
+      "rect": [
+       514,
+       601,
+       200,
+       43
+      ]
+     },
+     {
+      "text": "Authenticate",
+      "cls": "modal-dialog-button",
+      "rect": [
+       726,
+       601,
+       199,
+       43
+      ]
+     }
+    ],
+    "buttons": [
+     {
+      "label": "Cancel",
+      "reactive": true,
+      "cls": "modal-dialog-button",
+      "rect": [
+       514,
+       601,
+       200,
+       43
+      ]
+     },
+     {
+      "label": "Authenticate",
+      "reactive": false,
+      "cls": "modal-dialog-button",
+      "rect": [
+       726,
+       601,
+       199,
+       43
+      ]
+     }
+    ],
+    "hint": "Password",
+    "entryShown": true,
+    "entryReactive": true,
+    "entryFocus": true,
+    "error": {
+     "shown": false,
+     "text": ""
+    },
+    "dim": {
+     "radialEnabled": true,
+     "uacDim": false
+    },
+    "patched": [],
+    "user": "robin"
+   },
+   "enable at the end": 1,
+   "fake polkitd calls": [
+    {
+     "t": 119532.789,
+     "method": "RegisterAuthenticationAgent",
+     "sender": ":1.0",
+     "subject": "unix-session",
+     "locale": "en_US.UTF-8",
+     "path": "/org/freedesktop/PolicyKit1/AuthenticationAgent"
+    },
+    {
+     "t": 119532.861,
+     "method": "CheckAuthorization",
+     "sender": ":1.6",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/bin/true",
+      "command_line": "/bin/true",
+      "cmdline_short": "/bin/true"
+     },
+     "cookie": "winpoint-harness-1596-1",
+     "message": "Authentication is needed to run `/bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119532.869,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-1"
+    },
+    {
+     "t": 119535.612,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-1",
+     "right": false,
+     "empty": true
+    },
+    {
+     "t": 119536.015,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-1"
+    },
+    {
+     "t": 119536.717,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-1",
+     "right": false,
+     "empty": false
+    },
+    {
+     "t": 119537.121,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-1"
+    },
+    {
+     "t": 119539.406,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-1",
+     "right": true,
+     "empty": false
+    },
+    {
+     "t": 119539.406,
+     "method": "AuthenticationAgentResponse2",
+     "helper": true,
+     "cookie": "winpoint-harness-1596-1"
+    },
+    {
+     "t": 119539.409,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-1",
+     "outcome": "authorized"
+    },
+    {
+     "t": 119539.51,
+     "method": "CheckAuthorization",
+     "sender": ":1.7",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/bin/true",
+      "command_line": "/bin/true",
+      "cmdline_short": "/bin/true"
+     },
+     "cookie": "winpoint-harness-1596-2",
+     "message": "Authentication is needed to run `/bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119539.516,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-2"
+    },
+    {
+     "t": 119539.904,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-2",
+     "error": "GDBus.Error:org.freedesktop.PolicyKit1.Error.Cancelled: Authentication dialog was dismissed by the user"
+    },
+    {
+     "t": 119539.904,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-2",
+     "outcome": "dismissed"
+    },
+    {
+     "t": 119540.002,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-2",
+     "right": false,
+     "empty": true
+    },
+    {
+     "t": 119540.166,
+     "method": "CheckAuthorization",
+     "sender": ":1.8",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/bin/true",
+      "command_line": "/bin/true",
+      "cmdline_short": "/bin/true"
+     },
+     "cookie": "winpoint-harness-1596-3",
+     "message": "Authentication is needed to run `/bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119540.172,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-3"
+    },
+    {
+     "t": 119540.436,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-3",
+     "error": "GDBus.Error:org.freedesktop.PolicyKit1.Error.Cancelled: Authentication dialog was dismissed by the user"
+    },
+    {
+     "t": 119540.436,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-3",
+     "outcome": "dismissed"
+    },
+    {
+     "t": 119540.535,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-3",
+     "right": false,
+     "empty": true
+    },
+    {
+     "t": 119540.54,
+     "method": "CheckAuthorization",
+     "sender": ":1.9",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/usr/bin/env",
+      "command_line": "/usr/bin/env WINPOINT_HARNESS=a-long-command-line-for-the-app-line /bin/true",
+      "cmdline_short": "/usr/bin/env WINPOINT_HARNESS=a-long-command-line-for-the-app-line /bin/true"
+     },
+     "cookie": "winpoint-harness-1596-4",
+     "message": "Authentication is needed to run `/usr/bin/env WINPOINT_HARNESS=a-long-command-line-for-the-app-line /bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119540.545,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-4"
+    },
+    {
+     "t": 119541.41,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-4",
+     "error": "GDBus.Error:org.freedesktop.PolicyKit1.Error.Cancelled: Authentication dialog was dismissed by the user"
+    },
+    {
+     "t": 119541.41,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-4",
+     "outcome": "dismissed"
+    },
+    {
+     "t": 119541.509,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-4",
+     "right": false,
+     "empty": true
+    },
+    {
+     "t": 119541.673,
+     "method": "CheckAuthorization",
+     "sender": ":1.10",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/bin/true",
+      "command_line": "/bin/true",
+      "cmdline_short": "/bin/true"
+     },
+     "cookie": "winpoint-harness-1596-5",
+     "message": "Authentication is needed to run `/bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119541.678,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-5"
+    },
+    {
+     "t": 119543.369,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-5",
+     "right": false,
+     "empty": false
+    },
+    {
+     "t": 119543.771,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-5"
+    },
+    {
+     "t": 119545.572,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-5",
+     "error": "GDBus.Error:org.freedesktop.PolicyKit1.Error.Cancelled: Authentication dialog was dismissed by the user"
+    },
+    {
+     "t": 119545.572,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-5",
+     "outcome": "dismissed"
+    },
+    {
+     "t": 119545.67,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-5",
+     "right": false,
+     "empty": true
+    },
+    {
+     "t": 119545.844,
+     "method": "CheckAuthorization",
+     "sender": ":1.11",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/bin/true",
+      "command_line": "/bin/true",
+      "cmdline_short": "/bin/true"
+     },
+     "cookie": "winpoint-harness-1596-6",
+     "message": "Authentication is needed to run `/bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119545.852,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-6"
+    },
+    {
+     "t": 119550.665,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-6",
+     "error": "GDBus.Error:org.freedesktop.PolicyKit1.Error.Cancelled: Authentication dialog was dismissed by the user"
+    },
+    {
+     "t": 119550.665,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-6",
+     "outcome": "dismissed"
+    },
+    {
+     "t": 119550.764,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-6",
+     "right": false,
+     "empty": true
+    },
+    {
+     "t": 119551.023,
+     "method": "CheckAuthorization",
+     "sender": ":1.12",
+     "action": "org.freedesktop.policykit.exec",
+     "flags": 1,
+     "details": {
+      "user": "root",
+      "user.gecos": "root",
+      "user.display": "root",
+      "program": "/bin/true",
+      "command_line": "/bin/true",
+      "cmdline_short": "/bin/true"
+     },
+     "cookie": "winpoint-harness-1596-7",
+     "message": "Authentication is needed to run `/bin/true' as the super user",
+     "agent": ":1.0"
+    },
+    {
+     "t": 119551.03,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-7"
+    },
+    {
+     "t": 119552.606,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-7",
+     "right": false,
+     "empty": false
+    },
+    {
+     "t": 119553.008,
+     "helper": "asks",
+     "user": "robin",
+     "cookie": "winpoint-harness-1596-7"
+    },
+    {
+     "t": 119553.076,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-7",
+     "error": "GDBus.Error:org.freedesktop.PolicyKit1.Error.Cancelled: Authentication dialog was dismissed by the user"
+    },
+    {
+     "t": 119553.076,
+     "method": "BeginAuthentication",
+     "cookie": "winpoint-harness-1596-7",
+     "outcome": "dismissed"
+    },
+    {
+     "t": 119553.175,
+     "helper": "answer",
+     "cookie": "winpoint-harness-1596-7",
+     "right": false,
+     "empty": true
+    }
+   ]
+  },
+  "shots": [
+   "uac-prompt.en.png",
+   "uac-details.en.png",
+   "uac-wrong.en.png",
+   "uac-typed.en.png",
+   "uac-long.en.png",
+   "uac-prompt.nl.png",
+   "uac-wrong.nl.png",
+   "uac-light.nl.png",
+   "gnome-restored.png",
+   "uac-reenabled.png",
+   "gnome-own.png"
+  ],
+  "error": null,
+  "seconds": 23.71,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 518,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 518,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 518,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=1abb43eb8da0bd8b9e0b3f216b2b85cb",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "user",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-gnome-uac/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 518,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 518
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "uac-prompt.en.png",
+    "group": "scenario",
+    "bytes": 582533,
+    "area": null
+   },
+   {
+    "file": "uac-details.en.png",
+    "group": "scenario",
+    "bytes": 576755,
+    "area": null
+   },
+   {
+    "file": "uac-wrong.en.png",
+    "group": "scenario",
+    "bytes": 570812,
+    "area": null
+   },
+   {
+    "file": "uac-typed.en.png",
+    "group": "scenario",
+    "bytes": 570120,
+    "area": null
+   },
+   {
+    "file": "uac-long.en.png",
+    "group": "scenario",
+    "bytes": 576363,
+    "area": null
+   },
+   {
+    "file": "uac-prompt.nl.png",
+    "group": "scenario",
+    "bytes": 582470,
+    "area": null
+   },
+   {
+    "file": "uac-wrong.nl.png",
+    "group": "scenario",
+    "bytes": 571062,
+    "area": null
+   },
+   {
+    "file": "uac-light.nl.png",
+    "group": "scenario",
+    "bytes": 568896,
+    "area": null
+   },
+   {
+    "file": "gnome-restored.png",
+    "group": "scenario",
+    "bytes": 847692,
+    "area": null
+   },
+   {
+    "file": "uac-reenabled.png",
+    "group": "scenario",
+    "bytes": 716580,
+    "area": null
+   },
+   {
+    "file": "gnome-own.png",
+    "group": "scenario",
+    "bytes": 847692,
+    "area": null
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-prompt.en.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-details.en.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-wrong.en.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-typed.en.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-long.en.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-prompt.nl.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-wrong.nl.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-light.nl.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/gnome-restored.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/uac-reenabled.png",
+  "tests/gnome/scenarios/uac-prompt.en.out/gnome-own.png"
+ ]
+}
