@@ -119,27 +119,72 @@ wp_unpack() {
 # @SOURCES@
 }
 
+# PyGObject with the GTK 4 typelib (preinstalled on Ubuntu 26.04) runs the wizard
+# straight away, with nothing to compile or download first.
+wp_python_wizard() {
+    [ -x /usr/bin/python3 ] && /usr/bin/python3 -I -B -c 'import sys, gi
+sys.version_info >= (3, 11) or sys.exit(1)
+gi.require_version("Gtk", "4.0")' >/dev/null 2>&1
+}
+
+# Files runs the script in a terminal that closes when it exits. Like a Windows
+# setup program, continue in the background so that terminal closes at once.
+# Keep the terminal only for the C route's text consent (no zenity or kdialog).
+wp_detach() {
+    [ "$self_test" = no ] && [ -z "${WINPOINT_SETUP_DETACHED:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] &&
+        [ -x /usr/bin/setsid ] && [ -f "$0" ] && [ -r "$0" ] || return 0
+    if [ "$route" = c ] && [ -t 0 ] && [ ! -x /usr/bin/zenity ] && [ ! -x /usr/bin/kdialog ]; then return 0; fi
+    log=/dev/null
+    if [ -d "${XDG_RUNTIME_DIR:-}" ] && [ -w "${XDG_RUNTIME_DIR:-}" ]; then log=$XDG_RUNTIME_DIR/winpoint-setup.log; fi
+    [ ! -t 1 ] || wp_tr 'WinPoint Setup opent in een eigen venster.' 'WinPoint Setup opens in its own window.'
+    [ ! -t 1 ] || printf '\n'
+    WINPOINT_SETUP_DETACHED=$route /usr/bin/setsid -f /bin/sh "$0" "$@" </dev/null >"$log" 2>&1 || return 0
+    exit 0
+}
+
+# One setup per user. A second start brings the open wizard to the front. The lock
+# stays with this shell; programs it starts get 9>&- so they never keep it.
+wp_single() {
+    [ "$self_test" = no ] && [ -x /usr/bin/flock ] || return 0
+    lock=${XDG_RUNTIME_DIR:-}
+    [ -d "$lock" ] && [ -w "$lock" ] || lock=${HOME:-}
+    [ -d "$lock" ] || return 0
+    exec 9>>"$lock/winpoint-setup.lock" || return 0
+    /usr/bin/flock -n 9 && return 0
+    [ ! -x /usr/bin/gdbus ] || /usr/bin/gdbus call --session --dest io.github.win11shell.Setup \
+        --object-path /io/github/win11shell/Setup --method org.freedesktop.Application.Activate '{}' \
+        >/dev/null 2>&1 9>&- || :
+    exit 0
+}
+
 # Keep the original desktop environment for the wizard, including the user's
 # Cargo setup. Use system tools and system pkg-config metadata for the C build.
 wp_launch() {
     unset APT_CONFIG PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
+    case "${WINPOINT_SETUP_DETACHED:-}" in
+        python|c) route=$WINPOINT_SETUP_DETACHED ;;
+        *) if wp_python_wizard; then route=python; else route=c; fi ;;
+    esac
+    wp_detach "$@"
+    unset WINPOINT_SETUP_DETACHED
     if [ "$self_test" = no ]; then
         wp_platform graphical
     else
         wp_manager=
     fi
-    if ! wp_tools; then wp_prepare_wizard; fi
+    wp_single
     case "${HOME:-}" in /*) ;; *) wp_stop 'Geen persoonlijke map gevonden.' 'Your home folder is unavailable.' ;; esac
-    work=$(/usr/bin/mktemp -d -- "$HOME/.winpoint-setup.XXXXXXXXXX") ||
-        wp_stop 'De wizard kan geen tijdelijke map maken. Controleer de vrije ruimte en schrijfrechten.' \
-                'Setup cannot create a temporary folder. Check your free space and write permissions.'
-    trap '/usr/bin/rm -rf -- "$work"' 0
-    lib=$work/usr/lib/winpoint-installer
-    /usr/bin/mkdir -p "$lib" ||
-        wp_stop 'De tijdelijke map is niet beschrijfbaar.' 'The temporary folder is not writable.'
-    wp_unpack ||
-        wp_stop 'De wizard kan de bronbestanden niet opslaan. Controleer de vrije ruimte en probeer opnieuw.' \
-                'Setup could not write its source files. Check your free space and try again.'
+    if [ "$route" = python ]; then
+        wp_unpacked
+        status=0
+        /usr/bin/python3 -I -B "$lib/wizard.py" "$@" 9>&- || status=$?
+        # 3: GTK could not start and no window was shown. Use the C wizard instead.
+        [ "$status" = 3 ] || exit "$status"
+        /usr/bin/rm -rf -- "$work"
+        trap - 0
+    fi
+    if ! wp_tools; then wp_prepare_wizard; fi
+    wp_unpacked
     # Split the system-provided compiler flags into arguments with globbing disabled.
     flags=$(/usr/bin/pkg-config --cflags --libs gtk4)
     set -f
@@ -150,9 +195,22 @@ wp_launch() {
         wp_stop 'De wizard kon niet worden gebouwd. Controleer de GTK 4-ontwikkelbestanden en vrije ruimte. Via winpoint.nl kun je ook vanuit de terminal installeren.' \
                 'Setup could not be built. Check the GTK 4 development files and free space. You can also install from a terminal via winpoint.nl.'
     fi
-    "$lib/setup" "$@" ||
+    "$lib/setup" "$@" 9>&- ||
         wp_stop 'De wizard kon niet starten. Controleer of programma’s in je persoonlijke map mogen draaien en open de wizard in je bureaubladsessie.' \
                 'Setup could not start. Check that your home folder allows programs to run and open setup in your desktop session.'
+}
+
+wp_unpacked() {
+    work=$(/usr/bin/mktemp -d -- "$HOME/.winpoint-setup.XXXXXXXXXX") ||
+        wp_stop 'De wizard kan geen tijdelijke map maken. Controleer de vrije ruimte en schrijfrechten.' \
+                'Setup cannot create a temporary folder. Check your free space and write permissions.'
+    trap '/usr/bin/rm -rf -- "$work"' 0
+    lib=$work/usr/lib/winpoint-installer
+    /usr/bin/mkdir -p "$lib" ||
+        wp_stop 'De tijdelijke map is niet beschrijfbaar.' 'The temporary folder is not writable.'
+    wp_unpack ||
+        wp_stop 'De wizard kan de bronbestanden niet opslaan. Controleer de vrije ruimte en probeer opnieuw.' \
+                'Setup could not write its source files. Check your free space and try again.'
 }
 
 wp_launch "$@"

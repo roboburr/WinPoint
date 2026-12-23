@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import pty
 import runpy
+import shlex
 import shutil
 import subprocess
 import tarfile
@@ -202,7 +203,7 @@ class Protocol(unittest.TestCase):
         script = assemble()
         self.assertEqual(script, assemble())
         self.assertTrue(script.startswith(b"#!/bin/sh\n"))
-        for path in ("setup.c", "python-setup.h", "bootstrap.py", "backend.py"):
+        for path in ("wizard.py", "setup.c", "python-setup.h", "bootstrap.py", "backend.py"):
             self.assertIn((HERE/path).read_bytes(), script)
         for marker in (b"# @CHECKS@", b"# @SOURCES@", b"# @LICENSE@", b"\x7fELF", b"/usr/bin/sudo"):
             self.assertNotIn(marker, script)
@@ -252,6 +253,95 @@ for package; do echo "Inst $package (1.0 Ubuntu [arm64])"; done
                 self.assertIn("libc6:arm64 (2.39 → 2.40)", result.stderr)
                 self.assertEqual(result.returncode == 0, mode == "accept", result.stderr)
                 self.assertEqual((root/"authorized").exists(), mode == "accept")
+
+    def launch(self, home, probe=0, wizard=0, held=False, terminal=False, dialogs=True):
+        """Run the assembled launcher with every system program replaced by a recording stub."""
+        script = runpy.run_path(str(HERE/"package-source.py"))["assemble"]().decode()
+        for name in ("python3", "setsid", "flock", "gdbus", "zenity", "kdialog", "cc", "pkg-config"):
+            script = script.replace("/usr/bin/" + name + " ", f'"$HOME/bin/{name}" ').replace(
+                "[ -x /usr/bin/" + name + " ]", f'[ -x "$HOME/bin/{name}" ]')
+        script = script.replace('\nwp_launch "$@"\n', """
+wp_platform() { wp_manager="$HOME/manager"; wp_package=python3; }
+wp_tools() { [ -e "$HOME/tools" ]; }
+wp_prepare_wizard() { echo prepare >> "$HOME/log"; : > "$HOME/tools"; }
+wp_launch "$@"
+""")
+        root = Path(home)
+        (root/"run").mkdir(mode=0o700)
+        (root/"bin").mkdir()
+        launcher = root/"WinPoint-Installer.sh"
+        launcher.write_text(script)
+        stubs = {
+            "python3": """
+case " $* " in
+*" -c "*) exit "$PROBE" ;;
+*/wizard.py*) [ -e /proc/$$/fd/9 ] && echo lock-leaked >> "$HOME/log"
+              [ -r "$3" ] || echo missing-wizard >> "$HOME/log"
+              echo "wizard $5" >> "$HOME/log"; exit "$WIZARD" ;;
+esac
+exit 99""",
+            # setsid -f returns at once. Run the detached copy to completion for the log.
+            "setsid": 'echo "detach $WINPOINT_SETUP_DETACHED" >> "$HOME/log"; shift; "$@" || :',
+            "flock": 'exec /usr/bin/flock "$@"',
+            "gdbus": 'echo activate >> "$HOME/log"',
+            "zenity": 'echo "zenity $*" >> "$HOME/log"',
+            "cc": """while [ "$1" != -o ]; do shift; done
+printf '#!/bin/sh\\necho c-wizard >> "$HOME/log"\\n' > "$2"; chmod +x "$2"; echo cc >> LOG""",
+            "pkg-config": "echo -lgtk-4",
+        }
+        for name, body in stubs.items():
+            if name == "zenity" and not dialogs:
+                continue
+            # The compiler runs with an empty environment.
+            (root/"bin"/name).write_text("#!/bin/sh\n" + body.replace("LOG", shlex.quote(str(root/"log"))) + "\n")
+            (root/"bin"/name).chmod(0o700)
+        env = dict(HOME=home, PATH="/usr/bin:/bin", XDG_RUNTIME_DIR=str(root/"run"), WAYLAND_DISPLAY="wayland-0",
+                   PROBE=str(probe), WIZARD=str(wizard))
+        lock = None
+        if held:
+            import fcntl
+            lock = open(root/"run"/"winpoint-setup.lock", "a")
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if terminal:
+                master, slave = pty.openpty()
+                try:
+                    result = subprocess.run(["/bin/sh", launcher, "--lang", "nl"], env=env, stdin=slave, stdout=slave,
+                                            stderr=subprocess.PIPE, timeout=20)
+                finally:
+                    os.close(slave)
+                    os.close(master)
+            else:
+                result = subprocess.run(["/bin/sh", launcher, "--lang", "nl"], env=env, stdin=subprocess.DEVNULL,
+                                        capture_output=True, timeout=20)
+        finally:
+            if lock:
+                lock.close()
+        log = (root/"log").read_text().split("\n")[:-1] if (root/"log").exists() else []
+        self.assertEqual(list(root.glob(".winpoint-setup.*")), [])
+        return result.returncode, log
+
+    def test_launcher_opens_python_wizard_without_building(self):
+        # Ubuntu 26.04 ships PyGObject and the GTK 4 typelib: no compiler, no package question.
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(self.launch(home), (0, ["detach python", "wizard nl"]))
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(self.launch(home, wizard=1), (0, ["detach python", "wizard nl"]))
+
+    def test_launcher_falls_back_to_the_c_wizard(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(self.launch(home, probe=1), (0, ["detach c", "prepare", "cc", "c-wizard"]))
+        # The wizard exits 3 when GTK cannot start, before any window was shown.
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(self.launch(home, wizard=3), (0, ["detach python", "wizard nl", "prepare", "cc", "c-wizard"]))
+        # Without zenity or kdialog the C route keeps its terminal for the text consent.
+        with tempfile.TemporaryDirectory() as home:
+            code, log = self.launch(home, probe=1, terminal=True, dialogs=False)
+            self.assertEqual((code, log), (0, ["prepare", "cc", "c-wizard"]))
+
+    def test_launcher_runs_one_setup_at_a_time(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(self.launch(home, held=True), (0, ["detach python", "activate"]))
 
     def test_same_bootstrap_as_quick_install(self):
         shell = (HERE.parent/"quickinstall"/"install.sh").read_bytes()

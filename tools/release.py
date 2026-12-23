@@ -38,7 +38,7 @@ REPO = "roboburr/WinPoint"
 PUBLISHED = "main"
 GRAPHICAL = "WinPoint-Installer.sh"
 SETUP_SOURCE = tuple("tools/appimage-installer/" + name for name in (
-    "README.md", "backend.py", "bootstrap.py", "python-setup.h", "setup.c",
+    "README.md", "backend.py", "bootstrap.py", "python-setup.h", "setup.c", "wizard.py",
     "package-source.py", "source-launcher.sh",
 ))
 QUICK_SOURCE = ("tools/quickinstall/README.md", "tools/quickinstall/install.sh",

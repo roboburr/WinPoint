@@ -19,7 +19,7 @@ def assemble():
     if "wp_plan()" not in shared or "wp_prepare()" in shared:
         raise ValueError("Invalid system check boundaries")
     sources = []
-    for path in (HERE / "setup.c", HERE / "python-setup.h", HERE / "bootstrap.py", HERE / "backend.py",
+    for path in (HERE / "wizard.py", HERE / "setup.c", HERE / "python-setup.h", HERE / "bootstrap.py", HERE / "backend.py",
                  PROJECT / "scripts" / "upgrade_pause.py"):
         name = path.name
         body = path.read_text(encoding="utf-8")

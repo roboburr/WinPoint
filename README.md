@@ -72,7 +72,7 @@ Settings includes GNOME-backed display, sound, mouse, touchpad, keyboard, access
 ## Requirements
 
 - A Wayland session on Ubuntu 26.04 LTS (GNOME Shell 50), Ubuntu 26.10 (GNOME Shell 51) or Omarchy 4.6.1 (Hyprland 0.57.2-12.1), on x86-64 or ARM64.
-- Internet access for dependencies, free space for the build and permission to add missing system packages. WinPoint uses Python 3.11 or newer, Rust 1.92 or newer, Cargo and development files for GTK 4.22 or newer. The setup wizard also uses a C compiler.
+- Internet access for dependencies, free space for the build and permission to add missing system packages. WinPoint uses Python 3.11 or newer, Rust 1.92 or newer, Cargo and development files for GTK 4.22 or newer. The setup wizard uses Python with PyGObject and GTK 4, which Ubuntu installs by default. Without them, setup builds its wizard with a C compiler.
 - FFmpeg enables video thumbnails. App Installer can use PackageKit, Flatpak and snapd.
 
 ## Install
@@ -81,7 +81,7 @@ Download [the latest release](https://github.com/roboburr/WinPoint/releases/late
 
 Both processors use the same source files. Run setup as a regular user and approve any system package changes when prompted. The first local build can take considerable time and several GiB of disk space.
 
-- For **graphical setup**, download `WinPoint-Installer.sh`. In WinPoint 1.0.0 or later, double-click the script in File Explorer and choose **Run**. In older WinPoint versions, download the source-only [WinPoint Setup shortcut](https://winpoint.nl/WinPoint-Installer.desktop), open it in File Explorer and choose **Allow launching**. For a first installation, run `sh ./WinPoint-Installer.sh` in its folder. The script builds the wizard locally. Select **Install** to download and build WinPoint.
+- For **graphical setup**, download `WinPoint-Installer.sh`. In WinPoint 1.0.0 or later, double-click the script in File Explorer and choose **Run**. In older WinPoint versions, download the source-only [WinPoint Setup shortcut](https://winpoint.nl/WinPoint-Installer.desktop), open it in File Explorer and choose **Allow launching**. For a first installation on Ubuntu, right-click the script in Files, choose **Properties** and turn on **Executable as Program**. Then right-click it and choose **Run as a Program**. You can also run `sh ./WinPoint-Installer.sh` in a terminal in its folder. The wizard opens straight away and installs nothing yet. Select **Install** to download and build WinPoint. Setup then asks once for permission to add the build packages.
 - For **terminal setup**, run `sh ./install.sh` in the folder containing the [standalone script](tools/quickinstall/install.sh). Both setup scripts verify the latest stable source archive against GitHub’s SHA-256 digest and the release checksum.
 - For **manual setup**, download the `winpoint-<version>-source.tar.gz` asset and its `.sha256` file. GitHub’s automatic archives lack `SOURCE.json`. Use `sha256sum -c` with the checksum file before extracting. The example below follows the version in this checkout. Use the command from the release notes for your download.
 
