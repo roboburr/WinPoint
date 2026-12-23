@@ -63,6 +63,13 @@ pub fn install(shell: &Rc<Shell>) {
         zone.add_css_class("w11-strip-window");
         crate::wayland::init_layer(&zone, crate::wayland::LayerRole::PanelStrip, primary_mon.as_ref(), "win11-strut");
         zone.set_default_size(1, 1);
+        // GTK skips drawing a window with nothing to show, so the strip never got a buffer. Hyprland kept it
+        // unmapped and answered each of its commits with a new configure, about 60 a second. An empty drawing is
+        // still a frame: the strip maps once, 1 px high and fully transparent.
+        let frame = gtk::DrawingArea::new();
+        frame.set_draw_func(|_, _, _, _| {});
+        frame.set_can_target(false);
+        zone.set_child(Some(&frame));
         zone.connect_map(|w| {
             if let Some(s) = w.surface() { s.set_input_region(Some(&Region::create())); }
         });
