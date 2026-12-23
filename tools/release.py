@@ -49,7 +49,7 @@ SOURCE_PATHS = (
     "host", "native", "scripts", "extension", "vendor", "Cargo.toml", "Cargo.lock",
     "CHANGELOG.md", "README.md", "README.nl.md", "docs", "logo-circle.png", "LICENSE",
     "THIRD_PARTY_NOTICES.md", "LICENSES", "tools/h-remnants.sh", "tools/release.py",
-    "VALIDATION_SETTINGS.md", *SETUP_SOURCE, *QUICK_SOURCE,
+    *SETUP_SOURCE, *QUICK_SOURCE,
 )
 # Compare the system files written by this release with those of the previous release.
 SYSTEM_PATHS = ("scripts", "host/data")

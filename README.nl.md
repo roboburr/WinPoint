@@ -161,7 +161,7 @@ Instellingen staan in `~/.config/winp-gnome/settings.json` (standaardwaarden in 
 ## Bekende beperkingen
 
 - De sneltoets Win+X werkt nog niet; open dat menu met een rechtsklik op Start.
-- Instellingen voor specifieke hardware zijn afhankelijk van de aanwezige hardware en GNOME-diensten. Zie [Instellingen valideren](VALIDATION_SETTINGS.md) voor het geteste bereik en de resterende grenzen.
+- Instellingen voor specifieke hardware zijn afhankelijk van de aanwezige hardware en GNOME-diensten. Zie [Instellingen valideren](https://github.com/roboburr/WinPoint/blob/main/notes/history/VALIDATION_SETTINGS.md) voor het geteste bereik en de resterende grenzen.
 - Het App-installatieprogramma is nog niet getest met echte installaties op een systeem.
 - Wachtwoordvensters, berichten van PackageKit en NetworkManager en de onderdelen van GNOME zelf volgen de taal van het systeem, niet die van WinPoint.
 

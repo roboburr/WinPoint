@@ -161,7 +161,7 @@ Settings live in `~/.config/winp-gnome/settings.json` (defaults in [host/src/set
 ## Known limitations
 
 - The Win+X shortcut does not work yet; right-click Start for that menu.
-- Hardware-specific Settings controls depend on the hardware and GNOME services available. See [Settings validation](VALIDATION_SETTINGS.md) for tested coverage and remaining limits.
+- Hardware-specific Settings controls depend on the hardware and GNOME services available. See [Settings validation](https://github.com/roboburr/WinPoint/blob/main/notes/history/VALIDATION_SETTINGS.md) for tested coverage and remaining limits.
 - App Installer has not yet been tested with real system installs.
 - Password dialogs, PackageKit and NetworkManager messages and GNOME's own parts follow the system language, not WinPoint's.
 
