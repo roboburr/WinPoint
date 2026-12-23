@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 1.0.10
+
+2026-12-23
+
+- **WinPoint Setup opens at once on a fresh Ubuntu.** Before, the installer first had to add a compiler and about 100 development packages before its window appeared, and the terminal that Files opens stayed open. The wizard now runs on the Python and GTK 4 that Ubuntu installs by default, so it opens within a second and installs nothing until you select Install. Then it asks once for permission to add the build packages. In Files, turn on **Executable as Program** in the script's Properties and choose **Run as a Program**.
+- **Installing on a fresh Ubuntu no longer fails while adding the build packages.** Ubuntu keeps the package lists of its installation day, so the download of an updated package could fail. Setup now refreshes the package lists first, as Ubuntu's own updater does, without asking for a password.
+- **Starting WinPoint Setup twice opens one window.** A second start brings the open wizard to the front instead of starting a second installation.
+
 ## 1.0.9
 
 2026-12-23
