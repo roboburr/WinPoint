@@ -212,12 +212,14 @@ impl Explorer {
     /// A new window (shown at once; it fills in as the backend answers).
     pub fn new(params: Params) -> Explorer {
         let ctx = kit::ctx();
-        // a picker (picker.rs) remembers its own size, 980 x 680 at first like the WebKit picker
+        // a picker (picker.rs) remembers its own size, 1040 x 680 at first: wide enough for the details columns
+        // without a horizontal scrollbar (the WebKit picker's 980 was too narrow for them; 1.0.8's picker only came
+        // out at 1038 because GTK's default font settings made its text wider, kit desktop_settings.rs)
         let picker = params.picker.is_some();
         let win = AppWindow::new(WindowOptions {
             key: if picker { "picker" } else { "main" }.into(),
             icon: "-".into(),
-            width: if picker { 980 } else { 1100 },
+            width: if picker { 1040 } else { 1100 },
             height: if picker { 680 } else { 720 },
             min_width: 500,
             min_height: 360,

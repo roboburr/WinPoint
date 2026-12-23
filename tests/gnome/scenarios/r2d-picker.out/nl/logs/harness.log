@@ -1,47 +1,47 @@
-14:10:21 GE0c run lang=nl switch=False seed=defaults MemAvailable=8376496 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/build/native-108; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/scenarios/r2d-picker.py
-14:11:33 private install: exit 0 in 60.0 s, 87342 mutated paths, 0 outside the run dir, ok=True
-14:11:38 GNOME Shell 51.0 up (mode winpoint, unsafe True)
-14:11:42 scenario /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/scenarios/r2d-picker.py
-14:11:42   check PASS: the WinPoint session selects its own FileChooser configuration
-14:11:43   check PASS: the Win11 FileChooser backend is on the bus
-14:11:43   check PASS: xdg-desktop-portal is on the bus
-14:11:51   check PASS: picker 1 (MODAL_DIALOG): Meta WM class is io.github.win11shell.FilePicker (o2)
-14:11:51   check PASS: picker 1: the portal's picker process (winp-gtk-explorer under winp-file-portal)
-14:11:51   check PASS: picker 1: File Explorer's Acrylic Liquid Glass and shadow while it is focused
-14:11:51   check PASS: picker 1: GNOME's icon theme and font from GSettings, without portals
-14:11:51   check PASS: picker 1: transient for the caller's window (io.github.win11shell.Settings)
-14:11:51   check PASS: picker 1: GNOME groups it under the caller (WindowTracker, via the transient parent)
-14:11:51   check PASS: picker 1: a modal dialog of its caller
-14:11:51   check PASS: picker 1: the caller's title
-14:11:51   check PASS: picker 1: it has the focus (opened from its focused caller), no "is ready" banner
-14:11:51   check PASS: picker 1: skip-taskbar
-14:11:51   check PASS: picker 2 (NORMAL): Meta WM class is io.github.win11shell.FilePicker (o2)
-14:11:51   check PASS: picker 2: the portal's picker process (winp-gtk-explorer under winp-file-portal)
-14:11:51   check PASS: picker 2: File Explorer's Acrylic Liquid Glass and shadow while it is focused
-14:11:51   check PASS: picker 2: GNOME's icon theme and font from GSettings, without portals
-14:11:51   check PASS: picker 2: transient for the caller's window (org.example.PickerTest)
-14:11:51   check PASS: picker 2: GNOME groups it under the caller (WindowTracker, via the transient parent)
-14:11:51   check PASS: picker 2: not modal (modal: false)
-14:11:51   check PASS: picker 2: the caller's title
-14:11:51   check PASS: picker 2: it has the focus (opened from its focused caller), no "is ready" banner
-14:11:51   check PASS: picker 2: skip-taskbar
-14:11:51   check PASS: two pickers recorded
-14:11:51   check PASS: taskbar: picker 1 open: no picker in windows.list
-14:11:51   check PASS: taskbar: picker 2 open: no picker in windows.list
-14:11:51   check PASS: taskbar: picker 1 open: no button of its own, Settings's button as before
-14:11:51   check PASS: taskbar: picker 2 open: no button of its own (the buttons are Settings's and the helper's)
-14:11:51   check PASS: taskbar: picker 2 open: Settings's button as before, the helper's holds its one window
-14:11:52   check PASS: picker of io.github.win11shell.Settings: a window-manager close request closes it
-14:11:52   check PASS: picker of io.github.win11shell.Settings: its process ends
-14:11:52   check PASS: picker of org.example.PickerTest: a window-manager close request closes it
-14:11:52   check PASS: picker of org.example.PickerTest: its process ends
-14:11:52   check PASS: the helper hears "cancelled" (path null)
-14:11:52   check PASS: Settings keeps its wallpaper (nothing was chosen)
-14:11:53   check PASS: every check passed
-14:11:53 shutdown app: signalled own descendants 1651:winp-file-porta
-14:11:53 shutdown app: signalled own descendants 1668:xdg-desktop-por
-14:11:53 shutdown shell clients: signalled own descendants 192:ibus-daemon, 205:glycin-svg, 283:glycin-image-rs, 524:winp-shell, 2172:glycin-image-rs, 637:winp-panel, 995:glycin-svg, 355:ibus-memconf, 357:ibus-extension-, 367:ibus-engine-sim
-14:11:53 shutdown gnome-shell: signalled own descendants 169:gnome-shell
-14:11:53 shutdown system bus: signalled own descendants 168:dbus-daemon
-14:11:53 inner sweep: signalled own descendants 2183:glycin-image-rs
-14:11:53 inner done: 0 surfaces, 0 failed []
+14:39:21 GE0c run lang=nl switch=False seed=defaults MemAvailable=3718728 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/build/native-108; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/scenarios/r2d-picker.py
+14:40:39 private install: exit 0 in 64.9 s, 87342 mutated paths, 0 outside the run dir, ok=True
+14:40:43 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+14:40:48 scenario /home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/scenarios/r2d-picker.py
+14:40:48   check PASS: the WinPoint session selects its own FileChooser configuration
+14:40:48   check PASS: the Win11 FileChooser backend is on the bus
+14:40:48   check PASS: xdg-desktop-portal is on the bus
+14:40:57   check PASS: picker 1 (MODAL_DIALOG): Meta WM class is io.github.win11shell.FilePicker (o2)
+14:40:57   check PASS: picker 1: the portal's picker process (winp-gtk-explorer under winp-file-portal)
+14:40:57   check PASS: picker 1: File Explorer's Acrylic Liquid Glass and shadow while it is focused
+14:40:57   check PASS: picker 1: GNOME's icon theme and font from GSettings, without portals
+14:40:57   check PASS: picker 1: transient for the caller's window (io.github.win11shell.Settings)
+14:40:57   check PASS: picker 1: GNOME groups it under the caller (WindowTracker, via the transient parent)
+14:40:57   check PASS: picker 1: a modal dialog of its caller
+14:40:57   check PASS: picker 1: the caller's title
+14:40:57   check PASS: picker 1: it has the focus (opened from its focused caller), no "is ready" banner
+14:40:57   check PASS: picker 1: skip-taskbar
+14:40:57   check PASS: picker 2 (NORMAL): Meta WM class is io.github.win11shell.FilePicker (o2)
+14:40:57   check PASS: picker 2: the portal's picker process (winp-gtk-explorer under winp-file-portal)
+14:40:57   check PASS: picker 2: File Explorer's Acrylic Liquid Glass and shadow while it is focused
+14:40:57   check PASS: picker 2: GNOME's icon theme and font from GSettings, without portals
+14:40:57   check PASS: picker 2: transient for the caller's window (org.example.PickerTest)
+14:40:57   check PASS: picker 2: GNOME groups it under the caller (WindowTracker, via the transient parent)
+14:40:57   check PASS: picker 2: not modal (modal: false)
+14:40:57   check PASS: picker 2: the caller's title
+14:40:57   check PASS: picker 2: it has the focus (opened from its focused caller), no "is ready" banner
+14:40:57   check PASS: picker 2: skip-taskbar
+14:40:57   check PASS: two pickers recorded
+14:40:57   check PASS: taskbar: picker 1 open: no picker in windows.list
+14:40:57   check PASS: taskbar: picker 2 open: no picker in windows.list
+14:40:57   check PASS: taskbar: picker 1 open: no button of its own, Settings's button as before
+14:40:57   check PASS: taskbar: picker 2 open: no button of its own (the buttons are Settings's and the helper's)
+14:40:57   check PASS: taskbar: picker 2 open: Settings's button as before, the helper's holds its one window
+14:40:57   check PASS: picker of io.github.win11shell.Settings: a window-manager close request closes it
+14:40:57   check PASS: picker of io.github.win11shell.Settings: its process ends
+14:40:57   check PASS: picker of org.example.PickerTest: a window-manager close request closes it
+14:40:57   check PASS: picker of org.example.PickerTest: its process ends
+14:40:57   check PASS: the helper hears "cancelled" (path null)
+14:40:57   check PASS: Settings keeps its wallpaper (nothing was chosen)
+14:40:58   check PASS: every check passed
+14:40:58 shutdown app: signalled own descendants 1473:winp-file-porta
+14:40:58 shutdown app: signalled own descendants 1490:xdg-desktop-por
+14:40:58 shutdown shell clients: signalled own descendants 193:ibus-daemon, 204:glycin-svg, 226:glycin-image-rs, 522:winp-shell, 1997:glycin-image-rs, 639:winp-panel, 991:glycin-svg, 208:ibus-memconf, 210:ibus-extension-, 527:ibus-engine-sim
+14:40:58 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+14:40:58 shutdown system bus: signalled own descendants 168:dbus-daemon
+14:40:58 inner sweep: signalled own descendants 2008:glycin-image-rs
+14:40:58 inner done: 0 surfaces, 0 failed []

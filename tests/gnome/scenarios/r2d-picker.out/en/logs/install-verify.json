@@ -2,7 +2,7 @@
  "source": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint",
  "buildDir": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/build/native-108",
  "exit": 0,
- "seconds": 60.4,
+ "seconds": 61.6,
  "mutatingSyscallPaths": 87342,
  "writesOutsideRun": [],
  "failedWritesOutsideRun": [],

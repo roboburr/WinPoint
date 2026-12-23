@@ -86,7 +86,7 @@ XDP: Preferred portals for interface 'default': gnome, gtk
 XDP: Preferred portals for interface 'org.freedesktop.impl.portal.Secret': oo7-portal, gnome-keyring
 XDP: Using portal configuration file '/usr/share/xdg-desktop-portal/gnome-portals.conf' for desktop 'gnome'
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.074: Document portal fuse mount point unknown: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Documents was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.269: Document portal fuse mount point unknown: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Documents was not provided by any .service files
 XDP: Found 'gnome' in configuration for org.freedesktop.impl.portal.Lockdown
 XDP: Using gnome.portal for org.freedesktop.impl.portal.Lockdown (default config)
 XDP: Found 'gnome' in configuration for org.freedesktop.impl.portal.Access
@@ -99,11 +99,11 @@ XDP: Providing portal org.freedesktop.portal.ProxyResolver
 XDP: Providing portal org.freedesktop.portal.Trash
 XDP: Providing portal org.freedesktop.portal.GameMode
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.080: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.275: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.080: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.275: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.080: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.275: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 XDP: Providing portal org.freedesktop.portal.Realtime
 XDP: Found 'gnome;gtk' in configuration for default
 XDP: Using gnome.portal for org.freedesktop.impl.portal.Settings (config)
@@ -129,7 +129,7 @@ XDP: Using gtk.portal for org.freedesktop.impl.portal.Inhibit (default config)
 XDP: Providing portal org.freedesktop.portal.Inhibit
 XDP: Providing portal org.freedesktop.portal.Location
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.084: Failed to connect to PipeWire: Couldn't connect to PipeWire
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.279: Failed to connect to PipeWire: Couldn't connect to PipeWire
 XDP: Providing portal org.freedesktop.portal.Camera
 XDP: Found 'gnome' in configuration for org.freedesktop.impl.portal.Screenshot
 XDP: Using gnome.portal for org.freedesktop.impl.portal.Screenshot (default config)
@@ -172,48 +172,48 @@ XDP: Providing portal org.freedesktop.portal.InputCapture
 XDP: Found 'gnome' in configuration for org.freedesktop.impl.portal.Usb
 XDP: Using gnome.portal for org.freedesktop.impl.portal.Usb (default config)
 XDP: [usb] Initializing USB portal
-XDP: Assigned unique ID df4c617a-af81-4766-aca6-00fcb8cedca2 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1
-XDP: Assigned unique ID 6f2e4131-65ba-4c18-9e2a-39448280a839 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1/1-3
-XDP: Assigned unique ID 897e75ab-09c3-4b7a-8bff-ade8841f8929 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1/1-5
-XDP: Assigned unique ID 38a69e99-1998-4d4d-88e2-f5aa7c4ce6b8 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1/1-6
-XDP: Assigned unique ID 5fd82af2-2478-44ac-9876-16c3114b49d0 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb2
-XDP: Assigned unique ID 0745c20c-e674-4ddf-91e3-686ebb49d6ea to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb3
-XDP: Assigned unique ID cfc7e131-bd72-4e93-9c3a-ca716c481883 to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb3/3-1
-XDP: Assigned unique ID 1b1549b3-3084-45e6-b5e3-8e094b3f3119 to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb3/3-2
-XDP: Assigned unique ID d125b3ab-20c1-476c-adef-c2178fc5f6b7 to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb4
-XDP: Assigned unique ID 8dc07d06-4616-4f21-aa12-7ff2111aba53 to USB device /sys/devices/platform/vhci_hcd.0/usb5
-XDP: Assigned unique ID 9a56e1d4-6809-4464-93c3-84d4e30df575 to USB device /sys/devices/platform/vhci_hcd.0/usb6
+XDP: Assigned unique ID 7db9648c-3d79-4274-b354-687d6c21be71 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1
+XDP: Assigned unique ID b7c8dcbc-ebda-4e7f-bb04-1ce0472af33d to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1/1-3
+XDP: Assigned unique ID 81ba9320-acf6-4c6f-ae88-b7d202e84a41 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1/1-5
+XDP: Assigned unique ID c0c2967f-9095-4136-8648-e69a6ef76031 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb1/1-6
+XDP: Assigned unique ID a4d57ffe-0fa3-49bc-8b45-660e84bb9257 to USB device /sys/devices/pci0000:00/0000:00:01.2/0000:02:00.0/usb2
+XDP: Assigned unique ID 5563d05a-99ed-40bd-a70a-0bc2464771d7 to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb3
+XDP: Assigned unique ID c5ed4259-01f7-42f1-b4a0-948e0b0f85d5 to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb3/3-1
+XDP: Assigned unique ID 7e5d22c5-fa37-4329-b571-2fd0afd4dc6d to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb3/3-2
+XDP: Assigned unique ID da0f4580-ad3a-46d1-ad59-1414d52235aa to USB device /sys/devices/pci0000:00/0000:00:08.1/0000:08:00.3/usb4
+XDP: Assigned unique ID b14546eb-d548-4ed1-b329-0b8894c58e4b to USB device /sys/devices/platform/vhci_hcd.0/usb5
+XDP: Assigned unique ID 0ca61c74-9035-483e-80d1-b092d2ab531b to USB device /sys/devices/platform/vhci_hcd.0/usb6
 XDP: Providing portal org.freedesktop.portal.Usb
 XDP: Providing portal org.freedesktop.host.portal.Registry
 XDP: org.freedesktop.portal.Desktop acquired
 XDP: Providing portal org.freedesktop.portal.Secret
 XDP: Adding XdpAppInfo: XdpAppInfoHost app 'com.anthropic.Claude' for :1.15
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.299: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.490: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.299: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gnome was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.490: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gnome was not provided by any .service files
 XDP: Found XdpAppInfo in cache: XdpAppInfoHost app 'com.anthropic.Claude' for :1.15
 XDP: inhibit session owned by ':1.15' created
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.303: A backend call failed: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.493: A backend call failed: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
 XDP: inhibit session owned by ':1.15' closed
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:27.303: Failed to close session implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:24.494: Failed to close session implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
 XDP: Found XdpAppInfo in cache: XdpAppInfoHost app 'com.anthropic.Claude' for :1.15
 XDP: Handling OpenFile
 XDP: Adding XdpAppInfo: XdpAppInfoHost app 'com.anthropic.Claude' for :1.19
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:32.037: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:29.239: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:32.037: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gnome was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:29.239: Failed to ReadAll() from Settings implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gnome was not provided by any .service files
 XDP: Deleting XdpAppInfo: XdpAppInfoHost app 'com.anthropic.Claude' for :1.19
 XDP: Adding XdpAppInfo: XdpAppInfoHost app 'com.anthropic.Claude' for :1.20
 XDP: inhibit session owned by ':1.20' created
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:32.043: A backend call failed: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:29.244: A backend call failed: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
 XDP: inhibit session owned by ':1.20' closed
 
-(/usr/libexec/xdg-desktop-portal:1480): xdg-desktop-portal-WARNING **: 14:13:32.043: Failed to close session implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:1499): xdg-desktop-portal-WARNING **: 14:42:29.244: Failed to close session implementation: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.impl.portal.desktop.gtk was not provided by any .service files
 XDP: Found XdpAppInfo in cache: XdpAppInfoHost app 'com.anthropic.Claude' for :1.20
 XDP: Handling OpenFile
 XDP: Deleting XdpAppInfo: XdpAppInfoHost app 'com.anthropic.Claude' for :1.15
