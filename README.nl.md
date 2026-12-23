@@ -13,13 +13,20 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Licentie: MIT"></a>
   <img src="https://img.shields.io/badge/GNOME-50%20%7C%2051-4A86CF?logo=gnome&logoColor=white" alt="GNOME 50 | 51">
   <img src="https://img.shields.io/badge/Ubuntu-26.04%20%7C%2026.10-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 26.04 | 26.10"><br><br>
-  <a href="#schermafbeeldingen">Schermafbeeldingen</a> · <a href="#mogelijkheden">Mogelijkheden</a> · <a href="#installeren">Installeren</a> · <a href="#bouwen-vanuit-de-broncode">Bouwen</a> · <a href="README.md">English</a>
+  <a href="#video">Video</a> · <a href="#schermafbeeldingen">Schermafbeeldingen</a> · <a href="#mogelijkheden">Mogelijkheden</a> · <a href="#installeren">Installeren</a> · <a href="#bouwen-vanuit-de-broncode">Bouwen</a> · <a href="README.md">English</a>
 </p>
 
 WinPoint geeft GNOME 50 en 51 een taakbalk, Startmenu, snelle instellingen, meldingencentrum en bureaublad in de stijl van Windows 11, met een eigen Verkenner, Instellingen en Taakbeheer. Een GNOME Shell-extensie koppelt het aan GNOME; de rest is native GTK 4 en Rust.
 
 <p align="center">
   <img src="docs/screenshots/start.png" width="860" alt="WinPoint op GNOME 50: Start geopend boven de taakbalk, over de Lotus-achtergrond">
+</p>
+
+## Video
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=JrkwW5MY8tM"><img src="https://img.youtube.com/vi/JrkwW5MY8tM/maxresdefault.jpg" width="720" alt="Video: WinPoint 1.0, een bureaublad in de stijl van Windows 11 voor Linux (YouTube, één minuut)"></a><br>
+  <sub>▶ <a href="https://www.youtube.com/watch?v=JrkwW5MY8tM">Bekijk WinPoint 1.0 in één minuut op YouTube</a></sub>
 </p>
 
 ## Schermafbeeldingen

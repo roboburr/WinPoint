@@ -13,13 +13,20 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Licence: MIT"></a>
   <img src="https://img.shields.io/badge/GNOME-50%20%7C%2051-4A86CF?logo=gnome&logoColor=white" alt="GNOME 50 | 51">
   <img src="https://img.shields.io/badge/Ubuntu-26.04%20%7C%2026.10-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 26.04 | 26.10"><br><br>
-  <a href="#screenshots">Screenshots</a> · <a href="#features">Features</a> · <a href="#install">Install</a> · <a href="#build-from-source">Build</a> · <a href="README.nl.md">Nederlands</a>
+  <a href="#video">Video</a> · <a href="#screenshots">Screenshots</a> · <a href="#features">Features</a> · <a href="#install">Install</a> · <a href="#build-from-source">Build</a> · <a href="README.nl.md">Nederlands</a>
 </p>
 
 WinPoint gives GNOME 50 and 51 a Windows 11 style taskbar, Start menu, quick settings, notification centre and desktop, plus its own File Explorer, Settings and Task Manager. A GNOME Shell extension fits it into GNOME; the rest is native GTK 4 and Rust.
 
 <p align="center">
   <img src="docs/screenshots/start.png" width="860" alt="WinPoint on GNOME 50: Start open above the taskbar, over the Lotus wallpaper">
+</p>
+
+## Video
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=JrkwW5MY8tM"><img src="https://img.youtube.com/vi/JrkwW5MY8tM/maxresdefault.jpg" width="720" alt="Video: WinPoint 1.0, a Windows 11 style desktop for Linux (YouTube, one minute)"></a><br>
+  <sub>▶ <a href="https://www.youtube.com/watch?v=JrkwW5MY8tM">Watch WinPoint 1.0 in one minute on YouTube</a></sub>
 </p>
 
 ## Screenshots
