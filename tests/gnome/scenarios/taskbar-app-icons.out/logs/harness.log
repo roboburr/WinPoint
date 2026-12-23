@@ -1,52 +1,52 @@
-04:28:55 GE0c run lang=nl switch=False seed=defaults MemAvailable=6302792 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run; build /home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/build/native-release; source worktree ; scenario /home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/scenarios/taskbar-app-icons.py
-04:30:17 private install: exit 0 in 67.2 s, 87253 mutated paths, 0 outside the run dir, ok=True
-04:30:20 GNOME Shell 50.1 up (mode user, unsafe True)
-04:30:25 scenario /home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/scenarios/taskbar-app-icons.py
-04:30:28   check PASS: catalogue: explorer has its entry and the entry's icon
-04:30:28   check PASS: catalogue: settings has its entry and the entry's icon
-04:30:28   check PASS: catalogue: taskmgr has its entry and the entry's icon
-04:30:28   check PASS: catalogue: alles has its entry and the entry's icon
-04:30:28   check PASS: catalogue: disks has its entry and the entry's icon
-04:30:28   check PASS: catalogue: defaultapps has its entry and the entry's icon
-04:30:28   check PASS: catalogue: installer has its entry and the entry's icon
-04:30:28   check PASS: catalogue: our desktop entries are not listed as apps of their own
-04:30:28   check PASS: icon route: utilities-system-monitor
-04:30:28   check PASS: icon route: system-search
-04:30:28   check PASS: icon route: system-software-install
-04:30:28   check PASS: icon route: drive-harddisk
-04:30:28   check PASS: icon route: system-file-manager
-04:30:32   check PASS: explorer: a focused taskbar button
-04:30:32   check PASS: explorer: the window has its entry's icon
-04:30:32   check PASS: explorer: the taskbar button asks for that icon
-04:30:35   check PASS: settings: a focused taskbar button
-04:30:35   check PASS: settings: the window has its entry's icon
-04:30:35   check PASS: settings: the taskbar button asks for that icon
-04:30:38   check PASS: taskmgr: a focused taskbar button
-04:30:38   check PASS: taskmgr: the window has its entry's icon
-04:30:38   check PASS: taskmgr: the taskbar button asks for that icon
-04:30:42   check PASS: alles: a focused taskbar button
-04:30:42   check PASS: alles: the window has its entry's icon
-04:30:42   check PASS: alles: the taskbar button asks for that icon
-04:30:45   check PASS: disks: a focused taskbar button
-04:30:45   check PASS: disks: the window has its entry's icon
-04:30:45   check PASS: disks: the taskbar button asks for that icon
-04:30:48   check PASS: defaultapps: a focused taskbar button
-04:30:48   check PASS: defaultapps: the window has its entry's icon
-04:30:48   check PASS: defaultapps: the taskbar button asks for that icon
-04:30:52   check PASS: installer: a focused taskbar button
-04:30:52   check PASS: installer: the window has its entry's icon
-04:30:52   check PASS: installer: the taskbar button asks for that icon
-04:31:03   check PASS: start: explorer in All apps with its entry's icon
-04:31:03   check PASS: start: settings in All apps with its entry's icon
-04:31:03   check PASS: start: taskmgr in All apps with its entry's icon
-04:31:03   check PASS: start: alles in All apps with its entry's icon
-04:31:03   check PASS: start: disks in All apps with its entry's icon
-04:31:03   check PASS: start: defaultapps in All apps with its entry's icon
-04:31:03   check PASS: start: installer in All apps with its entry's icon
-04:31:03   check PASS: start: none of our entries in All apps as an app of its own
-04:31:06   check PASS: start: a search for verkenner finds Verkenner once, with its entry's icon
-04:31:09 shutdown shell clients: signalled own descendants 46:ibus-daemon, 385:win11-shell, 1571:glycin-image-rs, 498:win11-panel, 581:glycin-svg, 216:ibus-memconf, 218:ibus-extension-, 228:ibus-engine-sim
-04:31:10 shutdown gnome-shell: signalled own descendants 25:gnome-shell
-04:31:10 shutdown system bus: signalled own descendants 24:dbus-daemon
-04:31:10 inner sweep: signalled own descendants 1567:glycin-image-rs, 1577:glycin-image-rs
-04:31:10 inner done: 0 surfaces, 0 failed []
+01:09:36 GE0c run lang=nl switch=False seed=defaults MemAvailable=4344604 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/taskbar-app-icons.py
+01:10:54 private install: exit 0 in 65.6 s, 87339 mutated paths, 0 outside the run dir, ok=True
+01:10:59 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+01:11:04 scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/taskbar-app-icons.py
+01:11:07   check PASS: catalogue: explorer has its entry and the entry's icon
+01:11:07   check PASS: catalogue: settings has its entry and the entry's icon
+01:11:07   check PASS: catalogue: taskmgr has its entry and the entry's icon
+01:11:07   check PASS: catalogue: alles has its entry and the entry's icon
+01:11:07   check PASS: catalogue: disks has its entry and the entry's icon
+01:11:07   check PASS: catalogue: defaultapps has its entry and the entry's icon
+01:11:07   check PASS: catalogue: installer has its entry and the entry's icon
+01:11:07   check PASS: catalogue: our desktop entries are not listed as apps of their own
+01:11:07   check PASS: icon route: utilities-system-monitor
+01:11:07   check PASS: icon route: system-search
+01:11:07   check PASS: icon route: system-software-install
+01:11:07   check PASS: icon route: drive-harddisk
+01:11:07   check PASS: icon route: system-file-manager
+01:11:10   check PASS: explorer: a focused taskbar button
+01:11:10   check PASS: explorer: the window has its entry's icon
+01:11:10   check PASS: explorer: the taskbar button asks for that icon
+01:11:13   check PASS: settings: a focused taskbar button
+01:11:13   check PASS: settings: the window has its entry's icon
+01:11:13   check PASS: settings: the taskbar button asks for that icon
+01:11:17   check PASS: taskmgr: a focused taskbar button
+01:11:17   check PASS: taskmgr: the window has its entry's icon
+01:11:17   check PASS: taskmgr: the taskbar button asks for that icon
+01:11:20   check PASS: alles: a focused taskbar button
+01:11:20   check PASS: alles: the window has its entry's icon
+01:11:20   check PASS: alles: the taskbar button asks for that icon
+01:11:23   check PASS: disks: a focused taskbar button
+01:11:23   check PASS: disks: the window has its entry's icon
+01:11:23   check PASS: disks: the taskbar button asks for that icon
+01:11:27   check PASS: defaultapps: a focused taskbar button
+01:11:27   check PASS: defaultapps: the window has its entry's icon
+01:11:27   check PASS: defaultapps: the taskbar button asks for that icon
+01:11:30   check PASS: installer: a focused taskbar button
+01:11:30   check PASS: installer: the window has its entry's icon
+01:11:30   check PASS: installer: the taskbar button asks for that icon
+01:11:41   check PASS: start: explorer in All apps with its entry's icon
+01:11:41   check PASS: start: settings in All apps with its entry's icon
+01:11:41   check PASS: start: taskmgr in All apps with its entry's icon
+01:11:41   check PASS: start: alles in All apps with its entry's icon
+01:11:41   check PASS: start: disks in All apps with its entry's icon
+01:11:41   check PASS: start: defaultapps in All apps with its entry's icon
+01:11:41   check PASS: start: installer in All apps with its entry's icon
+01:11:41   check PASS: start: none of our entries in All apps as an app of its own
+01:11:45   check PASS: start: a search for verkenner finds Verkenner once, with its entry's icon
+01:11:48 shutdown shell clients: signalled own descendants 193:ibus-daemon, 480:winp-shell, 1696:glycin-image-rs, 2991:glycin-image-rs, 636:winp-panel, 963:glycin-svg, 315:ibus-memconf, 317:ibus-extension-, 592:ibus-engine-sim
+01:11:49 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+01:11:49 shutdown system bus: signalled own descendants 168:dbus-daemon
+01:11:49 inner sweep: signalled own descendants 1691:glycin-image-rs, 1702:glycin-image-rs
+01:11:49 inner done: 0 surfaces, 0 failed []

@@ -1,0 +1,780 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-23 01:32:26",
+ "seconds": 130.2,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "memory": {
+  "samples": 88,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 548257,
+   "rss_kb": 810828,
+   "processes": 16,
+   "t": 4.1
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 462345,
+   "rss_kb": 695524
+  },
+  "minMemAvailableKb": 4542716,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 249306,
+    "rss_kb": 356980
+   },
+   "glycin-svg": {
+    "count": 2,
+    "pss_kb": 112797,
+    "rss_kb": 137148
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 85427,
+    "rss_kb": 110964
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 51465,
+    "rss_kb": 87776
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 24171,
+    "rss_kb": 35584
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 13213,
+    "rss_kb": 31664
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4178,
+    "rss_kb": 11872
+   },
+   "glycin-image-rs": {
+    "count": 1,
+    "pss_kb": 4050,
+    "rss_kb": 7444
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1448,
+    "rss_kb": 10292
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 873,
+    "rss_kb": 8496
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 844,
+    "rss_kb": 8268
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 284,
+    "rss_kb": 1552
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 201,
+    "rss_kb": 2788
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 262537,
+    "first": 0.5
+   },
+   "glycin-svg": {
+    "pss_kb": 77914,
+    "first": 1.5
+   },
+   "winp-shell": {
+    "pss_kb": 69921,
+    "first": 3.6
+   },
+   "python3": {
+    "pss_kb": 56120,
+    "first": 0.0
+   },
+   "winp-panel": {
+    "pss_kb": 24229,
+    "first": 3.6
+   },
+   "ibus-extension-": {
+    "pss_kb": 17370,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 4222,
+    "first": 3.6
+   },
+   "ibus-daemon": {
+    "pss_kb": 4196,
+    "first": 1.5
+   },
+   "ibus-memconf": {
+    "pss_kb": 888,
+    "first": 1.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 874,
+    "first": 3.6
+   },
+   "dbus-daemon": {
+    "pss_kb": 764,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 284,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 202,
+    "first": 0.5
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
+  "exit": 0,
+  "seconds": 70.2,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "01:33:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:33:54\tpw-dump\t--monitor --no-colors",
+  "01:33:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:33:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:33:56\tpw-dump\t--monitor --no-colors",
+  "01:33:56\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:33:59\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:00\tpw-dump\t--monitor --no-colors",
+  "01:34:01\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:04\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:08\tpw-dump\t--monitor --no-colors",
+  "01:34:09\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:12\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:14\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:17\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:19\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:24\tpw-dump\t--monitor --no-colors",
+  "01:34:24\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:27\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:29\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:32\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:34:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-97i7pyX2"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 21,
+  "maxScanSeconds": 0.261,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-97i7pyX2"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/taskbar-edge-clicks.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.96,
+    "args": {
+     "key": "bar"
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.96,
+    "args": {
+     "key": "dead rows before the change (Start)"
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.96,
+    "args": {
+     "key": "actors on the bar rows"
+    }
+   },
+   {
+    "step": "record",
+    "t": 2.21,
+    "args": {
+     "key": "a right click on empty bar at the top row opens the taskbar menu"
+    }
+   },
+   {
+    "step": "record",
+    "t": 7.79,
+    "args": {
+     "key": "top rows that open Start (offset from the bar top)"
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 10.03,
+    "args": {
+     "name": "hover-bottom-row-under-start"
+    },
+    "result": {
+     "png": "hover-bottom-row-under-start.png",
+     "area": [
+      0,
+      844,
+      1440,
+      56
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       56
+      ],
+      "distinctColours": 334,
+      "meanLevel": 43.5,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 12.02,
+    "args": {
+     "name": "jump-list-from-bottom-row"
+    },
+    "result": {
+     "png": "jump-list-from-bottom-row.png",
+     "area": [
+      0,
+      452,
+      1440,
+      448
+     ],
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       1440,
+       448
+      ],
+      "distinctColours": 1811,
+      "meanLevel": 64.5,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "record",
+    "t": 13.57,
+    "args": {
+     "key": "private-settings.taskbar.alignment"
+    }
+   },
+   {
+    "step": "record",
+    "t": 20.71,
+    "args": {
+     "key": "first open/close after the alignment change, by the button middle"
+    }
+   },
+   {
+    "step": "record",
+    "t": 35.18,
+    "args": {
+     "key": "left aligned open/close cycles by corner and by the button middle"
+    }
+   },
+   {
+    "step": "record",
+    "t": 35.18,
+    "args": {
+     "key": "private-settings.taskbar.alignment"
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "Published native shell is running",
+    "ok": true,
+    "t": 0.81,
+    "pid": 483
+   },
+   {
+    "check": "The taskbar has Start and the clock",
+    "ok": true,
+    "t": 1.96,
+    "found": [
+     "tb-start",
+     "tb-clock"
+    ]
+   },
+   {
+    "check": "The rows over Start, below the bar's first row, open Start",
+    "ok": true,
+    "t": 7.79,
+    "rows": {
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true
+    }
+   },
+   {
+    "check": "A click on the bar's bottom row under Start opens Start",
+    "ok": true,
+    "t": 8.05,
+    "pointer": [
+     557,
+     899
+    ],
+    "at": [
+     557,
+     899
+    ]
+   },
+   {
+    "check": "A second click on the bottom row under Start closes it",
+    "ok": true,
+    "t": 8.41
+   },
+   {
+    "check": "A click on the bottom row under the clock opens its flyout",
+    "ok": true,
+    "t": 10.34,
+    "at": [
+     1371,
+     899
+    ]
+   },
+   {
+    "check": "A second click there closes it",
+    "ok": true,
+    "t": 10.65
+   },
+   {
+    "check": "A right click on the bottom row under an app button opens its menu",
+    "ok": true,
+    "t": 11.36,
+    "at": [
+     795,
+     899
+    ]
+   },
+   {
+    "check": "A click on empty bar at the bottom row still closes Start",
+    "ok": true,
+    "t": 13.16,
+    "at": [
+     1090,
+     899
+    ]
+   },
+   {
+    "check": "Left aligned, a click on the bottom-left corner opens Start",
+    "ok": true,
+    "t": 22.13,
+    "start": {
+     "x": 8,
+     "y": 856,
+     "w": 40,
+     "h": 40,
+     "cx": 28,
+     "classes": [
+      "image-button",
+      "w11-tb-btn",
+      "w11-tb-start",
+      "w11-tb-hit",
+      "w11-tb-edge-left"
+     ]
+    },
+    "at": [
+     0,
+     899
+    ]
+   },
+   {
+    "check": "Left aligned, a second click on the corner closes Start",
+    "ok": true,
+    "t": 23.29
+   },
+   {
+    "check": "Centred, the bottom-left corner does not open Start",
+    "ok": true,
+    "t": 36.5
+   }
+  ],
+  "records": {
+   "bar": {
+    "edges": {
+     "left": 0,
+     "top": 852,
+     "right": 1439,
+     "bottom": 899
+    },
+    "controls": {
+     "tb-start": {
+      "x": 537,
+      "y": 856,
+      "w": 40,
+      "h": 40,
+      "cx": 557,
+      "classes": [
+       "image-button",
+       "w11-tb-btn",
+       "w11-tb-start",
+       "w11-tb-hit"
+      ]
+     },
+     "tb-clock": {
+      "x": 1318,
+      "y": 856,
+      "w": 106,
+      "h": 40,
+      "cx": 1371,
+      "classes": [
+       "w11-tb-clock",
+       "w11-tb-hit"
+      ]
+     }
+    },
+    "apps": [
+     {
+      "x": 775,
+      "y": 856,
+      "w": 40,
+      "h": 40,
+      "cx": 795,
+      "classes": [
+       "w11-tb-btn",
+       "w11-tb-app",
+       "w11-tb-hit",
+       "is-pinned"
+      ]
+     },
+     {
+      "x": 819,
+      "y": 856,
+      "w": 40,
+      "h": 40,
+      "cx": 839,
+      "classes": [
+       "w11-tb-btn",
+       "w11-tb-app",
+       "w11-tb-hit",
+       "is-pinned"
+      ]
+     },
+     {
+      "x": 863,
+      "y": 856,
+      "w": 40,
+      "h": 40,
+      "cx": 883,
+      "classes": [
+       "w11-tb-btn",
+       "w11-tb-app",
+       "w11-tb-hit",
+       "is-pinned"
+      ]
+     }
+    ],
+    "groups": [
+     {
+      "x": 537,
+      "y": 856,
+      "w": 366,
+      "h": 40,
+      "cx": 720,
+      "classes": [
+       "horizontal",
+       "w11-tb-center"
+      ]
+     }
+    ],
+    "trays": [
+     {
+      "x": 1278,
+      "y": 852,
+      "w": 162,
+      "h": 48,
+      "cx": 1359,
+      "classes": [
+       "horizontal",
+       "w11-tb-tray"
+      ]
+     }
+    ]
+   },
+   "dead rows before the change (Start)": {
+    "above": 4,
+    "below": 4
+   },
+   "actors on the bar rows": {
+    "852": "unknown_MetaSurfaceActorWayland / io.github.win11shell.Panel Taakbalk y=0 h=900",
+    "853": "unknown_MetaSurfaceActorWayland / io.github.win11shell.Panel Taakbalk y=0 h=900",
+    "854": "unknown_MetaSurfaceActorWayland / io.github.win11shell.Panel Taakbalk y=0 h=900",
+    "856": "unknown_MetaSurfaceActorWayland / io.github.win11shell.Panel Taakbalk y=0 h=900",
+    "899": "unknown_MetaSurfaceActorWayland / io.github.win11shell.Panel Taakbalk y=0 h=900"
+   },
+   "a right click on empty bar at the top row opens the taskbar menu": true,
+   "top rows that open Start (offset from the bar top)": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true
+   },
+   "private-settings.taskbar.alignment": "center",
+   "first open/close after the alignment change, by the button middle": "stayed open",
+   "left aligned open/close cycles by corner and by the button middle": {
+    "corner": [
+     "ok",
+     "ok",
+     "ok"
+    ],
+    "middle": [
+     "ok",
+     "ok",
+     "ok"
+    ]
+   }
+  },
+  "shots": [
+   "hover-bottom-row-under-start.png",
+   "jump-list-from-bottom-row.png"
+  ],
+  "error": null,
+  "seconds": 36.5,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 483,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 483,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 483,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=295eb54f05fa009bdb6fec686b2b16ee",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 483,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 483
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "hover-bottom-row-under-start.png",
+    "group": "scenario",
+    "bytes": 29404,
+    "area": [
+     0,
+     844,
+     1440,
+     56
+    ]
+   },
+   {
+    "file": "jump-list-from-bottom-row.png",
+    "group": "scenario",
+    "bytes": 556997,
+    "area": [
+     0,
+     452,
+     1440,
+     448
+    ]
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/taskbar-edge-clicks.out/hover-bottom-row-under-start.png",
+  "tests/gnome/scenarios/taskbar-edge-clicks.out/jump-list-from-bottom-row.png"
+ ]
+}

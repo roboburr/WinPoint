@@ -22,7 +22,7 @@ pub struct Recording {
 }
 
 pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<Recording> {
-    let button = gtk::Button::new();
+    let button = super::edge::button();
     button.add_css_class("w11-tb-hit");
     button.add_css_class("w11-tb-rec");
     button.set_widget_name("tb-recording");

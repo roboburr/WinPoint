@@ -72,7 +72,7 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> gtk::Box {
     area.add_css_class("w11-ni-area");
     area.set_valign(gtk::Align::Center);
     area.set_visible(false);
-    let chevron = gtk::Button::new();
+    let chevron = super::edge::button();
     chevron.add_css_class("w11-tb-btn");
     chevron.add_css_class("w11-ni-chevron");
     chevron.add_css_class("w11-tb-hit");
@@ -317,7 +317,7 @@ impl Tray {
     }
 
     fn make_button(&self, id: &str) -> Rc<TrayButton> {
-        let button = gtk::Button::new();
+        let button = super::edge::button();
         button.add_css_class("w11-tb-btn");
         button.add_css_class("w11-ni-item");
         button.add_css_class("w11-tb-hit");

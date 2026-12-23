@@ -17,7 +17,7 @@ pub struct Input {
 }
 
 pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<Input> {
-    let button = gtk::Button::new();
+    let button = super::edge::button();
     button.add_css_class("w11-tb-hit");
     button.add_css_class("w11-tb-input");
     button.set_widget_name("tb-input");

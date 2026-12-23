@@ -1,43 +1,48 @@
 {
- "source": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome",
- "buildDir": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/build/native-release",
+ "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
  "exit": 0,
- "seconds": 67.2,
- "mutatingSyscallPaths": 87253,
+ "seconds": 65.6,
+ "mutatingSyscallPaths": 87339,
  "writesOutsideRun": [],
  "failedWritesOutsideRun": [],
  "binaries": {
-  "win11-explorer": true,
-  "win11-panel": true,
-  "win11-app": true,
-  "win11-launch": true,
-  "win11-index-worker": true,
-  "win11-image-worker": true,
-  "win11-default-apps": true,
-  "win11-file-portal": true,
-  "win11-installer": true,
-  "win11-software-worker": true,
-  "win11-shell": true,
-  "win11-calendar": true,
-  "win11-gtk-explorer": true,
-  "win11-gtk-settings": true,
-  "win11-gtk-taskmgr": true,
-  "win11-gtk-alles": true,
-  "win11-gtk-disks": true,
-  "win11-gtk-defaultapps": true,
-  "win11-gtk-installer": true
+  "winp-explorer": true,
+  "winp-panel": true,
+  "winp-app": true,
+  "winp-launch": true,
+  "winp-index-worker": true,
+  "winp-image-worker": true,
+  "winp-default-apps": true,
+  "winp-file-portal": true,
+  "winp-installer": true,
+  "winp-software-worker": true,
+  "winp-shell": true,
+  "winp-calendar": true,
+  "winp-gtk-explorer": true,
+  "winp-gtk-settings": true,
+  "winp-gtk-taskmgr": true,
+  "winp-gtk-alles": true,
+  "winp-gtk-disks": true,
+  "winp-gtk-defaultapps": true,
+  "winp-gtk-installer": true
  },
  "payloadMarker": true,
  "extensionIdentical": {
+  "cloneBridge.js": true,
   "desktopBridge.js": true,
+  "displayBridge.js": true,
   "extension.js": true,
   "frostedBridge.js": true,
+  "inputBridge.js": true,
+  "launchBridge.js": true,
   "metadata.json": true,
   "notificationsBridge.js": true,
   "panelBridge.js": true,
   "shortcutBridge.js": true,
   "start.svg": true,
-  "stylesheet.css": true
+  "stylesheet.css": true,
+  "titlebarBridge.js": true
  },
  "desktopEntries": [
   "io.github.win11shell.Calendar.desktop",
@@ -56,13 +61,12 @@
  "portalFiles": [
   "data/xdg-desktop-portal/portals/win11shell.portal",
   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
-  "config/systemd/user/app-win11-file-portal.service",
-  "config/xdg-desktop-portal/gnome-portals.conf"
+  "config/systemd/user/app-winp-file-portal.service"
  ],
  "extensionCopyProblems": [],
  "ok": true,
  "sourceTree": {
   "rev": "worktree",
-  "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome"
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
  }
 }

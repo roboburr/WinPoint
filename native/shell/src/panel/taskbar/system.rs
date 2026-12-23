@@ -77,7 +77,7 @@ fn volume_icon(volume: f64, muted: bool) -> &'static str {
 
 pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
     // system button: network, volume, battery
-    let sys_btn = gtk::Button::new();
+    let sys_btn = super::edge::button();
     sys_btn.add_css_class("w11-tb-sys");
     sys_btn.add_css_class("w11-tb-hit");
     sys_btn.set_widget_name("tb-sys");
@@ -107,7 +107,7 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
     sys_btn.set_child(Some(&row));
 
     // clock: time over date, then the bell
-    let clock_btn = gtk::Button::new();
+    let clock_btn = super::edge::button();
     clock_btn.add_css_class("w11-tb-clock");
     clock_btn.add_css_class("w11-tb-hit");
     clock_btn.set_widget_name("tb-clock");
@@ -142,7 +142,7 @@ pub fn build(shell: &Rc<Shell>, strip: &gtk::Widget) -> Rc<System> {
     clock_btn.set_child(Some(&line));
 
     // show desktop: a 12 px sliver with a 1 px line on hover
-    let desktop_btn = gtk::Button::new();
+    let desktop_btn = super::edge::button();
     desktop_btn.add_css_class("w11-tb-desktop");
     desktop_btn.add_css_class("w11-tb-hit");
     desktop_btn.set_widget_name("tb-desktop");

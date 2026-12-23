@@ -1,96 +1,109 @@
-04:30:20	pw-dump	--monitor --no-colors
-04:30:20	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:20	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:20	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:22	pw-dump	--monitor --no-colors
-04:30:22	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:25	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:26	pw-dump	--monitor --no-colors
-04:30:27	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:30	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:32	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:32	apt	list --upgradable
-04:30:32	pw-dump	--monitor --no-colors
-04:30:32	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:34	pw-dump	--monitor --no-colors
-04:30:34	pw-dump	--monitor --no-colors
-04:30:35	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:35	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:36	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:36	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:36	pw-dump	--monitor --no-colors
-04:30:36	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:36	systemctl	--user list-units --type=service --state=failed --no-pager --output=json
-04:30:36	systemctl	--user list-units --type=service --state=failed --no-pager --plain --no-legend
-04:30:36	apt	list --upgradable
-04:30:37	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:37	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:37	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:37	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:38	pw-dump	--monitor --no-colors
-04:30:38	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:38	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:38	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:38	pw-dump	--monitor --no-colors
-04:30:39	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:39	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:40	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:40	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:40	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:40	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:41	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:41	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:41	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:42	pw-dump	--monitor --no-colors
-04:30:42	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:42	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:42	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:42	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:43	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:43	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:43	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:44	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:44	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:45	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:45	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:45	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:45	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:46	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:46	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:46	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:46	pw-dump	--monitor --no-colors
-04:30:47	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:47	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:47	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:47	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:48	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:48	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:48	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:49	systemctl	--user list-units --type=service --all --no-pager --output=json
-04:30:49	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
-04:30:50	pw-dump	--monitor --no-colors
-04:30:50	pw-dump	--monitor --no-colors
-04:30:50	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:50	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:51	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:52	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:52	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:53	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:55	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:55	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:56	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:57	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:57	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:30:58	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:00	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:00	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:01	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:02	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:02	pw-dump	--monitor --no-colors
-04:31:02	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:03	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:05	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:05	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:06	pw-dump	--monitor --no-colors
-04:31:06	wpctl	get-volume @DEFAULT_AUDIO_SINK@
-04:31:07	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:10:58	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:10:58	pw-dump	--monitor --no-colors
+01:10:58	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:10:58	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:00	pw-dump	--monitor --no-colors
+01:11:00	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:03	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:04	pw-dump	--monitor --no-colors
+01:11:05	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:08	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:11	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:11	pw-dump	--monitor --no-colors
+01:11:11	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:11	apt	list --upgradable
+01:11:12	pw-dump	--monitor --no-colors
+01:11:13	pw-dump	--monitor --no-colors
+01:11:13	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:13	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:14	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:14	pw-dump	--monitor --no-colors
+01:11:14	systemctl	--user list-units --type=service --state=failed --no-pager --output=json
+01:11:14	systemctl	--user list-units --type=service --state=failed --no-pager --plain --no-legend
+01:11:14	apt	list --upgradable
+01:11:14	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:14	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:15	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:15	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:16	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:16	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:16	pw-dump	--monitor --no-colors
+01:11:16	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:16	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:17	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:17	pw-dump	--monitor --no-colors
+01:11:17	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:17	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:18	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:18	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:18	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:18	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:19	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:19	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:19	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:20	pw-dump	--monitor --no-colors
+01:11:20	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:20	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:21	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:21	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:21	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:22	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:22	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:23	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:23	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:23	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:23	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:24	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:24	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:24	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:25	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:25	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:25	pw-dump	--monitor --no-colors
+01:11:26	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:26	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:26	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:26	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:27	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:27	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:27	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:28	pw-dump	--monitor --no-colors
+01:11:28	pw-dump	--monitor --no-colors
+01:11:28	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:28	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:29	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:31	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:31	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:32	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:32	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:32	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:33	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:33	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:33	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:33	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:34	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:34	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:34	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:35	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:35	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:36	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:36	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:37	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:37	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:37	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:38	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:38	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:38	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:38	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:39	systemctl	--user list-units --type=service --all --no-pager --output=json
+01:11:39	systemctl	--user list-units --type=service --all --no-pager --plain --no-legend
+01:11:39	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:41	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:41	pw-dump	--monitor --no-colors
+01:11:41	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:42	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:43	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:43	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:44	pw-dump	--monitor --no-colors
+01:11:44	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:46	wpctl	get-volume @DEFAULT_AUDIO_SINK@
+01:11:46	wpctl	get-volume @DEFAULT_AUDIO_SINK@

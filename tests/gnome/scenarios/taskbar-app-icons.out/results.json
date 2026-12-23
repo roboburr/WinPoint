@@ -3,275 +3,280 @@
  "lang": "nl",
  "switch": false,
  "seed": "defaults",
- "commit": "ref: refs/heads/claude/gnome-english-update",
- "startedAt": "2026-11-14 04:28:55",
- "seconds": 136.8,
+ "commit": "?",
+ "startedAt": "2026-12-23 01:09:35",
+ "seconds": 134.2,
  "innerExit": 0,
  "innerTimedOut": false,
- "buildDir": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/build/native-release",
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
  "source": {
   "rev": "worktree",
-  "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome"
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
  },
  "lock": "held by an ancestor heavy.sh",
  "memory": {
-  "samples": 100,
+  "samples": 103,
   "intervalSeconds": 0.5,
   "peak": {
-   "pss_kb": 977755,
-   "rss_kb": 1600784,
-   "processes": 36,
-   "t": 37.5
+   "pss_kb": 875138,
+   "rss_kb": 1556040,
+   "processes": 38,
+   "t": 40.4
   },
   "peakWithoutHarness": {
-   "pss_kb": 894014,
-   "rss_kb": 1483780
+   "pss_kb": 781395,
+   "rss_kb": 1428904
   },
-  "minMemAvailableKb": 5702772,
+  "minMemAvailableKb": 3496540,
   "abortedForMemory": false,
   "peakByName": {
    "gnome-shell": {
     "count": 1,
-    "pss_kb": 305307,
-    "rss_kb": 369568
-   },
-   "win11-index-wor": {
-    "count": 1,
-    "pss_kb": 213028,
-    "rss_kb": 216468
+    "pss_kb": 350391,
+    "rss_kb": 432476
    },
    "python3": {
     "count": 2,
-    "pss_kb": 83266,
-    "rss_kb": 112868
+    "pss_kb": 93267,
+    "rss_kb": 122800
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 60773,
+    "rss_kb": 104788
    },
    "glycin-svg": {
-    "count": 5,
-    "pss_kb": 73005,
-    "rss_kb": 142964
+    "count": 6,
+    "pss_kb": 60654,
+    "rss_kb": 147196
    },
-   "win11-shell": {
-    "count": 1,
-    "pss_kb": 72419,
-    "rss_kb": 114528
-   },
-   "win11-app": {
+   "winp-app": {
     "count": 7,
-    "pss_kb": 41934,
-    "rss_kb": 140808
+    "pss_kb": 60485,
+    "rss_kb": 157744
    },
-   "win11-gtk-setti": {
+   "winp-index-work": {
     "count": 1,
-    "pss_kb": 27202,
-    "rss_kb": 63712
+    "pss_kb": 41216,
+    "rss_kb": 44952
    },
-   "win11-gtk-taskm": {
+   "winp-gtk-defaul": {
     "count": 1,
-    "pss_kb": 26685,
-    "rss_kb": 63316
+    "pss_kb": 29765,
+    "rss_kb": 64376
    },
-   "win11-gtk-defau": {
+   "winp-gtk-settin": {
     "count": 1,
-    "pss_kb": 23094,
-    "rss_kb": 56144
+    "pss_kb": 28962,
+    "rss_kb": 66244
    },
-   "win11-gtk-explo": {
+   "winp-panel": {
     "count": 1,
-    "pss_kb": 18969,
-    "rss_kb": 55260
+    "pss_kb": 28350,
+    "rss_kb": 39864
+   },
+   "winp-gtk-taskmg": {
+    "count": 1,
+    "pss_kb": 25976,
+    "rss_kb": 63608
    },
    "ibus-extension-": {
     "count": 1,
-    "pss_kb": 18135,
-    "rss_kb": 34700
+    "pss_kb": 17164,
+    "rss_kb": 36204
    },
-   "win11-panel": {
+   "winp-gtk-explor": {
     "count": 1,
-    "pss_kb": 16642,
-    "rss_kb": 25404
+    "pss_kb": 16391,
+    "rss_kb": 53496
    },
-   "win11-gtk-alles": {
+   "winp-gtk-alles": {
     "count": 1,
-    "pss_kb": 15382,
-    "rss_kb": 48628
+    "pss_kb": 15003,
+    "rss_kb": 49136
    },
-   "win11-gtk-insta": {
+   "winp-gtk-instal": {
     "count": 1,
-    "pss_kb": 14716,
-    "rss_kb": 47560
+    "pss_kb": 14369,
+    "rss_kb": 48444
    },
-   "win11-gtk-disks": {
+   "winp-gtk-disks": {
     "count": 1,
-    "pss_kb": 14212,
-    "rss_kb": 46792
+    "pss_kb": 13840,
+    "rss_kb": 48132
    },
    "glycin-image-rs": {
-    "count": 3,
-    "pss_kb": 6041,
-    "rss_kb": 20328
+    "count": 4,
+    "pss_kb": 10488,
+    "rss_kb": 32508
    },
    "ibus-daemon": {
     "count": 1,
-    "pss_kb": 4191,
-    "rss_kb": 11580
+    "pss_kb": 4233,
+    "rss_kb": 12200
    },
    "dbus-daemon": {
     "count": 2,
-    "pss_kb": 1605,
-    "rss_kb": 10316
+    "pss_kb": 1743,
+    "rss_kb": 10548
    },
    "ibus-engine-sim": {
     "count": 1,
-    "pss_kb": 744,
-    "rss_kb": 7892
+    "pss_kb": 808,
+    "rss_kb": 8448
    },
    "ibus-memconf": {
     "count": 1,
-    "pss_kb": 703,
-    "rss_kb": 7812
+    "pss_kb": 784,
+    "rss_kb": 8540
    },
    "bwrap": {
     "count": 1,
-    "pss_kb": 290,
-    "rss_kb": 1520
+    "pss_kb": 281,
+    "rss_kb": 1548
    },
    "dbus-run-sessio": {
     "count": 1,
-    "pss_kb": 185,
-    "rss_kb": 2616
+    "pss_kb": 195,
+    "rss_kb": 2788
    }
   },
   "seenByName": {
    "gnome-shell": {
-    "pss_kb": 310869,
-    "first": 1.0
+    "pss_kb": 350392,
+    "first": 0.5
    },
-   "win11-index-wor": {
-    "pss_kb": 213028,
-    "first": 21.9
-   },
-   "win11-shell": {
-    "pss_kb": 96469,
-    "first": 2.6
+   "winp-shell": {
+    "pss_kb": 79985,
+    "first": 3.6
    },
    "python3": {
-    "pss_kb": 49967,
+    "pss_kb": 56096,
     "first": 0.0
    },
+   "winp-index-work": {
+    "pss_kb": 52135,
+    "first": 23.6
+   },
    "glycin-svg": {
-    "pss_kb": 45990,
-    "first": 2.0
+    "pss_kb": 44490,
+    "first": 1.5
    },
-   "win11-gtk-setti": {
-    "pss_kb": 31155,
-    "first": 15.6
+   "winp-panel": {
+    "pss_kb": 36553,
+    "first": 4.1
    },
-   "win11-gtk-taskm": {
-    "pss_kb": 27092,
-    "first": 18.8
+   "winp-gtk-settin": {
+    "pss_kb": 35270,
+    "first": 16.7
    },
-   "win11-gtk-defau": {
-    "pss_kb": 25948,
-    "first": 28.9
+   "winp-gtk-defaul": {
+    "pss_kb": 31701,
+    "first": 30.1
    },
-   "win11-gtk-explo": {
-    "pss_kb": 24392,
-    "first": 12.4
+   "winp-gtk-taskmg": {
+    "pss_kb": 26692,
+    "first": 20.4
+   },
+   "winp-gtk-explor": {
+    "pss_kb": 21977,
+    "first": 13.5
+   },
+   "winp-app": {
+    "pss_kb": 20160,
+    "first": 13.5
    },
    "ibus-extension-": {
-    "pss_kb": 19099,
-    "first": 2.0
+    "pss_kb": 17386,
+    "first": 1.5
    },
-   "win11-gtk-insta": {
-    "pss_kb": 17705,
-    "first": 32.1
+   "winp-gtk-instal": {
+    "pss_kb": 16227,
+    "first": 33.4
    },
-   "win11-panel": {
-    "pss_kb": 16873,
-    "first": 2.6
+   "winp-gtk-alles": {
+    "pss_kb": 15789,
+    "first": 23.6
    },
-   "win11-gtk-alles": {
-    "pss_kb": 16608,
-    "first": 21.9
-   },
-   "win11-gtk-disks": {
-    "pss_kb": 15401,
-    "first": 25.7
-   },
-   "win11-app": {
-    "pss_kb": 12565,
-    "first": 12.4
+   "winp-gtk-disks": {
+    "pss_kb": 14620,
+    "first": 26.9
    },
    "glycin-image-rs": {
-    "pss_kb": 7739,
-    "first": 2.0
+    "pss_kb": 9216,
+    "first": 4.1
    },
    "ibus-daemon": {
-    "pss_kb": 4299,
+    "pss_kb": 4337,
     "first": 1.5
    },
    "dbus-daemon": {
-    "pss_kb": 974,
+    "pss_kb": 1030,
     "first": 0.5
    },
-   "ibus-engine-sim": {
-    "pss_kb": 855,
-    "first": 2.0
-   },
    "ibus-memconf": {
-    "pss_kb": 802,
-    "first": 2.0
+    "pss_kb": 907,
+    "first": 1.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 882,
+    "first": 4.1
    },
    "bwrap": {
-    "pss_kb": 291,
+    "pss_kb": 282,
     "first": 0.0
    },
    "dbus-run-sessio": {
-    "pss_kb": 188,
+    "pss_kb": 199,
     "first": 0.5
    }
   }
  },
  "install": {
-  "source": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome",
-  "buildDir": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/build/native-release",
+  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
   "exit": 0,
-  "seconds": 67.2,
-  "mutatingSyscallPaths": 87253,
+  "seconds": 65.6,
+  "mutatingSyscallPaths": 87339,
   "writesOutsideRun": [],
   "failedWritesOutsideRun": [],
   "binaries": {
-   "win11-explorer": true,
-   "win11-panel": true,
-   "win11-app": true,
-   "win11-launch": true,
-   "win11-index-worker": true,
-   "win11-image-worker": true,
-   "win11-default-apps": true,
-   "win11-file-portal": true,
-   "win11-installer": true,
-   "win11-software-worker": true,
-   "win11-shell": true,
-   "win11-calendar": true,
-   "win11-gtk-explorer": true,
-   "win11-gtk-settings": true,
-   "win11-gtk-taskmgr": true,
-   "win11-gtk-alles": true,
-   "win11-gtk-disks": true,
-   "win11-gtk-defaultapps": true,
-   "win11-gtk-installer": true
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
   },
   "payloadMarker": true,
   "extensionIdentical": {
+   "cloneBridge.js": true,
    "desktopBridge.js": true,
+   "displayBridge.js": true,
    "extension.js": true,
    "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
    "metadata.json": true,
    "notificationsBridge.js": true,
    "panelBridge.js": true,
    "shortcutBridge.js": true,
    "start.svg": true,
-   "stylesheet.css": true
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
   },
   "desktopEntries": [
    "io.github.win11shell.Calendar.desktop",
@@ -290,129 +295,141 @@
   "portalFiles": [
    "data/xdg-desktop-portal/portals/win11shell.portal",
    "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
-   "config/systemd/user/app-win11-file-portal.service",
-   "config/xdg-desktop-portal/gnome-portals.conf"
+   "config/systemd/user/app-winp-file-portal.service"
   ],
   "extensionCopyProblems": [],
   "ok": true,
   "sourceTree": {
    "rev": "worktree",
-   "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome"
+   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
   }
  },
  "guardStubCalls": [
-  "04:30:20\tpw-dump\t--monitor --no-colors",
-  "04:30:20\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:20\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:20\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:22\tpw-dump\t--monitor --no-colors",
-  "04:30:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:25\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:26\tpw-dump\t--monitor --no-colors",
-  "04:30:27\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:30\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:32\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:32\tapt\tlist --upgradable",
-  "04:30:32\tpw-dump\t--monitor --no-colors",
-  "04:30:32\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:34\tpw-dump\t--monitor --no-colors",
-  "04:30:34\tpw-dump\t--monitor --no-colors",
-  "04:30:35\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:35\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:36\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:36\tpw-dump\t--monitor --no-colors",
-  "04:30:36\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:36\tsystemctl\t--user list-units --type=service --state=failed --no-pager --output=json",
-  "04:30:36\tsystemctl\t--user list-units --type=service --state=failed --no-pager --plain --no-legend",
-  "04:30:36\tapt\tlist --upgradable",
-  "04:30:37\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:37\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:37\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:37\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:38\tpw-dump\t--monitor --no-colors",
-  "04:30:38\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:38\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:38\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:38\tpw-dump\t--monitor --no-colors",
-  "04:30:39\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:39\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:40\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:40\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:40\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:40\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:41\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:41\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:41\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:42\tpw-dump\t--monitor --no-colors",
-  "04:30:42\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:42\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:42\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:42\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:43\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:43\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:43\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:44\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:44\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:45\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:45\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:45\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:45\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:46\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:46\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:46\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:46\tpw-dump\t--monitor --no-colors",
-  "04:30:47\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:47\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:47\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:47\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:48\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:48\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:48\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:49\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
-  "04:30:49\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
-  "04:30:50\tpw-dump\t--monitor --no-colors",
-  "04:30:50\tpw-dump\t--monitor --no-colors",
-  "04:30:50\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:50\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:51\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:52\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:52\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:53\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:55\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:55\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:56\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:57\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:57\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:30:58\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:00\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:00\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:01\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:02\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:02\tpw-dump\t--monitor --no-colors",
-  "04:31:02\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:03\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:05\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:05\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:06\tpw-dump\t--monitor --no-colors",
-  "04:31:06\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "04:31:07\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+  "01:10:58\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:10:58\tpw-dump\t--monitor --no-colors",
+  "01:10:58\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:10:58\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:00\tpw-dump\t--monitor --no-colors",
+  "01:11:00\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:03\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:04\tpw-dump\t--monitor --no-colors",
+  "01:11:05\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:08\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:11\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:11\tpw-dump\t--monitor --no-colors",
+  "01:11:11\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:11\tapt\tlist --upgradable",
+  "01:11:12\tpw-dump\t--monitor --no-colors",
+  "01:11:13\tpw-dump\t--monitor --no-colors",
+  "01:11:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:13\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:14\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:14\tpw-dump\t--monitor --no-colors",
+  "01:11:14\tsystemctl\t--user list-units --type=service --state=failed --no-pager --output=json",
+  "01:11:14\tsystemctl\t--user list-units --type=service --state=failed --no-pager --plain --no-legend",
+  "01:11:14\tapt\tlist --upgradable",
+  "01:11:14\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:14\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:15\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:15\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:16\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:16\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:16\tpw-dump\t--monitor --no-colors",
+  "01:11:16\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:16\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:17\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:17\tpw-dump\t--monitor --no-colors",
+  "01:11:17\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:17\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:18\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:18\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:18\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:18\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:19\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:19\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:19\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:20\tpw-dump\t--monitor --no-colors",
+  "01:11:20\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:20\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:21\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:21\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:21\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:22\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:23\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:23\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:23\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:23\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:24\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:24\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:24\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:25\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:25\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:25\tpw-dump\t--monitor --no-colors",
+  "01:11:26\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:26\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:26\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:26\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:27\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:27\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:27\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:28\tpw-dump\t--monitor --no-colors",
+  "01:11:28\tpw-dump\t--monitor --no-colors",
+  "01:11:28\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:28\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:29\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:31\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:31\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:32\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:32\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:32\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:33\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:33\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:33\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:33\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:34\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:34\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:35\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:35\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:36\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:37\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:37\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:37\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:38\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:38\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:38\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:38\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:39\tsystemctl\t--user list-units --type=service --all --no-pager --output=json",
+  "01:11:39\tsystemctl\t--user list-units --type=service --all --no-pager --plain --no-legend",
+  "01:11:39\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:41\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:41\tpw-dump\t--monitor --no-colors",
+  "01:11:41\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:42\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:43\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:43\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:44\tpw-dump\t--monitor --no-colors",
+  "01:11:44\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:46\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "01:11:46\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
  ],
  "updateToolCalls": [],
  "leftoverProcessesAfterInner": [],
  "socketCleanup": {
   "removed": [
-   "cache/ibus/dbus-JCY8g4Yh"
+   "cache/ibus/dbus-YIVdL8DK"
   ],
   "left": [],
   "ok": true
  },
  "socketWatch": {
   "intervalSeconds": 2.0,
-  "scans": 20,
-  "maxScanSeconds": 0.724,
+  "scans": 25,
+  "maxScanSeconds": 0.265,
   "roots": [
-   "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome",
+   "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
    "/etc",
    "/run/udev",
    "/var/cache/fontconfig"
@@ -420,12 +437,12 @@
   "appeared": [],
   "ok": true,
   "runSockets": [
-   "cache/ibus/dbus-JCY8g4Yh"
+   "cache/ibus/dbus-YIVdL8DK"
   ],
   "runUnlisted": []
  },
  "scenario": {
-  "scenario": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/scenarios/taskbar-app-icons.py",
+  "scenario": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/taskbar-app-icons.py",
   "startLanguage": "nl",
   "steps": [
    {
@@ -440,7 +457,7 @@
    },
    {
     "step": "record",
-    "t": 3.8,
+    "t": 3.81,
     "args": {
      "key": "iconTheme"
     }
@@ -454,14 +471,14 @@
    },
    {
     "step": "record",
-    "t": 3.88,
+    "t": 3.94,
     "args": {
      "key": "iconRoute"
     }
    },
    {
     "step": "native",
-    "t": 3.93,
+    "t": 3.99,
     "args": {
      "native": "state"
     },
@@ -471,14 +488,14 @@
    },
    {
     "step": "screenshot",
-    "t": 4.46,
+    "t": 4.52,
     "args": {
      "name": "taskbar-before"
     },
     "result": {
      "png": "taskbar-before.png",
      "area": [
-      692,
+      655,
       852,
       272,
       48
@@ -490,22 +507,22 @@
        272,
        48
       ],
-      "distinctColours": 84,
-      "meanLevel": 47.9,
+      "distinctColours": 151,
+      "meanLevel": 72.6,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 7.17,
+    "t": 7.23,
     "args": {
      "key": "explorer.window"
     }
    },
    {
     "step": "native",
-    "t": 7.22,
+    "t": 7.28,
     "args": {
      "native": "state"
     },
@@ -515,21 +532,21 @@
    },
    {
     "step": "record",
-    "t": 7.22,
+    "t": 7.28,
     "args": {
      "key": "explorer.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 7.73,
+    "t": 7.79,
     "args": {
      "name": "taskbar-explorer"
     },
     "result": {
      "png": "taskbar-explorer.png",
      "area": [
-      692,
+      655,
       852,
       272,
       48
@@ -541,22 +558,22 @@
        272,
        48
       ],
-      "distinctColours": 100,
-      "meanLevel": 50.3,
+      "distinctColours": 164,
+      "meanLevel": 74.1,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 10.44,
+    "t": 10.5,
     "args": {
      "key": "settings.window"
     }
    },
    {
     "step": "native",
-    "t": 10.54,
+    "t": 10.6,
     "args": {
      "native": "state"
     },
@@ -566,21 +583,21 @@
    },
    {
     "step": "record",
-    "t": 10.54,
+    "t": 10.6,
     "args": {
      "key": "settings.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 11.05,
+    "t": 11.11,
     "args": {
      "name": "taskbar-settings"
     },
     "result": {
      "png": "taskbar-settings.png",
      "area": [
-      692,
+      655,
       852,
       272,
       48
@@ -592,22 +609,22 @@
        272,
        48
       ],
-      "distinctColours": 95,
-      "meanLevel": 50.8,
+      "distinctColours": 162,
+      "meanLevel": 74.1,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 13.76,
+    "t": 13.82,
     "args": {
      "key": "taskmgr.window"
     }
    },
    {
     "step": "native",
-    "t": 13.86,
+    "t": 13.92,
     "args": {
      "native": "state"
     },
@@ -617,21 +634,21 @@
    },
    {
     "step": "record",
-    "t": 13.86,
+    "t": 13.92,
     "args": {
      "key": "taskmgr.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 14.37,
+    "t": 14.43,
     "args": {
      "name": "taskbar-taskmgr"
     },
     "result": {
      "png": "taskbar-taskmgr.png",
      "area": [
-      670,
+      633,
       852,
       316,
       48
@@ -643,22 +660,22 @@
        316,
        48
       ],
-      "distinctColours": 116,
-      "meanLevel": 53.5,
+      "distinctColours": 181,
+      "meanLevel": 71.7,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 17.08,
+    "t": 17.14,
     "args": {
      "key": "alles.window"
     }
    },
    {
     "step": "native",
-    "t": 17.19,
+    "t": 17.24,
     "args": {
      "native": "state"
     },
@@ -668,21 +685,21 @@
    },
    {
     "step": "record",
-    "t": 17.19,
+    "t": 17.24,
     "args": {
      "key": "alles.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 17.7,
+    "t": 17.76,
     "args": {
      "name": "taskbar-alles"
     },
     "result": {
      "png": "taskbar-alles.png",
      "area": [
-      648,
+      611,
       852,
       360,
       48
@@ -694,22 +711,22 @@
        360,
        48
       ],
-      "distinctColours": 120,
-      "meanLevel": 50.2,
+      "distinctColours": 206,
+      "meanLevel": 71.6,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 20.41,
+    "t": 20.47,
     "args": {
      "key": "disks.window"
     }
    },
    {
     "step": "native",
-    "t": 20.46,
+    "t": 20.57,
     "args": {
      "native": "state"
     },
@@ -719,21 +736,21 @@
    },
    {
     "step": "record",
-    "t": 20.46,
+    "t": 20.58,
     "args": {
      "key": "disks.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 20.98,
+    "t": 21.09,
     "args": {
      "name": "taskbar-disks"
     },
     "result": {
      "png": "taskbar-disks.png",
      "area": [
-      626,
+      589,
       852,
       404,
       48
@@ -745,22 +762,22 @@
        404,
        48
       ],
-      "distinctColours": 133,
-      "meanLevel": 49.9,
+      "distinctColours": 218,
+      "meanLevel": 70.5,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 23.69,
+    "t": 23.8,
     "args": {
      "key": "defaultapps.window"
     }
    },
    {
     "step": "native",
-    "t": 23.79,
+    "t": 23.85,
     "args": {
      "native": "state"
     },
@@ -770,21 +787,21 @@
    },
    {
     "step": "record",
-    "t": 23.79,
+    "t": 23.85,
     "args": {
      "key": "defaultapps.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 24.31,
+    "t": 24.36,
     "args": {
      "name": "taskbar-defaultapps"
     },
     "result": {
      "png": "taskbar-defaultapps.png",
      "area": [
-      604,
+      567,
       852,
       448,
       48
@@ -796,22 +813,22 @@
        448,
        48
       ],
-      "distinctColours": 131,
-      "meanLevel": 49.3,
+      "distinctColours": 229,
+      "meanLevel": 69.5,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 27.02,
+    "t": 27.08,
     "args": {
      "key": "installer.window"
     }
    },
    {
     "step": "native",
-    "t": 27.12,
+    "t": 27.18,
     "args": {
      "native": "state"
     },
@@ -821,21 +838,21 @@
    },
    {
     "step": "record",
-    "t": 27.13,
+    "t": 27.18,
     "args": {
      "key": "installer.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 27.64,
+    "t": 27.69,
     "args": {
      "name": "taskbar-installer"
     },
     "result": {
      "png": "taskbar-installer.png",
      "area": [
-      582,
+      545,
       852,
       492,
       48
@@ -847,15 +864,15 @@
        492,
        48
       ],
-      "distinctColours": 144,
-      "meanLevel": 49.0,
+      "distinctColours": 239,
+      "meanLevel": 68.2,
       "looksBlank": false
      }
     }
    },
    {
     "step": "native",
-    "t": 28.7,
+    "t": 28.8,
     "args": {
      "native": "state"
     },
@@ -865,21 +882,21 @@
    },
    {
     "step": "record",
-    "t": 28.7,
+    "t": 28.8,
     "args": {
      "key": "all.buttons"
     }
    },
    {
     "step": "screenshot",
-    "t": 29.21,
+    "t": 29.31,
     "args": {
      "name": "taskbar-all"
     },
     "result": {
      "png": "taskbar-all.png",
      "area": [
-      582,
+      545,
       852,
       492,
       48
@@ -891,15 +908,15 @@
        492,
        48
       ],
-      "distinctColours": 144,
-      "meanLevel": 49.0,
+      "distinctColours": 239,
+      "meanLevel": 68.2,
       "looksBlank": false
      }
     }
    },
    {
     "step": "native",
-    "t": 29.31,
+    "t": 29.36,
     "args": {
      "native": "flyout",
      "name": "taskview"
@@ -910,7 +927,7 @@
    },
    {
     "step": "screenshot",
-    "t": 31.9,
+    "t": 32.14,
     "args": {
      "name": "taskview"
     },
@@ -924,15 +941,15 @@
        1440,
        900
       ],
-      "distinctColours": 540,
-      "meanLevel": 33.3,
+      "distinctColours": 1505,
+      "meanLevel": 37.8,
       "looksBlank": false
      }
     }
    },
    {
     "step": "native",
-    "t": 32.0,
+    "t": 32.19,
     "args": {
      "native": "flyout",
      "name": "taskview"
@@ -943,7 +960,7 @@
    },
    {
     "step": "open",
-    "t": 33.21,
+    "t": 33.4,
     "args": {
      "spec": "start"
     },
@@ -951,7 +968,7 @@
      "name": "start",
      "kind": "start",
      "window": "native",
-     "pid": 385,
+     "pid": 480,
      "page": null,
      "alive": true,
      "shell": true,
@@ -965,7 +982,7 @@
    },
    {
     "step": "screenshot",
-    "t": 35.83,
+    "t": 36.13,
     "args": {
      "name": "start"
     },
@@ -979,15 +996,15 @@
        1440,
        900
       ],
-      "distinctColours": 750,
-      "meanLevel": 35.1,
+      "distinctColours": 1104,
+      "meanLevel": 37.8,
       "looksBlank": false
      }
     }
    },
    {
     "step": "native",
-    "t": 35.93,
+    "t": 36.24,
     "args": {
      "native": "click",
      "name": "start-all-apps"
@@ -998,7 +1015,7 @@
    },
    {
     "step": "native",
-    "t": 37.55,
+    "t": 37.84,
     "args": {
      "native": "state"
     },
@@ -1008,14 +1025,14 @@
    },
    {
     "step": "record",
-    "t": 37.55,
+    "t": 37.85,
     "args": {
      "key": "start.allApps"
     }
    },
    {
     "step": "screenshot",
-    "t": 38.17,
+    "t": 38.57,
     "args": {
      "name": "start-allapps"
     },
@@ -1029,15 +1046,15 @@
        1440,
        900
       ],
-      "distinctColours": 642,
-      "meanLevel": 34.6,
+      "distinctColours": 983,
+      "meanLevel": 37.4,
       "looksBlank": false
      }
     }
    },
    {
     "step": "native",
-    "t": 38.23,
+    "t": 38.63,
     "args": {
      "native": "click",
      "name": "start-all-back"
@@ -1048,7 +1065,7 @@
    },
    {
     "step": "native",
-    "t": 39.13,
+    "t": 39.54,
     "args": {
      "native": "type",
      "name": "start-search",
@@ -1060,7 +1077,7 @@
    },
    {
     "step": "native",
-    "t": 41.24,
+    "t": 41.65,
     "args": {
      "native": "state"
     },
@@ -1070,14 +1087,14 @@
    },
    {
     "step": "record",
-    "t": 41.24,
+    "t": 41.65,
     "args": {
      "key": "start.search"
     }
    },
    {
     "step": "screenshot",
-    "t": 41.86,
+    "t": 42.36,
     "args": {
      "name": "start-search"
     },
@@ -1091,15 +1108,15 @@
        1440,
        900
       ],
-      "distinctColours": 665,
-      "meanLevel": 36.8,
+      "distinctColours": 987,
+      "meanLevel": 39.5,
       "looksBlank": false
      }
     }
    },
    {
     "step": "native",
-    "t": 41.97,
+    "t": 42.47,
     "args": {
      "native": "type",
      "name": "start-search",
@@ -1111,7 +1128,7 @@
    },
    {
     "step": "close",
-    "t": 42.68,
+    "t": 43.19,
     "args": {
      "name": "start"
     }
@@ -1121,11 +1138,11 @@
    {
     "check": "catalogue: explorer has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.84,
     "item": {
      "id": "win11shell-explorer.desktop",
      "entry": "io.github.win11shell.Explorer.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
      "own": true,
      "name": "Verkenner"
     },
@@ -1134,11 +1151,11 @@
    {
     "check": "catalogue: settings has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.84,
     "item": {
      "id": "win11shell-settings.desktop",
      "entry": "io.github.win11shell.Settings.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
      "own": true,
      "name": "Instellingen"
     },
@@ -1147,11 +1164,11 @@
    {
     "check": "catalogue: taskmgr has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.84,
     "item": {
      "id": "win11shell-taskmgr.desktop",
      "entry": "io.github.win11shell.TaskManager.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
      "own": true,
      "name": "Taakbeheer"
     },
@@ -1160,11 +1177,11 @@
    {
     "check": "catalogue: alles has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.84,
     "item": {
      "id": "win11shell-alles.desktop",
      "entry": "io.github.win11shell.Search.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg",
      "own": true,
      "name": "Alles"
     },
@@ -1173,11 +1190,11 @@
    {
     "check": "catalogue: disks has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.84,
     "item": {
      "id": "win11shell-disks.desktop",
      "entry": "io.github.win11shell.Disks.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
      "own": true,
      "name": "Schijven"
     },
@@ -1186,11 +1203,11 @@
    {
     "check": "catalogue: defaultapps has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.84,
     "item": {
      "id": "win11shell-defaultapps.desktop",
      "entry": "io.github.win11shell.DefaultApps.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
      "own": true,
      "name": "Standaard-apps"
     },
@@ -1199,11 +1216,11 @@
    {
     "check": "catalogue: installer has its entry and the entry's icon",
     "ok": true,
-    "t": 3.81,
+    "t": 3.85,
     "item": {
      "id": "win11shell-installer.desktop",
      "entry": "io.github.win11shell.Installer.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg",
      "own": true,
      "name": "App-installatie"
     },
@@ -1212,7 +1229,7 @@
    {
     "check": "catalogue: our desktop entries are not listed as apps of their own",
     "ok": true,
-    "t": 3.81,
+    "t": 3.87,
     "listed": [
      "io.github.win11shell.Calendar.desktop"
     ]
@@ -1220,7 +1237,7 @@
    {
     "check": "icon route: utilities-system-monitor",
     "ok": true,
-    "t": 3.88,
+    "t": 3.94,
     "row": {
      "name": "utilities-system-monitor",
      "status": 200,
@@ -1234,7 +1251,7 @@
    {
     "check": "icon route: system-search",
     "ok": true,
-    "t": 3.88,
+    "t": 3.94,
     "row": {
      "name": "system-search",
      "status": 200,
@@ -1248,7 +1265,7 @@
    {
     "check": "icon route: system-software-install",
     "ok": true,
-    "t": 3.88,
+    "t": 3.94,
     "row": {
      "name": "system-software-install",
      "status": 200,
@@ -1262,13 +1279,13 @@
    {
     "check": "icon route: drive-harddisk",
     "ok": true,
-    "t": 3.88,
+    "t": 3.94,
     "row": {
      "name": "drive-harddisk",
      "status": 200,
      "type": "image/svg+xml",
-     "bytes": 6541,
-     "sha": "c96df6e4a9b1",
+     "bytes": 25076,
+     "sha": "b40acac76477",
      "withFallback": 200,
      "isGenericFallback": false
     }
@@ -1276,7 +1293,7 @@
    {
     "check": "icon route: system-file-manager",
     "ok": true,
-    "t": 3.88,
+    "t": 3.94,
     "row": {
      "name": "system-file-manager",
      "status": 200,
@@ -1290,7 +1307,7 @@
    {
     "check": "explorer: a focused taskbar button",
     "ok": true,
-    "t": 7.22,
+    "t": 7.28,
     "focused": [
      {
       "key": "win11shell-explorer.desktop",
@@ -1301,25 +1318,25 @@
        "is-pinned"
       ],
       "rect": [
-       812,
+       775,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
      }
     ]
    },
    {
     "check": "explorer: the window has its entry's icon",
     "ok": true,
-    "t": 7.22,
+    "t": 7.28,
     "entry": [
      {
-      "id": "2296410968",
+      "id": "505981126",
       "appId": "io.github.win11shell.Explorer",
       "desktopId": "win11shell-explorer.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
       "title": "robin - Verkenner"
      }
     ],
@@ -1328,14 +1345,14 @@
    {
     "check": "explorer: the taskbar button asks for that icon",
     "ok": true,
-    "t": 7.22,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
+    "t": 7.28,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
     "want": "icons/Win11/apps/scalable/system-file-manager.svg"
    },
    {
     "check": "settings: a focused taskbar button",
     "ok": true,
-    "t": 10.54,
+    "t": 10.6,
     "focused": [
      {
       "key": "win11shell-settings.desktop",
@@ -1346,25 +1363,25 @@
        "is-pinned"
       ],
       "rect": [
-       900,
+       863,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
      }
     ]
    },
    {
     "check": "settings: the window has its entry's icon",
     "ok": true,
-    "t": 10.54,
+    "t": 10.6,
     "entry": [
      {
-      "id": "2296410969",
+      "id": "505981127",
       "appId": "io.github.win11shell.Settings",
       "desktopId": "win11shell-settings.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
       "title": "Startpagina – Instellingen"
      }
     ],
@@ -1373,14 +1390,14 @@
    {
     "check": "settings: the taskbar button asks for that icon",
     "ok": true,
-    "t": 10.54,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+    "t": 10.6,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
     "want": "ui/assets/icons/settings.svg"
    },
    {
     "check": "taskmgr: a focused taskbar button",
     "ok": true,
-    "t": 13.86,
+    "t": 13.92,
     "focused": [
      {
       "key": "win11shell-taskmgr.desktop",
@@ -1390,25 +1407,25 @@
        "is-running"
       ],
       "rect": [
-       922,
+       885,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
      }
     ]
    },
    {
     "check": "taskmgr: the window has its entry's icon",
     "ok": true,
-    "t": 13.86,
+    "t": 13.92,
     "entry": [
      {
-      "id": "2296410970",
+      "id": "505981128",
       "appId": "io.github.win11shell.TaskManager",
       "desktopId": "win11shell-taskmgr.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
       "title": "Taakbeheer – Samenvatting"
      }
     ],
@@ -1417,14 +1434,14 @@
    {
     "check": "taskmgr: the taskbar button asks for that icon",
     "ok": true,
-    "t": 13.86,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
+    "t": 13.92,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
     "want": "icons/Win11/apps/scalable/utilities-system-monitor.svg"
    },
    {
     "check": "alles: a focused taskbar button",
     "ok": true,
-    "t": 17.19,
+    "t": 17.24,
     "focused": [
      {
       "key": "win11shell-alles.desktop",
@@ -1434,25 +1451,25 @@
        "is-running"
       ],
       "rect": [
-       944,
+       907,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg"
      }
     ]
    },
    {
     "check": "alles: the window has its entry's icon",
     "ok": true,
-    "t": 17.19,
+    "t": 17.24,
     "entry": [
      {
-      "id": "2296410971",
+      "id": "505981129",
       "appId": "io.github.win11shell.Search",
       "desktopId": "win11shell-alles.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg",
       "title": "Alles"
      }
     ],
@@ -1461,14 +1478,14 @@
    {
     "check": "alles: the taskbar button asks for that icon",
     "ok": true,
-    "t": 17.19,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg",
+    "t": 17.24,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg",
     "want": "icons/Win11/apps/scalable/system-search.svg"
    },
    {
     "check": "disks: a focused taskbar button",
     "ok": true,
-    "t": 20.46,
+    "t": 20.58,
     "focused": [
      {
       "key": "win11shell-disks.desktop",
@@ -1478,25 +1495,25 @@
        "is-running"
       ],
       "rect": [
-       966,
+       929,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
      }
     ]
    },
    {
     "check": "disks: the window has its entry's icon",
     "ok": true,
-    "t": 20.46,
+    "t": 20.58,
     "entry": [
      {
-      "id": "2296410972",
+      "id": "505981130",
       "appId": "io.github.win11shell.Disks",
       "desktopId": "win11shell-disks.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
       "title": "Schijven"
      }
     ],
@@ -1505,14 +1522,14 @@
    {
     "check": "disks: the taskbar button asks for that icon",
     "ok": true,
-    "t": 20.47,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
+    "t": 20.58,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
     "want": "icons/Win11/devices/scalable/drive-harddisk.svg"
    },
    {
     "check": "defaultapps: a focused taskbar button",
     "ok": true,
-    "t": 23.8,
+    "t": 23.85,
     "focused": [
      {
       "key": "win11shell-defaultapps.desktop",
@@ -1522,25 +1539,25 @@
        "is-running"
       ],
       "rect": [
-       988,
+       951,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
      }
     ]
    },
    {
     "check": "defaultapps: the window has its entry's icon",
     "ok": true,
-    "t": 23.8,
+    "t": 23.85,
     "entry": [
      {
-      "id": "2296410973",
+      "id": "505981131",
       "appId": "io.github.win11shell.DefaultApps",
       "desktopId": "win11shell-defaultapps.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
       "title": "Standaard-apps"
      }
     ],
@@ -1549,14 +1566,14 @@
    {
     "check": "defaultapps: the taskbar button asks for that icon",
     "ok": true,
-    "t": 23.8,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+    "t": 23.86,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
     "want": "ui/assets/icons/settings.svg"
    },
    {
     "check": "installer: a focused taskbar button",
     "ok": true,
-    "t": 27.13,
+    "t": 27.18,
     "focused": [
      {
       "key": "win11shell-installer.desktop",
@@ -1566,25 +1583,25 @@
        "is-running"
       ],
       "rect": [
-       1010,
+       973,
        856,
        40,
        40
       ],
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg"
      }
     ]
    },
    {
     "check": "installer: the window has its entry's icon",
     "ok": true,
-    "t": 27.13,
+    "t": 27.18,
     "entry": [
      {
-      "id": "2296410974",
+      "id": "505981132",
       "appId": "io.github.win11shell.Installer",
       "desktopId": "win11shell-installer.desktop",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg",
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg",
       "title": "App-installatieprogramma"
      }
     ],
@@ -1593,63 +1610,63 @@
    {
     "check": "installer: the taskbar button asks for that icon",
     "ok": true,
-    "t": 27.13,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg",
+    "t": 27.18,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg",
     "want": "icons/Win11/apps/scalable/system-software-install.svg"
    },
    {
     "check": "start: explorer in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
     "want": "icons/Win11/apps/scalable/system-file-manager.svg"
    },
    {
     "check": "start: settings in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
     "want": "ui/assets/icons/settings.svg"
    },
    {
     "check": "start: taskmgr in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
     "want": "icons/Win11/apps/scalable/utilities-system-monitor.svg"
    },
    {
     "check": "start: alles in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg",
     "want": "icons/Win11/apps/scalable/system-search.svg"
    },
    {
     "check": "start: disks in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
     "want": "icons/Win11/devices/scalable/drive-harddisk.svg"
    },
    {
     "check": "start: defaultapps in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
     "want": "ui/assets/icons/settings.svg"
    },
    {
     "check": "start: installer in All apps with its entry's icon",
     "ok": true,
-    "t": 38.17,
-    "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg",
+    "t": 38.57,
+    "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg",
     "want": "icons/Win11/apps/scalable/system-software-install.svg"
    },
    {
     "check": "start: none of our entries in All apps as an app of its own",
     "ok": true,
-    "t": 38.17,
+    "t": 38.57,
     "listed": [
      "io.github.win11shell.Calendar.desktop",
      "win11shell-alles.desktop",
@@ -1664,12 +1681,12 @@
    {
     "check": "start: a search for verkenner finds Verkenner once, with its entry's icon",
     "ok": true,
-    "t": 41.86,
+    "t": 42.36,
     "results": [
      {
       "name": "start-result-0",
       "title": "Verkenner",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
      },
      {
       "name": "start-result-1",
@@ -1691,64 +1708,64 @@
   ],
   "records": {
    "iconTheme": {
-    "iconTheme": "Adwaita",
-    "user": false,
-    "desktop": "GNOME"
+    "iconTheme": "Win11Shell-dark",
+    "user": true,
+    "desktop": "WinPoint:GNOME"
    },
    "catalogue.own": [
     {
      "id": "io.github.win11shell.Calendar.desktop",
      "entry": null,
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/office-calendar.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/office-calendar.svg",
      "own": false,
      "name": "Agenda"
     },
     {
      "id": "win11shell-alles.desktop",
      "entry": "io.github.win11shell.Search.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg",
      "own": true,
      "name": "Alles"
     },
     {
      "id": "win11shell-installer.desktop",
      "entry": "io.github.win11shell.Installer.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg",
      "own": true,
      "name": "App-installatie"
     },
     {
      "id": "win11shell-settings.desktop",
      "entry": "io.github.win11shell.Settings.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
      "own": true,
      "name": "Instellingen"
     },
     {
      "id": "win11shell-disks.desktop",
      "entry": "io.github.win11shell.Disks.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
      "own": true,
      "name": "Schijven"
     },
     {
      "id": "win11shell-defaultapps.desktop",
      "entry": "io.github.win11shell.DefaultApps.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
      "own": true,
      "name": "Standaard-apps"
     },
     {
      "id": "win11shell-taskmgr.desktop",
      "entry": "io.github.win11shell.TaskManager.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
      "own": true,
      "name": "Taakbeheer"
     },
     {
      "id": "win11shell-explorer.desktop",
      "entry": "io.github.win11shell.Explorer.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
      "own": true,
      "name": "Verkenner"
     }
@@ -1785,8 +1802,8 @@
      "name": "drive-harddisk",
      "status": 200,
      "type": "image/svg+xml",
-     "bytes": 6541,
-     "sha": "c96df6e4a9b1",
+     "bytes": 25076,
+     "sha": "b40acac76477",
      "withFallback": 200,
      "isGenericFallback": false
     },
@@ -1812,8 +1829,8 @@
      "name": "org.gnome.DiskUtility",
      "status": 200,
      "type": "image/svg+xml",
-     "bytes": 11086,
-     "sha": "ce00b9197491",
+     "bytes": 25076,
+     "sha": "b40acac76477",
      "withFallback": 200,
      "isGenericFallback": false
     },
@@ -1821,8 +1838,8 @@
      "name": "package-x-generic",
      "status": 200,
      "type": "image/svg+xml",
-     "bytes": 3458,
-     "sha": "dfa8b652cb92",
+     "bytes": 1141,
+     "sha": "d1d13295ad84",
      "withFallback": 200,
      "isGenericFallback": false
     },
@@ -1848,18 +1865,18 @@
      "name": "application-x-executable",
      "status": 200,
      "type": "image/svg+xml",
-     "bytes": 8571,
-     "sha": "9d81fe88bd39",
+     "bytes": 1461,
+     "sha": "15376c617b96",
      "withFallback": 200,
      "isGenericFallback": true
     }
    ],
    "explorer.window": [
     {
-     "id": "2296410968",
+     "id": "505981126",
      "appId": "io.github.win11shell.Explorer",
      "desktopId": "win11shell-explorer.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg",
      "title": "robin - Verkenner"
     }
    ],
@@ -1873,12 +1890,12 @@
       "is-pinned"
      ],
      "rect": [
-      812,
+      775,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -1887,7 +1904,7 @@
       "is-pinned"
      ],
      "rect": [
-      856,
+      819,
       856,
       40,
       40
@@ -1901,20 +1918,20 @@
       "is-pinned"
      ],
      "rect": [
-      900,
+      863,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     }
    ],
    "settings.window": [
     {
-     "id": "2296410969",
+     "id": "505981127",
      "appId": "io.github.win11shell.Settings",
      "desktopId": "win11shell-settings.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
      "title": "Startpagina – Instellingen"
     }
    ],
@@ -1927,12 +1944,12 @@
       "is-pinned"
      ],
      "rect": [
-      812,
+      775,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -1941,7 +1958,7 @@
       "is-pinned"
      ],
      "rect": [
-      856,
+      819,
       856,
       40,
       40
@@ -1957,20 +1974,20 @@
       "is-pinned"
      ],
      "rect": [
-      900,
+      863,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     }
    ],
    "taskmgr.window": [
     {
-     "id": "2296410970",
+     "id": "505981128",
      "appId": "io.github.win11shell.TaskManager",
      "desktopId": "win11shell-taskmgr.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg",
      "title": "Taakbeheer – Samenvatting"
     }
    ],
@@ -1983,12 +2000,12 @@
       "is-pinned"
      ],
      "rect": [
-      790,
+      753,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -1997,7 +2014,7 @@
       "is-pinned"
      ],
      "rect": [
-      834,
+      797,
       856,
       40,
       40
@@ -2012,12 +2029,12 @@
       "is-pinned"
      ],
      "rect": [
-      878,
+      841,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-taskmgr.desktop",
@@ -2027,20 +2044,20 @@
       "is-running"
      ],
      "rect": [
-      922,
+      885,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
     }
    ],
    "alles.window": [
     {
-     "id": "2296410971",
+     "id": "505981129",
      "appId": "io.github.win11shell.Search",
      "desktopId": "win11shell-alles.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg",
      "title": "Alles"
     }
    ],
@@ -2053,12 +2070,12 @@
       "is-pinned"
      ],
      "rect": [
-      768,
+      731,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -2067,7 +2084,7 @@
       "is-pinned"
      ],
      "rect": [
-      812,
+      775,
       856,
       40,
       40
@@ -2082,12 +2099,12 @@
       "is-pinned"
      ],
      "rect": [
-      856,
+      819,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-taskmgr.desktop",
@@ -2096,12 +2113,12 @@
       "is-running"
      ],
      "rect": [
-      900,
+      863,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
     },
     {
      "key": "win11shell-alles.desktop",
@@ -2111,20 +2128,20 @@
       "is-running"
      ],
      "rect": [
-      944,
+      907,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg"
     }
    ],
    "disks.window": [
     {
-     "id": "2296410972",
+     "id": "505981130",
      "appId": "io.github.win11shell.Disks",
      "desktopId": "win11shell-disks.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg",
      "title": "Schijven"
     }
    ],
@@ -2137,12 +2154,12 @@
       "is-pinned"
      ],
      "rect": [
-      746,
+      709,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -2151,7 +2168,7 @@
       "is-pinned"
      ],
      "rect": [
-      790,
+      753,
       856,
       40,
       40
@@ -2166,12 +2183,12 @@
       "is-pinned"
      ],
      "rect": [
-      834,
+      797,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-taskmgr.desktop",
@@ -2180,12 +2197,12 @@
       "is-running"
      ],
      "rect": [
-      878,
+      841,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
     },
     {
      "key": "win11shell-alles.desktop",
@@ -2194,12 +2211,12 @@
       "is-running"
      ],
      "rect": [
-      922,
+      885,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg"
     },
     {
      "key": "win11shell-disks.desktop",
@@ -2209,20 +2226,20 @@
       "is-running"
      ],
      "rect": [
-      966,
+      929,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
     }
    ],
    "defaultapps.window": [
     {
-     "id": "2296410973",
+     "id": "505981131",
      "appId": "io.github.win11shell.DefaultApps",
      "desktopId": "win11shell-defaultapps.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg",
      "title": "Standaard-apps"
     }
    ],
@@ -2235,12 +2252,12 @@
       "is-pinned"
      ],
      "rect": [
-      724,
+      687,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -2249,7 +2266,7 @@
       "is-pinned"
      ],
      "rect": [
-      768,
+      731,
       856,
       40,
       40
@@ -2264,12 +2281,12 @@
       "is-pinned"
      ],
      "rect": [
-      812,
+      775,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-taskmgr.desktop",
@@ -2278,12 +2295,12 @@
       "is-running"
      ],
      "rect": [
-      856,
+      819,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
     },
     {
      "key": "win11shell-alles.desktop",
@@ -2292,12 +2309,12 @@
       "is-running"
      ],
      "rect": [
-      900,
+      863,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg"
     },
     {
      "key": "win11shell-disks.desktop",
@@ -2306,12 +2323,12 @@
       "is-running"
      ],
      "rect": [
-      944,
+      907,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
     },
     {
      "key": "win11shell-defaultapps.desktop",
@@ -2321,20 +2338,20 @@
       "is-running"
      ],
      "rect": [
-      988,
+      951,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     }
    ],
    "installer.window": [
     {
-     "id": "2296410974",
+     "id": "505981132",
      "appId": "io.github.win11shell.Installer",
      "desktopId": "win11shell-installer.desktop",
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg",
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg",
      "title": "App-installatieprogramma"
     }
    ],
@@ -2347,12 +2364,12 @@
       "is-pinned"
      ],
      "rect": [
-      702,
+      665,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -2361,7 +2378,7 @@
       "is-pinned"
      ],
      "rect": [
-      746,
+      709,
       856,
       40,
       40
@@ -2376,12 +2393,12 @@
       "is-pinned"
      ],
      "rect": [
-      790,
+      753,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-taskmgr.desktop",
@@ -2390,12 +2407,12 @@
       "is-running"
      ],
      "rect": [
-      834,
+      797,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
     },
     {
      "key": "win11shell-alles.desktop",
@@ -2404,12 +2421,12 @@
       "is-running"
      ],
      "rect": [
-      878,
+      841,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg"
     },
     {
      "key": "win11shell-disks.desktop",
@@ -2418,12 +2435,12 @@
       "is-running"
      ],
      "rect": [
-      922,
+      885,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
     },
     {
      "key": "win11shell-defaultapps.desktop",
@@ -2432,12 +2449,12 @@
       "is-running"
      ],
      "rect": [
-      966,
+      929,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-installer.desktop",
@@ -2447,12 +2464,12 @@
       "is-running"
      ],
      "rect": [
-      1010,
+      973,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg"
     }
    ],
    "all.buttons": [
@@ -2464,12 +2481,12 @@
       "is-pinned"
      ],
      "rect": [
-      702,
+      665,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
     },
     {
      "key": "firefox.desktop",
@@ -2478,7 +2495,7 @@
       "is-pinned"
      ],
      "rect": [
-      746,
+      709,
       856,
       40,
       40
@@ -2493,12 +2510,12 @@
       "is-pinned"
      ],
      "rect": [
-      790,
+      753,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-taskmgr.desktop",
@@ -2507,12 +2524,12 @@
       "is-running"
      ],
      "rect": [
-      834,
+      797,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/utilities-system-monitor.svg"
     },
     {
      "key": "win11shell-alles.desktop",
@@ -2521,12 +2538,12 @@
       "is-running"
      ],
      "rect": [
-      878,
+      841,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-search.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-search.svg"
     },
     {
      "key": "win11shell-disks.desktop",
@@ -2535,12 +2552,12 @@
       "is-running"
      ],
      "rect": [
-      922,
+      885,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/devices/scalable/drive-harddisk.svg"
     },
     {
      "key": "win11shell-defaultapps.desktop",
@@ -2549,12 +2566,12 @@
       "is-running"
      ],
      "rect": [
-      966,
+      929,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/ui/assets/icons/settings.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/ui/assets/icons/settings.svg"
     },
     {
      "key": "win11shell-installer.desktop",
@@ -2564,12 +2581,12 @@
       "is-running"
      ],
      "rect": [
-      1010,
+      973,
       856,
       40,
       40
      ],
-     "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-software-install.svg"
+     "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-software-install.svg"
     }
    ],
    "start.allApps": [
@@ -2580,12 +2597,14 @@
     "com.mattjakeman.ExtensionManager.desktop",
     "debian-uxterm.desktop",
     "debian-xterm.desktop",
-    "dev.lizardbyte.app.Sunshine.desktop",
+    "discord.desktop",
     "firefox.desktop",
     "gnome-language-selector.desktop",
     "gridline.desktop",
     "info.desktop",
     "io.github.win11shell.Calendar.desktop",
+    "io.unom.punktfunk.starthost.desktop",
+    "io.unom.punktfunk.webconsole.desktop",
     "kdesystemsettings.desktop",
     "libreoffice-calc.desktop",
     "libreoffice-draw.desktop",
@@ -2593,12 +2612,10 @@
     "libreoffice-math.desktop",
     "libreoffice-startcenter.desktop",
     "libreoffice-writer.desktop",
-    "net.nokyan.Resources.desktop",
     "nm-connection-editor.desktop",
     "nvidia-settings.desktop",
     "org.deskflow.deskflow.desktop",
     "org.gnome.Calculator.desktop",
-    "org.gnome.Calendar.desktop",
     "org.gnome.Characters.desktop",
     "org.gnome.DejaDup.desktop",
     "org.gnome.DiskUtility.desktop",
@@ -2608,8 +2625,10 @@
     "org.gnome.Nautilus.desktop",
     "org.gnome.Papers.desktop",
     "org.gnome.Ptyxis.desktop",
+    "org.gnome.Resources.desktop",
     "org.gnome.Settings.desktop",
     "org.gnome.Shotwell.desktop",
+    "org.gnome.SimpleScan.desktop",
     "org.gnome.Snapshot.desktop",
     "org.gnome.Sysprof.desktop",
     "org.gnome.TextEditor.desktop",
@@ -2622,7 +2641,6 @@
     "org.kde.dolphin.desktop",
     "org.remmina.Remmina.desktop",
     "peazip.desktop",
-    "simple-scan.desktop",
     "steam.desktop",
     "transmission-gtk.desktop",
     "update-manager.desktop",
@@ -2646,7 +2664,7 @@
      {
       "name": "start-result-0",
       "title": "Verkenner",
-      "icon": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/share/win11-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
+      "icon": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/prefix/share/winp-gnome/icons/Win11/apps/scalable/system-file-manager.svg"
      },
      {
       "name": "start-result-1",
@@ -2683,13 +2701,13 @@
    "start-search.png"
   ],
   "error": null,
-  "seconds": 44.8,
+  "seconds": 45.32,
   "surfaces": {
    "panel": {
     "name": "panel",
     "kind": "panel",
     "window": "native",
-    "pid": 385,
+    "pid": 480,
     "page": null,
     "alive": true,
     "shell": true
@@ -2698,7 +2716,7 @@
     "name": "desktop",
     "kind": "desktop",
     "window": "native",
-    "pid": 385,
+    "pid": 480,
     "page": null,
     "alive": true,
     "shell": true
@@ -2707,7 +2725,7 @@
     "name": "start",
     "kind": "start",
     "window": "native",
-    "pid": 385,
+    "pid": 480,
     "page": null,
     "alive": true,
     "shell": true
@@ -2718,32 +2736,43 @@
  },
  "inner": {
   "facts": {
-   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=6279c63332ddefc63bad6cc26af7d5ca",
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=50c0a226ac2b6a856996fac66b2b118e",
    "shellArgv": [
     "gnome-shell",
     "--headless",
     "--unsafe-mode",
     "--virtual-monitor=1440x900",
     "--wayland-display=w11-wl",
-    "--no-x11"
+    "--no-x11",
+    "--mode=winpoint"
    ],
    "unsafeMode": true,
-   "shellVersion": "50.1",
-   "sessionMode": "user",
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
    "extension": {
     "state": 1,
     "active": true,
-    "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/data/gnome-shell/extensions/win11-gnome@win11shell.local",
+    "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
     "error": ""
    },
    "extensionCopyIdentical": true,
    "nativeBoot": {
     "kind": "native-shell",
-    "pid": 385,
+    "pid": 480,
     "tag": "boot"
    },
    "windowIds": {
-    "native": 385
+    "native": 480
    },
    "notificationsAtStart": [
     {
@@ -2765,14 +2794,14 @@
    {
     "file": "icon-route.png",
     "group": "scenario",
-    "bytes": 19357
+    "bytes": 15401
    },
    {
     "file": "taskbar-before.png",
     "group": "scenario",
-    "bytes": 8831,
+    "bytes": 8215,
     "area": [
-     692,
+     655,
      852,
      272,
      48
@@ -2781,9 +2810,9 @@
    {
     "file": "taskbar-explorer.png",
     "group": "scenario",
-    "bytes": 9145,
+    "bytes": 8513,
     "area": [
-     692,
+     655,
      852,
      272,
      48
@@ -2792,9 +2821,9 @@
    {
     "file": "taskbar-settings.png",
     "group": "scenario",
-    "bytes": 9416,
+    "bytes": 8581,
     "area": [
-     692,
+     655,
      852,
      272,
      48
@@ -2803,9 +2832,9 @@
    {
     "file": "taskbar-taskmgr.png",
     "group": "scenario",
-    "bytes": 8926,
+    "bytes": 9756,
     "area": [
-     670,
+     633,
      852,
      316,
      48
@@ -2814,9 +2843,9 @@
    {
     "file": "taskbar-alles.png",
     "group": "scenario",
-    "bytes": 12543,
+    "bytes": 11078,
     "area": [
-     648,
+     611,
      852,
      360,
      48
@@ -2825,9 +2854,9 @@
    {
     "file": "taskbar-disks.png",
     "group": "scenario",
-    "bytes": 14112,
+    "bytes": 12208,
     "area": [
-     626,
+     589,
      852,
      404,
      48
@@ -2836,9 +2865,9 @@
    {
     "file": "taskbar-defaultapps.png",
     "group": "scenario",
-    "bytes": 15258,
+    "bytes": 13069,
     "area": [
-     604,
+     567,
      852,
      448,
      48
@@ -2847,9 +2876,9 @@
    {
     "file": "taskbar-installer.png",
     "group": "scenario",
-    "bytes": 16829,
+    "bytes": 14181,
     "area": [
-     582,
+     545,
      852,
      492,
      48
@@ -2858,9 +2887,9 @@
    {
     "file": "taskbar-all.png",
     "group": "scenario",
-    "bytes": 16829,
+    "bytes": 14181,
     "area": [
-     582,
+     545,
      852,
      492,
      48
@@ -2869,25 +2898,25 @@
    {
     "file": "taskview.png",
     "group": "scenario",
-    "bytes": 122140,
+    "bytes": 915739,
     "area": null
    },
    {
     "file": "start.png",
     "group": "scenario",
-    "bytes": 286839,
+    "bytes": 711465,
     "area": null
    },
    {
     "file": "start-allapps.png",
     "group": "scenario",
-    "bytes": 277902,
+    "bytes": 703250,
     "area": null
    },
    {
     "file": "start-search.png",
     "group": "scenario",
-    "bytes": 290576,
+    "bytes": 660193,
     "area": null
    }
   ],

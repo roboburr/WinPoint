@@ -4,6 +4,7 @@
 //! clock with the bell (-> notifications) and the show-desktop sliver. panel/mod.rs toggles "w11-glass" on the
 //! strip while the extension blurs it (then the 70 % tint, else the solid colour).
 mod apps;
+mod edge;
 mod input;
 mod recording;
 mod system;
@@ -99,7 +100,7 @@ pub fn build(shell: &Rc<Shell>, monitor_size: Rc<Cell<(i32, i32)>>) -> gtk::Widg
     group.add_css_class("w11-tb-center");
     group.set_valign(gtk::Align::Center);
 
-    let start_btn = gtk::Button::new();
+    let start_btn = edge::button();
     start_btn.add_css_class("w11-tb-btn");
     start_btn.add_css_class("w11-tb-start");
     start_btn.add_css_class("w11-tb-hit");
@@ -130,7 +131,7 @@ pub fn build(shell: &Rc<Shell>, monitor_size: Rc<Cell<(i32, i32)>>) -> gtk::Widg
     search_slot.add_css_class("w11-tb-search-slot");
     search_slot.set_valign(gtk::Align::Center);
 
-    let taskview_btn = gtk::Button::new();
+    let taskview_btn = edge::button();
     taskview_btn.add_css_class("w11-tb-btn");
     taskview_btn.add_css_class("w11-tb-taskview");
     taskview_btn.add_css_class("w11-tb-hit");
@@ -514,6 +515,8 @@ impl Bar {
                     self.center.set_center_widget(Some(&self.group));
                 }
                 util::set_class(&self.root, "is-left", align == "left");
+                // left aligned, Start owns the bottom-left corner, as Windows' does
+                util::set_class(&self.start_btn, edge::EDGE_LEFT, align == "left");
             }
             self.taskview_btn.set_visible(shell.setting("taskbar.taskView") != false);
             self.start_btn.set_tooltip_text(Some("Start"));
@@ -556,7 +559,7 @@ impl Bar {
         self.search_slot.set_visible(true);
         let label = self.shell.t("Zoeken", "Search");
         if mode == "box" || mode == "iconLabel" || mode == "label" {
-            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let row = edge::hbox(8);
             row.add_css_class("w11-tb-searchbox");
             row.add_css_class("w11-tb-hit");
             if mode != "box" {
@@ -660,7 +663,7 @@ impl Bar {
             self.search_slot.append(&row);
             return;
         }
-        let button = gtk::Button::new();
+        let button = edge::button();
         button.set_widget_name("tb-search");
         button.add_css_class("w11-tb-hit");
         button.set_tooltip_text(Some(&label));

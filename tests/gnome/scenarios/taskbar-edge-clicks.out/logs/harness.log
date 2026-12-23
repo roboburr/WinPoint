@@ -1,0 +1,21 @@
+01:32:27 GE0c run lang=nl switch=False seed=defaults MemAvailable=5105888 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/taskbar-edge-clicks.py
+01:33:50 private install: exit 0 in 70.2 s, 87339 mutated paths, 0 outside the run dir, ok=True
+01:33:55 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+01:33:59 scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/taskbar-edge-clicks.py
+01:33:59   check PASS: Published native shell is running
+01:34:01   check PASS: The taskbar has Start and the clock
+01:34:06   check PASS: The rows over Start, below the bar's first row, open Start
+01:34:07   check PASS: A click on the bar's bottom row under Start opens Start
+01:34:07   check PASS: A second click on the bottom row under Start closes it
+01:34:09   check PASS: A click on the bottom row under the clock opens its flyout
+01:34:09   check PASS: A second click there closes it
+01:34:10   check PASS: A right click on the bottom row under an app button opens its menu
+01:34:12   check PASS: A click on empty bar at the bottom row still closes Start
+01:34:21   check PASS: Left aligned, a click on the bottom-left corner opens Start
+01:34:22   check PASS: Left aligned, a second click on the corner closes Start
+01:34:35   check PASS: Centred, the bottom-left corner does not open Start
+01:34:35 shutdown shell clients: signalled own descendants 190:ibus-daemon, 207:glycin-svg, 483:winp-shell, 1623:glycin-image-rs, 639:winp-panel, 771:glycin-svg, 318:ibus-memconf, 320:ibus-extension-, 595:ibus-engine-sim
+01:34:35 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+01:34:36 shutdown system bus: signalled own descendants 168:dbus-daemon
+01:34:36 inner sweep: signalled own descendants 1634:glycin-image-rs
+01:34:36 inner done: 0 surfaces, 0 failed []

@@ -428,7 +428,7 @@ pub fn build_for(shell: &Rc<Shell>, strip: &gtk::Widget, role: Role, monitor_siz
     boxw.add_css_class("w11-tb-apps");
     boxw.set_valign(gtk::Align::Center);
 
-    let overflow_btn = gtk::Button::new();
+    let overflow_btn = super::edge::button();
     overflow_btn.add_css_class("w11-tb-btn");
     overflow_btn.add_css_class("w11-tb-overflow");
     overflow_btn.add_css_class("w11-tb-hit");
@@ -1137,7 +1137,7 @@ impl Apps {
     }
 
     fn make_button(self: &Rc<Self>, key: &str) -> Rc<AppButton> {
-        let button = gtk::Button::new();
+        let button = super::edge::button();
         button.add_css_class("w11-tb-btn");
         button.add_css_class("w11-tb-app");
         button.add_css_class("w11-tb-hit");

@@ -1,0 +1,70 @@
+libmutter-Message: 01:33:50.883: Running GNOME Shell (using mutter 51.0) as a Wayland display server
+libmutter-Message: 01:33:50.992: Added device '/dev/dri/renderD128' (nvidia-drm) using no mode setting.
+libmutter-Message: 01:33:50.993: Created gbm renderer for '/dev/dri/renderD128'
+libmutter-Message: 01:33:50.994: Boot VGA GPU /dev/dri/renderD128 selected as primary
+** Message: 01:33:50.994: Obtained a high priority EGL context
+libmutter-Message: 01:33:51.014: Added virtual monitor Meta-0
+libmutter-Message: 01:33:51.017: Using Wayland display name 'w11-wl'
+
+(gnome-shell:169): libmutter-WARNING **: 01:33:51.060: There is no colord server available
+GNOME Shell-Message: 01:33:51.669: Registering session with GDM
+GNOME Shell-Message: 01:33:51.681: Error registering session with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+
+(gnome-shell:169): GNOME Shell-CRITICAL **: 01:33:51.733: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.Shell.CalendarServer was not provided by any .service files
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:117:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+
+(gnome-shell:169): GNOME Shell-CRITICAL **: 01:33:51.733: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.Shell.CalendarServer was not provided by any .service files
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:117:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+GNOME Shell-Message: 01:33:51.754: Update check failed: Error resolving “extensions.gnome.org”: Temporary failure in name resolution
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+GNOME Shell-Message: 01:33:51.776: Failed to register AuthenticationAgent
+portal is not running: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.IBus was not provided by any .service files
+
+(gnome-shell:169): GnomeDesktop-WARNING **: 01:33:53.861: Could not create transient scope for PID 483: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.systemd1" does not exist
+GNOME Shell-Message: 01:33:53.861: Update check failed: Error resolving “extensions.gnome.org”: Temporary failure in name resolution
+** Message: 01:33:53.875: Failed to start camera monitor
+GNOME Shell-Message: 01:33:53.913: No permission to control network connections: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.PolicyKit1 was not provided by any .service files
+GNOME Shell-Message: 01:33:53.915: Failed to get PolKit permission: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.PolicyKit1 was not provided by any .service files
+GNOME Shell-Message: 01:33:53.916: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.GeoClue2 was not provided by any .service files
+Win11 GNOME: geen systemd-gebruikersbeheerder; procesisolatie en de shell-geheugenlimiet zijn hier niet beschikbaar.
+
+(gnome-shell:169): accountsservice-WARNING **: 01:33:54.075: ActUserManager: user (null) has no username (uid: -1)
+
+(gnome-shell:169): libmutter-WARNING **: 01:33:54.116: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:33:54.117: (../src/wayland/meta-wayland-xdg-shell.c:982):meta_wayland_xdg_toplevel_apply_state: runtime check failed: ((!xdg_surface_priv->has_initial_config && !xdg_surface_priv->configure_sent) || (xdg_surface_priv->has_initial_config && xdg_surface_priv->configure_sent))
+
+(gnome-shell:169): libmutter-WARNING **: 01:33:54.121: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+
+(gnome-shell:169): libmutter-WARNING **: 01:33:54.291: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:33:54.315: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+GNOME Shell-Message: 01:33:55.020: GNOME Shell started at Wed Dec 23 2026 01:33:51 GMT+0100 (Central European Standard Time)
+GNOME Shell-Message: 01:33:55.020: Registering display with GDM
+GNOME Shell-Message: 01:33:55.031: Error registering display with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+libmutter-Message: 01:33:59.191: Disabling hardware cursors because MUTTER_DEBUG_DISABLE_HW_CURSORS is set
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:01.303: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:01.952: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:09.424: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:11.908: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:12.930: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:15.888: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 01:34:34.404: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+** Message: 01:34:35.792: Shutting down GNOME Shell
+libmutter-Message: 01:34:35.949: Removed virtual monitor Meta-0
