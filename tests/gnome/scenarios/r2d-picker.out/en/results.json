@@ -3,239 +3,245 @@
  "lang": "en",
  "switch": false,
  "seed": "defaults",
- "commit": "ref: refs/heads/claude/gnome-english-update",
- "startedAt": "2026-11-14 02:46:46",
- "seconds": 103.0,
+ "commit": "?",
+ "startedAt": "2026-12-23 14:12:04",
+ "seconds": 93.4,
  "innerExit": 0,
  "innerTimedOut": false,
- "buildDir": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/build/native-release",
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/build/native-108",
  "source": {
   "rev": "worktree",
-  "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome"
+  "path": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint"
  },
  "lock": "held by an ancestor heavy.sh",
  "memory": {
-  "samples": 36,
+  "samples": 38,
   "intervalSeconds": 0.5,
   "peak": {
-   "pss_kb": 829365,
-   "rss_kb": 1351400,
-   "processes": 28,
-   "t": 15.7
+   "pss_kb": 882616,
+   "rss_kb": 1529484,
+   "processes": 29,
+   "t": 16.7
   },
   "peakWithoutHarness": {
-   "pss_kb": 748447,
-   "rss_kb": 1236636
+   "pss_kb": 795160,
+   "rss_kb": 1405492
   },
-  "minMemAvailableKb": 4950768,
+  "minMemAvailableKb": 7542024,
   "abortedForMemory": false,
   "peakByName": {
-   "gnome-shell": {
-    "count": 1,
-    "pss_kb": 273678,
-    "rss_kb": 364620
-   },
    "python3": {
     "count": 3,
-    "pss_kb": 257784,
-    "rss_kb": 364500
+    "pss_kb": 225365,
+    "rss_kb": 387012
    },
-   "win11-shell": {
+   "gnome-shell": {
     "count": 1,
-    "pss_kb": 88198,
-    "rss_kb": 129720
+    "pss_kb": 221936,
+    "rss_kb": 365380
+   },
+   "glycin-image-rs": {
+    "count": 6,
+    "pss_kb": 124438,
+    "rss_kb": 161800
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 77547,
+    "rss_kb": 120744
    },
    "glycin-svg": {
-    "count": 5,
-    "pss_kb": 66384,
-    "rss_kb": 136108
+    "count": 3,
+    "pss_kb": 47821,
+    "rss_kb": 89648
    },
-   "win11-gtk-explo": {
+   "winp-gtk-explor": {
     "count": 2,
-    "pss_kb": 37683,
-    "rss_kb": 111032
+    "pss_kb": 45609,
+    "rss_kb": 119284
    },
-   "win11-gtk-setti": {
+   "winp-gtk-settin": {
     "count": 1,
-    "pss_kb": 27884,
-    "rss_kb": 64776
+    "pss_kb": 34510,
+    "rss_kb": 74412
+   },
+   "winp-app": {
+    "count": 1,
+    "pss_kb": 32869,
+    "rss_kb": 47252
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 26707,
+    "rss_kb": 38212
+   },
+   "winp-file-porta": {
+    "count": 1,
+    "pss_kb": 17194,
+    "rss_kb": 26132
    },
    "ibus-extension-": {
     "count": 1,
-    "pss_kb": 19037,
-    "rss_kb": 34344
-   },
-   "win11-panel": {
-    "count": 1,
-    "pss_kb": 14621,
-    "rss_kb": 23136
-   },
-   "win11-file-port": {
-    "count": 1,
-    "pss_kb": 13595,
-    "rss_kb": 21968
-   },
-   "win11-app": {
-    "count": 1,
-    "pss_kb": 11112,
-    "rss_kb": 19652
-   },
-   "glycin-image-rs": {
-    "count": 3,
-    "pss_kb": 5896,
-    "rss_kb": 20592
+    "pss_kb": 16540,
+    "rss_kb": 36432
    },
    "xdg-desktop-por": {
     "count": 1,
-    "pss_kb": 5772,
-    "rss_kb": 19228
+    "pss_kb": 4445,
+    "rss_kb": 19544
    },
    "ibus-daemon": {
     "count": 1,
-    "pss_kb": 4230,
-    "rss_kb": 11608
+    "pss_kb": 4044,
+    "rss_kb": 12168
    },
    "dbus-daemon": {
     "count": 2,
-    "pss_kb": 1519,
-    "rss_kb": 10268
+    "pss_kb": 1609,
+    "rss_kb": 10464
    },
    "ibus-engine-sim": {
     "count": 1,
-    "pss_kb": 764,
-    "rss_kb": 7872
+    "pss_kb": 781,
+    "rss_kb": 8364
    },
    "ibus-memconf": {
     "count": 1,
-    "pss_kb": 736,
-    "rss_kb": 7856
+    "pss_kb": 740,
+    "rss_kb": 8324
    },
    "bwrap": {
     "count": 1,
-    "pss_kb": 290,
-    "rss_kb": 1520
+    "pss_kb": 266,
+    "rss_kb": 1556
    },
    "dbus-run-sessio": {
     "count": 1,
-    "pss_kb": 182,
-    "rss_kb": 2600
+    "pss_kb": 195,
+    "rss_kb": 2756
    }
   },
   "seenByName": {
    "gnome-shell": {
-    "pss_kb": 322772,
-    "first": 1.0
-   },
-   "python3": {
-    "pss_kb": 177590,
-    "first": 0.0
-   },
-   "glycin-svg": {
-    "pss_kb": 108005,
-    "first": 1.5
-   },
-   "win11-shell": {
-    "pss_kb": 97072,
-    "first": 3.1
-   },
-   "win11-gtk-setti": {
-    "pss_kb": 31333,
-    "first": 9.3
-   },
-   "win11-gtk-explo": {
-    "pss_kb": 22770,
-    "first": 11.4
-   },
-   "ibus-extension-": {
-    "pss_kb": 19774,
-    "first": 2.0
-   },
-   "win11-panel": {
-    "pss_kb": 14724,
-    "first": 3.1
-   },
-   "win11-file-port": {
-    "pss_kb": 13687,
-    "first": 8.8
-   },
-   "win11-app": {
-    "pss_kb": 11145,
-    "first": 9.3
-   },
-   "xdg-desktop-por": {
-    "pss_kb": 6224,
-    "first": 8.8
+    "pss_kb": 236513,
+    "first": 0.5
    },
    "glycin-image-rs": {
-    "pss_kb": 5700,
-    "first": 2.0
+    "pss_kb": 178562,
+    "first": 3.6
+   },
+   "python3": {
+    "pss_kb": 138602,
+    "first": 0.0
+   },
+   "winp-shell": {
+    "pss_kb": 80143,
+    "first": 3.1
+   },
+   "winp-app": {
+    "pss_kb": 45725,
+    "first": 9.8
+   },
+   "winp-gtk-settin": {
+    "pss_kb": 35433,
+    "first": 9.8
+   },
+   "glycin-svg": {
+    "pss_kb": 34858,
+    "first": 1.5
+   },
+   "winp-panel": {
+    "pss_kb": 26739,
+    "first": 3.6
+   },
+   "winp-gtk-explor": {
+    "pss_kb": 25525,
+    "first": 11.9
+   },
+   "winp-file-porta": {
+    "pss_kb": 17216,
+    "first": 9.3
+   },
+   "ibus-extension-": {
+    "pss_kb": 16591,
+    "first": 1.5
+   },
+   "xdg-desktop-por": {
+    "pss_kb": 4468,
+    "first": 9.8
    },
    "ibus-daemon": {
-    "pss_kb": 4315,
+    "pss_kb": 4057,
     "first": 1.5
    },
    "dbus-daemon": {
-    "pss_kb": 870,
+    "pss_kb": 893,
     "first": 0.5
    },
    "ibus-engine-sim": {
-    "pss_kb": 868,
-    "first": 2.0
+    "pss_kb": 798,
+    "first": 3.6
    },
    "ibus-memconf": {
-    "pss_kb": 834,
-    "first": 2.0
+    "pss_kb": 763,
+    "first": 1.5
    },
    "bwrap": {
-    "pss_kb": 291,
+    "pss_kb": 266,
     "first": 0.0
    },
    "dbus-run-sessio": {
-    "pss_kb": 183,
+    "pss_kb": 197,
     "first": 0.5
    }
   }
  },
  "install": {
-  "source": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome",
-  "buildDir": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/build/native-release",
+  "source": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/build/native-108",
   "exit": 0,
-  "seconds": 67.6,
-  "mutatingSyscallPaths": 87253,
+  "seconds": 60.4,
+  "mutatingSyscallPaths": 87342,
   "writesOutsideRun": [],
   "failedWritesOutsideRun": [],
   "binaries": {
-   "win11-explorer": true,
-   "win11-panel": true,
-   "win11-app": true,
-   "win11-launch": true,
-   "win11-index-worker": true,
-   "win11-image-worker": true,
-   "win11-default-apps": true,
-   "win11-file-portal": true,
-   "win11-installer": true,
-   "win11-software-worker": true,
-   "win11-shell": true,
-   "win11-calendar": true,
-   "win11-gtk-explorer": true,
-   "win11-gtk-settings": true,
-   "win11-gtk-taskmgr": true,
-   "win11-gtk-alles": true,
-   "win11-gtk-disks": true,
-   "win11-gtk-defaultapps": true,
-   "win11-gtk-installer": true
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
   },
   "payloadMarker": true,
   "extensionIdentical": {
+   "cloneBridge.js": true,
    "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "elevation.js": true,
    "extension.js": true,
    "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
    "metadata.json": true,
    "notificationsBridge.js": true,
    "panelBridge.js": true,
    "shortcutBridge.js": true,
    "start.svg": true,
-   "stylesheet.css": true
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
   },
   "desktopEntries": [
    "io.github.win11shell.Calendar.desktop",
@@ -254,53 +260,51 @@
   "portalFiles": [
    "data/xdg-desktop-portal/portals/win11shell.portal",
    "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
-   "config/systemd/user/app-win11-file-portal.service",
-   "config/xdg-desktop-portal/gnome-portals.conf"
+   "config/systemd/user/app-winp-file-portal.service"
   ],
   "extensionCopyProblems": [],
   "ok": true,
   "sourceTree": {
    "rev": "worktree",
-   "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome"
+   "path": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint"
   }
  },
  "guardStubCalls": [
-  "02:48:12\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:12\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:12\tpw-dump\t--monitor --no-colors",
-  "02:48:12\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:14\tpw-dump\t--monitor --no-colors",
-  "02:48:14\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:17\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:18\tpw-dump\t--monitor --no-colors",
-  "02:48:18\tpw-dump\t--monitor --no-colors",
-  "02:48:18\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:19\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:20\tpw-dump\t--monitor --no-colors",
-  "02:48:20\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:23\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:24\tpw-dump\t--monitor --no-colors",
-  "02:48:24\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:25\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
-  "02:48:26\tpw-dump\t--monitor --no-colors",
-  "02:48:27\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+  "14:13:22\tpw-dump\t--monitor --no-colors",
+  "14:13:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:22\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:24\tpw-dump\t--monitor --no-colors",
+  "14:13:24\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:27\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:27\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:27\tpw-dump\t--monitor --no-colors",
+  "14:13:28\tpw-dump\t--monitor --no-colors",
+  "14:13:29\tpw-dump\t--monitor --no-colors",
+  "14:13:29\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:29\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:32\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:32\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:33\tpw-dump\t--monitor --no-colors",
+  "14:13:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:34\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "14:13:36\tpw-dump\t--monitor --no-colors"
  ],
  "updateToolCalls": [],
  "leftoverProcessesAfterInner": [],
  "socketCleanup": {
   "removed": [
-   "cache/ibus/dbus-CVI5SFiR"
+   "cache/ibus/dbus-WiwGafMP"
   ],
   "left": [],
   "ok": true
  },
  "socketWatch": {
   "intervalSeconds": 2.0,
-  "scans": 7,
-  "maxScanSeconds": 0.728,
+  "scans": 10,
+  "maxScanSeconds": 0.054,
   "roots": [
-   "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome",
+   "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint",
    "/etc",
    "/run/udev",
    "/var/cache/fontconfig"
@@ -308,12 +312,12 @@
   "appeared": [],
   "ok": true,
   "runSockets": [
-   "cache/ibus/dbus-CVI5SFiR"
+   "cache/ibus/dbus-WiwGafMP"
   ],
   "runUnlisted": []
  },
  "scenario": {
-  "scenario": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/scenarios/r2d-picker.py",
+  "scenario": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/scenarios/r2d-picker.py",
   "startLanguage": "en",
   "steps": [
    {
@@ -328,11 +332,11 @@
    },
    {
     "step": "spawn",
-    "t": 0.81,
+    "t": 0.8,
     "args": {
      "name": "file-portal",
      "argv": [
-      "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/prefix/bin/win11-file-portal"
+      "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/run/prefix/bin/winp-file-portal"
      ],
      "env": [
       "WIN11_FILE_PORTAL_IDLE",
@@ -340,12 +344,12 @@
      ]
     },
     "result": {
-     "pid": 1340
+     "pid": 1459
     }
    },
    {
     "step": "spawn",
-    "t": 1.01,
+    "t": 1.0,
     "args": {
      "name": "xdg-desktop-portal",
      "argv": [
@@ -354,7 +358,7 @@
      ]
     },
     "result": {
-     "pid": 1357
+     "pid": 1480
     }
    },
    {
@@ -367,14 +371,16 @@
      "name": "settings",
      "kind": "settings",
      "window": "native-settings",
-     "pid": 1367,
+     "pid": 1487,
      "page": "background",
      "alive": true,
      "boot": {
       "app": "settings",
+      "fontName": "Sans 10",
       "fontRendering": "manual",
+      "iconTheme": "Adwaita",
       "kind": "native-app",
-      "pid": 1367,
+      "pid": 1487,
       "renderer": "cairo",
       "tag": "boot"
      }
@@ -382,136 +388,169 @@
    },
    {
     "step": "record",
-    "t": 3.74,
+    "t": 1.82,
+    "args": {
+     "key": "settingsBoot"
+    }
+   },
+   {
+    "step": "gsettings_get",
+    "t": 1.83,
+    "args": {
+     "schema": "org.gnome.desktop.interface",
+     "key": "icon-theme",
+     "path": null
+    },
+    "result": "'Win11Shell-dark'"
+   },
+   {
+    "step": "gsettings_get",
+    "t": 1.83,
+    "args": {
+     "schema": "org.gnome.desktop.interface",
+     "key": "font-name",
+     "path": null
+    }
+   },
+   {
+    "step": "record",
+    "t": 1.83,
+    "args": {
+     "key": "desktopSettings"
+    }
+   },
+   {
+    "step": "record",
+    "t": 3.75,
     "args": {
      "key": "browse.click"
     }
    },
    {
     "step": "screenshot",
-    "t": 5.83,
+    "t": 5.88,
     "args": {
      "name": "picker-1-modal"
     },
     "result": {
      "png": "picker-1-modal.png",
      "area": [
-      131,
+      190,
       46,
-      1179,
+      1060,
       760
      ],
      "pixels": {
       "rect": [
        0,
        0,
-       1179,
+       1060,
        760
       ],
-      "distinctColours": 366,
-      "meanLevel": 36.1,
+      "distinctColours": 529,
+      "meanLevel": 34.3,
       "looksBlank": false
      }
     }
    },
    {
     "step": "spawn",
-    "t": 5.83,
+    "t": 5.89,
     "args": {
      "name": "picker-helper",
      "argv": [
       "/usr/bin/python3",
       "-I",
-      "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/scenarios/picker-helper.py",
-      "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/tmp/picker"
+      "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/scenarios/picker-helper.py",
+      "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/run/tmp/picker"
      ],
      "env": [
       "GDK_DEBUG"
      ]
     },
     "result": {
-     "pid": 1704
+     "pid": 1998
     }
    },
    {
     "step": "screenshot",
-    "t": 9.72,
+    "t": 9.82,
     "args": {
      "name": "picker-2-nonmodal"
     },
     "result": {
      "png": "picker-2-nonmodal.png",
      "area": [
-      131,
+      190,
       110,
-      1179,
+      1060,
       760
      ],
      "pixels": {
       "rect": [
        0,
        0,
-       1179,
+       1060,
        760
       ],
-      "distinctColours": 362,
-      "meanLevel": 37.1,
+      "distinctColours": 547,
+      "meanLevel": 36.6,
       "looksBlank": false
      }
     }
    },
    {
     "step": "record",
-    "t": 9.72,
+    "t": 9.82,
     "args": {
      "key": "helperWindow"
     }
    },
    {
     "step": "record",
-    "t": 9.72,
+    "t": 9.82,
     "args": {
      "key": "readyBanners"
     }
    },
    {
     "step": "record",
-    "t": 9.72,
+    "t": 9.82,
     "args": {
      "key": "frosted"
     }
    },
    {
     "step": "record",
-    "t": 9.72,
+    "t": 9.82,
     "args": {
      "key": "pickers"
     }
    },
    {
     "step": "record",
-    "t": 9.72,
+    "t": 9.82,
     "args": {
      "key": "pickerBackdrops"
     }
    },
    {
     "step": "record",
-    "t": 9.73,
+    "t": 9.83,
     "args": {
      "key": "taskbar"
     }
    },
    {
     "step": "record",
-    "t": 10.14,
+    "t": 10.25,
     "args": {
      "key": "helperAnswers"
     }
    },
    {
     "step": "close",
-    "t": 10.65,
+    "t": 10.76,
     "args": {
      "name": "settings"
     }
@@ -519,9 +558,14 @@
   ],
   "checks": [
    {
+    "check": "the WinPoint session selects its own FileChooser configuration",
+    "ok": true,
+    "t": 0.8
+   },
+   {
     "check": "the Win11 FileChooser backend is on the bus",
     "ok": true,
-    "t": 1.01,
+    "t": 1.0,
     "bus": "org.freedesktop.impl.portal.desktop.win11shell"
    },
    {
@@ -533,13 +577,13 @@
    {
     "check": "picker 1 (MODAL_DIALOG): Meta WM class is io.github.win11shell.FilePicker (o2)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.82,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -547,32 +591,132 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
-    "check": "picker 1: the portal's picker process (win11-gtk-explorer under win11-file-portal)",
+    "check": "picker 1: the portal's picker process (winp-gtk-explorer under winp-file-portal)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.82,
     "process": {
-     "comm": "win11-gtk-explo",
-     "parent": "win11-file-port"
+     "comm": "winp-gtk-explor",
+     "parent": "winp-file-porta"
     },
-    "pid": 1603
+    "pid": 1930
+   },
+   {
+    "check": "picker 1: File Explorer's Acrylic Liquid Glass and shadow while it is focused",
+    "ok": true,
+    "t": 9.82,
+    "backdrop": {
+     "kind": "window",
+     "focused": true,
+     "rect": {
+      "x": 230,
+      "y": 86,
+      "w": 980,
+      "h": 680
+     },
+     "blurRect": {
+      "x": 0,
+      "y": 0,
+      "w": 980,
+      "h": 680
+     },
+     "effect": true,
+     "refraction": true,
+     "source": "windows",
+     "layers": 2,
+     "mode": 0,
+     "shadow": true,
+     "reactive": false,
+     "clips": true
+    },
+    "blurState": {
+     "pid": 1930,
+     "kind": "window",
+     "id": "io.github.win11shell.FilePicker",
+     "blur": true,
+     "shadow": true,
+     "focused": true,
+     "movingTitle": null
+    }
+   },
+   {
+    "check": "picker 1: GNOME's icon theme and font from GSettings, without portals",
+    "ok": true,
+    "t": 9.82,
+    "picker": {
+     "app": "explorer",
+     "fontName": "Adwaita Sans 11",
+     "fontRendering": "manual",
+     "iconTheme": "Win11Shell-dark",
+     "kind": "native-app",
+     "pid": 1930,
+     "renderer": "cairo",
+     "tag": "boot"
+    },
+    "desktop": {
+     "iconTheme": "Win11Shell-dark",
+     "fontName": "Adwaita Sans 11"
+    }
    },
    {
     "check": "picker 1: transient for the caller's window (io.github.win11shell.Settings)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -580,14 +724,57 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     },
     "caller": {
      "seq": 3,
-     "pid": 1367,
+     "pid": 1487,
      "title": "Background – Settings",
      "wmClass": "io.github.win11shell.Settings",
      "gtkApplicationId": "io.github.win11shell.Settings",
@@ -607,13 +794,13 @@
    {
     "check": "picker 1: GNOME groups it under the caller (WindowTracker, via the transient parent)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -621,14 +808,57 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     },
     "caller": {
      "seq": 3,
-     "pid": 1367,
+     "pid": 1487,
      "title": "Background – Settings",
      "wmClass": "io.github.win11shell.Settings",
      "gtkApplicationId": "io.github.win11shell.Settings",
@@ -648,13 +878,13 @@
    {
     "check": "picker 1: a modal dialog of its caller",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -662,22 +892,65 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
     "check": "picker 1: the caller's title",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -685,22 +958,65 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
     "check": "picker 1: it has the focus (opened from its focused caller), no \"is ready\" banner",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -708,23 +1024,66 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     },
     "banners": []
    },
    {
     "check": "picker 1: skip-taskbar",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 4,
-     "pid": 1603,
+     "pid": 1930,
      "title": "Choose a photo for your desktop",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
      "type": "MODAL_DIALOG",
      "parent": "io.github.win11shell.Settings",
      "parentSeq": 3,
@@ -732,22 +1091,65 @@
      "app": "io.github.win11shell.Settings.desktop",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 86,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 2,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 1930,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
     "check": "picker 2 (NORMAL): Meta WM class is io.github.win11shell.FilePicker (o2)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -755,32 +1157,132 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
-    "check": "picker 2: the portal's picker process (win11-gtk-explorer under win11-file-portal)",
+    "check": "picker 2: the portal's picker process (winp-gtk-explorer under winp-file-portal)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "process": {
-     "comm": "win11-gtk-explo",
-     "parent": "win11-file-port"
+     "comm": "winp-gtk-explor",
+     "parent": "winp-file-porta"
     },
-    "pid": 1765
+    "pid": 2042
+   },
+   {
+    "check": "picker 2: File Explorer's Acrylic Liquid Glass and shadow while it is focused",
+    "ok": true,
+    "t": 9.83,
+    "backdrop": {
+     "kind": "window",
+     "focused": true,
+     "rect": {
+      "x": 230,
+      "y": 150,
+      "w": 980,
+      "h": 680
+     },
+     "blurRect": {
+      "x": 0,
+      "y": 0,
+      "w": 980,
+      "h": 680
+     },
+     "effect": true,
+     "refraction": true,
+     "source": "windows",
+     "layers": 4,
+     "mode": 0,
+     "shadow": true,
+     "reactive": false,
+     "clips": true
+    },
+    "blurState": {
+     "pid": 2042,
+     "kind": "window",
+     "id": "io.github.win11shell.FilePicker",
+     "blur": true,
+     "shadow": true,
+     "focused": true,
+     "movingTitle": null
+    }
+   },
+   {
+    "check": "picker 2: GNOME's icon theme and font from GSettings, without portals",
+    "ok": true,
+    "t": 9.83,
+    "picker": {
+     "app": "explorer",
+     "fontName": "Adwaita Sans 11",
+     "fontRendering": "manual",
+     "iconTheme": "Win11Shell-dark",
+     "kind": "native-app",
+     "pid": 2042,
+     "renderer": "cairo",
+     "tag": "boot"
+    },
+    "desktop": {
+     "iconTheme": "Win11Shell-dark",
+     "fontName": "Adwaita Sans 11"
+    }
    },
    {
     "check": "picker 2: transient for the caller's window (org.example.PickerTest)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -788,14 +1290,57 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     },
     "caller": {
      "seq": 5,
-     "pid": 1704,
+     "pid": 1998,
      "title": "PickerTest",
      "wmClass": "org.example.PickerTest",
      "gtkApplicationId": "org.example.PickerTest",
@@ -815,13 +1360,13 @@
    {
     "check": "picker 2: GNOME groups it under the caller (WindowTracker, via the transient parent)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -829,14 +1374,57 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     },
     "caller": {
      "seq": 5,
-     "pid": 1704,
+     "pid": 1998,
      "title": "PickerTest",
      "wmClass": "org.example.PickerTest",
      "gtkApplicationId": "org.example.PickerTest",
@@ -856,13 +1444,13 @@
    {
     "check": "picker 2: not modal (modal: false)",
     "ok": true,
-    "t": 9.72,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -870,22 +1458,65 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
     "check": "picker 2: the caller's title",
     "ok": true,
-    "t": 9.73,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -893,22 +1524,65 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
     "check": "picker 2: it has the focus (opened from its focused caller), no \"is ready\" banner",
     "ok": true,
-    "t": 9.73,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -916,23 +1590,66 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     },
     "banners": []
    },
    {
     "check": "picker 2: skip-taskbar",
     "ok": true,
-    "t": 9.73,
+    "t": 9.83,
     "row": {
      "seq": 6,
-     "pid": 1765,
+     "pid": 2042,
      "title": "Openen",
      "wmClass": "io.github.win11shell.FilePicker",
-     "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+     "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
      "type": "NORMAL",
      "parent": "org.example.PickerTest",
      "parentSeq": 5,
@@ -940,27 +1657,70 @@
      "app": "window:5",
      "skipTaskbar": true,
      "focus": true,
-     "x": 171,
+     "x": 230,
      "y": 150,
-     "w": 1099,
-     "h": 680
+     "w": 980,
+     "h": 680,
+     "backdrop": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     },
+     "blurState": {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     "boot": {
+      "app": "explorer",
+      "fontName": "Adwaita Sans 11",
+      "fontRendering": "manual",
+      "iconTheme": "Win11Shell-dark",
+      "kind": "native-app",
+      "pid": 2042,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
     }
    },
    {
     "check": "two pickers recorded",
     "ok": true,
-    "t": 9.73,
+    "t": 9.83,
     "pickers": [
      {
       "caller": "io.github.win11shell.Settings",
-      "callerPid": 1367,
+      "callerPid": 1487,
       "modal": true,
       "row": {
        "seq": 4,
-       "pid": 1603,
+       "pid": 1930,
        "title": "Choose a photo for your desktop",
        "wmClass": "io.github.win11shell.FilePicker",
-       "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+       "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
        "type": "MODAL_DIALOG",
        "parent": "io.github.win11shell.Settings",
        "parentSeq": 3,
@@ -968,26 +1728,69 @@
        "app": "io.github.win11shell.Settings.desktop",
        "skipTaskbar": true,
        "focus": true,
-       "x": 171,
+       "x": 230,
        "y": 86,
-       "w": 1099,
-       "h": 680
+       "w": 980,
+       "h": 680,
+       "backdrop": {
+        "kind": "window",
+        "focused": true,
+        "rect": {
+         "x": 230,
+         "y": 86,
+         "w": 980,
+         "h": 680
+        },
+        "blurRect": {
+         "x": 0,
+         "y": 0,
+         "w": 980,
+         "h": 680
+        },
+        "effect": true,
+        "refraction": true,
+        "source": "windows",
+        "layers": 2,
+        "mode": 0,
+        "shadow": true,
+        "reactive": false,
+        "clips": true
+       },
+       "blurState": {
+        "pid": 1930,
+        "kind": "window",
+        "id": "io.github.win11shell.FilePicker",
+        "blur": true,
+        "shadow": true,
+        "focused": true,
+        "movingTitle": null
+       },
+       "boot": {
+        "app": "explorer",
+        "fontName": "Adwaita Sans 11",
+        "fontRendering": "manual",
+        "iconTheme": "Win11Shell-dark",
+        "kind": "native-app",
+        "pid": 1930,
+        "renderer": "cairo",
+        "tag": "boot"
+       }
       },
       "process": {
-       "comm": "win11-gtk-explo",
-       "parent": "win11-file-port"
+       "comm": "winp-gtk-explor",
+       "parent": "winp-file-porta"
       }
      },
      {
       "caller": "org.example.PickerTest",
-      "callerPid": 1704,
+      "callerPid": 1998,
       "modal": false,
       "row": {
        "seq": 6,
-       "pid": 1765,
+       "pid": 2042,
        "title": "Openen",
        "wmClass": "io.github.win11shell.FilePicker",
-       "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+       "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
        "type": "NORMAL",
        "parent": "org.example.PickerTest",
        "parentSeq": 5,
@@ -995,14 +1798,57 @@
        "app": "window:5",
        "skipTaskbar": true,
        "focus": true,
-       "x": 171,
+       "x": 230,
        "y": 150,
-       "w": 1099,
-       "h": 680
+       "w": 980,
+       "h": 680,
+       "backdrop": {
+        "kind": "window",
+        "focused": true,
+        "rect": {
+         "x": 230,
+         "y": 150,
+         "w": 980,
+         "h": 680
+        },
+        "blurRect": {
+         "x": 0,
+         "y": 0,
+         "w": 980,
+         "h": 680
+        },
+        "effect": true,
+        "refraction": true,
+        "source": "windows",
+        "layers": 4,
+        "mode": 0,
+        "shadow": true,
+        "reactive": false,
+        "clips": true
+       },
+       "blurState": {
+        "pid": 2042,
+        "kind": "window",
+        "id": "io.github.win11shell.FilePicker",
+        "blur": true,
+        "shadow": true,
+        "focused": true,
+        "movingTitle": null
+       },
+       "boot": {
+        "app": "explorer",
+        "fontName": "Adwaita Sans 11",
+        "fontRendering": "manual",
+        "iconTheme": "Win11Shell-dark",
+        "kind": "native-app",
+        "pid": 2042,
+        "renderer": "cairo",
+        "tag": "boot"
+       }
       },
       "process": {
-       "comm": "win11-gtk-explo",
-       "parent": "win11-file-port"
+       "comm": "winp-gtk-explor",
+       "parent": "winp-file-porta"
       }
      }
     ]
@@ -1010,14 +1856,14 @@
    {
     "check": "taskbar: picker 1 open: no picker in windows.list",
     "ok": true,
-    "t": 9.73,
+    "t": 9.84,
     "listed": [],
     "bar": {
      "label": "picker 1 open",
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
@@ -1031,21 +1877,21 @@
    {
     "check": "taskbar: picker 2 open: no picker in windows.list",
     "ok": true,
-    "t": 9.73,
+    "t": 9.84,
     "listed": [],
     "bar": {
      "label": "helper and picker 2 open",
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
       },
       {
        "seq": 5,
-       "pid": 1704,
+       "pid": 1998,
        "title": "PickerTest",
        "appId": "org.example.PickerTest",
        "desktopId": "window:5"
@@ -1060,13 +1906,13 @@
    {
     "check": "taskbar: picker 1 open: no button of its own, Settings's button as before",
     "ok": true,
-    "t": 9.73,
+    "t": 9.84,
     "bar": {
      "label": "picker 1 open",
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
@@ -1080,20 +1926,20 @@
    {
     "check": "taskbar: picker 2 open: no button of its own (the buttons are Settings's and the helper's)",
     "ok": true,
-    "t": 9.73,
+    "t": 9.84,
     "bar": {
      "label": "helper and picker 2 open",
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
       },
       {
        "seq": 5,
-       "pid": 1704,
+       "pid": 1998,
        "title": "PickerTest",
        "appId": "org.example.PickerTest",
        "desktopId": "window:5"
@@ -1111,20 +1957,20 @@
    {
     "check": "taskbar: picker 2 open: Settings's button as before, the helper's holds its one window",
     "ok": true,
-    "t": 9.73,
+    "t": 9.84,
     "bar": {
      "label": "helper and picker 2 open",
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
       },
       {
        "seq": 5,
-       "pid": 1704,
+       "pid": 1998,
        "title": "PickerTest",
        "appId": "org.example.PickerTest",
        "desktopId": "window:5"
@@ -1142,34 +1988,34 @@
    {
     "check": "picker of io.github.win11shell.Settings: a window-manager close request closes it",
     "ok": true,
-    "t": 9.93,
+    "t": 10.04,
     "seq": 4
    },
    {
     "check": "picker of io.github.win11shell.Settings: its process ends",
     "ok": true,
-    "t": 9.93,
-    "pid": 1603
+    "t": 10.04,
+    "pid": 1930
    },
    {
     "check": "picker of org.example.PickerTest: a window-manager close request closes it",
     "ok": true,
-    "t": 10.14,
+    "t": 10.25,
     "seq": 6
    },
    {
     "check": "picker of org.example.PickerTest: its process ends",
     "ok": true,
-    "t": 10.14,
-    "pid": 1765
+    "t": 10.25,
+    "pid": 2042
    },
    {
     "check": "the helper hears \"cancelled\" (path null)",
     "ok": true,
-    "t": 10.14,
+    "t": 10.25,
     "answers": [
      {
-      "pid": 1704,
+      "pid": 1998,
       "modal": false,
       "path": null
      }
@@ -1178,10 +2024,11 @@
    {
     "check": "Settings keeps its wallpaper (nothing was chosen)",
     "ok": true,
-    "t": 10.14,
+    "t": 10.25,
     "before": {
      "type": "image",
      "path": "builtin:lotus-dark",
+     "pathDark": "",
      "color": "#0b2a4a",
      "fit": "fill",
      "followTheme": true
@@ -1189,6 +2036,7 @@
     "after": {
      "type": "image",
      "path": "builtin:lotus-dark",
+     "pathDark": "",
      "color": "#0b2a4a",
      "fit": "fill",
      "followTheme": true
@@ -1197,26 +2045,55 @@
    {
     "check": "every check passed",
     "ok": true,
-    "t": 10.65,
+    "t": 10.76,
     "failed": [],
     "frostedWindows": [
      {
-      "pid": 385,
+      "pid": 481,
       "kind": "taskbar",
+      "id": "io.github.win11shell.Panel",
+      "blur": true,
+      "shadow": false,
+      "focused": false,
+      "movingTitle": null
+     },
+     {
+      "pid": 1487,
+      "kind": "window",
+      "id": "io.github.win11shell.Settings",
+      "blur": false,
+      "shadow": true,
+      "focused": false,
+      "movingTitle": null
+     },
+     {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": false,
+      "shadow": true,
+      "focused": false,
+      "movingTitle": null
+     },
+     {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     {
+      "pid": 481,
+      "kind": "start",
       "blur": true,
       "shadow": false,
       "focused": false
      },
      {
-      "pid": 1367,
-      "kind": "window",
-      "blur": false,
-      "shadow": true,
-      "focused": false
-     },
-     {
-      "pid": 385,
-      "kind": "start",
+      "pid": 481,
+      "kind": "flyout",
       "blur": true,
       "shadow": false,
       "focused": false
@@ -1225,13 +2102,27 @@
    }
   ],
   "records": {
+   "settingsBoot": {
+    "app": "settings",
+    "fontName": "Sans 10",
+    "fontRendering": "manual",
+    "iconTheme": "Adwaita",
+    "kind": "native-app",
+    "pid": 1487,
+    "renderer": "cairo",
+    "tag": "boot"
+   },
+   "desktopSettings": {
+    "iconTheme": "Win11Shell-dark",
+    "fontName": "Adwaita Sans 11"
+   },
    "browse.click": {
     "input": "clutter",
-    "x": 1150,
-    "y": 756,
+    "x": 1125,
+    "y": 532,
     "rect": [
-     919,
-     684,
+     894,
+     460,
      123,
      32
     ],
@@ -1244,15 +2135,15 @@
     ],
     "shell": {
      "pointer": [
-      1150,
-      756
+      1125,
+      532
      ],
-     "focusPid": 1367
+     "focusPid": 1487
     }
    },
    "helperWindow": {
     "seq": 5,
-    "pid": 1704,
+    "pid": 1998,
     "title": "PickerTest",
     "wmClass": "org.example.PickerTest",
     "gtkApplicationId": "org.example.PickerTest",
@@ -1273,14 +2164,16 @@
     "status": {
      "experimental": true,
      "enabled": true,
+     "sources": 4,
+     "sourceCaptures": 10,
      "options": {
       "blur": true,
       "windowBlur": true,
       "shadows": true,
       "taskbarAutoHide": false,
-      "radius": 14
+      "radius": 32
      },
-     "created": 2,
+     "created": 4,
      "entries": [
       {
        "kind": "taskbar",
@@ -1298,6 +2191,10 @@
         "h": 48
        },
        "effect": true,
+       "refraction": true,
+       "source": "windows",
+       "layers": 1,
+       "mode": 0,
        "shadow": false,
        "reactive": false,
        "clips": true
@@ -1312,12 +2209,64 @@
         "h": 740
        },
        "blurRect": {
-        "x": 3,
-        "y": 3,
-        "w": 1094,
-        "h": 734
+        "x": 0,
+        "y": 0,
+        "w": 1100,
+        "h": 740
        },
        "effect": false,
+       "refraction": false,
+       "source": "windows",
+       "layers": 0,
+       "mode": null,
+       "shadow": true,
+       "reactive": false,
+       "clips": true
+      },
+      {
+       "kind": "window",
+       "focused": false,
+       "rect": {
+        "x": 230,
+        "y": 86,
+        "w": 980,
+        "h": 680
+       },
+       "blurRect": {
+        "x": 0,
+        "y": 0,
+        "w": 980,
+        "h": 680
+       },
+       "effect": false,
+       "refraction": false,
+       "source": "windows",
+       "layers": 0,
+       "mode": null,
+       "shadow": true,
+       "reactive": false,
+       "clips": true
+      },
+      {
+       "kind": "window",
+       "focused": true,
+       "rect": {
+        "x": 230,
+        "y": 150,
+        "w": 980,
+        "h": 680
+       },
+       "blurRect": {
+        "x": 0,
+        "y": 0,
+        "w": 980,
+        "h": 680
+       },
+       "effect": true,
+       "refraction": true,
+       "source": "windows",
+       "layers": 4,
+       "mode": 0,
        "shadow": true,
        "reactive": false,
        "clips": true
@@ -1326,22 +2275,51 @@
     },
     "windows": [
      {
-      "pid": 385,
+      "pid": 481,
       "kind": "taskbar",
+      "id": "io.github.win11shell.Panel",
+      "blur": true,
+      "shadow": false,
+      "focused": false,
+      "movingTitle": null
+     },
+     {
+      "pid": 1487,
+      "kind": "window",
+      "id": "io.github.win11shell.Settings",
+      "blur": false,
+      "shadow": true,
+      "focused": false,
+      "movingTitle": null
+     },
+     {
+      "pid": 1930,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": false,
+      "shadow": true,
+      "focused": false,
+      "movingTitle": null
+     },
+     {
+      "pid": 2042,
+      "kind": "window",
+      "id": "io.github.win11shell.FilePicker",
+      "blur": true,
+      "shadow": true,
+      "focused": true,
+      "movingTitle": null
+     },
+     {
+      "pid": 481,
+      "kind": "start",
       "blur": true,
       "shadow": false,
       "focused": false
      },
      {
-      "pid": 1367,
-      "kind": "window",
-      "blur": false,
-      "shadow": true,
-      "focused": false
-     },
-     {
-      "pid": 385,
-      "kind": "start",
+      "pid": 481,
+      "kind": "flyout",
       "blur": true,
       "shadow": false,
       "focused": false
@@ -1351,14 +2329,14 @@
    "pickers": [
     {
      "caller": "io.github.win11shell.Settings",
-     "callerPid": 1367,
+     "callerPid": 1487,
      "modal": true,
      "row": {
       "seq": 4,
-      "pid": 1603,
+      "pid": 1930,
       "title": "Choose a photo for your desktop",
       "wmClass": "io.github.win11shell.FilePicker",
-      "gtkApplicationId": "io.github.win11shell.FilePicker.p1603",
+      "gtkApplicationId": "io.github.win11shell.FilePicker.p1930",
       "type": "MODAL_DIALOG",
       "parent": "io.github.win11shell.Settings",
       "parentSeq": 3,
@@ -1366,26 +2344,69 @@
       "app": "io.github.win11shell.Settings.desktop",
       "skipTaskbar": true,
       "focus": true,
-      "x": 171,
+      "x": 230,
       "y": 86,
-      "w": 1099,
-      "h": 680
+      "w": 980,
+      "h": 680,
+      "backdrop": {
+       "kind": "window",
+       "focused": true,
+       "rect": {
+        "x": 230,
+        "y": 86,
+        "w": 980,
+        "h": 680
+       },
+       "blurRect": {
+        "x": 0,
+        "y": 0,
+        "w": 980,
+        "h": 680
+       },
+       "effect": true,
+       "refraction": true,
+       "source": "windows",
+       "layers": 2,
+       "mode": 0,
+       "shadow": true,
+       "reactive": false,
+       "clips": true
+      },
+      "blurState": {
+       "pid": 1930,
+       "kind": "window",
+       "id": "io.github.win11shell.FilePicker",
+       "blur": true,
+       "shadow": true,
+       "focused": true,
+       "movingTitle": null
+      },
+      "boot": {
+       "app": "explorer",
+       "fontName": "Adwaita Sans 11",
+       "fontRendering": "manual",
+       "iconTheme": "Win11Shell-dark",
+       "kind": "native-app",
+       "pid": 1930,
+       "renderer": "cairo",
+       "tag": "boot"
+      }
      },
      "process": {
-      "comm": "win11-gtk-explo",
-      "parent": "win11-file-port"
+      "comm": "winp-gtk-explor",
+      "parent": "winp-file-porta"
      }
     },
     {
      "caller": "org.example.PickerTest",
-     "callerPid": 1704,
+     "callerPid": 1998,
      "modal": false,
      "row": {
       "seq": 6,
-      "pid": 1765,
+      "pid": 2042,
       "title": "Openen",
       "wmClass": "io.github.win11shell.FilePicker",
-      "gtkApplicationId": "io.github.win11shell.FilePicker.p1765",
+      "gtkApplicationId": "io.github.win11shell.FilePicker.p2042",
       "type": "NORMAL",
       "parent": "org.example.PickerTest",
       "parentSeq": 5,
@@ -1393,25 +2414,114 @@
       "app": "window:5",
       "skipTaskbar": true,
       "focus": true,
-      "x": 171,
+      "x": 230,
       "y": 150,
-      "w": 1099,
-      "h": 680
+      "w": 980,
+      "h": 680,
+      "backdrop": {
+       "kind": "window",
+       "focused": true,
+       "rect": {
+        "x": 230,
+        "y": 150,
+        "w": 980,
+        "h": 680
+       },
+       "blurRect": {
+        "x": 0,
+        "y": 0,
+        "w": 980,
+        "h": 680
+       },
+       "effect": true,
+       "refraction": true,
+       "source": "windows",
+       "layers": 4,
+       "mode": 0,
+       "shadow": true,
+       "reactive": false,
+       "clips": true
+      },
+      "blurState": {
+       "pid": 2042,
+       "kind": "window",
+       "id": "io.github.win11shell.FilePicker",
+       "blur": true,
+       "shadow": true,
+       "focused": true,
+       "movingTitle": null
+      },
+      "boot": {
+       "app": "explorer",
+       "fontName": "Adwaita Sans 11",
+       "fontRendering": "manual",
+       "iconTheme": "Win11Shell-dark",
+       "kind": "native-app",
+       "pid": 2042,
+       "renderer": "cairo",
+       "tag": "boot"
+      }
      },
      "process": {
-      "comm": "win11-gtk-explo",
-      "parent": "win11-file-port"
+      "comm": "winp-gtk-explor",
+      "parent": "winp-file-porta"
      }
     }
    ],
    "pickerBackdrops": [
     {
      "seq": 4,
-     "entry": null
+     "entry": {
+      "kind": "window",
+      "focused": false,
+      "rect": {
+       "x": 230,
+       "y": 86,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": false,
+      "refraction": false,
+      "source": "windows",
+      "layers": 0,
+      "mode": null,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     }
     },
     {
      "seq": 6,
-     "entry": null
+     "entry": {
+      "kind": "window",
+      "focused": true,
+      "rect": {
+       "x": 230,
+       "y": 150,
+       "w": 980,
+       "h": 680
+      },
+      "blurRect": {
+       "x": 0,
+       "y": 0,
+       "w": 980,
+       "h": 680
+      },
+      "effect": true,
+      "refraction": true,
+      "source": "windows",
+      "layers": 4,
+      "mode": 0,
+      "shadow": true,
+      "reactive": false,
+      "clips": true
+     }
     }
    ],
    "taskbar": [
@@ -1420,7 +2530,7 @@
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
@@ -1435,7 +2545,7 @@
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
@@ -1450,14 +2560,14 @@
      "rows": [
       {
        "seq": 3,
-       "pid": 1367,
+       "pid": 1487,
        "title": "Background – Settings",
        "appId": "io.github.win11shell.Settings",
        "desktopId": "win11shell-settings.desktop"
       },
       {
        "seq": 5,
-       "pid": 1704,
+       "pid": 1998,
        "title": "PickerTest",
        "appId": "org.example.PickerTest",
        "desktopId": "window:5"
@@ -1471,7 +2581,7 @@
    ],
    "helperAnswers": [
     {
-     "pid": 1704,
+     "pid": 1998,
      "modal": false,
      "path": null
     }
@@ -1482,13 +2592,13 @@
    "picker-2-nonmodal.png"
   ],
   "error": null,
-  "seconds": 10.65,
+  "seconds": 10.76,
   "surfaces": {
    "panel": {
     "name": "panel",
     "kind": "panel",
     "window": "native",
-    "pid": 385,
+    "pid": 481,
     "page": null,
     "alive": true,
     "shell": true
@@ -1497,7 +2607,7 @@
     "name": "desktop",
     "kind": "desktop",
     "window": "native",
-    "pid": 385,
+    "pid": 481,
     "page": null,
     "alive": true,
     "shell": true
@@ -1506,7 +2616,7 @@
     "name": "start",
     "kind": "start",
     "window": "native",
-    "pid": 385,
+    "pid": 481,
     "page": null,
     "alive": true,
     "shell": true
@@ -1517,32 +2627,43 @@
  },
  "inner": {
   "facts": {
-   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=fca352750c018568b484ccbb6af7bdda",
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=3e963fddb1adced45b957a9a6b2bc8ed",
    "shellArgv": [
     "gnome-shell",
     "--headless",
     "--unsafe-mode",
     "--virtual-monitor=1440x900",
     "--wayland-display=w11-wl",
-    "--no-x11"
+    "--no-x11",
+    "--mode=winpoint"
    ],
    "unsafeMode": true,
-   "shellVersion": "50.1",
-   "sessionMode": "user",
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    }
+   ],
    "extension": {
     "state": 1,
     "active": true,
-    "path": "/home/robin/Documents/Codex/2026-11-01/chat/outputs/win11-gnome/tests/gnome/run/data/gnome-shell/extensions/win11-gnome@win11shell.local",
+    "path": "/home/robin/.codex/worktrees/winpoint-file-picker/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
     "error": ""
    },
    "extensionCopyIdentical": true,
    "nativeBoot": {
     "kind": "native-shell",
-    "pid": 385,
+    "pid": 481,
     "tag": "boot"
    },
    "windowIds": {
-    "native": 385
+    "native": 481
    },
    "notificationsAtStart": [
     {
@@ -1564,34 +2685,27 @@
    {
     "file": "picker-1-modal.png",
     "group": "scenario",
-    "bytes": 127293,
+    "bytes": 271088,
     "area": [
-     131,
+     190,
      46,
-     1179,
+     1060,
      760
     ]
    },
    {
     "file": "picker-2-nonmodal.png",
     "group": "scenario",
-    "bytes": 127803,
+    "bytes": 283390,
     "area": [
-     131,
+     190,
      110,
-     1179,
+     1060,
      760
     ]
    }
   ],
-  "attentionNotifications": [
-   {
-    "app": "picker-helper",
-    "source": "org.example.PickerTest",
-    "title": "org.example.PickerTest",
-    "body": "“PickerTest” is ready"
-   }
-  ]
+  "attentionNotifications": []
  },
  "copiedScreenshots": [
   "tests/gnome/scenarios/r2d-picker.out/en/picker-1-modal.png",

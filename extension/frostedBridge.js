@@ -19,13 +19,17 @@ import St from 'gi://St';
 const STRIP = 'io.github.win11shell.SecondaryTaskbar';
 const DESKTOP = 'io.github.win11shell.Desktop';
 const STRIP_ID = /^io\.github\.win11shell\.SecondaryTaskbar\.Monitor\d{1,2}$/;
-// A transient Picker retains its parent's GTK application ID but has its own
-// Wayland protocol role. Prefer that role so it never inherits the main app effect.
+// The file picker: File Explorer in picker mode (winp-gtk-explorer --picker-stdio, native/apps/explorer/src/picker.rs),
+// its own process with this Wayland app id. It registers as the Explorer it is and gets the Explorer's Acrylic
+// Liquid Glass, shadow and drag behaviour (registrationFor()).
+const FILE_PICKER = 'io.github.win11shell.FilePicker';
+const EXPLORER = 'io.github.win11shell.Explorer';
+// A picker window has its own Wayland protocol role; prefer it to whatever GTK application id it carries.
 const windowIdentity = window => {
     const protocol = window.get_wm_class() || '';
     const gtk = window.get_gtk_application_id() || '';
-    if (protocol === 'io.github.win11shell.FilePicker' || gtk === 'io.github.win11shell.FilePicker')
-        return 'io.github.win11shell.FilePicker';
+    if (protocol === FILE_PICKER || gtk === FILE_PICKER)
+        return FILE_PICKER;
     if (STRIP_ID.test(protocol))
         return STRIP;
     // the desktop windows of the other monitors are the desktop's (desktopBridge.js)
@@ -40,11 +44,14 @@ const TEXT = {
     badGlassArea: { nl: 'Ongeldig glasvlak voor de flyout.', en: 'Invalid glass area for the flyout.' },
 };
 const OWN_APPS = new Set([
-    'io.github.win11shell.Explorer', 'io.github.win11shell.Settings',
+    EXPLORER, FILE_PICKER, 'io.github.win11shell.Settings',
     'io.github.win11shell.TaskManager', 'io.github.win11shell.Search',
     'io.github.win11shell.Disks', 'io.github.win11shell.DefaultApps', 'io.github.win11shell.Installer',
     'io.github.win11shell.Calendar', 'io.github.win11shell.DesktopDialog',
 ]);
+// The registration a window of this identity belongs to: a picker's is its Explorer's (the picker process registers
+// with kind "explorer", kit backdrop.rs).
+const registrationFor = id => id === FILE_PICKER ? EXPLORER : id;
 const START = 'io.github.win11shell.Start';
 const PANEL = 'io.github.win11shell.Panel';
 const DESKTOP_DIALOG = 'io.github.win11shell.DesktopDialog';
@@ -358,7 +365,7 @@ export class NativeFrostedBridge {
 
     register(args) {
         const identities = {
-            panel: 'io.github.win11shell.Panel', start: START, explorer: 'io.github.win11shell.Explorer',
+            panel: 'io.github.win11shell.Panel', start: START, explorer: EXPLORER,
             settings: 'io.github.win11shell.Settings', taskmgr: 'io.github.win11shell.TaskManager',
             alles: 'io.github.win11shell.Search', disks: 'io.github.win11shell.Disks',
             defaultapps: 'io.github.win11shell.DefaultApps', installer: 'io.github.win11shell.Installer',
@@ -370,7 +377,7 @@ export class NativeFrostedBridge {
         // Native HTTP inserts its own PID and role; browser-provided identity is never forwarded. A shell
         // surface may share its pid with the other shell surfaces (winp-shell), never with an app.
         const allowed = SHELL_SURFACES.has(identity) ? [...SHELL_SURFACES] : [identity];
-        allowed.push('io.github.win11shell.FilePicker');
+        allowed.push(FILE_PICKER);
         const candidates = this._windows().filter(w => w.get_pid() === args.pid);
         if (candidates.some(w => {
             const wt = w.get_window_type();
@@ -638,8 +645,12 @@ export class NativeFrostedBridge {
         if (identities) {
             const windows = this._windows().filter(w => w.get_pid() === pid);
             for (const identity of [...identities]) {
-                if (windows.some(w => windowIdentity(w) === identity &&
-                    (w.get_window_type() === Meta.WindowType.NORMAL || identity === PANEL)))
+                if (windows.some(w => {
+                    const id = windowIdentity(w), wt = w.get_window_type();
+                    if (id === FILE_PICKER && identity === EXPLORER)
+                        return [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG].includes(wt);
+                    return id === identity && (wt === Meta.WindowType.NORMAL || identity === PANEL);
+                }))
                     continue;
                 // Resident Start hides its window on every close, which unmanages it on Wayland; the next open
                 // brings a new window under the registration its page made once. Dropping it here left only the
@@ -668,7 +679,7 @@ export class NativeFrostedBridge {
             const pid = window.get_pid();
             const id = windowIdentity(window);
             const wt = window.get_window_type();
-            if (!this._has(pid, id) || (!id.endsWith('.Panel') && wt !== Meta.WindowType.NORMAL &&
+            if (!this._has(pid, registrationFor(id)) || (!id.endsWith('.Panel') && wt !== Meta.WindowType.NORMAL &&
                 wt !== Meta.WindowType.DIALOG && wt !== Meta.WindowType.MODAL_DIALOG)) continue;
             const entry = this._entries.get(window);
             const kind = id.endsWith('.Panel') ? 'taskbar' : id === START ? 'start' : 'window';
@@ -896,7 +907,7 @@ export class NativeFrostedBridge {
                 const allowedOwner = OWN_APPS.has(id) || (popup && SHELL_SURFACES.has(id));
                 // The secondary desktop and taskbar share the Panel registration. Only
                 // accept a popup when its root owner belongs to the same shell process.
-                const registration = popup && (id === DESKTOP || id === STRIP) ? PANEL : id;
+                const registration = popup && (id === DESKTOP || id === STRIP) ? PANEL : registrationFor(id);
                 if (!allowedOwner || (popup && window.get_pid() !== owner.get_pid()) ||
                     (this._registeredOnly && !this._has(window.get_pid(), registration)) ||
                     window.minimized || window.is_fullscreen() ||

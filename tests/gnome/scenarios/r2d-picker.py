@@ -21,16 +21,20 @@ Settings process), while a Flatpak app always asks the portal: since 14-11 the n
    pointer) opens a modal picker for its window; then a GTK 4 app of somebody else (picker-helper.py,
    org.example.PickerTest), which opens a non-modal one for its window.
 3. Per picker window: Meta's WM class, GTK application id, window type, title, the transient parent's WM class,
-   the app GNOME's WindowTracker gives it, skip_taskbar, its process (and that process's parent), and the
-   extension's frosted-backdrop entry for its frame (frostedBridge.js windowIdentity() keeps a FilePicker out of
-   the own-app shadow on purpose); a screenshot of each with a 40 px margin. The Win11 taskbar before and with
+   the app GNOME's WindowTracker gives it, skip_taskbar, its process (and that process's parent), the extension's
+   frosted-backdrop entry for its frame once it is open and focused, and its process's kit boot report (dev.rs:
+   GtkSettings' icon theme and font); a screenshot of each with a 40 px margin. The Win11 taskbar before and with
    each picker open: the extension's windows.list (D-G70: the native taskbar draws its buttons from this list),
    grouped by app as the taskbar groups its buttons.
 4. Checks: the WM class is io.github.win11shell.FilePicker; the window is the portal's picker process; it is
    transient for the caller's window and GNOME groups it under the caller (WindowTracker, via the transient
    parent); the modal one is a modal dialog of its caller and the other is not; the title is the caller's;
    it has the focus (both callers are focused when they ask; GNOME's "is ready" banners are recorded, then dropped
-   before the screenshots); skip_taskbar, so no picker is in windows.list and the taskbar's buttons stay as they
+   before the screenshots); 23-12: it has File Explorer's Acrylic Liquid Glass and shadow (frostedBridge.js: a
+   FilePicker falls under its process's Explorer registration) and GNOME's icon theme and font from GSettings,
+   although it runs without portals (GTK 4 without its settings portal kept Adwaita and "Sans 10": kit
+   desktop_settings.rs). This session has no settings portal, so the apps the harness opens keep GTK's defaults
+   (the Settings boot report records them); Robin's session serves them the same keys through the portal; skip_taskbar, so no picker is in windows.list and the taskbar's buttons stay as they
    were; a window-manager close ends each picker, and its caller hears "cancelled" (the helper writes path null;
    Settings keeps its wallpaper). The non-modal picker is a normal window with a parent, which Mutter keeps in the
    task list (13-11: known picker-nonmodal-taskbar, on its caller's button); since 14-11 the extension hides a
@@ -99,6 +103,15 @@ def buttons(rows):
     return {key: len(seqs) for key, seqs in sorted(groups.items())}
 
 
+def gsetting(h, key):
+    """An org.gnome.desktop.interface string as GTK gets it: the session's keyfile value, else the schema's default."""
+    text = h.gsettings_get('org.gnome.desktop.interface', key)
+    if text is not None:
+        return h.s.GLib.Variant.parse(None, text, None, None).unpack()
+    schema = h.s.Gio.SettingsSchemaSource.get_default().lookup('org.gnome.desktop.interface', True)
+    return schema.get_key(key).get_default_value().unpack()
+
+
 def has_owner(h, name):
     GLib, Gio = h.s.GLib, h.s.Gio
     return h.s.bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus', 'NameHasOwner',
@@ -140,6 +153,8 @@ def run(h):
 
     # 2a. Settings on Achtergrond, its picker (modal)
     settings = h.open('settings:background')
+    settings_boot = h.record('settingsBoot', h.s.native_app_boot('settings'))
+    desktop = h.record('desktopSettings', {'iconTheme': gsetting(h, 'icon-theme'), 'fontName': gsetting(h, 'font-name')})
     h.sleep(1.5)                                # the extension's window list follows the Settings window
     before_wallpaper = wallpaper(h)
     bars = [taskbar('Settings only')]
@@ -151,6 +166,14 @@ def run(h):
         found = h.until(lambda: [w for w in windows() if w['seq'] not in seen and w['w'] > 0] or None, label, 30, 0.3)
         h.sleep(1.5)                            # let the extension's frosted sync and GNOME's tracker settle
         row = [w for w in windows() if w['seq'] in {x['seq'] for x in found}][-1]
+        # its glass while it is open and focused (a picker opened later takes the focus and the blur)
+        state = h.eval(FROSTED_JS % h.hm.UUID) or {}
+        row['backdrop'] = next((e for e in ((state.get('status') or {}).get('entries') or [])
+                                if e.get('rect') == {'x': row['x'], 'y': row['y'], 'w': row['w'], 'h': row['h']}), None)
+        row['blurState'] = next((w for w in state.get('windows') or [] if w.get('pid') == row['pid']), None)
+        row['boot'] = next((r['data'] for r in h.s.rows() if r.get('event') == 'test'
+                            and r.get('windowId') == 'native-explorer' and r['data'].get('tag') == 'boot'
+                            and r['data'].get('pid') == row['pid']), None)
         ready.extend({'after': f'picker {len(pickers) + 1}', **b} for b in h.eval(READY_JS) or [])
         h.eval(DROP_READY_JS)
         margin = 40
@@ -191,9 +214,18 @@ def run(h):
     for n, p in enumerate(pickers, 1):
         row, caller = p['row'], caller_rows.get(p['caller']) or {}
         h.check(f'picker {n} ({row["type"]}): Meta WM class is {FILE_PICKER} (o2)', row['wmClass'] == FILE_PICKER, row=row)
+        # comm is the first 15 bytes of the executable's name
         h.check(f'picker {n}: the portal\'s picker process (winp-gtk-explorer under winp-file-portal)',
-                p['process'] == {'comm': 'winp-gtk-explo', 'parent': 'win11-file-port'}, process=p['process'],
+                p['process'] == {'comm': 'winp-gtk-explor', 'parent': 'winp-file-porta'}, process=p['process'],
                 pid=row['pid'])
+        backdrop, blur = row.get('backdrop') or {}, row.get('blurState') or {}
+        h.check(f'picker {n}: File Explorer\'s Acrylic Liquid Glass and shadow while it is focused',
+                backdrop.get('effect') is True and backdrop.get('shadow') is True and blur.get('blur') is True,
+                backdrop=backdrop, blurState=blur)
+        boot = row.get('boot') or {}
+        h.check(f'picker {n}: GNOME\'s icon theme and font from GSettings, without portals',
+                {'iconTheme': boot.get('iconTheme'), 'fontName': boot.get('fontName')} == desktop,
+                picker=boot, desktop=desktop)
         h.check(f'picker {n}: transient for the caller\'s window ({p["caller"]})',
                 row['parent'] == p['caller'] and row['parentSeq'] == caller.get('seq'), row=row, caller=caller)
         h.check(f'picker {n}: GNOME groups it under the caller (WindowTracker, via the transient parent)',

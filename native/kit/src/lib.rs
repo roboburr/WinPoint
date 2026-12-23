@@ -171,6 +171,7 @@ pub mod chart;
 pub mod controls;
 pub mod ctx;
 pub mod dev;
+mod desktop_settings;
 pub mod format;
 pub mod frame;
 mod glyph_data;

@@ -226,7 +226,7 @@ fn exec_self(app: &gtk::Application, args: &[String], token: Option<&str>) -> st
 /// unless set: outside a sandbox GTK 4 shows its own file dialog in this process; with the flag, GTK's file dialog
 /// asks the desktop's FileChooser portal as a Flatpak app's does (Win11's picker when the portal configuration
 /// chooses it; tests/gnome/scenarios/r2d-picker.py). The portal's own picker gets GDK_DEBUG=no-portals (host
-/// picker.rs). The user's values go into WIN11SHELL_USER_GPU (unless a WinPoint parent passed its marker on), so the
+/// picker.rs) and reads GNOME's settings itself (desktop_settings.rs). The user's values go into WIN11SHELL_USER_GPU (unless a WinPoint parent passed its marker on), so the
 /// backend gives an app it launches those and not ours (host files/actions.rs GPU_KEYS).
 ///
 /// # Safety
@@ -274,6 +274,9 @@ pub fn run(spec: AppSpec, handler: impl Fn(&Rc<Ctx>, Vec<String>, bool) + 'stati
         .build();
     let startup_spec = spec.clone();
     app.connect_startup(move |app| {
+        // Without portals (the file portal's picker) GTK keeps its defaults: GNOME's icon theme, font and cursor from
+        // GSettings instead (desktop_settings.rs).
+        crate::desktop_settings::install();
         // GSK's cairo renderer with GTK 4.22's automatic font rendering inks a glyph's top pixel row outside the
         // extents GTK computed for it: small text loses the dots of its i's (Disks' 12 px captions), and text that
         // moves leaves that row behind (Explorer's column resize, the Alles header; tests/gnome/scenarios/kit-ui.py).

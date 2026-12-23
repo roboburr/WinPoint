@@ -1,8 +1,9 @@
 //! The harness's dev channel (native/shell/src/dev.rs for apps): with WIN11_DEV_COMMAND (a file the harness
 //! writes one JSON command to) and WIN11_DEV_REPORT (a JSON-lines file reports are appended to), the app reports
 //!   {"event":"test","windowId":"native-<kind>","data":{"tag":"boot","kind":"native-app","app":kind,"pid":pid,
-//!    "renderer":GSK_RENDERER,"fontRendering":"manual"|"automatic"}}
-//! at start (fontRendering: GtkSettings' gtk-font-rendering as the app runs with it, app.rs sets manual under cairo)
+//!    "renderer":GSK_RENDERER,"fontRendering":"manual"|"automatic","iconTheme":name,"fontName":name}}
+//! at start (fontRendering: GtkSettings' gtk-font-rendering as the app runs with it, app.rs sets manual under cairo;
+//! iconTheme and fontName: GtkSettings' as GTK got them, from the settings portal or desktop_settings.rs)
 //! and runs commands with a "native" key whose "app" is this app's kind (the shell and the other apps share
 //! the command file: a command without "app" is the shell's, native/shell/src/dev.rs):
 //!   {"native":"state","tag":t}                    the widget trees of all windows (name, type, css classes,
@@ -43,10 +44,13 @@ pub(crate) fn install(ctx: &Rc<Ctx>) {
         gtk::FontRendering::Automatic => "automatic".to_owned(),
         other => format!("{other:?}"),
     });
+    let settings = gtk::Settings::default();
+    let icon_theme = settings.as_ref().and_then(|s| s.gtk_icon_theme_name()).map(|n| n.to_string());
+    let font_name = settings.as_ref().and_then(|s| s.gtk_font_name()).map(|n| n.to_string());
     write(
         &report,
         json!({"event":"test","windowId":window_id,"data":{"tag":"boot","kind":"native-app","app":kind,"pid":std::process::id(),
-            "renderer":renderer,"fontRendering":font_rendering}}),
+            "renderer":renderer,"fontRendering":font_rendering,"iconTheme":icon_theme,"fontName":font_name}}),
     );
     let command = std::path::PathBuf::from(command);
     glib::timeout_add_local(Duration::from_millis(100), move || {

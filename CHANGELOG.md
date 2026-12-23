@@ -5,6 +5,8 @@ section here.
 
 ## Unreleased
 
+- **The file picker looks like File Explorer.** The Open, Save and Choose folder window that apps show through WinPoint has File Explorer’s Acrylic Liquid Glass and shadow on Ubuntu. On Ubuntu and Omarchy it now shows your icon theme, font and pointer, so folders, drives and files have the same icons as in File Explorer instead of GNOME’s default ones.
+
 ## 1.0.8
 
 2026-12-23

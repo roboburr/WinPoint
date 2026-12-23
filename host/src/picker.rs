@@ -79,7 +79,8 @@ pub(crate) fn show_native(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::inherit());
     // Like this process (GTK_USE_PORTAL=0, run()), the picker's GTK 4 must not ask the portal frontend that is
-    // waiting for this very request (its settings portal).
+    // waiting for this very request (its settings portal). Without that portal GTK keeps its own icon theme and
+    // font, so the picker reads GNOME's from GSettings itself (native/kit/src/desktop_settings.rs).
     if std::env::var_os("GDK_DEBUG").is_none() {
         command.env("GDK_DEBUG", "no-portals");
     }
