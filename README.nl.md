@@ -79,7 +79,7 @@ Beide processortypen gebruiken dezelfde bestanden. Start de installatie als gewo
 - Voor een **handmatige installatie** download je `winpoint-<versie>-source.tar.gz` en het bijbehorende `.sha256`-bestand. In de automatisch aangemaakte archieven van GitHub ontbreekt `SOURCE.json`. Controleer het archief vóór het uitpakken met `sha256sum -c` en de naam van het controlebestand. Het voorbeeld hieronder volgt de versie van deze broncode. De uitgavenotities geven de opdracht voor jouw download.
 
 ```bash
-cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.7-source.tar.gz && ./winpoint-1.0.7/scripts/install.sh
+cd "$(xdg-user-dir DOWNLOAD)" && tar -xzf winpoint-1.0.8-source.tar.gz && ./winpoint-1.0.8/scripts/install.sh
 ```
 
 **Op Omarchy** kies je na de installatie **WinPoint starten** of open je **WinPoint opstarten** in het appmenu. Via **Instellingen › Apps › Opstarten** kies je of WinPoint automatisch start. Meld je af en weer aan om de wijziging toe te passen.

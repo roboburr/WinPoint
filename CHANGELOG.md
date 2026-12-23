@@ -5,6 +5,10 @@ section here.
 
 ## Unreleased
 
+## 1.0.8
+
+2026-12-23
+
 - **Omarchy and other Hyprland setups stay idle when nothing happens.** An invisible strip that keeps room for the taskbar made Hyprland do work about 60 times a second, so it used several processor cores even at rest. Now Hyprland uses no noticeable processor time at rest.
 - **You can drop files on the desktop of a second screen.** As in Windows, files you drag from File Explorer onto the desktop of another screen are moved or copied to your Desktop folder by the same rules, and appear among your desktop icons.
 - **Choose your main display and arrange your screens on Omarchy and other Hyprland setups.** In Settings › Display, "Make this my main display" moves the taskbar and the desktop icons to that screen, as in Windows. You can drag the screens to match how they stand on your desk, and each screen keeps its own resolution.
