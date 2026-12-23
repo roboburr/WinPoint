@@ -1,0 +1,13 @@
+00:33:32 GE0c run lang=nl switch=False seed=defaults MemAvailable=3799976 kB; heavy lock held by an ancestor heavy.sh; run dir /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run; build /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107; source worktree ; scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/desktop-second-screen-drop.py
+00:34:50 private install: exit 0 in 65.0 s, 87339 mutated paths, 0 outside the run dir, ok=True
+00:34:54 GNOME Shell 51.0 up (mode winpoint, unsafe True)
+00:34:59 scenario /home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/desktop-second-screen-drop.py
+00:34:59   check PASS: two monitors
+00:35:02   check PASS: the moved file is byte-identical
+00:35:05   check PASS: Ctrl keeps the source and the copy is byte-identical
+00:35:05   check PASS: All second-screen drop checks passed
+00:35:06 shutdown shell clients: signalled own descendants 193:ibus-daemon, 205:glycin-svg, 282:glycin-image-rs, 520:winp-shell, 1877:glycin-image-rs, 637:winp-panel, 1124:glycin-svg, 355:ibus-memconf, 357:ibus-extension-, 525:ibus-engine-sim
+00:35:06 shutdown gnome-shell: signalled own descendants 169:gnome-shell
+00:35:06 shutdown system bus: signalled own descendants 168:dbus-daemon
+00:35:06 inner sweep: signalled own descendants 1888:glycin-image-rs
+00:35:06 inner done: 0 surfaces, 0 failed []

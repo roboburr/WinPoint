@@ -29,6 +29,7 @@ display.badScale	Ongeldige schaal.	Invalid scale.
 # set(): ApiError "bad_args": the scale must be 0.5-4
 #@ host/src/services/display.rs 44 93bdbbc08f287914 plain
 display.scaleRange	Kies een schaal tussen 50 en 400 procent.	Choose a scale between 50% and 400%.
+display.badPosition	Ongeldige positie voor het beeldscherm.	Invalid display position.
 # set(): ApiError "failed": Hyprland did not answer ok to keyword monitor
 #@ host/src/services/display.rs 52 66a9163925668896 plain
 display.failed	Het beeldscherm kon niet worden aangepast.	Couldn’t change the display.

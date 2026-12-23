@@ -143,5 +143,8 @@
     "winpointAutoCheck": true,
     "autoOpenPrevious": null,
     "ubuntuHoldPrevious": null
+  },
+  "display": {
+    "mainOutput": ""
   }
 }

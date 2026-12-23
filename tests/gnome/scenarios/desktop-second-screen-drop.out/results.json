@@ -1,0 +1,701 @@
+{
+ "harness": "GE0c/GE1h tests/gnome/harness.py",
+ "lang": "nl",
+ "switch": false,
+ "seed": "defaults",
+ "commit": "?",
+ "startedAt": "2026-12-23 00:33:31",
+ "seconds": 95.1,
+ "innerExit": 0,
+ "innerTimedOut": false,
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
+ "source": {
+  "rev": "worktree",
+  "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+ },
+ "lock": "held by an ancestor heavy.sh",
+ "secondMonitor": "1280x960",
+ "memory": {
+  "samples": 31,
+  "intervalSeconds": 0.5,
+  "peak": {
+   "pss_kb": 646596,
+   "rss_kb": 970924,
+   "processes": 20,
+   "t": 13.0
+  },
+  "peakWithoutHarness": {
+   "pss_kb": 553364,
+   "rss_kb": 848124
+  },
+  "minMemAvailableKb": 3582332,
+  "abortedForMemory": false,
+  "peakByName": {
+   "gnome-shell": {
+    "count": 1,
+    "pss_kb": 330230,
+    "rss_kb": 424820
+   },
+   "python3": {
+    "count": 2,
+    "pss_kb": 92751,
+    "rss_kb": 118404
+   },
+   "winp-shell": {
+    "count": 1,
+    "pss_kb": 76831,
+    "rss_kb": 118620
+   },
+   "glycin-svg": {
+    "count": 3,
+    "pss_kb": 42497,
+    "rss_kb": 84040
+   },
+   "winp-panel": {
+    "count": 1,
+    "pss_kb": 26777,
+    "rss_kb": 38092
+   },
+   "winp-gtk-explor": {
+    "count": 1,
+    "pss_kb": 22272,
+    "rss_kb": 55288
+   },
+   "winp-app": {
+    "count": 1,
+    "pss_kb": 19536,
+    "rss_kb": 28432
+   },
+   "ibus-extension-": {
+    "count": 1,
+    "pss_kb": 16509,
+    "rss_kb": 35224
+   },
+   "glycin-image-rs": {
+    "count": 2,
+    "pss_kb": 11270,
+    "rss_kb": 24648
+   },
+   "ibus-daemon": {
+    "count": 1,
+    "pss_kb": 4293,
+    "rss_kb": 12052
+   },
+   "dbus-daemon": {
+    "count": 2,
+    "pss_kb": 1477,
+    "rss_kb": 10276
+   },
+   "ibus-engine-sim": {
+    "count": 1,
+    "pss_kb": 855,
+    "rss_kb": 8360
+   },
+   "ibus-memconf": {
+    "count": 1,
+    "pss_kb": 817,
+    "rss_kb": 8272
+   },
+   "bwrap": {
+    "count": 1,
+    "pss_kb": 282,
+    "rss_kb": 1548
+   },
+   "dbus-run-sessio": {
+    "count": 1,
+    "pss_kb": 199,
+    "rss_kb": 2848
+   }
+  },
+  "seenByName": {
+   "gnome-shell": {
+    "pss_kb": 330230,
+    "first": 0.5
+   },
+   "glycin-svg": {
+    "pss_kb": 110622,
+    "first": 1.5
+   },
+   "winp-shell": {
+    "pss_kb": 79852,
+    "first": 3.6
+   },
+   "python3": {
+    "pss_kb": 56824,
+    "first": 0.0
+   },
+   "winp-panel": {
+    "pss_kb": 26815,
+    "first": 4.1
+   },
+   "winp-gtk-explor": {
+    "pss_kb": 22857,
+    "first": 9.4
+   },
+   "winp-app": {
+    "pss_kb": 19620,
+    "first": 9.4
+   },
+   "ibus-extension-": {
+    "pss_kb": 16549,
+    "first": 1.5
+   },
+   "glycin-image-rs": {
+    "pss_kb": 8541,
+    "first": 1.5
+   },
+   "ibus-daemon": {
+    "pss_kb": 4352,
+    "first": 1.5
+   },
+   "ibus-engine-sim": {
+    "pss_kb": 887,
+    "first": 3.6
+   },
+   "ibus-memconf": {
+    "pss_kb": 877,
+    "first": 1.5
+   },
+   "dbus-daemon": {
+    "pss_kb": 777,
+    "first": 0.5
+   },
+   "bwrap": {
+    "pss_kb": 282,
+    "first": 0.0
+   },
+   "dbus-run-sessio": {
+    "pss_kb": 201,
+    "first": 0.5
+   }
+  }
+ },
+ "install": {
+  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+  "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
+  "exit": 0,
+  "seconds": 65.0,
+  "mutatingSyscallPaths": 87339,
+  "writesOutsideRun": [],
+  "failedWritesOutsideRun": [],
+  "binaries": {
+   "winp-explorer": true,
+   "winp-panel": true,
+   "winp-app": true,
+   "winp-launch": true,
+   "winp-index-worker": true,
+   "winp-image-worker": true,
+   "winp-default-apps": true,
+   "winp-file-portal": true,
+   "winp-installer": true,
+   "winp-software-worker": true,
+   "winp-shell": true,
+   "winp-calendar": true,
+   "winp-gtk-explorer": true,
+   "winp-gtk-settings": true,
+   "winp-gtk-taskmgr": true,
+   "winp-gtk-alles": true,
+   "winp-gtk-disks": true,
+   "winp-gtk-defaultapps": true,
+   "winp-gtk-installer": true
+  },
+  "payloadMarker": true,
+  "extensionIdentical": {
+   "cloneBridge.js": true,
+   "desktopBridge.js": true,
+   "displayBridge.js": true,
+   "extension.js": true,
+   "frostedBridge.js": true,
+   "inputBridge.js": true,
+   "launchBridge.js": true,
+   "metadata.json": true,
+   "notificationsBridge.js": true,
+   "panelBridge.js": true,
+   "shortcutBridge.js": true,
+   "start.svg": true,
+   "stylesheet.css": true,
+   "titlebarBridge.js": true
+  },
+  "desktopEntries": [
+   "io.github.win11shell.Calendar.desktop",
+   "io.github.win11shell.DefaultApps.desktop",
+   "io.github.win11shell.Disks.desktop",
+   "io.github.win11shell.Explorer.desktop",
+   "io.github.win11shell.Installer.desktop",
+   "io.github.win11shell.Panel.desktop",
+   "io.github.win11shell.Search.desktop",
+   "io.github.win11shell.Settings.desktop",
+   "io.github.win11shell.TaskManager.desktop"
+  ],
+  "legacyInstalled": [],
+  "desktopExecPrivate": true,
+  "schemasCompiled": true,
+  "portalFiles": [
+   "data/xdg-desktop-portal/portals/win11shell.portal",
+   "data/dbus-1/services/org.freedesktop.impl.portal.desktop.win11shell.service",
+   "config/systemd/user/app-winp-file-portal.service"
+  ],
+  "extensionCopyProblems": [],
+  "ok": true,
+  "sourceTree": {
+   "rev": "worktree",
+   "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint"
+  }
+ },
+ "guardStubCalls": [
+  "00:34:54\tpw-dump\t--monitor --no-colors",
+  "00:34:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "00:34:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "00:34:54\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "00:34:56\tpw-dump\t--monitor --no-colors",
+  "00:34:57\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "00:34:59\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "00:35:00\tpw-dump\t--monitor --no-colors",
+  "00:35:02\twpctl\tget-volume @DEFAULT_AUDIO_SINK@",
+  "00:35:04\twpctl\tget-volume @DEFAULT_AUDIO_SINK@"
+ ],
+ "updateToolCalls": [],
+ "leftoverProcessesAfterInner": [],
+ "socketCleanup": {
+  "removed": [
+   "cache/ibus/dbus-HAvMIXDE"
+  ],
+  "left": [],
+  "ok": true
+ },
+ "socketWatch": {
+  "intervalSeconds": 2.0,
+  "scans": 8,
+  "maxScanSeconds": 0.261,
+  "roots": [
+   "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
+   "/etc",
+   "/run/udev",
+   "/var/cache/fontconfig"
+  ],
+  "appeared": [],
+  "ok": true,
+  "runSockets": [
+   "cache/ibus/dbus-HAvMIXDE"
+  ],
+  "runUnlisted": []
+ },
+ "scenario": {
+  "scenario": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/scenarios/desktop-second-screen-drop.py",
+  "startLanguage": "nl",
+  "steps": [
+   {
+    "step": "pointer_prepare",
+    "t": 0.8,
+    "result": {
+     "pointer": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 0.82,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     },
+     {
+      "index": 1,
+      "x": 1440,
+      "y": 0,
+      "w": 1280,
+      "h": 960,
+      "primary": false,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "monitors",
+    "t": 0.82,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     },
+     {
+      "index": 1,
+      "x": 1440,
+      "y": 0,
+      "w": 1280,
+      "h": 960,
+      "primary": false,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "record",
+    "t": 0.82,
+    "args": {
+     "key": "desktop-app-drop.closed-prior-explorer-windows"
+    }
+   },
+   {
+    "step": "open",
+    "t": 1.33,
+    "args": {
+     "spec": "explorer",
+     "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/home/Documents/Sleepbron twee",
+     "name": "second-screen-explorer"
+    },
+    "result": {
+     "name": "second-screen-explorer",
+     "kind": "explorer",
+     "window": "native-explorer",
+     "pid": 1719,
+     "page": null,
+     "alive": true,
+     "boot": {
+      "app": "explorer",
+      "fontRendering": "manual",
+      "kind": "native-app",
+      "pid": 1719,
+      "renderer": "cairo",
+      "tag": "boot"
+     }
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 1.33,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     },
+     {
+      "index": 1,
+      "x": 1440,
+      "y": 0,
+      "w": 1280,
+      "h": 960,
+      "primary": false,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "record",
+    "t": 1.78,
+    "args": {
+     "key": "desktop-app-drop.placement-request.1719"
+    }
+   },
+   {
+    "step": "record",
+    "t": 2.39,
+    "args": {
+     "key": "desktop-app-drop.placement-actual.1719"
+    }
+   },
+   {
+    "step": "monitors",
+    "t": 2.39,
+    "result": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     },
+     {
+      "index": 1,
+      "x": 1440,
+      "y": 0,
+      "w": 1280,
+      "h": 960,
+      "primary": false,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "step": "native",
+    "t": 4.0,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 5
+    }
+   },
+   {
+    "step": "screenshot",
+    "t": 4.91,
+    "args": {
+     "name": "second-screen-file-moved"
+    },
+    "result": {
+     "png": "second-screen-file-moved.png",
+     "area": null,
+     "pixels": {
+      "rect": [
+       0,
+       0,
+       2720,
+       960
+      ],
+      "distinctColours": 3618,
+      "meanLevel": 58.8,
+      "looksBlank": false
+     }
+    }
+   },
+   {
+    "step": "native",
+    "t": 6.52,
+    "args": {
+     "native": "state"
+    },
+    "result": {
+     "toplevels": 5
+    }
+   },
+   {
+    "step": "close",
+    "t": 7.09,
+    "args": {
+     "name": "second-screen-explorer"
+    }
+   },
+   {
+    "step": "record",
+    "t": 7.09,
+    "args": {
+     "key": "private-settings.desktop"
+    }
+   }
+  ],
+  "checks": [
+   {
+    "check": "two monitors",
+    "ok": true,
+    "t": 0.82,
+    "monitors": [
+     {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "primary": true,
+      "fullscreen": false
+     },
+     {
+      "index": 1,
+      "x": 1440,
+      "y": 0,
+      "w": 1280,
+      "h": 960,
+      "primary": false,
+      "fullscreen": false
+     }
+    ]
+   },
+   {
+    "check": "the moved file is byte-identical",
+    "ok": true,
+    "t": 3.95
+   },
+   {
+    "check": "Ctrl keeps the source and the copy is byte-identical",
+    "ok": true,
+    "t": 6.47
+   },
+   {
+    "check": "All second-screen drop checks passed",
+    "ok": true,
+    "t": 6.52,
+    "failed": []
+   }
+  ],
+  "records": {
+   "desktop-app-drop.closed-prior-explorer-windows": {
+    "count": 0,
+    "pids": []
+   },
+   "desktop-app-drop.placement-request.1719": {
+    "requested": [
+     740,
+     120,
+     660,
+     520
+    ],
+    "before": {
+     "x": 170,
+     "y": 66,
+     "w": 1100,
+     "h": 720,
+     "mapped": true
+    }
+   },
+   "desktop-app-drop.placement-actual.1719": {
+    "requested": [
+     740,
+     120,
+     660,
+     520
+    ],
+    "actual": {
+     "x": 740,
+     "y": 120,
+     "w": 694,
+     "h": 520,
+     "mapped": true
+    }
+   },
+   "private-settings.desktop": {
+    "showIcons": true,
+    "iconSize": "medium",
+    "autoArrange": false,
+    "alignToGrid": true,
+    "sortBy": "name",
+    "positions": {},
+    "showThisPC": true,
+    "showTrash": true,
+    "showHome": false
+   }
+  },
+  "shots": [
+   "second-screen-file-moved.png"
+  ],
+  "error": null,
+  "seconds": 7.09,
+  "surfaces": {
+   "panel": {
+    "name": "panel",
+    "kind": "panel",
+    "window": "native",
+    "pid": 520,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "desktop": {
+    "name": "desktop",
+    "kind": "desktop",
+    "window": "native",
+    "pid": 520,
+    "page": null,
+    "alive": true,
+    "shell": true
+   },
+   "start": {
+    "name": "start",
+    "kind": "start",
+    "window": "native",
+    "pid": 520,
+    "page": null,
+    "alive": true,
+    "shell": true
+   }
+  },
+  "failedChecks": [],
+  "failedChecksUnknown": []
+ },
+ "inner": {
+  "facts": {
+   "systemBus": "unix:path=/tmp/w11-rt/sbus,guid=6c478a6532da98bd22ef62b26b2b091a",
+   "shellArgv": [
+    "gnome-shell",
+    "--headless",
+    "--unsafe-mode",
+    "--virtual-monitor=1440x900",
+    "--virtual-monitor=1280x960",
+    "--wayland-display=w11-wl",
+    "--no-x11",
+    "--mode=winpoint"
+   ],
+   "unsafeMode": true,
+   "shellVersion": "51.0",
+   "sessionMode": "winpoint",
+   "monitors": [
+    {
+     "index": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 900,
+     "primary": true
+    },
+    {
+     "index": 1,
+     "x": 1440,
+     "y": 0,
+     "w": 1280,
+     "h": 960,
+     "primary": false
+    }
+   ],
+   "extension": {
+    "state": 1,
+    "active": true,
+    "path": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/gnome/run/data/gnome-shell/extensions/winp-gnome@win11shell.local",
+    "error": ""
+   },
+   "extensionCopyIdentical": true,
+   "nativeBoot": {
+    "kind": "native-shell",
+    "pid": 520,
+    "tag": "boot"
+   },
+   "windowIds": {
+    "native": 520
+   },
+   "notificationsAtStart": [
+    {
+     "source": "System",
+     "notifications": [
+      {
+       "title": "Screen Lock disabled",
+       "body": "Screen Locking requires the GNOME display manager"
+      }
+     ]
+    }
+   ],
+   "notificationsAfterDismiss": [],
+   "notificationsAtEnd": [],
+   "shellAliveAtEnd": true
+  },
+  "surfaces": [],
+  "shots": [
+   {
+    "file": "second-screen-file-moved.png",
+    "group": "scenario",
+    "bytes": 2000064,
+    "area": null
+   }
+  ],
+  "attentionNotifications": []
+ },
+ "copiedScreenshots": [
+  "tests/gnome/scenarios/desktop-second-screen-drop.out/second-screen-file-moved.png"
+ ]
+}

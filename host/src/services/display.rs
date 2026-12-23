@@ -367,7 +367,24 @@ impl Display {
             .trim_end_matches('0')
             .trim_end_matches('.')
             .to_owned();
-        let applied = format!("{name},{mode},{}x{},{scale}", current["x"], current["y"]);
+        // A new place in the layout (Settings' arrangement, dragged as in Windows), in Hyprland's layout pixels;
+        // Hyprland takes negative positions too.
+        let position = match (args.get("x"), args.get("y")) {
+            (None, None) => None,
+            (Some(x), Some(y)) => Some(
+                x.as_i64()
+                    .zip(y.as_i64())
+                    .filter(|(x, y)| x.abs() <= 65_536 && y.abs() <= 65_536)
+                    .ok_or_else(|| {
+                        ApiError::tr("bad_args", self.ctx.lang(), "display.badPosition", crate::i18n::NO_PARAMS)
+                    })?,
+            ),
+            _ => {
+                return Err(ApiError::tr("bad_args", self.ctx.lang(), "display.badPosition", crate::i18n::NO_PARAMS));
+            }
+        };
+        let (x, y) = position.unwrap_or((integer(&current["x"]).unwrap_or(0), integer(&current["y"]).unwrap_or(0)));
+        let applied = format!("{name},{mode},{x}x{y},{scale}{}", turned(&current));
         // Omarchy tracks monitor identities and reflows neighbouring outputs.
         // Reuse its CLI on Lua Hyprland instead of sending a legacy keyword.
         if crate::hypr::dispatch::lua() && std::path::Path::new("/usr/bin/omarchy").is_file() {
@@ -380,10 +397,30 @@ impl Display {
             if choose_scale && ok && number(&current["scale"]) != number(&args["scale"]) {
                 ok = omarchy_monitor("scaling", name, &scale);
             }
+            if ok && let Some(at) = position {
+                // Omarchy places and remembers them, all in one eval (omarchy hyprland monitor layout NAME=XxY ...)
+                let places = pinned_layout(&mons, name, at).into_iter().map(|(n, x, y)| format!("{n}={x}x{y}"));
+                ok = std::process::Command::new("/usr/bin/omarchy")
+                    .args(["hyprland", "monitor", "layout"])
+                    .args(places)
+                    .output()
+                    .is_ok_and(|r| r.status.success());
+            }
             if !ok {
                 return Err(ApiError::tr("failed", self.ctx.lang(), "display.failed", crate::i18n::NO_PARAMS));
             }
-            return Ok(json!({"ok":true,"previous":{"mode":current["mode"],"scale":current["scale"]},"applied":applied}));
+            return Ok(json!({"ok":true,"previous":{"mode":current["mode"],"scale":current["scale"],"x":current["x"],"y":current["y"]},"applied":applied}));
+        }
+        if position.is_some() {
+            // the others first, where they are (nothing moves yet), then the moved one
+            for (other, x, y) in pinned_layout(&mons, name, (x, y)).into_iter().filter(|(n, ..)| n != name) {
+                let Some(m) = mons.iter().find(|m| m["name"] == other.as_str()).map(monitor_dict) else { continue };
+                let pin = format!("{other},{},{x}x{y},{}{}", string(&m["mode"]), m["scale"], turned(&m));
+                if hypr(&format!("[[BATCH]]keyword monitor {pin}")).is_none_or(|s| s.trim() != "ok") {
+                    return Err(ApiError::tr("failed", self.ctx.lang(), "display.failed", crate::i18n::NO_PARAMS));
+                }
+                persist(&self.ctx, &other, &pin);
+            }
         }
         let reply = hypr(&format!("[[BATCH]]keyword monitor {applied}"));
         if reply
@@ -399,7 +436,7 @@ impl Display {
         }
         persist(&self.ctx, name, &applied);
         Ok(
-            json!({"ok":true,"previous":{"mode":current["mode"],"scale":current["scale"]},"applied":applied}),
+            json!({"ok":true,"previous":{"mode":current["mode"],"scale":current["scale"],"x":current["x"],"y":current["y"]},"applied":applied}),
         )
     }
 }
@@ -523,12 +560,41 @@ fn hypr_raw() -> Option<Vec<Value>> {
     }
     empty
 }
+/// Every shown monitor's place after a move: the moved one at `at`, the others where they are. All of them pinned
+/// at once, as Windows keeps a layout: a monitor on Hyprland's "auto" placement moved along otherwise (to the right
+/// of the moved one), and Terugzetten did not bring the old layout back.
+fn pinned_layout(mons: &[Value], name: &str, at: (i64, i64)) -> Vec<(String, i64, i64)> {
+    mons.iter()
+        .filter(|m| !truth(&m["disabled"]) && m["mirrorOf"].as_str().is_none_or(|s| s.is_empty() || s == "none"))
+        .filter_map(|m| {
+            let n = m["name"].as_str()?;
+            let here = (integer(&m["x"]).unwrap_or(0), integer(&m["y"]).unwrap_or(0));
+            Some((n.to_owned(), if n == name { at.0 } else { here.0 }, if n == name { at.1 } else { here.1 }))
+        })
+        .collect()
+}
+
+/// A monitor rule's rotation (`,transform,N`), kept when the rule is written again; empty when it is not turned.
+fn turned(m: &Value) -> String {
+    match integer(&m["transform"]).unwrap_or(0) {
+        0 => String::new(),
+        t => format!(",transform,{t}"),
+    }
+}
+
+/// Hyprland's monitors as display.list gives them, the main display (Settings' "Make this my main display",
+/// hypr/bridge.rs `main_output`) marked `primary`.
 fn hypr_monitors() -> Option<Value> {
     hypr_raw().map(|a| {
+        let main = crate::hypr::main_output(&a);
         Value::Array(
             a.iter()
                 .filter(|m| m.is_object())
-                .map(monitor_dict)
+                .map(|m| {
+                    let mut dict = monitor_dict(m);
+                    dict["primary"] = json!(main.is_some() && main.as_deref() == m["name"].as_str());
+                    dict
+                })
                 .collect(),
         )
     })

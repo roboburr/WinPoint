@@ -2,7 +2,8 @@
 //! area, whatever size it is asked for (a run with two monitors, 16-11: asked for both, the desktop stayed 1440 x 852
 //! on the first). So the desktop itself (grid.rs, with the icons) covers the primary monitor, and every other monitor
 //! gets a window of its own with the wallpaper drawn for that monitor and the desktop's background menu on a right
-//! click (its "dt" actions are the desktop's; what it makes goes to the icons on the primary monitor).
+//! click (its "dt" actions are the desktop's; what it makes goes to the icons on the primary monitor). Files dropped
+//! on it go to the desktop folder as well and appear among those icons (dnd.rs `install_screen`).
 //!
 //! Each window carries the Wayland app ID io.github.win11shell.SecondaryDesktop.Monitor<N>; the extension
 //! (extension/desktopBridge.js) makes it a desktop window below everything on that monitor, as it does the desktop.
@@ -173,6 +174,8 @@ fn create(desk: &Rc<Desk>, index: i64, name: Option<&str>, pos: (i32, i32), size
         }
     });
     layer.add_controller(press);
+    // files dropped here go to the desktop, as on the main display (dnd.rs install_screen)
+    super::dnd::install_screen(desk, layer.upcast_ref());
     // only the desktop's desktop-quit ends it (clear)
     window.connect_close_request(|_| gtk::glib::Propagation::Stop);
     crate::theme::style_window(&window);

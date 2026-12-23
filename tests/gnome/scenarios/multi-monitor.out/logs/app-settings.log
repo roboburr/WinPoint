@@ -1,4 +1,164 @@
 Win11 GNOME: geen systemd-gebruikersbeheerder; procesisolatie en de shell-geheugenlimiet zijn hier niet beschikbaar.
 
-(io.github.win11shell.Settings:1917): Gdk-WARNING **: 07:59:18.344: Failed to read portal settings: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Desktop was not provided by any .service files
-WARNING: Glycin running without sandbox.
+(io.github.win11shell.Settings:1902): Gdk-WARNING **: 01:13:42.670: Failed to read portal settings: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Desktop was not provided by any .service files
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.759: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:13:42.760: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.687: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.689: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.689: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.689: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.689: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.965: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:10.966: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:16.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:16.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:16.688: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:16.688: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:18.213: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:18.213: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:18.213: gtk_icon_theme_lookup_by_gicon: assertion 'size > 0' failed
+
+(io.github.win11shell.Settings:1902): Gtk-CRITICAL **: 01:14:18.213: gtk_icon_paintable_is_symbolic: assertion 'GTK_IS_ICON_PAINTABLE (icon)' failed

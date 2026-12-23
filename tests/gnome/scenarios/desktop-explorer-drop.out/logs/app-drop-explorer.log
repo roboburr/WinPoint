@@ -1,4 +1,4 @@
 Win11 GNOME: geen systemd-gebruikersbeheerder; procesisolatie en de shell-geheugenlimiet zijn hier niet beschikbaar.
 
-(io.github.win11shell.Explorer:1654): Gdk-WARNING **: 11:50:15.178: Failed to read portal settings: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Desktop was not provided by any .service files
+(io.github.win11shell.Explorer:1487): Gdk-WARNING **: 00:33:19.973: Failed to read portal settings: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Desktop was not provided by any .service files
 WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.

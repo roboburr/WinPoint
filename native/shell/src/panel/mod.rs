@@ -116,6 +116,7 @@ pub fn install(shell: &Rc<Shell>) {
     });
     let inp = input.clone();
     let hook = Rc::new(move |w: &gtk::ApplicationWindow| {
+        inp.resend();
         if let Some(clock) = w.frame_clock() {
             let inp = inp.clone();
             clock.connect_after_paint(move |_| inp.after_paint());
@@ -128,7 +129,7 @@ pub fn install(shell: &Rc<Shell>) {
     let inp = input.clone();
     host.on_change(move |_| inp.sync());
     let inp = input.clone();
-    window.connect_map(move |_| inp.sync());
+    window.connect_map(move |_| inp.resend());
     window.connect_default_height_notify(move |_| input.sync());
 
     // Geometry follows the monitor.
@@ -270,6 +271,18 @@ impl Input {
         // GTK sends the region with the surface's next commit: draw one, and announce it after.
         self.announce.set(true);
         self.window.queue_draw();
+    }
+
+    /// A new or remapped surface (the layer shell makes one when the taskbar moves to another monitor: Settings'
+    /// main display) takes input everywhere until it gets a region. Send the region again even when its rectangles
+    /// did not change (GDK skips a region equal to the last one, hence the empty one first): otherwise the
+    /// invisible rest of the panel swallowed every click on that monitor (Hyprland).
+    fn resend(&self) {
+        if let Some(surface) = self.window.surface() {
+            surface.set_input_region(Some(&Region::create()));
+        }
+        self.rects.borrow_mut().clear();
+        self.sync();
     }
 
     /// After a frame: a region set before it went out with it, so tell the extension (from an idle: GDK flushes

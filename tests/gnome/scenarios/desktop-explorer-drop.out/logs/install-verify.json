@@ -1,8 +1,8 @@
 {
  "source": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint",
- "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-104",
+ "buildDir": "/home/robin/.codex/worktrees/winpoint-explorer-launch/winpoint/tests/build/native-107",
  "exit": 0,
- "seconds": 101.2,
+ "seconds": 68.0,
  "mutatingSyscallPaths": 87339,
  "writesOutsideRun": [],
  "failedWritesOutsideRun": [],

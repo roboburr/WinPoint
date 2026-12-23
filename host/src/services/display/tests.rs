@@ -545,3 +545,20 @@ fn night_light_is_turned_off_until_tomorrow_and_back_on() {
     );
     assert_eq!(t.display.night_light(&gone)["available"], false);
 }
+
+#[test]
+fn moving_a_hyprland_monitor_pins_every_shown_monitor_where_it_is() {
+    let mons = vec![
+        json!({"name": "Virtual-1", "x": 0, "y": 0, "disabled": false, "mirrorOf": "none"}),
+        json!({"name": "Virtual-2", "x": 1280, "y": 0, "disabled": false, "mirrorOf": "none"}),
+        json!({"name": "HDMI-A-1", "x": 0, "y": 0, "disabled": true, "mirrorOf": "none"}),
+        json!({"name": "DP-1", "x": 0, "y": 0, "disabled": false, "mirrorOf": "Virtual-1"}),
+    ];
+    assert_eq!(
+        pinned_layout(&mons, "Virtual-2", (-1280, 32)),
+        vec![("Virtual-1".to_owned(), 0, 0), ("Virtual-2".to_owned(), -1280, 32)],
+        "the moved one at its new place, the other where it is; off and mirrored outputs are left alone"
+    );
+    assert_eq!(turned(&json!({"transform": 0})), "");
+    assert_eq!(turned(&json!({"transform": 1})), ",transform,1", "a turned monitor stays turned");
+}

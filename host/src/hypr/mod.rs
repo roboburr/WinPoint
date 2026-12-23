@@ -4,5 +4,5 @@ pub(crate) mod bridge;
 pub(crate) mod dispatch;
 pub(crate) mod ipc;
 
-pub(crate) use bridge::run;
+pub(crate) use bridge::{main_output, run};
 

@@ -124,6 +124,10 @@ struct State {
     monitors_slot: gtk::Box,
     scale_slot: gtk::Box,
     tiles: RefCell<Vec<(String, gtk::Button)>>,
+    /// whether Meerdere beeldschermen is open: every render builds it again
+    multi_open: Cell<bool>,
+    /// the arrangement's scale and offsets (layout_tiles): k, ox, oy, min_x, min_y
+    geom: Cell<(f64, f64, f64, f64, f64)>,
 }
 
 impl State {
@@ -309,13 +313,57 @@ fn render_scale(p: &Page, st: &Rc<State>) {
     );
     card.set_control(&common::sized(rate_dd.widget(), dd_width()));
     group.add(card.widget());
+    if mons.len() > 1 {
+        group.add(hypr_multiple_displays(p, st, &mon).widget());
+    }
     common::set_slot(&st.scale_slot, &[group.widget().clone().upcast()]);
+}
+
+/// Meerdere beeldschermen under Hyprland: Dit mijn hoofdbeeldscherm maken. Hyprland has no main display of its own:
+/// WinPoint keeps the choice (settings display.mainOutput) and puts the taskbar's clock and tray, Start and the
+/// desktop icons on it (host hypr/bridge.rs `preferred_output`); display.list marks it `primary`.
+fn hypr_multiple_displays(p: &Page, st: &Rc<State>, mon: &Value) -> SettingsExpander {
+    let exp = SettingsExpander::new("devices", t("Meerdere beeldschermen", "Multiple displays"), t("Kies de presentatiemodus voor je beeldschermen", "Choose the presentation mode for your displays"));
+    exp.header_button().set_widget_name("st-display-multiple");
+    exp.set_expanded(st.multi_open.get());
+    {
+        let st2 = Rc::downgrade(st);
+        exp.connect_toggled(move |open| {
+            if let Some(st) = st2.upgrade() {
+                st.multi_open.set(open);
+            }
+        });
+    }
+    let primary = mon["primary"] == true;
+    let main = c::checkbox(t("Dit mijn hoofdbeeldscherm maken", "Make this my main display"));
+    main.set_widget_name("st-display-primary");
+    main.set_active(primary);
+    main.set_sensitive(!primary);
+    {
+        let (pp, st2, name) = (p.clone(), st.clone(), mon["name"].as_str().unwrap_or_default().to_owned());
+        main.connect_toggled(move |b| {
+            if !b.is_active() || name.is_empty() {
+                return;
+            }
+            let (pp2, st3) = (pp.clone(), st2.clone());
+            common::set_setting(&pp, "display.mainOutput", json!(name), move |_| {
+                // display.changed follows within half a second; read it now so the tick moves at once
+                let pp3 = pp2.clone();
+                pp2.spawn(async move { reload(&pp3, &st3).await });
+            });
+        });
+    }
+    let row = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    row.append(&main);
+    exp.add(&row);
+    exp
 }
 
 /// display.set, then the 15 s question; Terugzetten (or no answer) sets the previous value again.
 fn apply_change(p: &Page, st: &Rc<State>, mon: &Value, change: Value) {
     let before_mode = current_mode(mon);
     let before_scale = num(mon, "scale", 1.0);
+    let before_pos = (num(mon, "x", 0.0) as i64, num(mon, "y", 0.0) as i64);
     let name = mon["name"].clone();
     let (pp, st2) = (p.clone(), st.clone());
     p.spawn(async move {
@@ -336,7 +384,13 @@ fn apply_change(p: &Page, st: &Rc<State>, mon: &Value, change: Value) {
         if wait.await {
             return;
         }
-        let mut back = if change.get("scale").is_some() { json!({ "scale": before_scale }) } else { json!({ "mode": before_mode }) };
+        let mut back = if change.get("x").is_some() {
+            json!({ "x": before_pos.0, "y": before_pos.1 })
+        } else if change.get("scale").is_some() {
+            json!({ "scale": before_scale })
+        } else {
+            json!({ "mode": before_mode })
+        };
         back["name"] = name;
         let _ = pp.run_with("display.set", back, None, true).await;
         pp.toast(Toast::new(t("De vorige beeldscherminstellingen zijn teruggezet", "The previous display settings were restored")).severity(c::Severity::Info).timeout(3000));
@@ -375,6 +429,9 @@ fn arrangement(p: &Page, st: &Rc<State>) -> gtk::Widget {
             mark_tiles(&st2);
             render_scale(&pp, &st2);
         });
+        if mons.len() > 1 {
+            hypr_drag_tile(p, st, &fixed, &b, &name);
+        }
         fixed.put(&b, 0.0, 0.0);
         tiles.push((name, b));
     }
@@ -403,13 +460,7 @@ fn layout_tiles(st: &State, fixed: &gtk::Fixed, width: i32) {
     if mons.is_empty() {
         return;
     }
-    let rects: Vec<(f64, f64, f64, f64)> = mons
-        .iter()
-        .map(|m| {
-            let s = num(m, "scale", 1.0).max(0.1);
-            (num(m, "x", 0.0), num(m, "y", 0.0), num(m, "width", 0.0) / s, num(m, "height", 0.0) / s)
-        })
-        .collect();
+    let rects: Vec<(f64, f64, f64, f64)> = hypr_rects(&mons).iter().map(|r| (r.0 as f64, r.1 as f64, r.2 as f64, r.3 as f64)).collect();
     let min_x = rects.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
     let min_y = rects.iter().map(|r| r.1).fold(f64::INFINITY, f64::min);
     let max_x = rects.iter().map(|r| r.0 + r.2).fold(f64::NEG_INFINITY, f64::max);
@@ -418,11 +469,95 @@ fn layout_tiles(st: &State, fixed: &gtk::Fixed, width: i32) {
     let (sw, sh) = ((max_x - min_x).max(1.0), (max_y - min_y).max(1.0));
     let k = ((aw - 48.0) / sw).min((ah - 40.0) / sh);
     let (ox, oy) = ((aw - sw * k) / 2.0, (ah - sh * k) / 2.0);
+    st.geom.set((k, ox, oy, min_x, min_y));
     for ((_, b), r) in st.tiles.borrow().iter().zip(rects.iter()) {
         let (x, y) = (ox + (r.0 - min_x) * k + 2.0, oy + (r.1 - min_y) * k + 2.0);
         b.set_size_request(((r.2 * k) - 4.0).max(8.0) as i32, ((r.3 * k) - 4.0).max(8.0) as i32);
         fixed.move_(b, x, y);
     }
+}
+
+/// The monitors of display.list as rectangles in Hyprland's layout: position and logical size (turned and scaled).
+fn hypr_rects(mons: &[Value]) -> Vec<Rect> {
+    mons.iter()
+        .map(|m| {
+            let s = num(m, "scale", 1.0).max(0.1);
+            let (w, h) = (num(m, "width", 0.0), num(m, "height", 0.0));
+            let (w, h) = if num(m, "transform", 0.0) as i64 % 2 == 1 { (h, w) } else { (w, h) };
+            let lw = m["logicalWidth"].as_i64().unwrap_or((w / s).round() as i64);
+            let lh = m["logicalHeight"].as_i64().unwrap_or((h / s).round() as i64);
+            (num(m, "x", 0.0) as i64, num(m, "y", 0.0) as i64, lw, lh)
+        })
+        .collect()
+}
+
+/// Windows' arrangement under Hyprland too: drag a monitor to another's edge; it snaps there (`snap`, as under
+/// GNOME), display.set {x, y} places it and the 15 s question follows. Where nothing fits it goes back.
+fn hypr_drag_tile(p: &Page, st: &Rc<State>, fixed: &gtk::Fixed, b: &gtk::Button, name: &str) {
+    let drag = gtk::GestureDrag::new();
+    drag.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let start: Rc<Cell<(f64, f64)>> = Rc::new(Cell::new((0.0, 0.0)));
+    let grab: Rc<Cell<(f64, f64)>> = Rc::new(Cell::new((0.0, 0.0)));
+    let moved = Rc::new(Cell::new(false));
+    {
+        let (fx, b2, start, grab, moved) = (fixed.clone(), b.clone(), start.clone(), grab.clone(), moved.clone());
+        drag.connect_drag_begin(move |_, x, y| {
+            start.set(fx.child_position(&b2));
+            grab.set(in_arrangement(&b2, &fx, x, y).unwrap_or((x, y)));
+            moved.set(false);
+        });
+    }
+    {
+        let (fx, b2, start, grab, moved) = (fixed.clone(), b.clone(), start.clone(), grab.clone(), moved.clone());
+        drag.connect_drag_update(move |g, _, _| {
+            let Some((dx, dy)) = drag_offset(g, &b2, &fx, grab.get()) else { return };
+            if !moved.get() && dx.hypot(dy) < 6.0 {
+                return;
+            }
+            if !moved.replace(true) {
+                g.set_state(gtk::EventSequenceState::Claimed);
+                b2.add_css_class("st-dragging");
+            }
+            let (x0, y0) = start.get();
+            fx.move_(&b2, x0 + dx, y0 + dy);
+        });
+    }
+    {
+        let (pp, st2, fx, b2, n) = (p.clone(), st.clone(), fixed.clone(), b.clone(), name.to_owned());
+        drag.connect_drag_end(move |g, _, _| {
+            b2.remove_css_class("st-dragging");
+            // where it was let go: motions still queued behind the release were never seen
+            let last = drag_offset(g, &b2, &fx, grab.get());
+            if !(moved.replace(false) || last.is_some_and(|(dx, dy)| dx.hypot(dy) >= 6.0)) {
+                return;
+            }
+            let (x, y) = match last {
+                Some((dx, dy)) => (start.get().0 + dx, start.get().1 + dy),
+                None => fx.child_position(&b2),
+            };
+            let (k, ox, oy, min_x, min_y) = st2.geom.get();
+            let lx = ((x - 2.0 - ox) / k + min_x).round() as i64;
+            let ly = ((y - 2.0 - oy) / k + min_y).round() as i64;
+            let mons = st2.monitors();
+            let rects = hypr_rects(&mons);
+            let Some(index) = mons.iter().position(|m| m["name"].as_str() == Some(n.as_str())) else {
+                return;
+            };
+            match snap(&rects, index, lx, ly) {
+                Some((nx, ny)) if (nx, ny) != (rects[index].0, rects[index].1) => {
+                    // the main display stays the main display, as in Windows: without a choice it was the one at
+                    // 0,0 (host hypr/bridge.rs), which a new layout may give to another monitor
+                    if let Some(main) = mons.iter().find(|m| m["primary"] == true).and_then(|m| m["name"].as_str()) {
+                        common::set_setting(&pp, "display.mainOutput", json!(main), |_| {});
+                    }
+                    *st2.sel.borrow_mut() = n.clone();
+                    apply_change(&pp, &st2, &mons[index], json!({"x": nx, "y": ny}));
+                }
+                _ => render_monitors(&pp, &st2),
+            }
+        });
+    }
+    b.add_controller(drag);
 }
 
 fn render_monitors(p: &Page, st: &Rc<State>) {
@@ -494,6 +629,8 @@ fn hypr_display(p: Page) -> PageFuture {
             monitors_slot: common::slot(),
             scale_slot: common::slot(),
             tiles: RefCell::new(Vec::new()),
+            multi_open: Cell::new(false),
+            geom: Cell::new((1.0, 0.0, 0.0, 0.0, 0.0)),
         });
         render_monitors(&p, &st);
         out.push(st.monitors_slot.clone().upcast());
@@ -1612,24 +1749,41 @@ fn layout_gnome_tiles(gp: &GPage, fixed: &gtk::Fixed, width: i32, rs: &[Rect]) {
     }
 }
 
+/// A point on a tile in the arrangement's coordinates.
+fn in_arrangement(tile: &gtk::Button, fixed: &gtk::Fixed, x: f64, y: f64) -> Option<(f64, f64)> {
+    let p = tile.compute_point(fixed, &gtk::graphene::Point::new(x as f32, y as f32))?;
+    Some((f64::from(p.x()), f64::from(p.y())))
+}
+
+/// How far the pointer moved since the drag began, measured in the arrangement. The gesture's own offsets are the
+/// tile's, and the tile follows the pointer: measured on it, every step shrank by the step before (the tile lagged
+/// behind and stopped short of where it was dropped).
+fn drag_offset(g: &gtk::GestureDrag, tile: &gtk::Button, fixed: &gtk::Fixed, grab: (f64, f64)) -> Option<(f64, f64)> {
+    let (x, y) = g.point(g.last_updated_sequence().as_ref())?;
+    let (x, y) = in_arrangement(tile, fixed, x, y)?;
+    Some((x - grab.0, y - grab.1))
+}
+
 /// Windows' arrangement: drag a monitor to the edge of another; it snaps there and the layout applies.
 fn drag_tile(gp: &Rc<GPage>, fixed: &gtk::Fixed, b: &gtk::Button, _index: usize, connector: &str) {
     let drag = gtk::GestureDrag::new();
     drag.set_propagation_phase(gtk::PropagationPhase::Capture);
     let start: Rc<Cell<(f64, f64)>> = Rc::new(Cell::new((0.0, 0.0)));
+    let grab: Rc<Cell<(f64, f64)>> = Rc::new(Cell::new((0.0, 0.0)));
     let moved = Rc::new(Cell::new(false));
     {
-        let (fx, b2, start) = (fixed.clone(), b.clone(), start.clone());
+        let (fx, b2, start, grab) = (fixed.clone(), b.clone(), start.clone(), grab.clone());
         let moved = moved.clone();
-        drag.connect_drag_begin(move |_, _, _| {
-            let (x, y) = fx.child_position(&b2);
-            start.set((x, y));
+        drag.connect_drag_begin(move |_, x, y| {
+            start.set(fx.child_position(&b2));
+            grab.set(in_arrangement(&b2, &fx, x, y).unwrap_or((x, y)));
             moved.set(false);
         });
     }
     {
-        let (fx, b2, start, moved) = (fixed.clone(), b.clone(), start.clone(), moved.clone());
-        drag.connect_drag_update(move |g, dx, dy| {
+        let (fx, b2, start, grab, moved) = (fixed.clone(), b.clone(), start.clone(), grab.clone(), moved.clone());
+        drag.connect_drag_update(move |g, _, _| {
+            let Some((dx, dy)) = drag_offset(g, &b2, &fx, grab.get()) else { return };
             if !moved.get() && dx.hypot(dy) < 6.0 {
                 return;
             }
@@ -1643,12 +1797,17 @@ fn drag_tile(gp: &Rc<GPage>, fixed: &gtk::Fixed, b: &gtk::Button, _index: usize,
     }
     {
         let (gp2, fx, b2, c2) = (gp.clone(), fixed.clone(), b.clone(), connector.to_owned());
-        drag.connect_drag_end(move |_, _, _| {
+        drag.connect_drag_end(move |g, _, _| {
             b2.remove_css_class("st-dragging");
-            if !moved.replace(false) {
+            // where it was let go: motions still queued behind the release were never seen
+            let last = drag_offset(g, &b2, &fx, grab.get());
+            if !(moved.replace(false) || last.is_some_and(|(dx, dy)| dx.hypot(dy) >= 6.0)) {
                 return;
             }
-            let (x, y) = fx.child_position(&b2);
+            let (x, y) = match last {
+                Some((dx, dy)) => (start.get().0 + dx, start.get().1 + dy),
+                None => fx.child_position(&b2),
+            };
             let (k, ox, oy, min_x, min_y) = GEOMETRY.with(|g| g.get());
             let lx = ((x - 2.0 - ox) / k).round() as i64 + min_x;
             let ly = ((y - 2.0 - oy) / k).round() as i64 + min_y;
@@ -2743,5 +2902,20 @@ mod gnome_tests {
             q.ask(id);
         }
         assert!(q.ask(8), "only the last 32 open questions are kept");
+    }
+
+    #[test]
+    fn hyprland_screens_are_arranged_by_their_logical_size() {
+        let mons = vec![
+            json!({"name": "Virtual-1", "x": 0, "y": 0, "width": 1280, "height": 800, "scale": 1.0, "transform": 0}),
+            json!({"name": "Virtual-2", "x": 1280, "y": 0, "width": 2560, "height": 1600, "scale": 2.0, "transform": 0}),
+            json!({"name": "DP-3", "x": 2560, "y": 0, "width": 1920, "height": 1080, "scale": 1.0, "transform": 1,
+                "logicalWidth": 1080, "logicalHeight": 1920}),
+        ];
+        let rects = hypr_rects(&mons);
+        assert_eq!(rects, vec![(0, 0, 1280, 800), (1280, 0, 1280, 800), (2560, 0, 1080, 1920)]);
+        // two screens: the second one dragged to the left of the first lands against its edge (Hyprland takes a
+        // negative position)
+        assert_eq!(snap(&rects[..2], 1, -1290, 10), Some((-1280, 0)));
     }
 }

@@ -1,0 +1,68 @@
+libmutter-Message: 00:34:50.964: Running GNOME Shell (using mutter 51.0) as a Wayland display server
+libmutter-Message: 00:34:51.153: Added device '/dev/dri/renderD128' (nvidia-drm) using no mode setting.
+libmutter-Message: 00:34:51.154: Created gbm renderer for '/dev/dri/renderD128'
+libmutter-Message: 00:34:51.154: Boot VGA GPU /dev/dri/renderD128 selected as primary
+** Message: 00:34:51.155: Obtained a high priority EGL context
+libmutter-Message: 00:34:51.170: Added virtual monitor Meta-0
+libmutter-Message: 00:34:51.170: Added virtual monitor Meta-1
+libmutter-Message: 00:34:51.172: Using Wayland display name 'w11-wl'
+
+(gnome-shell:169): libmutter-WARNING **: 00:34:51.213: There is no colord server available
+GNOME Shell-Message: 00:34:51.780: Registering session with GDM
+GNOME Shell-Message: 00:34:51.794: Error registering session with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+
+(gnome-shell:169): GNOME Shell-CRITICAL **: 00:34:51.846: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.Shell.CalendarServer was not provided by any .service files
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:117:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+
+(gnome-shell:169): GNOME Shell-CRITICAL **: 00:34:51.847: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.Shell.CalendarServer was not provided by any .service files
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:117:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+GNOME Shell-Message: 00:34:51.868: Update check failed: Error resolving “extensions.gnome.org”: Temporary failure in name resolution
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+GNOME Shell-Message: 00:34:51.887: Failed to register AuthenticationAgent
+portal is not running: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.IBus was not provided by any .service files
+
+(gnome-shell:169): GnomeDesktop-WARNING **: 00:34:54.142: Could not create transient scope for PID 520: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.freedesktop.systemd1" does not exist
+GNOME Shell-Message: 00:34:54.142: No permission to control network connections: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.PolicyKit1 was not provided by any .service files
+GNOME Shell-Message: 00:34:54.142: Update check failed: Error resolving “extensions.gnome.org”: Temporary failure in name resolution
+** Message: 00:34:54.153: Failed to start camera monitor
+GNOME Shell-Message: 00:34:54.184: Failed to get PolKit permission: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.PolicyKit1 was not provided by any .service files
+GNOME Shell-Message: 00:34:54.185: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.GeoClue2 was not provided by any .service files
+Win11 GNOME: geen systemd-gebruikersbeheerder; procesisolatie en de shell-geheugenlimiet zijn hier niet beschikbaar.
+
+(gnome-shell:169): accountsservice-WARNING **: 00:34:54.253: ActUserManager: user (null) has no username (uid: -1)
+
+(gnome-shell:169): libmutter-WARNING **: 00:34:54.462: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-WARNING **: 00:34:54.462: (../src/wayland/meta-wayland-xdg-shell.c:982):meta_wayland_xdg_toplevel_apply_state: runtime check failed: ((!xdg_surface_priv->has_initial_config && !xdg_surface_priv->configure_sent) || (xdg_surface_priv->has_initial_config && xdg_surface_priv->configure_sent))
+
+(gnome-shell:169): libmutter-WARNING **: 00:34:54.466: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+WARNING: Glycin running without sandbox. Bubblewrap (bwrap) doesn't work in the environment.
+
+(gnome-shell:169): libmutter-WARNING **: 00:34:54.532: (../src/core/window.c:4664):meta_window_move_resize_internal: runtime check failed: (priv->is_ready)
+
+(gnome-shell:169): libmutter-CRITICAL **: 00:34:54.628: meta_window_set_stack_position_no_sync: assertion 'window->stack_position >= 0' failed
+GNOME Shell-Message: 00:34:54.701: GNOME Shell started at Wed Dec 23 2026 00:34:51 GMT+0100 (Central European Standard Time)
+GNOME Shell-Message: 00:34:54.701: Registering display with GDM
+GNOME Shell-Message: 00:34:54.719: Error registering display with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+libmutter-Message: 00:34:58.821: Disabling hardware cursors because MUTTER_DEBUG_DISABLE_HW_CURSORS is set
+
+(gnome-shell:169): Clutter-WARNING **: 00:35:00.621: Can't update stage views actor win11-frosted-own-window [StWidget] is on because it needs an allocation.
+
+(gnome-shell:169): Clutter-WARNING **: 00:35:00.621: Can't update stage views actor unnamed [StWidget] is on because it needs an allocation.
+
+(gnome-shell:169): Clutter-WARNING **: 00:35:00.621: Can't update stage views actor unnamed [ClutterActor] is on because it needs an allocation.
+
+(gnome-shell:169): Clutter-WARNING **: 00:35:00.621: Can't update stage views actor unnamed [ClutterActor] is on because it needs an allocation.
+
+(gnome-shell:169): libmutter-WARNING **: 00:35:05.342: Tried to ping window W4 (Sleepbron twee - Verkenner) with a bad serial! Not allowed.
+** Message: 00:35:06.012: Shutting down GNOME Shell
+libmutter-Message: 00:35:06.160: Removed virtual monitor Meta-0
+libmutter-Message: 00:35:06.160: Removed virtual monitor Meta-1

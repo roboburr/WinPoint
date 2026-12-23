@@ -259,13 +259,10 @@ pub fn install(desk: &Rc<Desk>) {
     });
     desk.layer.add_controller(source);
 
-    let formats = gdk::ContentFormatsBuilder::new()
-        .add_type(gdk::FileList::static_type())
-        .add_mime_type(PATHS_MIME)
-        .add_mime_type(URI_MIME)
-        .build();
-    let target =
-        gtk::DropTargetAsync::new(Some(formats), gdk::DragAction::COPY | gdk::DragAction::MOVE);
+    let target = gtk::DropTargetAsync::new(
+        Some(file_formats()),
+        gdk::DragAction::COPY | gdk::DragAction::MOVE,
+    );
     let weak = Rc::downgrade(desk);
     target.connect_accept(move |_, drop| {
         weak.upgrade()
@@ -276,6 +273,7 @@ pub fn install(desk: &Rc<Desk>) {
         let Some(desk) = weak.upgrade() else {
             return gdk::DragAction::empty();
         };
+        let (x, y) = pointer_on(&desk.layer, x, y);
         if own_drop(&desk, drop) {
             return hover(&desk, drop, x, y);
         }
@@ -312,6 +310,7 @@ pub fn install(desk: &Rc<Desk>) {
         let Some(desk) = weak.upgrade() else {
             return false;
         };
+        let (x, y) = pointer_on(&desk.layer, x, y);
         if own_drop(&desk, drop) {
             let session = CURRENT.with(|current| {
                 let mut current = current.borrow_mut();
@@ -329,10 +328,120 @@ pub fn install(desk: &Rc<Desk>) {
         if desk_drag(drop) || !carries_files(drop) {
             return false;
         }
-        drop_foreign(&desk, target, drop, x, y);
+        let (key, into) = desk.foreign_drop_target(x, y);
+        drop_foreign(&desk, target, drop, key, into, Some((x, y)));
         true
     });
     desk.layer.add_controller(target);
+}
+
+/// Where the pointer is on `widget` during a drag. Hyprland puts a drag's entry at the middle of a layer surface
+/// (wl_data_device.enter 640,400 on a 1280×800 monitor, wherever the pointer came in) and only the motions after it
+/// are right: the drop target lit up in the middle, and a file let go before the next motion landed there instead
+/// of where it was dropped. So under Hyprland the bridge's pointer (hyprctl cursorpos) wins when it is on this
+/// widget's monitor; elsewhere, or when it cannot tell, GTK's own point.
+fn pointer_on(widget: &impl IsA<gtk::Widget>, x: f64, y: f64) -> (f64, f64) {
+    if !crate::wayland::is_hyprland() {
+        return (x, y);
+    }
+    let widget = widget.as_ref();
+    let at = || {
+        let on = crate::core::shell()
+            .gnome
+            .call("pointer.position", &serde_json::json!({}))
+            .ok()?;
+        let surface = widget.native()?.surface()?;
+        let monitor = widget.display().monitor_at_surface(&surface)?;
+        if monitor.connector().as_deref() != on["output"].as_str() {
+            return None;
+        }
+        let root = widget.root()?;
+        let local =
+            gtk::graphene::Point::new(on["localX"].as_f64()? as f32, on["localY"].as_f64()? as f32);
+        let p = root.compute_point(widget, &local)?;
+        Some((f64::from(p.x()), f64::from(p.y())))
+    };
+    at().unwrap_or((x, y))
+}
+
+/// What the desktop takes from another window: files.
+fn file_formats() -> gdk::ContentFormats {
+    gdk::ContentFormatsBuilder::new()
+        .add_type(gdk::FileList::static_type())
+        .add_mime_type(PATHS_MIME)
+        .add_mime_type(URI_MIME)
+        .build()
+}
+
+/// Another monitor's desktop (screens.rs) takes files as well, as Windows' desktop does on every display: they go
+/// into the desktop folder by the same rules (move, copy, Ctrl, Shift) and appear on the main display's desktop,
+/// where its icons live, at the first free spot. A drag of the desktop's own icons stays on the main display.
+pub fn install_screen(desk: &Rc<Desk>, layer: &gtk::Widget) {
+    let target = gtk::DropTargetAsync::new(
+        Some(file_formats()),
+        gdk::DragAction::COPY | gdk::DragAction::MOVE,
+    );
+    let weak = Rc::downgrade(desk);
+    target.connect_accept(move |_, drop| {
+        weak.upgrade()
+            .is_some_and(|desk| !own_drop(&desk, drop) && !desk_drag(drop) && carries_files(drop))
+    });
+    let weak = Rc::downgrade(desk);
+    target.connect_drag_enter(move |target, drop, _, _| {
+        let Some(desk) = weak.upgrade() else {
+            return gdk::DragAction::empty();
+        };
+        start_reading(drop);
+        hover_screen(&desk, target, drop)
+    });
+    let weak = Rc::downgrade(desk);
+    target.connect_drag_motion(move |target, drop, _, _| {
+        weak.upgrade().map_or(gdk::DragAction::empty(), |desk| {
+            hover_screen(&desk, target, drop)
+        })
+    });
+    target.connect_drag_leave(|_, drop| {
+        FOREIGN.with(|f| {
+            let mut f = f.borrow_mut();
+            if f.as_ref().is_some_and(|f| &f.drop == drop) {
+                f.take();
+            }
+        });
+    });
+    let weak = Rc::downgrade(desk);
+    target.connect_drop(move |target, drop, _, _| {
+        let Some(desk) = weak.upgrade() else {
+            return false;
+        };
+        if own_drop(&desk, drop) || desk_drag(drop) || !carries_files(drop) {
+            return false;
+        }
+        drop_foreign(&desk, target, drop, None, desktop_folder(&desk), None);
+        true
+    });
+    layer.add_controller(target);
+}
+
+/// The desktop folder as a drop's destination (none while the desktop has not read it yet).
+fn desktop_folder(desk: &Desk) -> Option<DropInto> {
+    Some(desk.s.borrow().dir.clone())
+        .filter(|dir| !dir.is_empty())
+        .map(DropInto::Folder)
+}
+
+/// The pointer over another monitor's desktop: move or copy into the desktop folder, as `hover_foreign` decides.
+fn hover_screen(desk: &Desk, target: &gtk::DropTargetAsync, drop: &gdk::Drop) -> gdk::DragAction {
+    let Some(into) = desktop_folder(desk) else {
+        return gdk::DragAction::empty();
+    };
+    let (ctrl, shift) = modifiers(target);
+    FOREIGN
+        .with(|f| {
+            let f = f.borrow();
+            let f = f.as_ref().filter(|f| &f.drop == drop)?;
+            verdict(&into, f.paths.as_deref(), f.winpoint, ctrl, shift)
+        })
+        .map_or(gdk::DragAction::empty(), |(_, action)| action)
 }
 
 /// A drag that started on a desktop of this process but is not this desktop's own drop (another monitor's desktop
@@ -530,9 +639,16 @@ fn hover_foreign(
 }
 
 /// Read the paths (if hovering had not yet), decide with the keys held at the drop, finish the drop and let the
-/// desktop do the work.
-fn drop_foreign(desk: &Rc<Desk>, target: &gtk::DropTargetAsync, drop: &gdk::Drop, x: f64, y: f64) {
-    let (key, into) = desk.foreign_drop_target(x, y);
+/// desktop do the work. `key` is the icon dropped on (lit while hovering); `point` where on the desktop new
+/// items go (None: its first free spot, a drop on another monitor).
+fn drop_foreign(
+    desk: &Rc<Desk>,
+    target: &gtk::DropTargetAsync,
+    drop: &gdk::Drop,
+    key: Option<String>,
+    into: Option<DropInto>,
+    point: Option<(f64, f64)>,
+) {
     let keys = modifiers(target);
     let chosen = drop.actions();
     let chosen = (
@@ -580,15 +696,24 @@ fn drop_foreign(desk: &Rc<Desk>, target: &gtk::DropTargetAsync, drop: &gdk::Drop
             DropInto::Trash => desk.trash_items(
                 paths
                     .into_iter()
-                    .map(|path| super::grid::Item {
-                        key: path.clone(),
-                        path,
-                        ..Default::default()
+                    .map(|path| {
+                        // the Recycle Bin's message names it ("“x.txt” staat nu in de Prullenbak")
+                        let name = std::path::Path::new(&path)
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default();
+                        super::grid::Item {
+                            key: path.clone(),
+                            label: name.clone(),
+                            name,
+                            path,
+                            ..Default::default()
+                        }
                     })
                     .collect(),
             ),
             DropInto::Folder(dest) => {
-                let point = (dest == desk.s.borrow().dir).then_some((x, y));
+                let point = point.filter(|_| dest == desk.s.borrow().dir);
                 desk.receive(paths, dest, action == gdk::DragAction::COPY, point);
             }
         }

@@ -144,7 +144,46 @@ fn desktop_id_for(app_id: &str) -> Option<&'static str> {
 }
 
 fn parse_monitors(raw: &[Value]) -> Vec<Monitor> {
-    parse_layout(raw, std::env::var("WINPOINT_PRIMARY_OUTPUT").ok().as_deref())
+    parse_layout(raw, preferred_output().as_deref())
+}
+
+/// The output the taskbar's clock and tray, Start and the desktop icons belong on: the one made the main display
+/// in Settings › Display (Windows' "Make this my main display", settings display.mainOutput), else
+/// $WINPOINT_PRIMARY_OUTPUT. Hyprland itself has no main display; without either, `parse_layout` takes the
+/// output at 0,0.
+fn preferred_output() -> Option<String> {
+    chosen_output(&crate::i18n::config_dir())
+        .or_else(|| std::env::var("WINPOINT_PRIMARY_OUTPUT").ok().filter(|name| !name.is_empty()))
+}
+
+/// display.mainOutput in the settings.json of `dir`; the file is read again only when it changed (every Hyprland
+/// event asks).
+fn chosen_output(dir: &std::path::Path) -> Option<String> {
+    type Cache = Option<(std::path::PathBuf, std::time::SystemTime, Option<String>)>;
+    static CACHE: Mutex<Cache> = Mutex::new(None);
+    let path = dir.join("settings.json");
+    let Ok(changed) = std::fs::metadata(&path).and_then(|meta| meta.modified()) else {
+        return None;
+    };
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((known, when, name)) = cache.as_ref()
+        && *known == path
+        && *when == changed
+    {
+        return name.clone();
+    }
+    let name = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|settings| settings["display"]["mainOutput"].as_str().map(str::to_owned))
+        .filter(|name| !name.is_empty());
+    *cache = Some((path, changed, name.clone()));
+    name
+}
+
+/// The name of the main display among Hyprland's `j/monitors` (display.list marks it for Settings).
+pub(crate) fn main_output(raw: &[Value]) -> Option<String> {
+    parse_monitors(raw).into_iter().find(|m| m.primary).map(|m| m.name)
 }
 
 fn parse_layout(raw: &[Value], preferred: Option<&str>) -> Vec<Monitor> {
@@ -192,6 +231,21 @@ fn parse_layout(raw: &[Value], preferred: Option<&str>) -> Vec<Monitor> {
         }
     }
     monitors
+}
+
+/// The pointer (hyprctl cursorpos, layout coordinates) and where it is on the monitor under it. The desktop asks
+/// when a drag comes in: Hyprland puts a drag's entry at the middle of a layer surface (wl_data_device.enter
+/// 640,400 on a 1280×800 monitor, wherever the pointer was), and a file let go before the next motion landed there.
+fn pointer_on(monitors: &[Monitor], at: &Value) -> Option<Value> {
+    let (x, y) = (at["x"].as_f64()?, at["y"].as_f64()?);
+    let m = monitors.iter().find(|m| {
+        let (mx, my) = (m.logical_x() as f64, m.logical_y() as f64);
+        x >= mx && y >= my && x < mx + m.logical_w() as f64 && y < my + m.logical_h() as f64
+    })?;
+    Some(json!({
+        "x": x, "y": y, "output": m.name,
+        "localX": x - m.logical_x() as f64, "localY": y - m.logical_y() as f64,
+    }))
 }
 
 fn query_monitors() -> Vec<Monitor> {
@@ -1033,6 +1087,10 @@ impl Bridge {
             "panel.geometry" => ok(geometry_for_panel(&query_monitors())),
             "panel.monitors" => ok(monitors_json(&query_monitors(), true)),
             "desktop.geometry" => ok(desktop_geometry_json(&query_monitors())),
+            "pointer.position" => match ipc::json("j/cursorpos").and_then(|at| pointer_on(&query_monitors(), &at)) {
+                Some(v) => ok(v),
+                None => err("unavailable", "no pointer position"),
+            },
             "desktop.ready" => {
                 {
                     let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -1430,6 +1488,24 @@ fn interesting_event(line: &str) -> bool {
     )
 }
 
+/// Sync again when settings.json is written: Settings writes it through a temporary file, so a rename counts too.
+fn watch_settings(bridge: &Arc<Bridge>) -> Option<gio::FileMonitor> {
+    let dir = gio::File::for_path(crate::i18n::config_dir());
+    let monitor = dir.monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE).ok()?;
+    let bridge = bridge.clone();
+    monitor.connect_changed(move |_, file, other, _| {
+        let settings = |f: Option<&gio::File>| f.and_then(|f| f.basename()).is_some_and(|name| name == std::path::Path::new("settings.json"));
+        if (settings(Some(file)) || settings(other)) && !bridge.sync_queued.swap(true, Ordering::AcqRel) {
+            let b = bridge.clone();
+            glib::idle_add_once(move || {
+                b.sync_queued.store(false, Ordering::Release);
+                b.sync_and_emit();
+            });
+        }
+    });
+    Some(monitor)
+}
+
 fn spawn_event_watcher(bridge: Arc<Bridge>, stopped: Arc<AtomicBool>, main_loop: glib::MainLoop) {
     std::thread::Builder::new()
         .name("win11-hypr-events".into())
@@ -1551,6 +1627,8 @@ pub(crate) fn run() -> Result<(), String> {
     let main_loop = glib::MainLoop::new(None, false);
     let stopped = Arc::new(AtomicBool::new(false));
     bridge.sync_and_emit();
+    // A new main display (settings.json display.mainOutput) moves the taskbar and the desktop at once.
+    let _settings = watch_settings(&bridge);
     spawn_event_watcher(bridge, stopped.clone(), main_loop.clone());
     main_loop.run();
     stopped.store(true, Ordering::Relaxed);
@@ -1789,5 +1867,40 @@ mod tests {
             if workspace == 10 { assert_eq!(w["monitor"], 4); }
         }
         assert_eq!(original_workspace(&json!({"tags":["x","omarchy-minimized-from-11"]})), Some(11));
+    }
+
+    #[test]
+    fn the_main_display_chosen_in_settings_is_read_from_settings_json() {
+        let dir = std::env::temp_dir().join(format!("winp-main-output-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(chosen_output(&dir), None);
+        std::fs::write(dir.join("settings.json"), r#"{"display":{"mainOutput":"HDMI-A-1"}}"#).unwrap();
+        assert_eq!(chosen_output(&dir).as_deref(), Some("HDMI-A-1"));
+        std::thread::sleep(Duration::from_millis(20));
+        std::fs::write(dir.join("settings.json"), r#"{"display":{"mainOutput":""}}"#).unwrap();
+        assert_eq!(chosen_output(&dir), None, "an empty choice is automatic again");
+        let raw = [json!({"id":0,"name":"eDP-1","x":0,"y":0}), json!({"id":1,"name":"HDMI-A-1","x":1920,"y":0})];
+        let layout = parse_layout(&raw, Some("HDMI-A-1"));
+        assert_eq!(layout.iter().find(|m| m.primary).map(|m| m.name.as_str()), Some("HDMI-A-1"));
+        assert_eq!(desktop_geometry_json(&layout)["monitor"], 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_pointer_is_placed_on_the_monitor_under_it() {
+        let raw = vec![
+            json!({"id": 0, "name": "Virtual-1", "x": 0, "y": 0, "width": 1280, "height": 800, "scale": 1.0}),
+            json!({"id": 1, "name": "DP-2", "x": -1280, "y": 32, "width": 2560, "height": 1600, "scale": 2.0}),
+        ];
+        let mons = parse_layout(&raw, None);
+        let on = pointer_on(&mons, &json!({"x": 1235.5, "y": 400.0})).unwrap();
+        assert_eq!((on["output"].as_str(), on["localX"].as_f64(), on["localY"].as_f64()), (Some("Virtual-1"), Some(1235.5), Some(400.0)));
+        let on = pointer_on(&mons, &json!({"x": -1000.0, "y": 100.0})).unwrap();
+        assert_eq!(
+            (on["output"].as_str(), on["localX"].as_f64(), on["localY"].as_f64()),
+            (Some("DP-2"), Some(280.0), Some(68.0)),
+            "a scaled monitor left of the first one, lower: local in its own logical pixels"
+        );
+        assert!(pointer_on(&mons, &json!({"x": 5000.0, "y": 0.0})).is_none(), "beside every monitor: no answer");
     }
 }
