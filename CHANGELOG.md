@@ -5,6 +5,8 @@ section here.
 
 ## Unreleased
 
+- **Signing in to WinPoint on Ubuntu 26.04 no longer freezes the desktop.** Sometimes the desktop and the taskbar appeared after signing in, but no click or key worked, not even Ctrl+Alt+F3, and restarting didn't help. GNOME started with its overview, and WinPoint closed that overview before GNOME had finished starting up, so the startup never completed. WinPoint now leaves GNOME's startup alone and closes the overview once it's done, without showing it.
+
 ## 1.0.10
 
 2026-12-23

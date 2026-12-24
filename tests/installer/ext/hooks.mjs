@@ -15,6 +15,8 @@ export async function resolve(specifier, context, next) {
         return {url: `${STUB}keyboard`, shortCircuit: true};
     if (specifier === 'resource:///org/gnome/shell/ui/messageTray.js')
         return {url: `${STUB}messageTray`, shortCircuit: true};
+    if (specifier === 'resource:///org/gnome/shell/ui/modalDialog.js')
+        return {url: `${STUB}modalDialog`, shortCircuit: true};
     if (specifier === 'resource:///org/gnome/shell/extensions/extension.js')
         return {url: `${STUB}extension`, shortCircuit: true};
     return next(specifier, context);
@@ -32,6 +34,9 @@ export async function load(url, context, next) {
             source = 'export const getInputSourceManager = () => globalThis.__ge1c.inputSourceManager;';
         else if (what === 'messageTray')
             source = TRAY.map(n => `export const ${n} = globalThis.__ge1c.MessageTray.${n};`).join('\n');
+        else if (what === 'modalDialog')
+            // elevation.js only tests `instanceof ModalDialog.ModalDialog`: no dialog of GNOME's is ever made here
+            source = 'export class ModalDialog {}';
         else
             source = 'export const Extension = globalThis.__ge1c.Extension;';
         return {format: 'module', source, shortCircuit: true};

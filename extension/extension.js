@@ -490,6 +490,9 @@ export default class Win11Taskbar extends Extension {
         const lm = Main.layoutManager;
         if (!lm || lm._winpointStartupOverviewHandled) return;
         lm._winpointStartupOverviewHandled = true;
+        // GNOME picks the overview path of its startup animation from start-in-overview, which is true under
+        // XDG_CURRENT_DESKTOP=WinPoint:GNOME (Ubuntu turns it off for its own session only). This module loads
+        // asynchronously, so this line can come after that choice, with the overview animation already running.
         lm._startInOverview = false;
         const dismiss = () => {
             if (!this._destroyed && Main.overview.visible) {
@@ -497,13 +500,38 @@ export default class Win11Taskbar extends Extension {
                 if (Main.panel?.style === 'transition-duration: 0ms;') Main.panel.style = null;
             }
         };
-        if (lm._startingUp) {
-            this._connect(lm, 'startup-complete', dismiss);
-            this._connect(Main.overview, 'showing', () => {
-                if (lm._startingUp) dismiss();
-            });
+        if (!lm._startingUp) {
+            dismiss();
+            return;
         }
-        dismiss();
+        // Never hide the overview before startup-complete. GNOME 50's OverviewControls.runStartupAnimation awaits an
+        // allocation that a hidden overview never gets, so startup never completes: its invisible cover pane then
+        // keeps every click and actionMode NONE every key, Ctrl+Alt+F-keys included (Ubuntu 26.04, 2026-12-24).
+        // A startup overview that already runs plays out unseen (its group transparent) and goes once startup is done.
+        const mask = () => {
+            const group = lm.overviewGroup;
+            if (group && this._overviewOpacity === undefined) {
+                this._overviewOpacity = group.opacity;
+                group.opacity = 0;
+            }
+        };
+        if (Main.overview.visible) mask();
+        this._connect(Main.overview, 'showing', () => {
+            if (lm._startingUp) mask();
+        });
+        this._connect(Main.overview, 'hidden', () => this._unmaskOverview());
+        this._connect(lm, 'startup-complete', () => {
+            dismiss();
+            if (!Main.overview.visible) this._unmaskOverview();
+        });
+    }
+
+    // Gives the overview back the opacity _suppressStartupOverview took: once it is hidden, or on disable.
+    _unmaskOverview() {
+        if (this._overviewOpacity === undefined) return;
+        const group = Main.layoutManager?.overviewGroup;
+        if (group) group.opacity = this._overviewOpacity;
+        this._overviewOpacity = undefined;
     }
 
     _endPanelPending() {
@@ -799,6 +827,7 @@ export default class Win11Taskbar extends Extension {
         for (const [object,id] of this._signals ?? []) object.disconnect(id);
         for (const [window,id] of this._windowSignals ?? []) window.disconnect(id);
         this._signals = []; this._windowSignals = [];
+        this._unmaskOverview();
         this._restoreTopPanel();
         if (this._topPanelActor) {
             if (this._topPanelVisibleId) this._topPanelActor.disconnect(this._topPanelVisibleId);
