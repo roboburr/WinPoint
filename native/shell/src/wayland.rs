@@ -315,6 +315,23 @@ pub fn set_keyboard_mode(window: &impl IsA<gtk::Window>, exclusive: bool, on_dem
     }
 }
 
+/// Start's horizontal place under Hyprland. Anchored to the bottom edge only, the compositor centres it, which suits
+/// a centred taskbar; above a left-aligned taskbar it also takes the left edge, with the gap it keeps above the
+/// taskbar (GNOME: the extension's panelBridge.js places the window itself, 12 px from the work area's left edge).
+pub fn set_start_left(window: &impl IsA<gtk::Window>, left: bool) {
+    let Some(fns) = load_layer_fns() else {
+        return;
+    };
+    let w: *mut gtk::ffi::GtkWindow = window.upcast_ref::<gtk::Window>().to_glib_none().0;
+    unsafe {
+        if (fns.is_layer_window)(w) == 0 {
+            return;
+        }
+        (fns.set_anchor)(w, Edge::Left as libc::c_int, libc::c_int::from(left));
+        (fns.set_margin)(w, Edge::Left as libc::c_int, if left { crate::start::GAP } else { 0 });
+    }
+}
+
 #[allow(dead_code)]
 pub fn bind_monitor(window: &impl IsA<gtk::Window>, monitor: &gtk::gdk::Monitor) {
     let Some(fns) = load_layer_fns() else {

@@ -272,3 +272,18 @@ Choose another password with uppercase and lowercase letters and a number or two
 Great! This is a very good password.	Uitstekend! Dit is een heel goed wachtwoord.	winpoint	no
 # host/i18n/users.tsv:users.quality.stronger
 Adding more letters, numbers and punctuation will make the password stronger.	Met meer letters, cijfers en leestekens wordt het wachtwoord sterker.	winpoint	no
+# Task Manager and the notifications flyout: WinPoint's name where these texts still said Win11 Shell
+Restart WinPoint	WinPoint herstarten	winpoint	no
+WinPoint has restarted	WinPoint is opnieuw gestart	winpoint	no
+WinPoint would restart.	WinPoint zou opnieuw starten.	winpoint	no
+This version of WinPoint can’t restart processes yet.	Deze versie van WinPoint kan nog geen processen opnieuw starten.	winpoint	no
+WinPoint couldn’t be restarted	WinPoint kon niet opnieuw worden gestart	winpoint	no
+Test mode: WinPoint wasn’t actually restarted	Testmodus: WinPoint is niet echt opnieuw gestart	winpoint	no
+WinPoint is not responding	WinPoint reageert niet	winpoint	no
+WinPoint still isn’t back. Try again.	WinPoint is nog steeds niet terug. Probeer het nog een keer.	winpoint	no
+Restarting WinPoint…	WinPoint wordt opnieuw gestart…	winpoint	no
+WinPoint is responding again	WinPoint reageert weer	winpoint	no
+WinPoint is not responding. Try again in a moment.	WinPoint reageert niet. Probeer het zo opnieuw.	winpoint	no
+No connection to WinPoint. Try again in a moment.	Geen verbinding met WinPoint. Probeer het zo opnieuw.	winpoint	no
+Task Manager for WinPoint	Taakbeheer voor WinPoint	winpoint	no
+Notifications from apps appear here once you use the WinPoint session.	Meldingen van apps verschijnen hier zodra je de WinPoint-sessie gebruikt.	winpoint	no

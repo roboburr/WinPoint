@@ -3,7 +3,8 @@
 //! starts that backend as its child (it dies with the shell) unless WIN11_SHELL_BACKEND="port:token" names a
 //! running one. In a systemd session the child moves a copy of itself
 //! into the shell slice (host process_scope::ensure_native) and exits; that copy writes the instance file with its
-//! own pid, and the shell follows it through a pidfd.
+//! own pid, and the shell follows it through a pidfd. The copy follows the shell the same way (WIN11_NATIVE_OWNER):
+//! a stopped shell (Task Manager's Restart WinPoint, a crash) takes its backend along.
 //!
 //! A supervisor thread (alive as long as the shell, so PR_SET_PDEATHSIG of the backends it starts holds) waits on
 //! the backend. It ends after leaving `<instance>.restart` (host lib.rs `restart_note`, exit status
@@ -127,13 +128,16 @@ impl Spawner {
     fn spawn(&self) -> Result<Child, String> {
         let _ = std::fs::remove_file(&self.instance);
         let _ = std::fs::remove_file(note_path(&self.instance));
+        let parent = std::process::id();
         let mut command = Command::new(&self.host);
         command.arg("--http-only").env("WIN11_NATIVE_INSTANCE", &self.instance).env_remove("WIN11_NATIVE_SHELL");
+        // The backend's copy in the shell slice is no child of the shell, so PR_SET_PDEATHSIG cannot end it with
+        // the shell: it follows this pid itself (host lib.rs `shell_owner`).
+        command.env("WIN11_NATIVE_OWNER", parent.to_string());
         if let Some(old) = std::env::var_os("WINPOINT_PREVIOUS_PRELOAD") {
             command.env_remove("WINPOINT_PREVIOUS_PRELOAD");
             if old.is_empty() { command.env_remove("LD_PRELOAD"); } else { command.env("LD_PRELOAD", old); }
         }
-        let parent = std::process::id();
         unsafe {
             use std::os::unix::process::CommandExt;
             command.pre_exec(move || {

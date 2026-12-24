@@ -12,15 +12,15 @@ use std::rc::Rc;
 
 fn tr(key: &str) -> &'static str {
     let (nl, en) = match key {
-        "downTitle" => ("Win11 Shell reageert niet", "Win11 Shell is not responding"),
+        "downTitle" => ("WinPoint reageert niet", "WinPoint is not responding"),
         "downData" => ("Taakbeheer blijft het proberen. Wat je hieronder ziet, is van {time}.", "Task Manager will keep trying. What you see below is from {time}."),
         "downNoData" => ("Taakbeheer blijft het proberen en maakt vanzelf weer verbinding.", "Task Manager will keep trying and reconnect automatically."),
-        "gaveUp" => ("Win11 Shell is nog steeds niet terug. Probeer het nog een keer.", "Win11 Shell still isn\u{2019}t back. Try again."),
-        "restart" => ("Win11 Shell opnieuw starten", "Restart Win11 Shell"),
-        "restartingTitle" => ("Win11 Shell wordt opnieuw gestart\u{2026}", "Restarting Win11 Shell\u{2026}"),
+        "gaveUp" => ("WinPoint is nog steeds niet terug. Probeer het nog een keer.", "WinPoint still isn\u{2019}t back. Try again."),
+        "restart" => ("WinPoint herstarten", "Restart WinPoint"),
+        "restartingTitle" => ("WinPoint wordt opnieuw gestart\u{2026}", "Restarting WinPoint\u{2026}"),
         "restartingMsg" => ("Even geduld. Taakbeheer maakt vanzelf weer verbinding.", "Please wait. Task Manager will reconnect automatically."),
-        "back" => ("Win11 Shell reageert weer", "Win11 Shell is responding again"),
-        "restarted" => ("Win11 Shell is opnieuw gestart", "Win11 Shell has restarted"),
+        "back" => ("WinPoint reageert weer", "WinPoint is responding again"),
+        "restarted" => ("WinPoint is opnieuw gestart", "WinPoint has restarted"),
         _ => ("", ""),
     };
     kit::t(nl, en)

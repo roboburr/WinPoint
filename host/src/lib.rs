@@ -687,6 +687,50 @@ fn http_only_shutdown(
     }
 }
 
+/// The shell a backend belongs to (`WIN11_NATIVE_OWNER`, set by native/shell/src/backend.rs).
+#[derive(Debug, PartialEq, Eq)]
+enum Owner {
+    /// No owner named, or the pid is another program's: nothing to follow (diagnostics, CI, an app's backend).
+    Absent,
+    /// The shell has ended already.
+    Gone,
+    /// A pidfd of the running shell; readable once it has ended.
+    Alive(libc::c_int),
+}
+
+/// Open `value`'s process as a pidfd and keep it only while that process is still `name` (no pid reuse: the name
+/// is read after the pidfd pins the process).
+fn shell_owner(value: Option<&str>, name: &str) -> Owner {
+    let Some(pid) = value.and_then(|v| v.parse::<libc::pid_t>().ok()).filter(|pid| *pid > 1) else {
+        return Owner::Absent;
+    };
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+    if fd < 0 {
+        return if std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
+            Owner::Gone
+        } else {
+            Owner::Absent
+        };
+    }
+    let fd = fd as libc::c_int;
+    match std::fs::read_to_string(format!("/proc/{pid}/comm")) {
+        Ok(comm) if comm.trim_end() == name => Owner::Alive(fd),
+        result => {
+            unsafe { libc::close(fd) };
+            if result.is_err() { Owner::Gone } else { Owner::Absent }
+        }
+    }
+}
+
+/// Block until the process behind `fd` has ended, then close `fd`.
+fn wait_pidfd(fd: libc::c_int) {
+    let mut poll = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
+    while unsafe { libc::poll(&mut poll, 1, -1) } < 0
+        && std::io::Error::last_os_error().raw_os_error() == Some(libc::EINTR)
+    {}
+    unsafe { libc::close(fd) };
+}
+
 /// Native serve mode, with no GTK surface or display connection: the backend of winp-shell (`winp-panel
 /// --http-only`, started by native/shell/src/backend.rs) and of the native apps (`winp-app --app <kind>
 /// --http-only`, native/kit/src/backend.rs), both with WIN11_NATIVE_INSTANCE; API diagnostics and CI.
@@ -764,6 +808,26 @@ fn run_http_only(kind: &'static str) -> Result<(), String> {
             glib::ControlFlow::Break
         });
     }
+    // winp-shell's backend: a copy of it in its own unit (process_scope::ensure_native) is no child of the shell,
+    // so PR_SET_PDEATHSIG does not end it with the shell. Without this, a stopped shell (Task Manager's Restart
+    // WinPoint, a crash) left its backend running next to the new shell's, with a second update check.
+    if kind == "panel" && native.is_some() {
+        match shell_owner(std::env::var("WIN11_NATIVE_OWNER").ok().as_deref(), "winp-shell") {
+            Owner::Absent => {}
+            Owner::Gone => {
+                let main_loop = main_loop.clone();
+                glib::idle_add_once(move || main_loop.quit());
+            }
+            Owner::Alive(fd) => {
+                let main_loop = main_loop.clone();
+                let _ = std::thread::Builder::new().name("win11-shell-owner".into()).spawn(move || {
+                    wait_pidfd(fd);
+                    eprintln!("Win11 GNOME: winp-shell ended; its backend stops");
+                    glib::idle_add_once(move || main_loop.quit());
+                });
+            }
+        }
+    }
     main_loop.run();
     stop.store(true, Ordering::Relaxed);
     runtime.shutdown();
@@ -783,6 +847,33 @@ fn run_http_only(kind: &'static str) -> Result<(), String> {
         return Err(reexec(plan.as_ref()).to_string());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod owner_tests {
+    use super::*;
+
+    #[test]
+    fn a_shell_backend_follows_its_shell_and_nothing_else() {
+        assert_eq!(shell_owner(None, "sleep"), Owner::Absent);
+        assert_eq!(shell_owner(Some("1"), "sleep"), Owner::Absent);
+        assert_eq!(shell_owner(Some("not a pid"), "sleep"), Owner::Absent);
+        let mut child = std::process::Command::new("sleep").arg("30").spawn().unwrap();
+        let pid = child.id().to_string();
+        // another program behind the pid (a reused pid, a stray variable): not followed
+        assert_eq!(shell_owner(Some(&pid), "winp-shell"), Owner::Absent);
+        let Owner::Alive(fd) = shell_owner(Some(&pid), "sleep") else { panic!("sleep is running") };
+        let (done, ended) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            wait_pidfd(fd);
+            done.send(()).unwrap();
+        });
+        assert!(ended.recv_timeout(Duration::from_millis(300)).is_err(), "still running");
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(ended.recv_timeout(Duration::from_secs(5)), Ok(()));
+        assert_eq!(shell_owner(Some(&pid), "sleep"), Owner::Gone);
+    }
 }
 
 #[cfg(test)]

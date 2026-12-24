@@ -51,7 +51,7 @@ pub fn is_transport(e: &CallError) -> bool {
 }
 
 fn timeout_error() -> CallError {
-    CallError::new("timeout", kit::t("Win11 Shell reageert niet. Probeer het zo opnieuw.", "Win11 Shell is not responding. Try again in a moment."))
+    CallError::new("timeout", kit::t("WinPoint reageert niet. Probeer het zo opnieuw.", "WinPoint is not responding. Try again in a moment."))
 }
 
 /// Per-call options (hostcall.js `{timeout, source, health}`).
@@ -98,7 +98,7 @@ pub fn call(method: &str, args: Value, done: impl FnOnce(Result<Value, CallError
 /// `call` with options.
 pub fn call_with(method: &str, args: Value, opts: Opts, done: impl FnOnce(Result<Value, CallError>) + 'static) {
     let Some(ctx) = kit::try_ctx() else {
-        done(Err(CallError::new("offline", kit::t("Geen verbinding met Win11 Shell. Probeer het zo opnieuw.", "No connection to Win11 Shell. Try again in a moment."))));
+        done(Err(CallError::new("offline", kit::t("Geen verbinding met WinPoint. Probeer het zo opnieuw.", "No connection to WinPoint. Try again in a moment."))));
         return;
     };
     let timeout = opts.timeout.unwrap_or_else(|| timeout_of(method));
