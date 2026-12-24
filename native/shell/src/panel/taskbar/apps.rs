@@ -571,6 +571,16 @@ pub fn flyout_opened() {
     each(|a| a.hide_preview());
 }
 
+/// Win+1…9 (Windows): the button at `index` (from 0) of the main taskbar, counted left to right as Windows counts.
+/// False when there is no such button.
+pub fn activate_index(index: usize) -> bool {
+    with(|a| {
+        let key = a.groups.borrow().get(index).map(|g| g.key.clone());
+        key.map(|key| a.activate_from_keyboard(&key)).is_some()
+    })
+    .unwrap_or(false)
+}
+
 /// The extension adopted the panel again (its enable after the lock screen): it starts without any taskbar's
 /// rectangles, while each taskbar sends its own only when they changed in its window. So every one sends again.
 pub fn resend_icon_rects() {
@@ -1393,6 +1403,19 @@ impl Apps {
             return; // the press that closed the list (autohide) was this click
         }
         self.show_preview(key, true);
+    }
+
+    /// Win+number: as a click (start the app, show its window, minimise it when it has the focus), but with several
+    /// windows the keyboard steps to the next one instead of opening the window list, as Windows does.
+    fn activate_from_keyboard(self: &Rc<Self>, key: &str) {
+        let Some(g) = self.group(key) else { return };
+        if g.windows.len() < 2 {
+            self.activate(key, false);
+            return;
+        }
+        self.hide_preview();
+        let next = g.windows.iter().position(is_focused).map_or(0, |i| (i + 1) % g.windows.len());
+        self.focus(&g.windows[next]);
     }
 
     /// Spring-load target when dragging files over an app's taskbar button.

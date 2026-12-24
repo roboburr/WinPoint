@@ -2,21 +2,27 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.win11-gnome" path="/org/gnome/shell/extensions/win11-gnome/">
     <key name="task-manager" type="as">
-      <default>['&lt;Control&gt;&lt;Alt&gt;Delete']</default>
+      <default>['&lt;Control&gt;&lt;Alt&gt;Delete', '&lt;Control&gt;&lt;Shift&gt;Escape']</default>
       <summary>Open the standalone Win11 Task Manager</summary>
     </key>
     <key name="task-view" type="as">
-      <default>['&lt;Alt&gt;Tab']</default>
+      <default>['&lt;Alt&gt;Tab', '&lt;Super&gt;Tab']</default>
       <summary>Open the original Win11 task view</summary>
     </key>
     <key name="task-view-restore" type="s">
       <default>''</default>
       <summary>Original window-switcher shortcuts while task view is active</summary>
+      <description>WinPoint 1.0.11 and earlier; given back once and replaced by held-restore.</description>
     </key>
     <key name="logout-restore" type="s">
       <default>''</default>
       <summary>Previous logout shortcut while the Win11 shortcut is active</summary>
-      <description>Internal recovery state, restored when this extension is disabled.</description>
+      <description>WinPoint 1.0.11 and earlier; given back once and replaced by held-restore.</description>
+    </key>
+    <key name="held-restore" type="s">
+      <default>''</default>
+      <summary>GNOME shortcuts whose accelerators WinPoint's shortcuts hold</summary>
+      <description>Internal recovery state: {"schema/key": {user, owned}}, restored when this extension is disabled.</description>
     </key>
     <key name="desktop-new" type="as">
       <default>['&lt;Control&gt;&lt;Super&gt;d']</default>
@@ -33,6 +39,78 @@
     <key name="desktop-close" type="as">
       <default>['&lt;Control&gt;&lt;Super&gt;F4']</default>
       <summary>Close the current virtual desktop</summary>
+    </key>
+    <key name="open-explorer" type="as">
+      <default>['&lt;Super&gt;e']</default>
+      <summary>Open File Explorer</summary>
+    </key>
+    <key name="open-settings" type="as">
+      <default>['&lt;Super&gt;i']</default>
+      <summary>Open Settings</summary>
+    </key>
+    <key name="open-search" type="as">
+      <default>['&lt;Super&gt;s']</default>
+      <summary>Open search</summary>
+    </key>
+    <key name="open-run" type="as">
+      <default>['&lt;Super&gt;r']</default>
+      <summary>Open Run (search)</summary>
+    </key>
+    <key name="quick-settings" type="as">
+      <default>['&lt;Super&gt;a']</default>
+      <summary>Open Quick Settings</summary>
+    </key>
+    <key name="notifications" type="as">
+      <default>['&lt;Super&gt;n']</default>
+      <summary>Open notifications and the calendar</summary>
+    </key>
+    <key name="quick-link" type="as">
+      <default>['&lt;Super&gt;x']</default>
+      <summary>Open the quick link menu (Win+X)</summary>
+    </key>
+    <key name="toggle-desktop" type="as">
+      <default>['&lt;Super&gt;d']</default>
+      <summary>Show or hide the desktop</summary>
+    </key>
+    <key name="snip" type="as">
+      <default>['&lt;Shift&gt;&lt;Super&gt;s']</default>
+      <summary>Take a screenshot of an area</summary>
+    </key>
+    <key name="taskbar-1" type="as">
+      <default>['&lt;Super&gt;1']</default>
+      <summary>Open app 1 on the taskbar</summary>
+    </key>
+    <key name="taskbar-2" type="as">
+      <default>['&lt;Super&gt;2']</default>
+      <summary>Open app 2 on the taskbar</summary>
+    </key>
+    <key name="taskbar-3" type="as">
+      <default>['&lt;Super&gt;3']</default>
+      <summary>Open app 3 on the taskbar</summary>
+    </key>
+    <key name="taskbar-4" type="as">
+      <default>['&lt;Super&gt;4']</default>
+      <summary>Open app 4 on the taskbar</summary>
+    </key>
+    <key name="taskbar-5" type="as">
+      <default>['&lt;Super&gt;5']</default>
+      <summary>Open app 5 on the taskbar</summary>
+    </key>
+    <key name="taskbar-6" type="as">
+      <default>['&lt;Super&gt;6']</default>
+      <summary>Open app 6 on the taskbar</summary>
+    </key>
+    <key name="taskbar-7" type="as">
+      <default>['&lt;Super&gt;7']</default>
+      <summary>Open app 7 on the taskbar</summary>
+    </key>
+    <key name="taskbar-8" type="as">
+      <default>['&lt;Super&gt;8']</default>
+      <summary>Open app 8 on the taskbar</summary>
+    </key>
+    <key name="taskbar-9" type="as">
+      <default>['&lt;Super&gt;9']</default>
+      <summary>Open app 9 on the taskbar</summary>
     </key>
   </schema>
 </schemalist>

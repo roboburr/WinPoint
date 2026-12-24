@@ -1209,6 +1209,11 @@ impl Start {
         if self.view.get() != View::Home {
             self.show_view(View::Home, false);
         }
+        // Start shown by the taskbar search maps in the search view, where GTK's initial focus lands on the
+        // "All" tab. Back on Home that tab is unmapped but stayed the window's focus widget, and GTK sent every
+        // key to it: the next Start took no letters, Tab or Esc until a click moved the focus. Without a focus
+        // widget the keys reach the window's own controller (key) again.
+        gtk::prelude::GtkWindowExt::set_focus(&self.window, None::<&gtk::Widget>);
     }
 
     fn dismiss_after_focus_loss(self: &Rc<Self>) {

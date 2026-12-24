@@ -5,12 +5,13 @@
 //!   section name, schema, entries with an optional schema of their own and `hidden`), with [`BUILTIN`] (the files
 //!   of gnome-control-center 50.3) when none is installed. Sections with the same name merge, as GNOME's do. The
 //!   `hidden` entries (Super+1..9, the backward switchers) are not listed, as in GNOME Settings, but they count for
-//!   conflicts and for Alles opnieuw instellen. WinPoint's own two (amendment 13: the extension's `task-view` and
-//!   `task-manager`, which `Main.wm.addKeybinding` follows) are the section `winpoint`.
-//! * Held accelerators (amendment 13): while the extension's `task-view` holds `<Alt>Tab`, it strips that from every
-//!   `org.gnome.desktop.wm.keybindings` key and keeps the user's value in `task-view-restore`; `task-manager` does the
-//!   same with Ctrl+Alt+Delete in media-keys `logout` (`logout-restore`). An item reports the accelerator held from
-//!   it (`held: {accel, setting}`), and a write that would take one back is a conflict with WinPoint's key.
+//!   conflicts and for Alles opnieuw instellen. WinPoint's own (amendment 13: the extension's keys, which
+//!   `Main.wm.addKeybinding` follows: Task View, Task Manager and the Windows shortcuts) are the section `winpoint`;
+//!   its Win+1…9 are hidden as GNOME's Super+1..9 are.
+//! * Held accelerators (amendment 13): while one of the extension's keys has an accelerator, the extension strips it
+//!   from every GNOME keybinding key that has it too (`owned::KEYBINDING_SCHEMAS`) and keeps the user's value in
+//!   `held-restore` ({"schema/key": {user, owned}}). An item reports the accelerator held from it (`held: {accel,
+//!   setting}`), and a write that would take one back is a conflict with WinPoint's key.
 //! * `input.shortcuts.set {schema, key, accels, replace?}`: a single list as GNOME writes it (`[]` turns the shortcut
 //!   off). An accelerator another shortcut has is a conflict: `{conflict: {schema, key, path, id, name, accel}}` and
 //!   nothing written, unless `replace` (GNOME's Vervangen), which takes it from the other shortcut first.
@@ -57,10 +58,33 @@ pub(crate) const SECTIONS: &[(&str, &str)] = &[
     ("windows", "Windows"),
 ];
 
-/// WinPoint's own shortcuts (extension/shortcutBridge.js): (key, GNOME-style name).
-pub(crate) const WINPOINT: &[(&str, &str)] = &[
-    ("task-view", "Open Task View"),
-    ("task-manager", "Open Task Manager"),
+/// WinPoint's own shortcuts (extension/shortcutBridge.js): (key, GNOME-style name, hidden).
+#[rustfmt::skip]
+pub(crate) const WINPOINT: &[(&str, &str, bool)] = &[
+    ("task-view", "Open Task View", false),
+    ("task-manager", "Open Task Manager", false),
+    ("open-explorer", "Open File Explorer", false),
+    ("open-settings", "Open Settings", false),
+    ("open-search", "Open search", false),
+    ("open-run", "Open Run", false),
+    ("quick-settings", "Open Quick Settings", false),
+    ("notifications", "Open notifications", false),
+    ("quick-link", "Open the quick link menu", false),
+    ("toggle-desktop", "Show the desktop", false),
+    ("snip", "Take a screenshot of an area", false),
+    ("taskbar-1", "Open taskbar app 1", true),
+    ("taskbar-2", "Open taskbar app 2", true),
+    ("taskbar-3", "Open taskbar app 3", true),
+    ("taskbar-4", "Open taskbar app 4", true),
+    ("taskbar-5", "Open taskbar app 5", true),
+    ("taskbar-6", "Open taskbar app 6", true),
+    ("taskbar-7", "Open taskbar app 7", true),
+    ("taskbar-8", "Open taskbar app 8", true),
+    ("taskbar-9", "Open taskbar app 9", true),
+    ("desktop-new", "Add a desktop", true),
+    ("desktop-prev", "Switch to the previous desktop", true),
+    ("desktop-next", "Switch to the next desktop", true),
+    ("desktop-close", "Close the desktop", true),
 ];
 
 /// gnome-control-center 50.3's keybinding files: (section, schema, key, description, hidden).
@@ -285,12 +309,12 @@ pub(crate) fn catalogue(root: &Path) -> Vec<Entry> {
             })
             .collect();
     }
-    out.extend(WINPOINT.iter().map(|(key, name)| Entry {
+    out.extend(WINPOINT.iter().map(|(key, name, hidden)| Entry {
         section: "winpoint".into(),
         schema: EXT.into(),
         key: (*key).into(),
         name: (*name).into(),
-        hidden: false,
+        hidden: *hidden,
     }));
     out
 }
@@ -409,43 +433,26 @@ pub(crate) fn free_custom_id(paths: &[String]) -> Option<String> {
         .find(|id| !paths.iter().any(|p| custom_id(p) == Some(id.as_str())))
 }
 
-/// The accelerator WinPoint holds from a key (amendment 13), from the extension's restore records: the user's
-/// value (or the default) that the extension stripped. (key's current, its default, the extension's two values and
-/// records.)
+/// The accelerator WinPoint holds from a key (amendment 13), from the extension's record `held-restore`: the first
+/// of the user's value (or the default) that the extension stripped and a WinPoint key still has.
 pub(crate) fn held_from(
     schema: &str,
     key: &str,
     default: &[String],
-    task_view: &[String],
-    task_view_restore: &Value,
-    task_manager: &[String],
-    logout_restore: &Value,
-) -> Option<(String, &'static str)> {
-    let first = |list: &[String], f: fn(&str) -> bool| list.iter().find(|a| f(a)).cloned();
-    if schema == WM && task_view.iter().any(|a| owned::is_alt_tab(a)) {
-        let record = &task_view_restore[key];
-        if record.is_object() {
-            let user = if record["user"].is_array() {
-                strings(&record["user"])
-            } else {
-                default.to_vec()
-            };
-            return first(&user, owned::is_alt_tab).map(|a| (a, "task-view"));
-        }
+    held: &owned::Held,
+    record: &Value,
+) -> Option<(String, String)> {
+    let entry = &record[format!("{schema}/{key}")];
+    if !entry.is_object() {
+        return None;
     }
-    if schema == MEDIA
-        && key == "logout"
-        && task_manager.iter().any(|a| owned::is_ctrl_alt_delete(a))
-        && logout_restore.is_object()
-    {
-        let user = if logout_restore["user"].is_array() {
-            strings(&logout_restore["user"])
-        } else {
-            default.to_vec()
-        };
-        return first(&user, owned::is_ctrl_alt_delete).map(|a| (a, "task-manager"));
-    }
-    None
+    let user = if entry["user"].is_array() {
+        strings(&entry["user"])
+    } else {
+        default.to_vec()
+    };
+    user.iter()
+        .find_map(|a| held.holder(a).map(|setting| (a.clone(), setting.to_owned())))
 }
 
 fn record(item: &Value) -> Value {
@@ -461,9 +468,8 @@ pub(crate) struct State {
     pub entries: Vec<(Entry, Value)>,
     pub custom: Vec<Custom>,
     pub custom_paths: Vec<String>,
-    /// The extension's restore records (`task-view-restore`, `logout-restore`; Null without them).
-    pub task_view_restore: Value,
-    pub logout_restore: Value,
+    /// The extension's restore record (`held-restore`; Null without it).
+    pub held_restore: Value,
 }
 
 pub(crate) fn state(env: &mut Env, root: &Path, lang: Lang) -> State {
@@ -497,19 +503,14 @@ pub(crate) fn state(env: &mut Env, root: &Path, lang: Lang) -> State {
             binding: read(env, "binding"),
         });
     }
-    let mut restore = |key: &str| {
-        gsettings::read_item_in(env, EXT, None, key, lang)
-            .map(|i| record(&i))
-            .unwrap_or(Value::Null)
-    };
-    let (task_view_restore, logout_restore) =
-        (restore("task-view-restore"), restore("logout-restore"));
+    let held_restore = gsettings::read_item_in(env, EXT, None, "held-restore", lang)
+        .map(|i| record(&i))
+        .unwrap_or(Value::Null);
     State {
         entries,
         custom,
         custom_paths: paths,
-        task_view_restore,
-        logout_restore,
+        held_restore,
     }
 }
 
@@ -575,13 +576,14 @@ impl State {
 
     /// `input.shortcuts`' answer.
     pub(crate) fn json(&self) -> Value {
-        let ext = |key: &str| {
-            self.value_of(EXT, key)
-                .map(|i| strings(&i["value"]))
-                .unwrap_or_default()
+        let held = owned::Held {
+            keys: self
+                .entries
+                .iter()
+                .filter(|(e, _)| e.schema == EXT)
+                .map(|(e, item)| (e.key.clone(), strings(&item["value"])))
+                .collect(),
         };
-        let (tv, tm) = (ext("task-view"), ext("task-manager"));
-        let (tv_restore, logout_restore) = (&self.task_view_restore, &self.logout_restore);
         let mut sections: Vec<Value> = Vec::new();
         for (id, title) in SECTIONS {
             let items: Vec<Value> = self
@@ -590,15 +592,7 @@ impl State {
                 .filter(|(e, _)| e.section == *id && !e.hidden)
                 .map(|(e, item)| {
                     let default = strings(&item["default"]);
-                    let held = held_from(
-                        &e.schema,
-                        &e.key,
-                        &default,
-                        &tv,
-                        tv_restore,
-                        &tm,
-                        logout_restore,
-                    );
+                    let held = held_from(&e.schema, &e.key, &default, &held, &self.held_restore);
                     json!({
                         "schema": e.schema, "key": e.key, "path": Value::Null, "name": e.name,
                         "accels": item["value"], "default": item["default"], "isDefault": item["isDefault"],
@@ -721,29 +715,25 @@ fn apply_ops(env: &mut Env, ops: &[WriteOp], lang: Lang, dry: bool) -> Result<Va
             Ok(v) => preview = v,
             Err(e) => {
                 // The extension's held check uses current state. A validated earlier step releases that binding.
+                let held = e.data.as_ref().and_then(|d| {
+                    Some((d["setting"].as_str()?, parse_accel(d["accel"].as_str()?)?))
+                });
                 let released = e.key.as_deref() == Some("gsettings.heldByWinPoint")
-                    && e.data
-                        .as_ref()
-                        .and_then(|d| d["setting"].as_str())
-                        .is_some_and(|key| {
-                            ops[..before.len()].iter().any(|prior| {
-                                prior.schema == EXT
-                                    && prior.values.iter().any(|(k, v)| {
-                                        k == key
-                                            && v.as_array().is_some_and(|a| {
-                                                a.iter().all(|v| {
-                                                    v.as_str().is_some_and(|a| {
-                                                        if key == "task-view" {
-                                                            !owned::is_alt_tab(a)
-                                                        } else {
-                                                            !owned::is_ctrl_alt_delete(a)
-                                                        }
-                                                    })
+                    && held.is_some_and(|(key, accel)| {
+                        ops[..before.len()].iter().any(|prior| {
+                            prior.schema == EXT
+                                && prior.values.iter().any(|(k, v)| {
+                                    k == key
+                                        && v.as_array().is_some_and(|a| {
+                                            a.iter().all(|v| {
+                                                v.as_str().is_some_and(|a| {
+                                                    parse_accel(a).as_ref() != Some(&accel)
                                                 })
                                             })
-                                    })
-                            })
-                        });
+                                        })
+                                })
+                        })
+                    });
                 if !released {
                     return Err(e);
                 }

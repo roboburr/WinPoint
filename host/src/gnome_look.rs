@@ -168,8 +168,8 @@ pub(crate) fn restore_keys(record: &Value, open: impl Fn(&str) -> Option<gio::Se
     ok
 }
 
-/// The extension's own record of the keybindings it took (logout, Task View): as scripts/uninstall.py, only values
-/// still equal to what the extension set go back.
+/// The extension's own records of the keybindings it took (held-restore; logout-restore and task-view-restore of
+/// WinPoint 1.0.11 and earlier): as scripts/uninstall.py, only values still equal to what the extension set go back.
 fn restore_keybindings() -> bool {
     let data = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
@@ -243,6 +243,27 @@ fn restore_keybindings() -> bool {
             }
         }
         own.reset("task-view-restore");
+    }
+    if schema.has_key("held-restore")
+        && let Ok(saved) = serde_json::from_str::<Value>(&own.string("held-restore"))
+        && let Some(entries) = saved.as_object()
+    {
+        for (name, entry) in entries {
+            let Some((schema_id, key)) = name.rsplit_once('/') else {
+                continue;
+            };
+            if !crate::services::gsettings::owned::KEYBINDING_SCHEMAS.contains(&schema_id) {
+                continue;
+            }
+            if let Some(target) = self::schema(schema_id)
+                && target
+                    .settings_schema()
+                    .is_some_and(|s| s.has_key(key) && s.key(key).value_type().as_str() == "as")
+            {
+                put_back(&target, key, entry);
+            }
+        }
+        own.reset("held-restore");
     }
     true
 }

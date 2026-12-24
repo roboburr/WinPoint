@@ -342,7 +342,8 @@ fn apply_backdrop(strip: &gtk::Widget, state: &Value) {
     if blur { strip.add_css_class("w11-glass") } else { strip.remove_css_class("w11-glass") }
 }
 
-/// The extension's GActions on the panel (panelBridge.js): panel-taskview, panel-search, panel-power(action).
+/// The extension's GActions on the panel (panelBridge.js): panel-taskview, panel-search, panel-power(action),
+/// panel-shortcut(name) (the Windows shortcuts of shortcutBridge.js).
 fn install_actions(shell: &Rc<Shell>) {
     let taskview = gio::SimpleAction::new("panel-taskview", None);
     taskview.connect_activate(|_, _| {
@@ -364,6 +365,13 @@ fn install_actions(shell: &Rc<Shell>) {
         }
     });
     shell.app.add_action(&power);
+    let shortcut = gio::SimpleAction::new("panel-shortcut", Some(glib::VariantTy::STRING));
+    shortcut.connect_activate(|_, parameter| {
+        if let Some(name) = parameter.and_then(|p| p.str().map(str::to_owned)) {
+            taskbar::shortcut(&name);
+        }
+    });
+    shell.app.add_action(&shortcut);
     let dismiss_flyout = gio::SimpleAction::new("panel-dismiss-flyout", None);
     dismiss_flyout.connect_activate(|_, _| {
         let host = crate::core::shell().flyouts.borrow().clone();
