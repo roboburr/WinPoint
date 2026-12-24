@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 
 const PATH: &str = "/io/github/win11shell/Start";
 const MAX_HEIGHT: i32 = 726;
-const GAP: i32 = 12;
+pub(crate) const GAP: i32 = 12;
 pub(crate) const BOTTOM_MARGIN: i32 = crate::panel::BAR + GAP;
 
 // GDK reports logical pixels. A bottom-anchored layer with exclusive zone -1
@@ -631,6 +631,12 @@ fn on_right_click(w: &impl IsA<gtk::Widget>, f: impl Fn(&gtk::Widget, f64, f64) 
     w.add_controller(click);
 }
 
+/// Windows 11 opens Start above the Start button: centred over a centred taskbar, at the left edge over a
+/// left-aligned one.
+fn taskbar_left(shell: &Shell) -> bool {
+    shell.setting("taskbar.alignment").as_str() == Some("left")
+}
+
 /* ================================================================== Start */
 
 impl Start {
@@ -663,6 +669,7 @@ impl Start {
             }
         });
         crate::wayland::init_layer(&window, crate::wayland::LayerRole::Start, start_mon.as_ref(), "win11-start");
+        crate::wayland::set_start_left(&window, taskbar_left(shell));
 
         let root = gtk::Overlay::new();
         window.set_child(Some(&root));
@@ -1352,6 +1359,9 @@ impl Start {
         }
         if lang_changed || touches(&["theme", "notifications.dnd", "taskbar.alignment", "search"]) {
             self.search.refresh();
+        }
+        if touches(&["taskbar.alignment"]) {
+            crate::wayland::set_start_left(&self.window, taskbar_left(&self.shell));
         }
     }
 

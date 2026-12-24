@@ -39,8 +39,8 @@ fn tr(key: &str) -> String {
         "clearAll" => ("Alles wissen", "Clear all"),
         "empty" => ("Geen nieuwe meldingen", "No new notifications"),
         "unsupported" => (
-            "Meldingen van apps verschijnen hier zodra je de Win11 Shell-sessie gebruikt.",
-            "Notifications from apps appear here once you use the Win11 Shell session.",
+            "Meldingen van apps verschijnen hier zodra je de WinPoint-sessie gebruikt.",
+            "Notifications from apps appear here once you use the WinPoint session.",
         ),
         "dnd" => ("Niet storen", "Do not disturb"),
         "dndOn" => ("Niet storen staat aan", "Do not disturb is on"),

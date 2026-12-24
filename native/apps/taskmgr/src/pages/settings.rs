@@ -38,7 +38,7 @@ fn tr(key: &str) -> &'static str {
         "s60" => ("60 seconden", "60 seconds"),
         "s120" => ("2 minuten", "2 minutes"),
         "s300" => ("5 minuten", "5 minutes"),
-        "aboutTitle" => ("Taakbeheer voor Win11 Shell", "Task Manager for Win11 Shell"),
+        "aboutTitle" => ("Taakbeheer voor WinPoint", "Task Manager for WinPoint"),
         "aboutDesc" => ("Versie {v}. Alle gegevens komen van je eigen pc; er wordt niets verstuurd.", "Version {v}. All data comes from your own PC; nothing is sent anywhere."),
         "testMode" => ("Testmodus: acties worden niet echt uitgevoerd", "Test mode: actions aren\u{2019}t really carried out"),
         _ => ("", ""),

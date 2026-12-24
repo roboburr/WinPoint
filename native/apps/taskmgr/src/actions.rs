@@ -98,7 +98,7 @@ pub fn tr(key: &str) -> &'static str {
         "st_efficiency" => ("Efficiëntiemodus", "Efficiency mode"),
         "failedGeneric" => ("Er ging iets mis. Probeer het opnieuw.", "Something went wrong. Try again."),
         "restart" => ("Opnieuw starten", "Restart"),
-        "restartShell" => ("Win11 Shell opnieuw starten", "Restart Win11 Shell"),
+        "restartShell" => ("WinPoint herstarten", "Restart WinPoint"),
         "restartWinPoint" => ("WinPoint herstarten", "Restart WinPoint"),
         "winpointRestarted" => ("WinPoint is opnieuw gestart", "WinPoint has restarted"),
         "winpointStartFailed" => ("Kon winp-panel niet starten", "Couldn\u{2019}t start winp-panel"),
@@ -127,14 +127,14 @@ pub fn tr(key: &str) -> &'static str {
         "dry_exec" => ("\u{2018}{name}\u{2019} zou stoppen en met dezelfde opdracht opnieuw starten.", "\u{2018}{name}\u{2019} would stop and start again with the same command."),
         "dry_app" => ("{name} zou sluiten en opnieuw openen.", "{name} would close and open again."),
         "dry_service" => ("De service {name} zou opnieuw starten.", "The service {name} would restart."),
-        "dry_shell" => ("Win11 Shell zou opnieuw starten.", "Win11 Shell would restart."),
+        "dry_shell" => ("WinPoint zou opnieuw starten.", "WinPoint would restart."),
         "restartSystem" => ("Systeemproces \u{2013} kan niet opnieuw worden gestart", "System process \u{2013} can\u{2019}t be restarted"),
         "restartPickOne" => ("Vouw de groep uit en kies één proces om opnieuw te starten", "Expand the group and choose one process to restart"),
         "restartOne" => ("Selecteer één proces om opnieuw te starten", "Select one process to restart"),
-        "restartUnsupported" => ("Deze versie van Win11 Shell kan nog geen processen opnieuw starten.", "This version of Win11 Shell can\u{2019}t restart processes yet."),
+        "restartUnsupported" => ("Deze versie van WinPoint kan nog geen processen opnieuw starten.", "This version of WinPoint can\u{2019}t restart processes yet."),
         "restartAnyway" => ("Toch opnieuw starten", "Restart anyway"),
-        "shellFailed" => ("Win11 Shell kon niet opnieuw worden gestart", "Win11 Shell couldn\u{2019}t be restarted"),
-        "shellDryRun" => ("Testmodus: Win11 Shell is niet echt opnieuw gestart", "Test mode: Win11 Shell wasn\u{2019}t actually restarted"),
+        "shellFailed" => ("WinPoint kon niet opnieuw worden gestart", "WinPoint couldn\u{2019}t be restarted"),
+        "shellDryRun" => ("Testmodus: WinPoint is niet echt opnieuw gestart", "Test mode: WinPoint wasn\u{2019}t actually restarted"),
         "shellTip" => ("De taakbalk en het bureaublad starten opnieuw.", "The taskbar and the desktop will restart."),
         "endTree" => ("Procesboom beëindigen", "End process tree"),
         "endTreeTitle" => ("Procesboom van \u{2018}{name}\u{2019} beëindigen?", "End process tree for \u{2018}{name}\u{2019}?"),
@@ -514,7 +514,7 @@ pub struct RestartTarget {
 pub fn restart_target_of(row: Option<&ProcRow>) -> RestartTarget {
     let Some(row) = row else { return RestartTarget { reason: tr("restartOne").into(), ..Default::default() } };
     if is_shell_row(row) {
-        return RestartTarget { ok: true, kind: "shell", name: "Win11 Shell".into(), ..Default::default() };
+        return RestartTarget { ok: true, kind: "shell", name: "WinPoint".into(), ..Default::default() };
     }
     if row.multi {
         return RestartTarget { reason: tr("restartOne").into(), ..Default::default() };
