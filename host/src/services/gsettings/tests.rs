@@ -674,26 +674,35 @@ fn an_external_write_emits_gsettings_changed() {
 
 #[test]
 fn accelerators_the_extension_holds_are_refused_one_by_one() {
-    use owned::{Held, held_accel, is_alt_tab, is_ctrl_alt_delete};
-    assert!(
-        is_alt_tab("<Alt>Tab")
-            && is_alt_tab("<mod1>tab")
-            && !is_alt_tab("<Super>Tab")
-            && !is_alt_tab("<Shift><Alt>Tab")
-    );
-    assert!(
-        is_ctrl_alt_delete("<Control><Alt>Delete") && is_ctrl_alt_delete("<Primary><Alt>delete")
-    );
-    assert!(!is_ctrl_alt_delete("<Control>Delete") && !is_ctrl_alt_delete("<Super>l"));
+    use owned::{Held, held_accel};
+    let held = Held {
+        keys: vec![
+            ("task-view".into(), vec!["<Alt>Tab".into(), "<Super>Tab".into()]),
+            ("task-manager".into(), vec!["<Control><Alt>Delete".into()]),
+            ("quick-settings".into(), vec!["<Super>a".into()]),
+        ],
+    };
+    // compared as GNOME compares accelerators: any spelling of the modifiers, the key in any case
+    assert_eq!(held.holder("<mod1>tab"), Some("task-view"));
+    assert_eq!(held.holder("<Mod4>Tab"), Some("task-view"));
+    assert_eq!(held.holder("<Primary><Alt>delete"), Some("task-manager"));
+    assert_eq!(held.holder("<Super>A"), Some("quick-settings"));
+    assert_eq!(held.holder("<Shift><Alt>Tab"), None);
+    assert_eq!(held.holder("<Control>Delete"), None);
+    assert_eq!(held.holder("<Super>l"), None);
     let nothing = Held::default();
     let alt_tab = vec!["<Alt>Tab".to_owned()];
     assert_eq!(
-        held_accel(
-            "org.gnome.desktop.wm.keybindings",
-            "switch-windows",
-            &alt_tab,
-            &nothing
-        ),
+        held_accel("org.gnome.desktop.wm.keybindings", &alt_tab, &nothing),
+        None
+    );
+    assert_eq!(
+        held_accel("org.gnome.shell.keybindings", &["<Super>a".to_owned()], &held),
+        Some(("<Super>a".to_owned(), "quick-settings".to_owned()))
+    );
+    // only GNOME's keybinding schemas: the extension takes nothing elsewhere
+    assert_eq!(
+        held_accel("org.gnome.desktop.input-sources", &alt_tab, &held),
         None
     );
     // the extension's real schema, compiled into a private directory
@@ -749,7 +758,24 @@ fn accelerators_the_extension_holds_are_refused_one_by_one() {
             json!({"key": "switch-windows", "accel": "<Alt>Tab", "setting": "task-view"})
         )
     );
-    write(wm, "switch-applications", json!(["<Super>Tab"])).unwrap();
+    // Win+Tab is Task View's too (Windows 11)
+    assert_eq!(
+        err(write(wm, "switch-applications", json!(["<Super>Tab"]))).2["setting"],
+        "task-view"
+    );
+    write(wm, "switch-applications", json!(["<Super>w"])).unwrap();
+    let shell = "org.gnome.shell.keybindings";
+    if gio::SettingsSchemaSource::default().is_some_and(|s| s.lookup(shell, true).is_some()) {
+        // Win+A is Quick Settings, Win+1 the taskbar's first app
+        assert_eq!(
+            err(write(shell, "toggle-application-view", json!(["<Super>a"]))).2["setting"],
+            "quick-settings"
+        );
+        assert_eq!(
+            err(write(shell, "switch-to-application-1", json!(["<Super>1"]))).2["setting"],
+            "taskbar-1"
+        );
+    }
     let media = "org.gnome.settings-daemon.plugins.media-keys";
     assert_eq!(
         err(write(media, "logout", json!(["<Control><Alt>Delete"]))).2["setting"],
@@ -761,7 +787,7 @@ fn accelerators_the_extension_holds_are_refused_one_by_one() {
         err(call(
             &f,
             "gsettings.set",
-            json!({"schema": wm, "values": {"switch-applications": ["<Super>Tab"]}})
+            json!({"schema": wm, "values": {"switch-applications": ["<Super>w"]}})
         ))
         .2,
         json!({"method": "input.shortcuts.set"})
@@ -773,7 +799,7 @@ fn accelerators_the_extension_holds_are_refused_one_by_one() {
         json!({"keys": [{"schema": owned::EXTENSION_SCHEMA, "key": "task-view"}]}),
     )
     .unwrap();
-    assert_eq!(got["items"][0]["value"], json!(["<Alt>Tab"]));
+    assert_eq!(got["items"][0]["value"], json!(["<Alt>Tab", "<Super>Tab"]));
     drop(f);
     let _ = std::fs::remove_dir_all(dir);
 }

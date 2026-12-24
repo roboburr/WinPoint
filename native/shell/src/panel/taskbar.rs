@@ -429,17 +429,53 @@ pub(crate) fn focus_search_with(query: &str) -> bool {
         if text.text() != query {
             bar.search_sync.set(true);
             text.set_text(query);
-            text.set_position(-1);
             bar.search_sync.set(false);
-        } else {
-            text.set_position(-1);
         }
         set_search_expanded(true);
-        text.grab_focus();
+        // Plain grab_focus() selects all text (gtk-entry-select-on-focus): the next key would replace the letter
+        // that opened the search. Keep the caret after the query, as Windows does.
+        text.grab_focus_without_selecting();
+        text.set_position(-1);
         crate::start::activate_taskbar_search(query);
         true
     })
     .unwrap_or(false)
+}
+
+/// The Windows shortcuts the extension forwards (extension/shortcutBridge.js, the panel action panel-shortcut):
+/// Win+A Quick Settings, Win+N notifications, Win+X the quick link menu, Win+S and Win+R search (WinPoint's Run is
+/// search, as on Win+X), Win+E File Explorer, Win+I Settings and Win+1…9 the taskbar's buttons.
+pub(crate) fn shortcut(name: &str) {
+    let shell = crate::core::shell();
+    let flyout = |name: &'static str| {
+        crate::start::dismiss();
+        before_flyout();
+        shell.flyouts().toggle(name);
+    };
+    match name {
+        "quick" => flyout("quick"),
+        "notifications" => flyout("notifications"),
+        "winx" => {
+            crate::start::dismiss();
+            before_flyout();
+            // Above the Start button, as a right click on it, but with the access keys underlined (keyboard).
+            let x = with(|bar| {
+                bar.start_btn.root().and_then(|root| bar.start_btn.compute_bounds(&root)).map(|r| r.x() as i32)
+            })
+            .flatten();
+            crate::flyouts::menus::open_winx(&shell, x, false);
+        }
+        "search" | "run" => crate::start::open_search(""),
+        "explorer" => util::open_app(&shell, "explorer"),
+        "settings" => util::open_app(&shell, "settings"),
+        _ => match name.strip_prefix("app-").and_then(|n| n.parse::<usize>().ok()) {
+            Some(n @ 1..=9) => {
+                crate::start::dismiss();
+                apps::activate_index(n - 1);
+            }
+            _ => eprintln!("winp-shell: no shortcut {name}"),
+        },
+    }
 }
 
 /// The tray's icons changed: the app buttons may have more or less room. At once (the layout measures the tray),

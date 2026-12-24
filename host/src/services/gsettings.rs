@@ -549,7 +549,7 @@ fn plan(
             }
             if matches!(kind, Kind::StrList)
                 && let Some(list) = variant.get::<Vec<String>>()
-                && let Some((accel, setting)) = owned::held_accel(&w.schema, key, &list, &held)
+                && let Some((accel, setting)) = owned::held_accel(&w.schema, &list, &held)
             {
                 return Err(with_data(
                     ApiError::tr("denied", lang, "gsettings.heldByWinPoint", NO_PARAMS),
@@ -684,7 +684,7 @@ pub(crate) fn reset_as(
         if let Some(default) = settings
             .default_value(key)
             .and_then(|v| v.get::<Vec<String>>())
-            && let Some((accel, setting)) = owned::held_accel(schema_id, key, &default, &held)
+            && let Some((accel, setting)) = owned::held_accel(schema_id, &default, &held)
         {
             return Err(with_data(
                 ApiError::tr("denied", lang, "gsettings.heldByWinPoint", NO_PARAMS),

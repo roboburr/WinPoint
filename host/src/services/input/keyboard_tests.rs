@@ -1070,41 +1070,47 @@ fn shortcuts_list_their_sections_and_what_winpoint_holds() {
         "hidden, as in GNOME Settings"
     );
     let tv = find_item(&v, EXT, "task-view").unwrap();
-    assert_eq!(tv["accels"], json!(["<Alt>Tab"]));
+    assert_eq!(tv["accels"], json!(["<Alt>Tab", "<Super>Tab"]));
+    assert_eq!(
+        find_item(&v, EXT, "quick-settings").unwrap()["accels"],
+        json!(["<Super>a"]),
+        "Windows 11's shortcuts"
+    );
+    assert!(
+        find_item(&v, EXT, "taskbar-1").is_none(),
+        "Win+1…9 hidden, as GNOME's Super+1..9"
+    );
     assert_eq!(
         tv["editable"], true,
         "amendment 13: WinPoint's own keys are editable"
     );
-    // the extension stripped <Alt>Tab from switch-applications and keeps the user's value (here: the default)
+    // the extension stripped <Alt>Tab from switch-applications and keeps the user's value; logout's is the default
     put(
         &mut env,
         "input.shortcuts.set",
         WM,
         None,
         "switch-applications",
-        json!(["<Super>Tab"]),
+        json!(["<Super>w"]),
     );
-    let record =
-        json!({"switch-applications": {"user": null, "owned": ["<Super>Tab"]}}).to_string();
-    // task-view-restore is Read for the API; the extension writes it (a test-only writer: the backend directly)
+    let record = json!({
+        "org.gnome.desktop.wm.keybindings/switch-applications": {"user": ["<Alt>Tab", "<Super>w"], "owned": ["<Super>w"]},
+        "org.gnome.settings-daemon.plugins.media-keys/logout": {"user": null, "owned": []},
+    })
+    .to_string();
+    // held-restore is Read for the API; the extension writes it (a test-only writer: the backend directly)
     let schema = env.schema(EXT).unwrap();
     let settings = env
         .settings(&schema, "/org/gnome/shell/extensions/win11-gnome/")
         .unwrap();
-    settings.set_string("task-view-restore", &record).unwrap();
-    settings
-        .set_string(
-            "logout-restore",
-            &json!({"user": null, "owned": []}).to_string(),
-        )
-        .unwrap();
+    settings.set_string("held-restore", &record).unwrap();
     let v = shortcuts::state(&mut env, root, Lang::En).json();
     let item = find_item(&v, WM, "switch-applications").unwrap();
     assert_eq!(
         item["held"],
         json!({"accel": "<Alt>Tab", "setting": "task-view"})
     );
-    assert_eq!(item["accels"], json!(["<Super>Tab"]));
+    assert_eq!(item["accels"], json!(["<Super>w"]));
     assert_eq!(
         find_item(&v, MEDIA, "logout").unwrap()["held"]["setting"],
         "task-manager"
@@ -1153,7 +1159,7 @@ fn a_shortcut_another_one_has_is_a_conflict_until_it_is_replaced() {
         WM,
         None,
         "switch-applications",
-        json!(["<Super>Tab"]),
+        json!(["<Super>w"]),
     );
     let alt_tab = json!({"schema": WM, "key": "switch-windows", "accels": ["<Alt>Tab"]});
     assert_eq!(
@@ -1163,7 +1169,11 @@ fn a_shortcut_another_one_has_is_a_conflict_until_it_is_replaced() {
     let mut take = alt_tab.clone();
     take["replace"] = json!(true);
     shortcuts::set(&mut env, root, &take, lang, false).unwrap();
-    assert_eq!(get(&mut env, EXT, None, "task-view"), json!([]));
+    assert_eq!(
+        get(&mut env, EXT, None, "task-view"),
+        json!(["<Super>Tab"]),
+        "only the accelerator taken"
+    );
     assert_eq!(
         get(&mut env, WM, None, "switch-windows"),
         json!(["<Alt>Tab"])
@@ -1390,7 +1400,7 @@ fn every_key_the_keyboard_pages_bind_has_its_allow_row() {
         )
         .is_none()
     );
-    for key in ["task-view-restore", "logout-restore"] {
+    for key in ["held-restore", "task-view-restore", "logout-restore"] {
         assert_eq!(
             allow::find(EXT, None, key).map(|r| r.mode),
             Some(Mode::Read),
@@ -1610,7 +1620,10 @@ fn reset_all_preserves_shortcuts_with_defaults_held_by_winpoint() {
             get(&mut env, WM, None, "switch-applications"),
             json!(["<Super>q"])
         );
-        assert_eq!(get(&mut env, EXT, None, "task-view"), json!(["<Alt>Tab"]));
+        assert_eq!(
+            get(&mut env, EXT, None, "task-view"),
+            json!(["<Alt>Tab", "<Super>Tab"])
+        );
         assert_eq!(
             get(&mut env, WM, None, "close"),
             if dry {

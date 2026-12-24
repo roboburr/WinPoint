@@ -2,18 +2,27 @@
 //!
 //! * WinPoint's look (`gnome_look::note`: color-scheme, gtk-theme, icon-theme, accent-color, button-layout and every
 //!   org.gnome.desktop.background key) is `Owned` in the allow tables; [`LOOK_KEYS`] is the list the audit checks.
-//! * The extension holds two accelerators (extension/shortcutBridge.js): `<Alt>Tab` (WinPoint's Task View; it strips
-//!   it from every org.gnome.desktop.wm.keybindings key and keeps the user's value in `task-view-restore`) and
-//!   Ctrl+Alt+Delete (Task Manager; it strips it from media-keys `logout` and keeps `logout-restore`). The check is
-//!   per accelerator: a keybinding write without them is fine, one with them is refused ([`held_accel`]).
+//! * The extension's shortcuts (extension/shortcutBridge.js: Task View, Task Manager, Win+E, Win+A, Win+1…9 and the
+//!   others, every string-list key of its schema) hold their accelerators: while a WinPoint key has one, the
+//!   extension strips it from every GNOME keybinding key ([`KEYBINDING_SCHEMAS`]) and keeps the user's value in
+//!   `held-restore` ({"schema/key": {user, owned}}; WinPoint 1.0.11 and earlier: `task-view-restore` and
+//!   `logout-restore`, given back once). The check is per accelerator: a keybinding write without them is fine, one
+//!   with them is refused ([`held_accel`]).
+use crate::services::input::shortcuts::parse_accel;
 use gio::prelude::*;
 use std::path::{Path, PathBuf};
 
 /// The extension's schema and UUID (extension/schemas, metadata.json).
 pub(crate) const EXTENSION_SCHEMA: &str = "org.gnome.shell.extensions.win11-gnome";
 pub(crate) const UUID: &str = "winp-gnome@win11shell.local";
-const WM_KEYBINDINGS: &str = "org.gnome.desktop.wm.keybindings";
-const MEDIA_KEYS: &str = "org.gnome.settings-daemon.plugins.media-keys";
+/// The GNOME schemas the extension takes WinPoint's accelerators from (shortcutBridge.js GNOME_KEYS).
+pub(crate) const KEYBINDING_SCHEMAS: &[&str] = &[
+    "org.gnome.desktop.wm.keybindings",
+    "org.gnome.shell.keybindings",
+    "org.gnome.mutter.keybindings",
+    "org.gnome.mutter.wayland.keybindings",
+    "org.gnome.settings-daemon.plugins.media-keys",
+];
 
 /// Every GNOME key WinPoint's look writes through `gnome_look::note` (settings_effects.rs `theme_targets` and
 /// `sync_button_layout`, the mirror's accent pair, wallpaper.rs): (schema, key, the WinPoint setting); `*` = every
@@ -40,73 +49,33 @@ pub(crate) const LOOK_KEYS: &[(&str, &str, &str)] = &[
     ("org.gnome.desktop.background", "*", "wallpaper"),
 ];
 
-/// The extension's current bindings (empty when its schema is not installed: then nothing is held).
+/// The extension's current bindings: each WinPoint key with its accelerators (empty when its schema is not
+/// installed: then nothing is held).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Held {
-    pub task_view: Vec<String>,
-    pub task_manager: Vec<String>,
+    pub keys: Vec<(String, Vec<String>)>,
 }
 
-fn parts(accel: &str) -> Vec<String> {
-    let lower = accel.to_ascii_lowercase();
-    let mut out = Vec::new();
-    let mut rest = lower.as_str();
-    while let Some(start) = rest.find('<') {
-        if start > 0 {
-            out.push(rest[..start].to_owned());
-        }
-        let Some(end) = rest[start..].find('>') else {
-            break;
-        };
-        out.push(rest[start..start + end + 1].to_owned());
-        rest = &rest[start + end + 1..];
-    }
-    if !rest.is_empty() {
-        out.push(rest.to_owned());
-    }
-    out
-}
-
-/// `<Alt>Tab` or `<Mod1>Tab`, any case (shortcutBridge.js `_takeTaskView`).
-pub(crate) fn is_alt_tab(accel: &str) -> bool {
-    matches!(parts(accel).as_slice(), [m, k] if (m == "<alt>" || m == "<mod1>") && k == "tab")
-}
-
-/// Ctrl+Alt+Delete in any spelling (shortcutBridge.js `isCtrlAltDelete`).
-pub(crate) fn is_ctrl_alt_delete(accel: &str) -> bool {
-    let mut p = parts(accel);
-    if p.pop().as_deref() != Some("delete") || p.len() != 2 {
-        return false;
-    }
-    p.iter().any(|m| m == "<alt>")
-        && p.iter()
-            .any(|m| matches!(m.as_str(), "<control>" | "<ctrl>" | "<primary>"))
-}
-
-/// The accelerator of `value` that the extension holds for (schema, key), with the extension key that holds it
-/// ("task-view" or "task-manager"); None when the write takes nothing from WinPoint.
-pub(crate) fn held_accel(
-    schema: &str,
-    key: &str,
-    value: &[String],
-    held: &Held,
-) -> Option<(String, &'static str)> {
-    if schema == WM_KEYBINDINGS && held.task_view.iter().any(|a| is_alt_tab(a)) {
-        return value
+impl Held {
+    /// The WinPoint key that holds `accel` (compared as GNOME compares them), if any.
+    pub(crate) fn holder(&self, accel: &str) -> Option<&str> {
+        let accel = parse_accel(accel)?;
+        self.keys
             .iter()
-            .find(|a| is_alt_tab(a))
-            .map(|a| (a.clone(), "task-view"));
+            .find(|(_, list)| list.iter().any(|a| parse_accel(a).as_ref() == Some(&accel)))
+            .map(|(key, _)| key.as_str())
     }
-    if schema == MEDIA_KEYS
-        && key == "logout"
-        && held.task_manager.iter().any(|a| is_ctrl_alt_delete(a))
-    {
-        return value
-            .iter()
-            .find(|a| is_ctrl_alt_delete(a))
-            .map(|a| (a.clone(), "task-manager"));
+}
+
+/// The accelerator of `value` that the extension holds for a key of `schema`, with the extension key that holds it
+/// ("task-view", "quick-settings", …); None when the write takes nothing from WinPoint.
+pub(crate) fn held_accel(schema: &str, value: &[String], held: &Held) -> Option<(String, String)> {
+    if !KEYBINDING_SCHEMAS.contains(&schema) {
+        return None;
     }
-    None
+    value
+        .iter()
+        .find_map(|a| held.holder(a).map(|key| (a.clone(), key.to_owned())))
 }
 
 /// Where the extension's compiled schema may be: the user's install (scripts/install.py), a system install.
@@ -143,15 +112,21 @@ pub(crate) fn held(
         return Held::default();
     };
     let settings = gio::Settings::new_full(&schema, backend, None);
-    let strv = |key: &str| -> Vec<String> {
-        if schema.has_key(key) && schema.key(key).value_type().as_str() == "as" {
-            settings.strv(key).iter().map(|s| s.to_string()).collect()
-        } else {
-            Vec::new()
-        }
-    };
+    // Every string list of the extension's schema is a shortcut (shortcutBridge.js binds them all).
+    let mut keys: Vec<String> = schema
+        .list_keys()
+        .iter()
+        .filter(|key| schema.key(key).value_type().as_str() == "as")
+        .map(|key| key.to_string())
+        .collect();
+    keys.sort();
     Held {
-        task_view: strv("task-view"),
-        task_manager: strv("task-manager"),
+        keys: keys
+            .into_iter()
+            .map(|key| {
+                let list = settings.strv(&key).iter().map(|s| s.to_string()).collect();
+                (key, list)
+            })
+            .collect(),
     }
 }

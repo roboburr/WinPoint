@@ -790,6 +790,34 @@ export class NativePanelBridge {
         return { opened: true };
     }
 
+    /**
+     * A Windows shortcut of shortcutBridge.js: Win+D here, the rest in the panel (panel-shortcut: Quick Settings,
+     * notifications, Win+X, search, File Explorer, Settings and the taskbar's buttons). A flyout over a fullscreen
+     * app follows the task view (_openTaskView). Without a panel window the shortcut starts it and is dropped.
+     */
+    windowsShortcut(name) {
+        if (!this._isUserSession()) return;
+        if (name === 'desktop') {
+            this._showDesktop();
+            return;
+        }
+        if (['quick', 'notifications', 'winx', 'search', 'run'].includes(name)) {
+            if (this._fullscreenMonitor())
+                this._returnArmed = this._panelExclusive ? 2 : 1;
+            this._requestReveal();
+        }
+        if (!this._panelPresent) {
+            Shell.AppSystem.get_default().lookup_app(`${PANEL_APP_ID}.desktop`)?.open_new_window(-1);
+            return;
+        }
+        Gio.DBus.session.call(PANEL_APP_ID, '/io/github/win11shell/Panel', 'org.gtk.Actions', 'Activate',
+            new GLib.Variant('(sava{sv})', ['panel-shortcut', [new GLib.Variant('s', name)], {}]), null,
+            Gio.DBusCallFlags.NO_AUTO_START, 3000, null, (connection, reply) => {
+                try { connection.call_finish(reply); }
+                catch (error) { if (this._enabled) console.warn(`Win11 shortcut ${name}: ${error.message}`); }
+            });
+    }
+
     _residentStart() {
         try {
             return Gio.DBus.session.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',

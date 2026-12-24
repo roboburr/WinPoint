@@ -4,16 +4,17 @@
 //!
 //! * "Sneltoetsen zoeken" filters every row (name and keys) and opens the sections with a match.
 //! * Sections as expanders, in GNOME's order behind WinPoint's own: WinPoint (Taakweergave openen = the extension's
-//!   `task-view`, Taakbeheer openen = `task-manager`, both editable; Start openen with the Windows key, a link to
+//!   `task-view`, Taakbeheer openen = `task-manager` and Windows 11's other shortcuts (Win+E, Win+I, Win+S, Win+R,
+//!   Win+A, Win+N, Win+X, Win+D, Win+Shift+S), all editable; Start openen with the Windows key, a link to
 //!   Geavanceerde toetsenbordinstellingen), Toegankelijkheid, Starters, Navigatie, Schermafbeeldingen, Geluid en
 //!   media, Systeem, Typen, Vensters (`input.shortcuts`: GNOME Settings' own catalogue).
 //! * A row shows its keys as key caps ("Uitgeschakeld" without); a click on them is GNOME's shortcut editor:
 //!   `pickers::KeyCapture` (GNOME Shell captures the key, `input.capture`), Esc cancels, Backspace turns the
 //!   shortcut off, a combination another shortcut has asks "Sneltoets vervangen?" (GNOME's Replace) and then writes
 //!   with `replace`. The ⋯ menu: Sneltoets instellen, Sneltoets opnieuw instellen (when changed), Uitschakelen.
-//! * An accelerator WinPoint holds (amendment 13: `<Alt>Tab` for Taakweergave, Ctrl+Alt+Delete for Taakbeheer) is
-//!   named on the row it came from: "Alt + Tab: In gebruik door Taakweergave"; taking it back is the conflict with
-//!   WinPoint's row.
+//! * An accelerator WinPoint holds (amendment 13: `<Alt>Tab` for Taakweergave, Ctrl+Alt+Delete for Taakbeheer,
+//!   Super+A for Snelle instellingen …) is named on the row it came from: "Alt + Tab: In gebruik door Taakweergave";
+//!   taking it back is the conflict with WinPoint's row.
 //! * Aangepaste sneltoetsen: GNOME's custom shortcuts (Naam, Opdracht, Sneltoets), Sneltoets toevoegen, a row's
 //!   dialog with Verwijderen.
 //! * "Alle sneltoetsen opnieuw instellen" (GNOME's Reset All…, confirmed): GNOME's shortcuts only; WinPoint's and the
@@ -68,6 +69,15 @@ const SECTIONS: &[(&str, &str, &str, &str)] = &[
 const NAMES: &[(&str, &str, &str)] = &[
     ("task-view", "Taakweergave openen", "Open Task View"),
     ("task-manager", "Taakbeheer openen", "Open Task Manager"),
+    ("open-explorer", "Verkenner openen", "Open File Explorer"),
+    ("open-settings", "Instellingen openen", "Open Settings"),
+    ("open-search", "Zoeken openen", "Open Search"),
+    ("open-run", "Uitvoeren openen", "Open Run"),
+    ("quick-settings", "Snelle instellingen openen", "Open Quick Settings"),
+    ("notifications", "Meldingen en agenda openen", "Open notifications and the calendar"),
+    ("quick-link", "Menu Snelle koppeling openen", "Open the Quick Link menu"),
+    ("toggle-desktop", "Bureaublad weergeven", "Show desktop"),
+    ("snip", "Een deel van het scherm vastleggen", "Capture part of the screen"),
     ("magnifier", "Vergrootglas in- of uitschakelen", "Turn Magnifier on or off"),
     ("magnifier-zoom-in", "Inzoomen", "Zoom in"),
     ("magnifier-zoom-out", "Uitzoomen", "Zoom out"),
@@ -267,10 +277,20 @@ pub(super) fn matches(query: &str, haystack: &str) -> bool {
 
 /// "In gebruik door Taakweergave" for an accelerator WinPoint's `setting` holds.
 fn held_text(setting: &str) -> &'static str {
-    if setting == "task-manager" {
-        t("In gebruik door Taakbeheer", "In use by Task Manager")
-    } else {
-        t("In gebruik door Taakweergave", "In use by Task View")
+    match setting {
+        "task-manager" => t("In gebruik door Taakbeheer", "In use by Task Manager"),
+        "open-explorer" => t("In gebruik door Verkenner", "In use by File Explorer"),
+        "open-settings" => t("In gebruik door Instellingen", "In use by Settings"),
+        "open-search" => t("In gebruik door Zoeken", "In use by Search"),
+        "open-run" => t("In gebruik door Uitvoeren", "In use by Run"),
+        "quick-settings" => t("In gebruik door Snelle instellingen", "In use by Quick Settings"),
+        "notifications" => t("In gebruik door Meldingen", "In use by notifications"),
+        "quick-link" => t("In gebruik door het menu Snelle koppeling", "In use by the Quick Link menu"),
+        "toggle-desktop" => t("In gebruik door Bureaublad weergeven", "In use by Show desktop"),
+        "snip" => t("In gebruik door Knipprogramma", "In use by Snipping Tool"),
+        s if s.starts_with("taskbar-") => t("In gebruik door de taakbalk", "In use by the taskbar"),
+        s if s.starts_with("desktop-") => t("In gebruik door Virtuele bureaubladen", "In use by virtual desktops"),
+        _ => t("In gebruik door Taakweergave", "In use by Task View"),
     }
 }
 
@@ -887,7 +907,7 @@ mod tests {
     }
 
     /// gnome-control-center 50.3's visible shortcuts (host/src/services/input/shortcuts.rs BUILTIN without the
-    /// hidden ones) and WinPoint's two.
+    /// hidden ones) and WinPoint's own.
     const VISIBLE: &[&str] = &[
         "volume-mute", "volume-down", "volume-up", "mic-mute", "media", "play", "pause", "stop", "previous", "next", "eject",
         "switch-input-source", "switch-input-source-backward", "help", "control-center", "calculator", "email", "terminal",
@@ -904,12 +924,13 @@ mod tests {
         "panel-run-dialog", "restore-shortcuts", "activate-window-menu", "toggle-fullscreen", "toggle-maximized",
         "maximize", "unmaximize", "close", "minimize", "begin-move", "begin-resize", "toggle-on-all-workspaces",
         "raise-or-lower", "raise", "lower", "maximize-vertically", "maximize-horizontally", "toggle-tiled-left",
-        "toggle-tiled-right", "task-view", "task-manager",
+        "toggle-tiled-right", "task-view", "task-manager", "open-explorer", "open-settings", "open-search", "open-run",
+        "quick-settings", "notifications", "quick-link", "toggle-desktop", "snip",
     ];
 
     #[test]
     fn every_visible_shortcut_has_a_name_in_both_languages() {
-        assert_eq!(VISIBLE.len(), 89);
+        assert_eq!(VISIBLE.len(), 98);
         for key in VISIBLE {
             let row = NAMES.iter().find(|(k, _, _)| k == key);
             assert!(row.is_some_and(|(_, nl, en)| !nl.is_empty() && !en.is_empty()), "{key}");

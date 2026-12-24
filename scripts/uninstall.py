@@ -515,6 +515,32 @@ if schema and schema.has_key("task-view-restore"):
             Gio.Settings.sync()
         except (AttributeError, KeyError, TypeError, ValueError):
             pass
+# The accelerators WinPoint's shortcuts held since 1.0.12 (Win+A, Win+S, Win+1…9, Alt/Win+Tab, Ctrl+Alt+Delete …):
+# shortcutBridge.js held-restore, {"schema/key": {user, owned}}. Only keys still equal to what the extension left.
+HELD_SCHEMAS = ("org.gnome.desktop.wm.keybindings", "org.gnome.shell.keybindings", "org.gnome.mutter.keybindings",
+                "org.gnome.mutter.wayland.keybindings", "org.gnome.settings-daemon.plugins.media-keys")
+if schema and schema.has_key("held-restore"):
+    raw = settings.get_string("held-restore")
+    if raw:
+        try:
+            valid = lambda value: isinstance(value, list) and len(value) <= 100 and all(isinstance(item, str) and len(item) <= 2048 for item in value)
+            system = Gio.SettingsSchemaSource.get_default()
+            for name, entry in json.loads(raw).items():
+                schema_id, _, key = name.rpartition("/")
+                target_schema = system.lookup(schema_id, True) if schema_id in HELD_SCHEMAS and system else None
+                if not target_schema or not target_schema.has_key(key):
+                    continue
+                owned, user = entry["owned"], entry["user"]
+                target = Gio.Settings.new(schema_id)
+                if valid(owned) and (user is None or valid(user)) and list(target.get_strv(key)) == owned:
+                    if user is None:
+                        target.reset(key)
+                    else:
+                        target.set_strv(key, user)
+            settings.reset("held-restore")
+            Gio.Settings.sync()
+        except (AttributeError, KeyError, TypeError, ValueError):
+            pass
 icon_bundle.unregister_aliases(payload, data)
 file_portal.unregister(payload, prefix, data, config)
 removed_sources = drop_hypr_sources(config) if not files_only else set()
