@@ -5,6 +5,15 @@ section here.
 
 ## Unreleased
 
+## 1.0.12
+
+2026-12-24
+
+- **Windows 11's keyboard shortcuts work in the WinPoint session.** Win+E opens File Explorer, Win+I Settings, Win+S and Win+R search, Win+A Quick Settings, Win+N notifications and the calendar, Win+X the Quick Link menu and Win+D the desktop. Win+Shift+S captures part of the screen, Win+Tab opens Task View and Ctrl+Shift+Esc Task Manager. Win+1 to Win+9 open the apps on the taskbar in their order, as in Windows: they start the app, switch to it, minimise it, or go to its next window.
+- **GNOME's shortcuts on the same keys step aside while WinPoint uses them.** Win+A no longer opens GNOME's app grid, and Win+1 to Win+9 no longer start GNOME's favourites. WinPoint takes these keys from GNOME only while it runs, also ones you set yourself, and gives them back when it stops. **Settings › Keyboard shortcuts** shows them as "In use by …".
+- **Typing in Start or search keeps the first letter.** The first letter landed selected in the search box and the next key replaced it, so "te" became "e".
+- **Start takes the keyboard again after a search.** After you opened the taskbar's search and closed it with Esc, the next Start took no keys at all, not even Esc, until you clicked inside it.
+
 ## 1.0.11
 
 2026-12-24
