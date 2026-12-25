@@ -5,6 +5,14 @@ section here.
 
 ## Unreleased
 
+## 1.0.13
+
+2026-12-25
+
+- **On Omarchy, Start opens at the left edge above a left-aligned taskbar.** As in Windows 11, Start opens above the Start button: centred above a centred taskbar, and at the left edge above a left-aligned one. When you change the alignment, Start follows at once. Before, Hyprland always put Start in the middle.
+- **Restart WinPoint no longer leaves the old background service running.** After **Restart WinPoint** in Task Manager, or after the taskbar crashed, WinPoint's old background service kept running next to the new one and checked for updates a second time. It now stops together with the taskbar it belongs to.
+- **Task Manager says WinPoint.** Task Manager and the notifications pane still used the old name Win11 Shell in a few places, such as "Win11 Shell is restarting…".
+
 ## 1.0.12
 
 2026-12-24
