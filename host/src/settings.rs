@@ -543,10 +543,21 @@ fn truthy(value: &Value) -> bool {
 /// Known string settings that take one of a few values: taskbar.multiDisplayApps is Windows 11's
 /// "When using multiple displays, show my taskbar apps on" (MMTaskbarMode 0, 1, 2). A write of anything else is
 /// refused as bad_value; a stored one reads as the default, like a value of the wrong type.
-const CHOICES: &[(&str, &[&str])] = &[(
-    "taskbar.multiDisplayApps",
-    &["all", "mainAndWindow", "window"],
-)];
+const CHOICES: &[(&str, &[&str])] = &[
+    (
+        "taskbar.multiDisplayApps",
+        &["all", "mainAndWindow", "window"],
+    ),
+    ("winpoint.renderers.shell", &["gpu", "cpu"]),
+    ("winpoint.renderers.explorer", &["gpu", "cpu"]),
+    ("winpoint.renderers.taskmgr", &["gpu", "cpu"]),
+    ("winpoint.renderers.settings", &["gpu", "cpu"]),
+    ("winpoint.renderers.alles", &["gpu", "cpu"]),
+    ("winpoint.renderers.disks", &["gpu", "cpu"]),
+    ("winpoint.renderers.defaultapps", &["gpu", "cpu"]),
+    ("winpoint.renderers.installer", &["gpu", "cpu"]),
+    ("winpoint.renderers.calendar", &["gpu", "cpu"]),
+];
 fn choice_ok(path: &str, value: &Value) -> bool {
     CHOICES
         .iter()
@@ -1712,5 +1723,43 @@ mod language_tests {
             .unwrap();
         assert_eq!(data["language"], "system");
         assert_eq!(store.snapshot().unwrap()["language"], "system");
+    }
+
+    #[test]
+    fn winpoint_renderers_default_to_profile_and_validate_gpu_or_cpu() {
+        let (_dir, store) = store();
+        let snap = store.snapshot().unwrap();
+        let renderers = &snap["winpoint"]["renderers"];
+        assert_eq!(renderers["shell"], "gpu");
+        assert_eq!(renderers["explorer"], "gpu");
+        assert_eq!(renderers["taskmgr"], "gpu");
+        for key in ["settings", "alles", "disks", "defaultapps", "installer", "calendar"] {
+            assert_eq!(renderers[key], "cpu", "{key}");
+        }
+        store
+            .call(
+                "settings.set",
+                &json!({"path": "winpoint.renderers.settings", "value": "gpu"}),
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(store.snapshot().unwrap()["winpoint"]["renderers"]["settings"], "gpu");
+        let err = store
+            .call(
+                "settings.set",
+                &json!({"path": "winpoint.renderers.settings", "value": "vulkan"}),
+            )
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err.code, "bad_value");
+        store
+            .call(
+                "settings.reset",
+                &json!({"path": "winpoint.renderers"}),
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(store.snapshot().unwrap()["winpoint"]["renderers"]["settings"], "cpu");
+        assert_eq!(store.snapshot().unwrap()["winpoint"]["renderers"]["shell"], "gpu");
     }
 }

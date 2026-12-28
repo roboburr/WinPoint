@@ -146,5 +146,18 @@
   },
   "display": {
     "mainOutput": ""
+  },
+  "winpoint": {
+    "renderers": {
+      "shell": "gpu",
+      "explorer": "gpu",
+      "taskmgr": "gpu",
+      "settings": "cpu",
+      "alles": "cpu",
+      "disks": "cpu",
+      "defaultapps": "cpu",
+      "installer": "cpu",
+      "calendar": "cpu"
+    }
   }
 }

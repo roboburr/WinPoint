@@ -67,6 +67,10 @@ fn drawing(id: &str) -> (String, String) {
                 r#"<circle cx="12" cy="12" r="9.6" fill="url(#a)"/><path d="M16.5 9.6a4.9 4.9 0 0 0-9-.6M7.5 14.4a4.9 4.9 0 0 0 9 .6" {W} stroke-width="1.6"/><path d="M16.8 6.9v2.9h-2.9M7.2 17.1v-2.9h2.9" {W} stroke-width="1.6"/>"#
             ),
         ),
+        "winpoint" => (
+            grad("a", "#4cc2ff", "#0067c0", 1, 1) + &grad("b", "#8fe0ff", "#2589f5", 0, 1),
+            r##"<circle cx="12" cy="12" r="9.6" fill="url(#a)"/><circle cx="12" cy="12" r="4.8" fill="url(#b)" fill-opacity=".65"/><path d="M8.5 12h7M12 8.5v7" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>"##.into(),
+        ),
         "search" => (
             grad("a", "#9aa7b6", "#5c6878", 0, 1),
             r#"<circle cx="10.5" cy="10.5" r="6" stroke="url(#a)" stroke-width="2.4" fill="none"/><path d="M15 15l5 5" stroke="url(#a)" stroke-width="2.6" stroke-linecap="round"/>"#.into(),

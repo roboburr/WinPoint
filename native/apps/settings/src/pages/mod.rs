@@ -146,6 +146,7 @@ pub mod update_advanced;
 pub mod update_history;
 pub mod update_release;
 pub mod update_winpoint;
+pub mod winpoint;
 
 // settings parity (notes/claude/settings-parity.md §2-4): B0 created every module; each batch fills its own
 pub mod a11y_interaction;
@@ -269,6 +270,7 @@ const MODULES: &[&[(&str, Builder)]] = &[
     privacy_security::PAGES,
     privacy_history::PAGES,
     privacy_perms::PAGES,
+    winpoint::PAGES,
 ];
 
 /// Every module's own CSS.
@@ -344,6 +346,7 @@ const MODULE_CSS: &[&str] = &[
     privacy_security::CSS,
     privacy_history::CSS,
     privacy_perms::CSS,
+    winpoint::CSS,
 ];
 
 /// The builder of a page id.

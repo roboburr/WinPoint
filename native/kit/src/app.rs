@@ -230,8 +230,28 @@ fn exec_self(app: &gtk::Application, args: &[String], token: Option<&str>) -> st
     command.exec()
 }
 
-/// The GTK switches an app sets for itself. GSK_RENDERER=cairo unless set, `spec.gpu_default` is true (with
-/// WIN11_APP_GL=0 overriding back to cairo), or WIN11_APP_GL=1 (RAM). GDK_DEBUG=portals
+/// Read `winpoint.renderers.<kind>` from settings.json before GTK starts: `Some(true)` for GPU, `Some(false)` for CPU.
+fn saved_gpu(kind: &str) -> Option<bool> {
+    let raw = std::fs::read(crate::ctx::settings_path()).ok()?;
+    let val: serde_json::Value = serde_json::from_slice(&raw).ok()?;
+    match val.get("winpoint")?.get("renderers")?.get(kind)?.as_str()? {
+        "gpu" => Some(true),
+        "cpu" => Some(false),
+        _ => None,
+    }
+}
+
+/// Precedence: explicit `WIN11_APP_GL`, then saved `winpoint.renderers.<kind>`, then `spec.gpu_default`.
+fn use_cairo_renderer(env_gl: Option<&str>, saved: Option<bool>, gpu_default: bool) -> bool {
+    match env_gl {
+        Some("1") => false,
+        Some("0") => true,
+        _ => !saved.unwrap_or(gpu_default),
+    }
+}
+
+/// The GTK switches an app sets for itself. GSK_RENDERER=cairo unless set, `WIN11_APP_GL` overrides it,
+/// else `winpoint.renderers.<kind>` in settings.json, else `spec.gpu_default` (RAM). GDK_DEBUG=portals
 /// unless set: outside a sandbox GTK 4 shows its own file dialog in this process; with the flag, GTK's file dialog
 /// asks the desktop's FileChooser portal as a Flatpak app's does (Win11's picker when the portal configuration
 /// chooses it; tests/gnome/scenarios/r2d-picker.py). The portal's own picker gets GDK_DEBUG=no-portals (host
@@ -242,11 +262,8 @@ fn exec_self(app: &gtk::Application, args: &[String], token: Option<&str>) -> st
 /// Changes the process environment: no other thread may run.
 unsafe fn own_environment(spec: &AppSpec) {
     let mut own = Vec::new();
-    let use_cairo = match std::env::var("WIN11_APP_GL").as_deref() {
-        Ok("1") => false,
-        Ok("0") => true,
-        _ => !spec.gpu_default,
-    };
+    let env_gl = std::env::var("WIN11_APP_GL").ok();
+    let use_cairo = use_cairo_renderer(env_gl.as_deref(), saved_gpu(spec.kind), spec.gpu_default);
     if std::env::var_os("GSK_RENDERER").is_none() && use_cairo {
         own.push(("GSK_RENDERER", "cairo"));
     }
@@ -332,4 +349,20 @@ pub fn run(spec: AppSpec, handler: impl Fn(&Rc<Ctx>, Vec<String>, bool) + 'stati
         h(&ctx, Vec::new(), first);
     });
     app.run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::use_cairo_renderer;
+
+    #[test]
+    fn renderer_precedence_respects_env_then_saved_then_default() {
+        assert!(!use_cairo_renderer(Some("1"), Some(false), false));
+        assert!(use_cairo_renderer(Some("0"), Some(true), true));
+        assert!(!use_cairo_renderer(None, Some(true), false));
+        assert!(use_cairo_renderer(None, Some(false), true));
+        assert!(!use_cairo_renderer(Some("other"), Some(true), false));
+        assert!(!use_cairo_renderer(None, None, true));
+        assert!(use_cairo_renderer(None, None, false));
+    }
 }

@@ -31,10 +31,33 @@ pub const PANEL_ID: &str = "io.github.win11shell.Panel";
 pub const START_ID: &str = "io.github.win11shell.Start";
 pub const DESKTOP_ID: &str = "io.github.win11shell.Desktop";
 
+fn saved_shell_gpu() -> Option<bool> {
+    let dir = std::env::var_os("WIN11_GNOME_CONFIG_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(glib::user_config_dir)
+            .join("winp-gnome")
+    });
+    let raw = std::fs::read(dir.join("settings.json")).ok()?;
+    let val: serde_json::Value = serde_json::from_slice(&raw).ok()?;
+    match val.get("winpoint")?.get("renderers")?.get("shell")?.as_str()? {
+        "gpu" => Some(true),
+        "cpu" => Some(false),
+        _ => None,
+    }
+}
+
 fn main() -> glib::ExitCode {
     // GPU by default (Ubuntu and Omarchy): leave GSK_RENDERER unset so GTK uses its hardware renderer (with
-    // automatic fallback if no GPU works). WIN11_SHELL_GL=0 or an explicit GSK_RENDERER=cairo forces software cairo.
-    if std::env::var_os("GSK_RENDERER").is_none() && std::env::var("WIN11_SHELL_GL").as_deref() == Ok("0") {
+    // automatic fallback if no GPU works). Precedence: GSK_RENDERER, WIN11_SHELL_GL, settings.json
+    // winpoint.renderers.shell, then GPU default.
+    let use_cairo = match std::env::var("WIN11_SHELL_GL").as_deref() {
+        Ok("1") => false,
+        Ok("0") => true,
+        _ => !saved_shell_gpu().unwrap_or(true),
+    };
+    if std::env::var_os("GSK_RENDERER").is_none() && use_cairo {
         // SAFETY: first thing in main, before GTK or any other thread starts.
         unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
         // the user had none: the backend gives an app it launches the user's renderer, not our cairo (host

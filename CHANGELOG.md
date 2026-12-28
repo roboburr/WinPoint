@@ -5,6 +5,12 @@ section here.
 
 ## Unreleased
 
+## 1.0.15
+
+2026-12-28
+
+- **New WinPoint tab in Settings for per-app GPU/CPU rendering.** Open **Settings › WinPoint** to choose `GPU` or `CPU` individually for the shell (taskbar, Start, flyouts and desktop share one process), File Explorer, Task Manager, Settings, Alles, Disks, Default apps, App Installer and Calendar. Defaults match 1.0.14: the shell, File Explorer and Task Manager use GPU; the other apps and Calendar use CPU. Changes are saved under `winpoint.renderers` in `~/.config/winp-gnome/settings.json` (with explicit `GSK_RENDERER` and `WIN11_*_GL` environment variables still taking precedence) and apply the next time each process starts. Use **Restart** on the same page to restart the shell and open WinPoint apps right away (Calendar must be reopened manually), or **Reset** to restore the defaults.
+
 ## 1.0.14
 
 2026-12-28

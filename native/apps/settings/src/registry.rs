@@ -459,6 +459,12 @@ pub static PAGES: &[PageInfo] = &[
         "Melding bij opnieuw opstarten, datalimiet, Software-updater van Ubuntu", "Restart notifications, metered connections, Ubuntu Software Updater",
         ["geavanceerd", "datalimiet", "software-updater", "automatisch bijwerken", "beveiligingsupdates", "snap"],
         ["advanced", "metered", "software updater", "automatic updates", "security updates", "snap"]),
+
+    // ---- WinPoint
+    page!("winpoint", None, "gpu", "WinPoint", "WinPoint",
+        "Per app kiezen tussen GPU en CPU voor weergave", "Choose GPU or CPU rendering per app",
+        ["winpoint", "gpu", "cpu", "renderer", "grafisch", "vulkan", "cairo", "versnelling", "shell", "taakbalk", "verkenner", "taakbeheer", "agenda"],
+        ["winpoint", "gpu", "cpu", "renderer", "graphics", "vulkan", "cairo", "acceleration", "shell", "taskbar", "explorer", "task manager", "calendar"]),
 ];
 
 /// The caps key a page needs (notes/claude/settings-parity.md §2, §6.2).
@@ -697,7 +703,7 @@ mod tests {
             assert!(!p.title.0.is_empty() && !p.title.1.is_empty() && !p.description.0.is_empty(), "{}", p.id);
             assert!(!p.title.0.contains('—') && !p.description.0.contains('—') && !p.description.1.contains('—'), "{}: no em-dash", p.id);
         }
-        assert_eq!(PAGES.len(), 93);
+        assert_eq!(PAGES.len(), 94);
     }
 
     #[test]
@@ -792,5 +798,7 @@ mod tests {
         assert_eq!(first("achtergrond", false), "background");
         assert_eq!(first("geluid", false), "sound");
         assert_eq!(first("bluetooth", true), "bluetooth");
+        assert_eq!(first("gpu", false), "winpoint");
+        assert_eq!(first("winpoint", true), "winpoint");
     }
 }

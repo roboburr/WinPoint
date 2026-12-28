@@ -28,8 +28,26 @@ pub const APP_ID: &str = "io.github.win11shell.Calendar";
 pub const SCHEME: &str = "winp-calendar";
 const LEGACY_SCHEME: &str = "win11-calendar";
 
+fn saved_calendar_gpu() -> Option<bool> {
+    let path = std::env::var_os("WIN11_GNOME_CONFIG_DIR")
+        .map(|d| std::path::PathBuf::from(d).join("settings.json"))
+        .unwrap_or_else(config::settings_path);
+    let raw = std::fs::read(path).ok()?;
+    let val: serde_json::Value = serde_json::from_slice(&raw).ok()?;
+    match val.get("winpoint")?.get("renderers")?.get("calendar")?.as_str()? {
+        "gpu" => Some(true),
+        "cpu" => Some(false),
+        _ => None,
+    }
+}
+
 fn main() -> glib::ExitCode {
-    if std::env::var_os("GSK_RENDERER").is_none() && std::env::var("WIN11_CALENDAR_GL").as_deref() != Ok("1") {
+    let use_cairo = match std::env::var("WIN11_CALENDAR_GL").as_deref() {
+        Ok("1") => false,
+        Ok("0") => true,
+        _ => !saved_calendar_gpu().unwrap_or(false),
+    };
+    if std::env::var_os("GSK_RENDERER").is_none() && use_cairo {
         // SAFETY: first thing in main, before GTK or any other thread starts.
         unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
         // the user had none: the backend gives an app it launches the user's renderer, not our cairo (host
