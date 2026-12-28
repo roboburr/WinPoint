@@ -5,6 +5,13 @@ section here.
 
 ## Unreleased
 
+## 1.0.14
+
+2026-12-28
+
+- **The shell, File Explorer and Task Manager now render on the GPU by default.** On both Ubuntu and Omarchy, the taskbar, Start, flyouts, desktop, File Explorer and Task Manager now leave GTK's renderer to the GPU instead of forcing software Cairo rendering on the CPU. This removes Cairo/Pixman CPU redraw overhead while scrolling and animating. The other apps and Calendar keep Cairo for lower memory use. To switch back to software rendering, set `WIN11_SHELL_GL=0` (shell), `WIN11_APP_GL=0` (apps), or an explicit `GSK_RENDERER=cairo`.
+- **Fewer repeated background D-Bus calls.** The background service now reads `org.gnome.SettingsDaemon.Rfkill` once per polling cycle instead of three times across network and Bluetooth checks (and reads `rfkill` fallback radios once instead of twice when `gsd` is absent). It also reuses the brightness probe result instead of calling `Backlight` twice on laptops, and checks an unavailable desktop backlight every 30 seconds instead of every 2.5 seconds.
+
 ## 1.0.13
 
 2026-12-25

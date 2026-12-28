@@ -98,12 +98,18 @@ impl Bluetooth {
     /// A state of [`Self::get`] with gsd's flight mode (amendment 57): `airplane` (Rfkill AirplaneMode, the
     /// "Vliegtuigmodus staat aan" of the page) and `hardwareAirplane` (BluetoothHardwareAirplaneMode, the switch on
     /// the computer), both null without gsd's Rfkill.
-    fn with_gsd(mut state: Value) -> Value {
-        let gsd = session().ok().and_then(|bus| gsd_rfkill(&bus, RFKILL));
+    fn with_gsd(mut state: Value, gsd: Option<Option<&Value>>) -> Value {
+        let fetched;
+        let gsd = match gsd {
+            Some(cached) => cached.filter(|v| v.is_object() && !v["BluetoothAirplaneMode"].is_null()),
+            None => {
+                fetched = session().ok().and_then(|bus| gsd_rfkill(&bus, RFKILL));
+                fetched.as_ref()
+            }
+        };
         state["airplane"] = gsd
-            .as_ref()
             .map_or(Value::Null, |p| json!(truth(&p["AirplaneMode"])));
-        state["hardwareAirplane"] = gsd.as_ref().map_or(Value::Null, |p| {
+        state["hardwareAirplane"] = gsd.map_or(Value::Null, |p| {
             json!(truth(&p["BluetoothHardwareAirplaneMode"]))
         });
         state
@@ -144,12 +150,15 @@ impl Bluetooth {
         )
     }
     pub fn get(&self) -> Value {
+        self.get_with_gsd(None)
+    }
+    pub(super) fn get_with_gsd(&self, gsd: Option<Option<&Value>>) -> Value {
         let (blocked, _) = Self::blocked();
         let Ok(objects) = Self::objects() else {
-            return Self::with_gsd(Self::unavailable(blocked));
+            return Self::with_gsd(Self::unavailable(blocked), gsd);
         };
         let Some((path, props)) = Self::adapter(&objects) else {
-            return Self::with_gsd(Self::unavailable(blocked));
+            return Self::with_gsd(Self::unavailable(blocked), gsd);
         };
         let now = Instant::now();
         let powered = truth(&props["Powered"]);
@@ -254,6 +263,7 @@ impl Bluetooth {
         });
         Self::with_gsd(
             json!({"available":true,"powered":powered,"powerState":power_state,"stuck":stuck,"discovering":discovering,"name":props["Alias"].as_str().filter(|s|!s.is_empty()).or_else(||props["Name"].as_str()).unwrap_or(""),"blocked":blocked,"devices":devices,"nearby":found}),
+            gsd,
         )
     }
     fn adapter_or_error(&self) -> Result<(String, Value), ApiError> {

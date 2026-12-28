@@ -32,10 +32,9 @@ pub const START_ID: &str = "io.github.win11shell.Start";
 pub const DESKTOP_ID: &str = "io.github.win11shell.Desktop";
 
 fn main() -> glib::ExitCode {
-    // RAM first (Robin): GTK's cairo renderer draws on the CPU and keeps no GL context with its driver memory;
-    // the taskbar, flyouts and Start are light enough for it. WIN11_SHELL_GL=1 or an explicit GSK_RENDERER
-    // keeps GTK's default (GL/Vulkan).
-    if std::env::var_os("GSK_RENDERER").is_none() && std::env::var("WIN11_SHELL_GL").as_deref() != Ok("1") {
+    // GPU by default (Ubuntu and Omarchy): leave GSK_RENDERER unset so GTK uses its hardware renderer (with
+    // automatic fallback if no GPU works). WIN11_SHELL_GL=0 or an explicit GSK_RENDERER=cairo forces software cairo.
+    if std::env::var_os("GSK_RENDERER").is_none() && std::env::var("WIN11_SHELL_GL").as_deref() == Ok("0") {
         // SAFETY: first thing in main, before GTK or any other thread starts.
         unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
         // the user had none: the backend gives an app it launches the user's renderer, not our cairo (host

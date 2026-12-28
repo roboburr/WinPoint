@@ -117,6 +117,7 @@ use serde_json::Value;
 
 const SPEC: kit::AppSpec = kit::AppSpec::new("explorer", "io.github.win11shell.Explorer", "Verkenner", "File Explorer")
     .icon("folder")
+    .gpu_default()
     .usage(
         "winp-gtk-explorer [PATH|URI ...] | --params JSON | --tab-ticket TICKET | --picker-stdio\n\
          \n\

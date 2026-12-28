@@ -30,7 +30,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-const SPEC: kit::AppSpec = kit::AppSpec::new("taskmgr", "io.github.win11shell.TaskManager", "Taakbeheer", "Task Manager").icon("chart").usage(
+const SPEC: kit::AppSpec = kit::AppSpec::new("taskmgr", "io.github.win11shell.TaskManager", "Taakbeheer", "Task Manager").icon("chart").gpu_default().usage(
     "winp-gtk-taskmgr [--params JSON] [--page ID]\n\
      \n\
      Win11 GNOME Task Manager (GTK 4).\n\

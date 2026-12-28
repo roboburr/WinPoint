@@ -93,8 +93,18 @@ impl Network {
         )
     }
     pub fn get(&self) -> Value {
-        let airplane = airplane_state();
-        let hardware = airplane_hardware();
+        self.get_with_gsd(None)
+    }
+    pub(super) fn get_with_gsd(&self, gsd: Option<Option<&Value>>) -> Value {
+        let fetched;
+        let rfkill_props = match gsd {
+            Some(cached) => cached,
+            None => {
+                fetched = gsd_rfkill_session();
+                fetched.as_ref()
+            }
+        };
+        let (airplane, hardware) = airplane_flags(rfkill_props);
         let unavailable = || json!({"connectivity":"unknown","wifiAvailable":false,"wifiEnabled":false,"airplane":airplane,"airplaneHardware":hardware,"primary":{"type":"none","name":"","strength":null},"available":false});
         let Ok(bus) = system() else {
             return unavailable();
@@ -885,6 +895,13 @@ pub(super) fn gsd_rfkill(bus: &gio::DBusConnection) -> Option<Value> {
     let props = variant_json(&v.child_value(0));
     props.get("AirplaneMode").is_some().then_some(props)
 }
+/// gsd's Rfkill properties from a fresh session bus call, None without gsd's rfkill plugin.
+pub(super) fn gsd_rfkill_session() -> Option<Value> {
+    let bus = session().ok()?;
+    getall(&bus, RFKILL, RFKILL_PATH, RFKILL)
+        .ok()
+        .filter(Value::is_object)
+}
 /// Set gsd's AirplaneMode (no polkit: gsd owns /dev/rfkill for the session); None without gsd's Rfkill.
 pub(super) fn gsd_set_airplane(enabled: bool) -> Option<Result<(), String>> {
     let bus = session().ok()?;
@@ -899,24 +916,26 @@ pub(super) fn gsd_set_airplane(enabled: bool) -> Option<Result<(), String>> {
         5000,
     ))
 }
-/// GNOME's "Vliegtuigmodus via hardwareschakelaar staat aan" (gsd's HardwareAirplaneMode; without gsd: every radio
-/// hard-blocked): the flight mode page's notice, and its switch cannot change it.
-fn airplane_hardware() -> bool {
-    if let Some(props) = session().ok().and_then(|bus| gsd_rfkill(&bus)) {
-        return truth(&props["HardwareAirplaneMode"]);
+/// `(airplane, hardware_airplane)` from an already-fetched gsd Rfkill snapshot (falling back to one `radios()`
+/// read when gsd's rfkill plugin is absent).
+fn airplane_flags(props: Option<&Value>) -> (bool, bool) {
+    if let Some(props) = props.filter(|p| p.get("AirplaneMode").is_some()) {
+        let hardware = truth(&props["HardwareAirplaneMode"]);
+        return (truth(&props["AirplaneMode"]) || hardware, hardware);
     }
     let radios = radios();
-    !radios.is_empty() && radios.iter().all(|r| truth(&r["hard"]))
+    if radios.is_empty() {
+        return (false, false);
+    }
+    (
+        radios.iter().all(|r| truth(&r["soft"]) || truth(&r["hard"])),
+        radios.iter().all(|r| truth(&r["hard"])),
+    )
 }
+#[cfg(test)]
 fn airplane_state() -> bool {
-    if let Some(props) = session().ok().and_then(|bus| gsd_rfkill(&bus)) {
-        return truth(&props["AirplaneMode"]) || truth(&props["HardwareAirplaneMode"]);
-    }
-    let radios = radios();
-    !radios.is_empty()
-        && radios
-            .iter()
-            .all(|r| truth(&r["soft"]) || truth(&r["hard"]))
+    let gsd = gsd_rfkill_session();
+    airplane_flags(gsd.as_ref()).0
 }
 #[cfg(test)]
 mod tests {

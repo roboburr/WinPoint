@@ -212,6 +212,7 @@ impl System {
                 }
                 let mut tick = 0u64;
                 let mut audio_reads = 0u64;
+                let mut brightness_available = false;
                 let mut next = Instant::now();
                 let mut last_runs = BTreeMap::<String, Instant>::new();
                 let mut settings_night = Value::Null;
@@ -237,19 +238,26 @@ impl System {
                     let now = Instant::now();
                     let mut domains =
                         std::mem::take(&mut *s.dirty.lock().unwrap_or_else(|e| e.into_inner()));
+                    let mut prefetched_brightness = None;
                     if now >= next {
                         next = now + Duration::from_millis(2500);
                         tick += 1;
                         if tick == 1 || !monitored || tick % 8 == 0 {
                             domains.insert("audio".into());
                         }
-                        if tick == 1 || hardware::brightness_get()["available"] == true {
-                            domains.insert("brightness".into());
+                        if tick == 1 || brightness_available || tick % 12 == 0 {
+                            let sample = hardware::brightness_get();
+                            brightness_available = sample["available"] == true;
+                            if tick == 1 || brightness_available {
+                                prefetched_brightness = Some(sample);
+                                domains.insert("brightness".into());
+                            }
                         }
                         if tick % 2 == 1 {
                             domains.extend(["battery", "network", "bluetooth"].map(str::to_owned));
                         }
                     }
+                    let mut gsd_rfkill: Option<Option<Value>> = None;
                     for domain in domains {
                         if last_runs
                             .get(&domain)
@@ -266,11 +274,23 @@ impl System {
                                 audio_reads += 1;
                                 s.audio.get(monitored || audio_reads % 4 == 1)
                             }
-                            "brightness" => hardware::brightness_get(),
+                            "brightness" => {
+                                let sample = prefetched_brightness
+                                    .take()
+                                    .unwrap_or_else(hardware::brightness_get);
+                                brightness_available = sample["available"] == true;
+                                sample
+                            }
                             "battery" => s.battery.get(),
                             "power.settings" => energy_preferences.snapshot(bus.as_ref()),
-                            "network" => s.network.get(),
-                            "bluetooth" => s.bluetooth.get(),
+                            "network" => {
+                                let cached = gsd_rfkill.get_or_insert_with(network::gsd_rfkill_session);
+                                s.network.get_with_gsd(Some(cached.as_ref()))
+                            }
+                            "bluetooth" => {
+                                let cached = gsd_rfkill.get_or_insert_with(network::gsd_rfkill_session);
+                                s.bluetooth.get_with_gsd(Some(cached.as_ref()))
+                            }
                             _ => continue,
                         };
                         last_runs.insert(domain.clone(), Instant::now());

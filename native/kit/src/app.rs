@@ -30,12 +30,14 @@ pub struct AppSpec {
     pub usage: &'static str,
     /// Start the backend (`winp-app --app <kind> --http-only`); true by default.
     pub backend: bool,
+    /// Use GTK's GPU renderer by default instead of software cairo (opt-out with WIN11_APP_GL=0 or GSK_RENDERER).
+    pub gpu_default: bool,
 }
 
 impl AppSpec {
-    /// A spec with the "app" glyph, a default usage line and a backend.
+    /// A spec with the "app" glyph, a default usage line, a backend and software cairo by default.
     pub const fn new(kind: &'static str, id: &'static str, title_nl: &'static str, title_en: &'static str) -> AppSpec {
-        AppSpec { kind, id, title: (title_nl, title_en), icon: "app", usage: "", backend: true }
+        AppSpec { kind, id, title: (title_nl, title_en), icon: "app", usage: "", backend: true, gpu_default: false }
     }
 
     /// The title bar icon (glyph or icon name).
@@ -53,6 +55,12 @@ impl AppSpec {
     /// Run without a backend (the gallery, tests).
     pub const fn without_backend(mut self) -> AppSpec {
         self.backend = false;
+        self
+    }
+
+    /// Leave GSK_RENDERER unset by default so GTK uses its GPU renderer on both Ubuntu and Omarchy.
+    pub const fn gpu_default(mut self) -> AppSpec {
+        self.gpu_default = true;
         self
     }
 
@@ -222,7 +230,8 @@ fn exec_self(app: &gtk::Application, args: &[String], token: Option<&str>) -> st
     command.exec()
 }
 
-/// The GTK switches an app sets for itself. GSK_RENDERER=cairo unless set or WIN11_APP_GL=1 (RAM). GDK_DEBUG=portals
+/// The GTK switches an app sets for itself. GSK_RENDERER=cairo unless set, `spec.gpu_default` is true (with
+/// WIN11_APP_GL=0 overriding back to cairo), or WIN11_APP_GL=1 (RAM). GDK_DEBUG=portals
 /// unless set: outside a sandbox GTK 4 shows its own file dialog in this process; with the flag, GTK's file dialog
 /// asks the desktop's FileChooser portal as a Flatpak app's does (Win11's picker when the portal configuration
 /// chooses it; tests/gnome/scenarios/r2d-picker.py). The portal's own picker gets GDK_DEBUG=no-portals (host
@@ -231,9 +240,14 @@ fn exec_self(app: &gtk::Application, args: &[String], token: Option<&str>) -> st
 ///
 /// # Safety
 /// Changes the process environment: no other thread may run.
-unsafe fn own_environment() {
+unsafe fn own_environment(spec: &AppSpec) {
     let mut own = Vec::new();
-    if std::env::var_os("GSK_RENDERER").is_none() && std::env::var("WIN11_APP_GL").as_deref() != Ok("1") {
+    let use_cairo = match std::env::var("WIN11_APP_GL").as_deref() {
+        Ok("1") => false,
+        Ok("0") => true,
+        _ => !spec.gpu_default,
+    };
+    if std::env::var_os("GSK_RENDERER").is_none() && use_cairo {
         own.push(("GSK_RENDERER", "cairo"));
     }
     if std::env::var_os("GDK_DEBUG").is_none() {
@@ -261,7 +275,7 @@ unsafe fn own_environment() {
 /// display) and never reach the handler.
 pub fn run(spec: AppSpec, handler: impl Fn(&Rc<Ctx>, Vec<String>, bool) + 'static) -> glib::ExitCode {
     // SAFETY: first thing in main, before GTK or any other thread starts.
-    unsafe { own_environment() };
+    unsafe { own_environment(&spec) };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     if argv.iter().any(|a| a == "--help" || a == "-h") {
         print!("{}", spec.help());
